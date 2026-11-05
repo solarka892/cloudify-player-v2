@@ -216,12 +216,13 @@ function CommandSheet({ nav }: { nav: Nav }) {
     }
     row.run(next);
     // Numbers are said afresh each time; SoundCloud's rows are remembered by the search.
-    if (!row.id.startsWith("number:") && row.kind !== "online")
+    if (!row.id.startsWith("number:") && !row.id.startsWith("forget-") && row.kind !== "online")
       useCommand.getState().remember(row.id);
     if (!row.keepOpen) hide();
   };
 
   const count = shown.rows.length;
+  const scope = offline ? "Без сети — ищу у тебя на компьютере" : "У тебя и на SoundCloud";
   // The rows can change under the pointer (a command's name follows the player): stay inside them.
   const current = Math.min(active, Math.max(0, count - 1));
   const activeRow = shown.rows[current]?.row ?? null;
@@ -352,14 +353,19 @@ function CommandSheet({ nav }: { nav: Nav }) {
                 ) : (
                   <Laptop className="size-[15px] shrink-0" aria-hidden="true" />
                 )}
-                <span className="truncate">
-                  {offline ? "Без сети — ищу у тебя на компьютере" : "Ищу у тебя на компьютере"}
+                {/* Where it really looks: your own things here, and SoundCloud while there is a network. */}
+                <span className="truncate" title={scope}>
+                  {scope}
                 </span>
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
-                <Hint caps={["up", "down"]} label="выбрать" />
+                {/* The arrows speak for themselves; the room goes to where the line looks. */}
+                <span title="Выбрать стрелками">
+                  <Keys caps={["up", "down"]} small />
+                </span>
                 {activeRow && <Hint caps={["Enter"]} label={verbOf(activeRow)} />}
                 {activeRow?.track && <Hint caps={[MOD, "Enter"]} label="следующим" />}
+                <Hint caps={["Esc"]} label="закрыть" />
               </span>
             </>
           )}
@@ -399,18 +405,9 @@ function Groups({
     <div key={group.id} role="group" aria-labelledby={`${listId}-${group.id}`}>
       <div
         id={`${listId}-${group.id}`}
-        className="flex items-baseline justify-between px-3 pt-3 pb-1.5 font-extrabold text-[12.5px] text-fg-faint"
+        className="px-3 pt-3 pb-1.5 font-extrabold text-[12.5px] text-fg-faint"
       >
         {group.name}
-        {group.id === "searches" && (
-          <button
-            type="button"
-            onClick={() => useSearch.getState().forget()}
-            className="rounded font-bold text-[12.5px] text-fg-faint transition-colors hover:text-fg"
-          >
-            Забыть
-          </button>
-        )}
       </div>
       {group.rows.map((item) => {
         const i = index++;

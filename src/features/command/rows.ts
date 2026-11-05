@@ -33,6 +33,7 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PartOfDay, Track, User } from "@/api/types";
@@ -705,8 +706,13 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
 }
 
 /** The recent searches as rows of the empty line. */
+/**
+ * The recent searches as rows of the empty line, and a row that forgets them:
+ * a row, not a button in the group's name, so the keyboard reaches it too.
+ */
 export function searchRows(recent: readonly string[]): Row[] {
-  return recent.slice(0, 3).map((query) => ({
+  if (recent.length === 0) return [];
+  const rows: Row[] = recent.slice(0, 3).map((query) => ({
     id: `recent-search:${query}`,
     kind: "online",
     title: query,
@@ -714,6 +720,16 @@ export function searchRows(recent: readonly string[]): Row[] {
     net: NEEDS.search,
     run: () => useSearch.getState().run(query),
   }));
+  rows.push({
+    id: "forget-searches",
+    kind: "command",
+    title: "Забыть недавние поиски",
+    line: "Они хранятся только на этом компьютере",
+    icon: X,
+    keepOpen: true,
+    run: () => useSearch.getState().forget(),
+  });
+  return rows;
 }
 
 /** A number's own command: the volume set, or a place in the playing track. */
