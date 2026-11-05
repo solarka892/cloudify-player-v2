@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-04T21:00:00Z",
+  "generatedAt": "2026-11-05T12:00:00Z",
   "title": "Design System: Cloudify",
   "extensions": {
     "colorMeta": {
@@ -180,7 +180,7 @@
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The single line under a display word; white at 80% with a soft shadow on the light."
+        "purpose": "The single line under a display word; white at 80% with a soft shadow on the light. The command line's field takes its size at 700."
       },
       "title": {
         "displayName": "Title",
@@ -207,7 +207,7 @@
       {
         "name": "floating-menu",
         "value": "0 18px 40px -16px rgb(0 0 0 / 0.8)",
-        "purpose": "Popovers over content, always with a line border."
+        "purpose": "Popovers over content and the command line, always with a line border."
       },
       {
         "name": "hero-cover",
@@ -273,6 +273,11 @@
         "name": "new-track-ring",
         "value": "0 0 0 2px color-mix(in srgb, var(--glow-1) 70%, transparent)",
         "purpose": "A cover from the new side in the desk's strip (1.5px on its legend tag). A ring, not a lift."
+      },
+      {
+        "name": "dimmed-window",
+        "value": "background rgb(8 8 10 / 0.56), backdrop-filter blur(2px)",
+        "purpose": "The whole window under the command line, the player bar included; a dimming, not a lift, and the app's only scrim."
       }
     ],
     "motion": [
@@ -395,6 +400,26 @@
         "name": "knob-hold",
         "value": "transform 100ms, scale 1.1 while held",
         "purpose": "The balance slider's knob while dragged."
+      },
+      {
+        "name": "command-scrim",
+        "value": "160ms ease-out, from opacity 0",
+        "purpose": "The dimmed window under the command line fading in; none under reduced motion."
+      },
+      {
+        "name": "command-in",
+        "value": "180ms ease-sheet, from opacity 0, translateY(-6px) scale(0.985)",
+        "purpose": "The command line coming a little from above; none under reduced motion."
+      },
+      {
+        "name": "command-rows",
+        "value": "transform 140ms ease-sheet for rows that stay; new rows opacity 0 → 1 over 110ms ease-out",
+        "purpose": "Rows sliding to their new place as the typed text changes, instead of blinking; still under reduced motion."
+      },
+      {
+        "name": "command-why",
+        "value": "4500ms",
+        "purpose": "How long the command line's foot says why a row could not run."
       }
     ],
     "breakpoints": [
@@ -468,12 +493,12 @@
       "css": ".ds-nav { display: flex; gap: 4px; } .ds-tab { height: 38px; padding: 0 16px; border: none; border-radius: 19px; background: transparent; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); font: 700 15px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color 150ms ease; } .ds-tab:hover { color: var(--color-fg, #f4f4f6); } .ds-tab[aria-current=\"page\"] { background: rgb(255 255 255 / 0.1); color: var(--color-fg, #f4f4f6); } .ds-tab:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; }"
     },
     {
-      "name": "Search Field",
+      "name": "Command Well",
       "kind": "input",
-      "refersTo": "input-search",
-      "description": "The top bar's live search: a veil well with icon; the keyboard hint while empty, a 28px clear round once there is text; brightens on focus.",
-      "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" value=\"pyrokinesis\" placeholder=\"Трек, артист, плейлист\" aria-label=\"Поиск\"><button type=\"button\" aria-label=\"Стереть\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></label>",
-      "css": ".ds-search { display: flex; align-items: center; gap: 10px; width: 340px; height: 40px; padding: 0 6px 0 16px; border-radius: 20px; background: rgb(255 255 255 / 0.07); color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); transition: background-color 150ms ease; } .ds-search:focus-within { background: rgb(255 255 255 / 0.1); } .ds-search input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--color-fg, #f4f4f6); caret-color: var(--glow-1, #ff9d6b); font: 600 14px \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-search input::placeholder { color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-search input::-webkit-search-cancel-button { display: none; } .ds-search button { display: grid; place-content: center; width: 28px; height: 28px; border: none; border-radius: 9999px; background: transparent; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-search button:hover { background: rgb(255 255 255 / 0.1); color: var(--color-fg, #f4f4f6); } .ds-search button:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-search kbd { margin-right: 10px; padding: 4px 7px; border-radius: 6px; background: rgb(255 255 255 / 0.08); font: 700 11px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; }"
+      "refersTo": "command-well",
+      "description": "The top bar's one field, the command line's door: a veil well that shows what was searched (or «Команда, трек, раздел») and the ⌘K hint; pressing it opens the line.",
+      "html": "<button type=\"button\" class=\"ds-cwell\" aria-haspopup=\"dialog\" aria-keyshortcuts=\"Meta+K\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>pyrokinesis</span><kbd>⌘K</kbd></button>",
+      "css": ".ds-cwell { display: flex; align-items: center; gap: 10px; width: 340px; height: 40px; padding: 0 6px 0 16px; border: none; border-radius: 20px; background: var(--color-veil, rgb(255 255 255 / 0.07)); color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); text-align: left; cursor: pointer; transition: background-color 150ms ease; } .ds-cwell:hover { background: rgb(255 255 255 / 0.1); } .ds-cwell:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-cwell svg { flex: none; } .ds-cwell span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg, #f4f4f6); font: 600 14px \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-cwell kbd { flex: none; margin-right: 10px; padding: 4px 7px; border-radius: 6px; background: rgb(255 255 255 / 0.08); font: 700 11px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; }"
     },
     {
       "name": "Resume Card",
@@ -556,12 +581,12 @@
       "css": ".ds-pt { position: relative; width: 168px; padding: 10px; border-radius: 18px; background: var(--color-panel, #121215); color: var(--color-fg, #f4f4f6); transition: background-color 150ms; } .ds-pt:hover { background: var(--color-panel-hover, #18181c); } .ds-pt-mosaic { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 1; overflow: hidden; border-radius: 12px; } .ds-pt-mosaic i:nth-child(1) { background: #3a2a4a; } .ds-pt-mosaic i:nth-child(2) { background: #24324a; } .ds-pt-mosaic i:nth-child(3) { background: #4a2a30; } .ds-pt-mosaic i:nth-child(4) { background: #2a4a3c; } .ds-pt-play { position: absolute; right: 18px; top: 112px; display: grid; place-content: center; width: 44px; height: 44px; border: none; border-radius: 9999px; background: #fff; color: var(--color-ink, #0b0b0d); box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.8); opacity: 0; transform: translateY(4px); transition: opacity 150ms, transform 150ms; cursor: pointer; } .ds-pt:hover .ds-pt-play, .ds-pt-play:focus-visible { opacity: 1; transform: none; } .ds-pt-play:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-pt b { display: block; margin-top: 10px; font: 800 14px/1.25 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-pt span { display: block; font: 700 12.5px/1.4 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); }"
     },
     {
-      "name": "Search Suggestions",
+      "name": "Command Line",
       "kind": "custom",
-      "refersTo": "menu-suggest",
-      "description": "The field's list while typing: SoundCloud's completions, the artist and tracks found at once, then «Искать»; groups split by a line.",
-      "html": "<div class=\"ds-suggest\" role=\"listbox\" aria-label=\"Подсказки\"><div class=\"ds-sg-opt\" role=\"option\" aria-selected=\"true\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>pyro<b>kinesis</b></span></div><div class=\"ds-sg-opt\" role=\"option\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>pyro<b>kinesis легенда о богине</b></span></div><div class=\"ds-sg-sep\" role=\"presentation\"></div><div class=\"ds-sg-opt ds-sg-hit\" role=\"option\"><span class=\"ds-sg-art ds-sg-round\"></span><span class=\"ds-sg-text\"><b>pyrokinesis</b><span>Артист · 34 842 подписчика</span></span></div><div class=\"ds-sg-opt ds-sg-hit\" role=\"option\"><span class=\"ds-sg-art\"></span><span class=\"ds-sg-text\"><b>Легенда о богине гроз</b><span>Трек · pyrokinesis</span></span></div><div class=\"ds-sg-sep\" role=\"presentation\"></div><div class=\"ds-sg-opt ds-sg-go\" role=\"option\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 10-5 5 5 5\"/><path d=\"M20 4v7a4 4 0 0 1-4 4H4\"/></svg><span>Искать «<b>pyro</b>»</span></div></div>",
-      "css": ".ds-suggest { width: 420px; padding: 6px; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 16px; background: var(--color-panel, #121215); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8); } .ds-sg-opt { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 12px; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); font: 700 14px/1.2 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; cursor: default; white-space: nowrap; overflow: hidden; } .ds-sg-opt:hover, .ds-sg-opt[aria-selected=\"true\"] { background: rgb(255 255 255 / 0.06); color: var(--color-fg, #f4f4f6); } .ds-sg-opt b { font-weight: 800; color: var(--color-fg, #f4f4f6); } .ds-sg-hit { height: 52px; } .ds-sg-art { flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--color-panel-hover, #18181c); } .ds-sg-round { border-radius: 9999px; } .ds-sg-text { min-width: 0; line-height: 1.25; } .ds-sg-text b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; } .ds-sg-text span { display: block; font-size: 12.5px; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); overflow: hidden; text-overflow: ellipsis; } .ds-sg-go { color: var(--color-fg, #f4f4f6); } .ds-sg-go svg { color: var(--glow-1, #ff9d6b); flex: none; } .ds-sg-sep { height: 1px; margin: 6px 12px; background: rgb(255 255 255 / 0.08); }"
+      "refersTo": "command-line",
+      "description": "One line in the middle of the window: commands, your tracks and places matched on this computer, SoundCloud last; each command shows its keys, a row that needs the network says «нужна сеть», the foot says where it looks and what Enter does.",
+      "html": "<section class=\"ds-cmd\" role=\"dialog\" aria-label=\"Командная строка\"><div class=\"ds-cmd-field\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input value=\"пере\" aria-label=\"Командная строка\" placeholder=\"Что сделать или включить?\"><kbd class=\"ds-cmd-cap\">Esc</kbd></div><div class=\"ds-cmd-list\" role=\"listbox\"><div class=\"ds-cmd-group\">Команды</div><div class=\"ds-cmd-row\" role=\"option\" aria-selected=\"true\"><span class=\"ds-cmd-well\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m18 14 4 4-4 4\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\"/><path d=\"M2 6h1.4c1.3 0 2.5.6 3.3 1.7l.5.7\"/><path d=\"M22 18h-6c-1.3 0-2.6-.6-3.3-1.7l-.5-.7\"/></svg></span><span class=\"ds-cmd-text\"><b><mark>Пере</mark>мешать очередь</b></span><span class=\"ds-cmd-end\">сейчас по порядку <kbd class=\"ds-cmd-cap\">S</kbd></span></div><div class=\"ds-cmd-row\" role=\"option\" aria-disabled=\"true\"><span class=\"ds-cmd-well ds-off\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\"/><path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\"/><path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\"/></svg></span><span class=\"ds-cmd-text\"><b class=\"ds-off\">Радио по треку «Легенда»</b></span><span class=\"ds-cmd-end\"><span class=\"ds-cmd-net\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.8M10.7 5a15 15 0 0 1 11.3 3.8M5 12.9a10 10 0 0 1 5.2-2.7M16.8 13.4a10 10 0 0 1 2.2 1.5M2 2l20 20\"/></svg>нужна сеть</span></span></div><div class=\"ds-cmd-group\">Твои треки</div><div class=\"ds-cmd-row ds-cmd-track\" role=\"option\"><span class=\"ds-cmd-art\"></span><span class=\"ds-cmd-text\"><b><mark>Пере</mark>крёсток</b><span>Artist · из лайков</span></span><span class=\"ds-cmd-end\">3:41</span></div></div><footer class=\"ds-cmd-foot\"><span>У тебя и на SoundCloud</span><span class=\"ds-cmd-hints\"><span><kbd class=\"ds-cmd-cap\">Enter</kbd>сделать</span><span><kbd class=\"ds-cmd-cap\">Esc</kbd>закрыть</span></span></footer></section>",
+      "css": ".ds-cmd { width: 640px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); border-radius: 22px; background: var(--color-panel, #121215); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8); color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); font-family: \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-cmd-field { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); } .ds-cmd-field svg { flex: none; color: var(--glow-1, #ff9d6b); } .ds-cmd-field input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--color-fg, #f4f4f6); caret-color: var(--glow-1, #ff9d6b); font: 700 17px \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-cmd-field input::placeholder { color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-cmd-list { padding: 4px 6px 6px; } .ds-cmd-group { padding: 12px 12px 6px; font-size: 12.5px; font-weight: 800; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-cmd-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 48px; padding: 0 10px; border-radius: 12px; cursor: default; } .ds-cmd-track { height: 52px; } .ds-cmd-row:hover, .ds-cmd-row[aria-selected=\"true\"] { background: rgb(255 255 255 / 0.06); color: var(--color-fg, #f4f4f6); } .ds-cmd-well { display: grid; place-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--color-veil, rgb(255 255 255 / 0.07)); transition: background-color 150ms, color 150ms; } .ds-cmd-row[aria-selected=\"true\"] .ds-cmd-well { background: color-mix(in srgb, var(--glow-1, #ff9d6b) 15%, transparent); color: var(--glow-1, #ff9d6b); } .ds-cmd-art { width: 36px; height: 36px; border-radius: 9px; background: var(--color-panel-hover, #18181c); } .ds-cmd-text { min-width: 0; line-height: 1.25; } .ds-cmd-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 800; } .ds-cmd-text span { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-cmd mark { background: transparent; color: var(--color-fg, #f4f4f6); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--glow-1, #ff9d6b) 60%, transparent); } .ds-off { opacity: 0.55; } .ds-cmd-end { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); font-variant-numeric: tabular-nums; } .ds-cmd-net { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 8px; background: var(--color-veil, rgb(255 255 255 / 0.07)); font-size: 11px; font-weight: 800; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-cmd-cap { display: inline-grid; place-content: center; height: 22px; min-width: 22px; padding: 0 6px; border-radius: 7px; background: var(--color-veil, rgb(255 255 255 / 0.07)); color: var(--color-fg, #f4f4f6); font: 800 11px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.06); } .ds-cmd-foot { display: flex; align-items: center; gap: 16px; height: 42px; padding: 0 16px; border-top: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); font-size: 12px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-cmd-hints { margin-left: auto; display: flex; gap: 12px; white-space: nowrap; } .ds-cmd-hints > span { display: inline-flex; align-items: center; gap: 6px; }"
     },
     {
       "name": "Filter Column",
@@ -790,7 +815,7 @@
       },
       {
         "name": "The Tonal Step Rule",
-        "body": "Cards and tiles are flat panels; they never get a drop shadow. A shadow means the thing is floating over other content (a menu, a sheet over the player, a dragged row, a white play round over artwork) or is the hero cover and its twin, the opened face.",
+        "body": "Cards and tiles are flat panels; they never get a drop shadow. A shadow means the thing is floating over other content (a menu, the command line, a sheet over the player, a dragged row, a white play round over artwork) or is the hero cover and its twin, the opened face.",
         "section": "elevation"
       },
       {
@@ -804,13 +829,28 @@
         "section": "elevation"
       },
       {
+        "name": "The One Door Rule",
+        "body": "The window has one field to type into from anywhere, and it is the command line: the top bar's well and ⌘K / Ctrl+K open the same line, and a search on SoundCloud starts there. No page grows a second search box of its own; a page's filter well finds only inside that page.",
+        "section": "components"
+      },
+      {
+        "name": "The Honest Network Rule",
+        "body": "The command line searches only what is already on this computer, so it never needs a network to find what is yours. What needs SoundCloud is never hidden or faked while offline: it stays listed with «нужна сеть», pressing it says in the foot why it cannot run, and the foot always says where the line is looking. SoundCloud's answers are shown only for what is typed now, never an older answer kept while the next is asked.",
+        "section": "components"
+      },
+      {
+        "name": "The Teaching Keys Rule",
+        "body": "A command that has a key shows its keycaps at the right of its row, and the foot names what Enter will do, so the line teaches the hotkeys it stands in for.",
+        "section": "components"
+      },
+      {
         "name": "The Honest Queue Rule",
         "body": "The queue never claims more than happened. The played-before tab is «Уже играло» only when every track above the playing one really played; when some were only passed over (a jump forward, a list started from its middle) it is «Выше в списке». The end of the list says how the queue will really end, with the key that changes it.",
         "section": "components"
       },
       {
         "name": "The Quiet Keys Rule",
-        "body": "The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.",
+        "body": "The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K, which opens and closes the command line from anywhere, even while typing in a field, and ⌘F / Ctrl+F, handled by the filter. While the command line is open every single key is its own and the window's stay quiet. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.",
         "section": "components"
       },
       {
@@ -882,7 +922,8 @@
       "**Do** window any list that can run into thousands, and keep the actions row in reach while it scrolls.",
       "**Do** lead a search with its answer: the artist it names, by the strict test of The Answer First Rule, else the query and its tracks; show found tracks as rows, so a long title can be read.",
       "**Do** offer only filter choices the results hold, with their counts.",
-      "**Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title.",
+      "**Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title, and in the command line show each command's keys on its row.",
+      "**Do** keep what needs SoundCloud listed in the command line while offline, marked «нужна сеть» with its reason, and say where the line looks.",
       "**Do** say what really happened and what will happen: «Уже играло» only for what played, and how the queue ends where it ends.",
       "**Do** gather everything that went wrong in the status button and «Что не так», and show the button only while something is wrong.",
       "**Do** keep a failed or broken part's shape as its skeleton at 45 % with one smoke pill, and grey the light while there is no network or sign-in.",
@@ -891,7 +932,8 @@
     ],
     "donts": [
       "**Don't** add a fixed brand accent, SoundCloud's orange as a UI colour, or Yandex Music's signature yellow; a mood turn must never produce yellow.",
-      "**Don't** put borders around cards or tiles; `line` belongs only to the player bar's top edge, floating menus (and the rules inside them), the sheets over the player and the rule under a list's column heads.",
+      "**Don't** put borders around cards or tiles; `line` belongs only to the player bar's top edge, floating menus and the command line (and the rules inside them), the sheets over the player and the rule under a list's column heads.",
+      "**Don't** add a second search box; the top bar's well is the command line's door.",
       "**Don't** put veil wells on the light; there they are smoke with a rim.",
       "**Don't** hide a track's name until hover; the caption under a cover is always there.",
       "**Don't** give flat panels drop shadows.",
