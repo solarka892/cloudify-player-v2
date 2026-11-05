@@ -188,7 +188,7 @@ interface Word {
 /** Something the line can find, folded once rather than on every key press. */
 export interface Entry<T> {
   item: T;
-  words: Word[];
+  words: readonly Word[];
   titleWords: number;
   weight: number;
 }
@@ -227,15 +227,40 @@ function wordsOf(text: string, field: Word["field"], out: Word[]) {
   }
 }
 
-export function entry<T>(
-  item: T,
-  { title, artist = "", aliases = [], weight = 1 }: EntryText,
-): Entry<T> {
+/**
+ * The words of a title and an artist, folded once for the whole run: the line
+ * opens again and again over the same thousands of likes. Words are never
+ * changed once made, so entries share them.
+ */
+const known = new Map<string, { words: readonly Word[]; titleWords: number }>();
+const KNOWN_MAX = 20_000;
+
+function wordsOfText(title: string, artist: string) {
+  const key = `${title}\u0001${artist}`;
+  const hit = known.get(key);
+  if (hit) return hit;
   const words: Word[] = [];
   wordsOf(title, "title", words);
   const titleWords = words.length;
   wordsOf(artist, "artist", words);
-  for (const alias of aliases) wordsOf(alias, "alias", words);
+  if (known.size >= KNOWN_MAX) known.clear();
+  const made = { words, titleWords };
+  known.set(key, made);
+  return made;
+}
+
+export function entry<T>(
+  item: T,
+  { title, artist = "", aliases = [], weight = 1 }: EntryText,
+): Entry<T> {
+  const base = wordsOfText(title, artist);
+  const titleWords = base.titleWords;
+  let words = base.words;
+  if (aliases.length > 0) {
+    const own = [...base.words];
+    for (const alias of aliases) wordsOf(alias, "alias", own);
+    words = own;
+  }
   return { item, words, titleWords, weight };
 }
 
