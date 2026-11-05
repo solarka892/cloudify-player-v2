@@ -3,7 +3,7 @@ import type { Me } from "@/api/types";
 import { Chips } from "@/features/library/Chips";
 import { shuffleLikes } from "@/features/library/play";
 import { useAllLikes } from "@/features/library/queries";
-import { FilterField, primaryButton, StageActions } from "@/features/library/Stage";
+import { FilterField, type Loading, primaryButton, StageActions } from "@/features/library/Stage";
 import { formatCount } from "@/ui/format";
 
 /**
@@ -17,6 +17,7 @@ export function SectionTop({
   onQuery,
   placeholder,
   found,
+  loading = null,
 }: {
   me: Me;
   /** The pill: its words, and what it shuffles. */
@@ -25,10 +26,12 @@ export function SectionTop({
   onQuery: (value: string) => void;
   placeholder: string;
   found: string | null;
+  /** The list is still arriving: how much of it is in. */
+  loading?: Loading | null;
 }) {
   return (
     <>
-      <StageActions>
+      <StageActions loading={loading}>
         <button
           type="button"
           disabled={shuffle.disabled}

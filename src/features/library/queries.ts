@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import {
   myAlbums,
   myFollowings,
@@ -11,15 +11,29 @@ import {
   playlist,
 } from "@/api/library";
 import { artistTopTracks } from "@/api/people";
-import type { LikedPlaylist, PlayedTrack, Repost } from "@/api/types";
-import { useWholeList } from "@/features/library/useWholeList";
+import type { LikedPlaylist, LikedTrack, Page, PlayedTrack, Repost } from "@/api/types";
+import { useUnliked, withoutUnliked } from "@/features/library/unliked";
+import { useWholeList, type WholeList } from "@/features/library/useWholeList";
 
 // The signed-in user's library, cached by TanStack Query. Keys are shared, so
 // the home sections and the selection read the same requests.
 
-/** The latest 200 likes: enough for the home list and for the selection to shuffle. */
+/**
+ * The latest 200 likes: enough for the home list and for the selection to
+ * shuffle. A like being taken off is left out, as in every list of likes.
+ */
 export function useLikes() {
-  return useQuery({ queryKey: ["library", "likes"], queryFn: () => myLikes({ limit: 200 }) });
+  const unliked = useUnliked((s) => s.ids);
+  const select = useCallback(
+    (page: Page<LikedTrack>) =>
+      unliked.size === 0 ? page : { ...page, items: withoutUnliked(page.items, unliked) },
+    [unliked],
+  );
+  return useQuery({
+    queryKey: ["library", "likes"],
+    queryFn: () => myLikes({ limit: 200 }),
+    select,
+  });
 }
 
 export function useHistory() {
@@ -39,9 +53,15 @@ const same = <T>(item: T): T => item;
 const likedPlaylist = (item: LikedPlaylist) => item.playlist;
 const repostedItem = (item: Repost) => item.item;
 
-/** Every like, latest first. Loads in the background from the moment the app opens. */
-export function useAllLikes() {
-  return useWholeList(["library", "likes", "all"], myLikes, same);
+/**
+ * Every like, latest first. Loads in the background from the moment the app
+ * opens; a like being taken off is left out until SoundCloud has answered.
+ */
+export function useAllLikes(): WholeList<LikedTrack> {
+  const list = useWholeList(["library", "likes", "all"], myLikes, same<LikedTrack>);
+  const unliked = useUnliked((s) => s.ids);
+  const items = useMemo(() => withoutUnliked(list.items, unliked), [list.items, unliked]);
+  return items === list.items ? list : { ...list, items };
 }
 
 export function useAllPlaylists() {

@@ -1,9 +1,7 @@
 import { type RefObject, useDeferredValue, useMemo, useState } from "react";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { makeFilter, queryWords } from "@/features/library/filter";
-
-/** The top bar and the stuck actions row (what covers the top of the page), plus a breath. */
-const COVERED = 68 + 78 + 8;
+import { COVERED } from "@/features/library/Stage";
 
 /**
  * A stage's filter over `items`. Typing keeps up even over thousands of rows

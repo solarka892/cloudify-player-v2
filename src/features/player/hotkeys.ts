@@ -22,6 +22,7 @@ export type KeyId =
   | "move"
   | "search"
   | "find"
+  | "edges"
   | "help"
   | "close";
 
@@ -66,6 +67,11 @@ export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] 
     lines: [
       { id: "search", caps: [MOD, "K"], label: "Поиск" },
       { id: "find", caps: [MOD, "F"], label: "Найти у себя в библиотеке" },
+      {
+        id: "edges",
+        caps: onMac ? ["fn", "left", "right"] : ["Home", "End"],
+        label: "В начало или в конец длинного списка",
+      },
       { id: "help", caps: ["?"], label: "Эта справка" },
       { id: "close", caps: ["Esc"], label: "Закрыть" },
     ],
@@ -81,6 +87,9 @@ export function keyOf(event: KeyboardEvent): KeyId | null {
   if (event.key === "?" || (code === "Slash" && event.shiftKey)) return "help";
   if (code === "Escape") return "close";
   if (event.altKey) return code === "ArrowUp" || code === "ArrowDown" ? "move" : null;
+  // On a Mac's own keyboard these are fn + ← and fn + →.
+  if (event.key === "Home" || event.key === "End" || code === "Home" || code === "End")
+    return event.shiftKey ? null : "edges";
   switch (code) {
     case "Space":
       return "play";
@@ -107,6 +116,23 @@ export function keyOf(event: KeyboardEvent): KeyId | null {
     default:
       return /^(Digit|Numpad)\d$/.test(code) && !event.shiftKey ? "jump" : null;
   }
+}
+
+/** Which end Home or End goes to. */
+const isHome = (event: KeyboardEvent) => event.key === "Home" || event.code === "Home";
+
+type Edges = (to: "up" | "down") => boolean;
+let edges: Edges | null = null;
+
+/**
+ * Home and End go to the ends of a long page — the same as its round in the
+ * corner, set while there is one. Returns what takes it away.
+ */
+export function onEdges(handler: Edges): () => void {
+  edges = handler;
+  return () => {
+    if (edges === handler) edges = null;
+  };
 }
 
 const SEEK_STEP = 5;
@@ -153,6 +179,9 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
     case "help":
       panels.showKeys();
       return true;
+    case "edges":
+      // A short page has nowhere to go: the key is left alone.
+      return edges?.(isHome(event) ? "up" : "down") ?? false;
     case "close":
       if (panels.keys) {
         panels.showKeys(false);

@@ -1,11 +1,23 @@
-import { ArrowDown, ArrowUp, ChevronLeft, Search, X } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useScrollRoot } from "@/app/scrollRoot";
+import { ChevronDown, ChevronLeft, Search, X } from "lucide-react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
+import { onEdges, onMac } from "@/features/player/hotkeys";
 import { formatCount } from "@/ui/format";
 
 // The library's parts that every section shares: the opened name on the
 // light, a row of actions that sticks under the top bar, the filter, and the
 // plain-words notes for empty and failed states.
+
+/** The top bar and the stuck actions row (what covers the top of the page), plus a breath. */
+export const COVERED = 68 + 78 + 8;
 
 /** How wide `text` runs on one line in the title's face, at 100 px. */
 function measureTitle(text: string): number {
@@ -143,6 +155,12 @@ export function StageHeader({
   );
 }
 
+/** How much of a list has arrived while the rest is still on its way. */
+export interface Loading {
+  done: number;
+  total: number;
+}
+
 /**
  * The stage's actions. Once the header scrolls away the row stays under the
  * top bar, grown the same frosted backing, so play, shuffle and the filter are
@@ -151,10 +169,13 @@ export function StageHeader({
 export function StageActions({
   children,
   jump = true,
+  loading = null,
 }: {
   children: ReactNode;
   /** The round that jumps to the far end of a long list; a page with its own way around leaves it out. */
   jump?: boolean;
+  /** A list still arriving: the round shows how much, and its end waits for the rest. */
+  loading?: Loading | null;
 }) {
   const scroller = useScrollRoot();
   const sentinel = useRef<HTMLDivElement>(null);
@@ -181,52 +202,126 @@ export function StageActions({
         className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 ${stuck ? "bg-ground/80 backdrop-blur-xl" : ""}`}
       >
         {children}
-        {jump && <JumpButton />}
       </div>
+      {jump && <JumpButton loading={loading} />}
     </>
   );
 }
 
+/** Whether a page is long enough to need the round, and which end is further. */
+export function wayOf(scrollTop: number, scrollHeight: number, clientHeight: number) {
+  if (scrollHeight < clientHeight * 4) return null;
+  return scrollTop > (scrollHeight - clientHeight) / 2 ? ("up" as const) : ("down" as const);
+}
+
 /**
- * A long list's shortcut, beside the filter: to the oldest like and back.
- * There only on pages several screens long, pointing the way that is further.
+ * A long list's way to its far end and back, in the window's corner above the
+ * player like Telegram's ↓ in a chat. It is there only on pages several
+ * screens long; in the top half it goes to the end, past the middle its arrow
+ * turns over and it goes back up. Home and End do the same. Pressed while the
+ * list is still arriving, it stays at the end until the rest is in.
  */
-function JumpButton() {
+function JumpButton({ loading }: { loading: Loading | null }) {
   const scroller = useScrollRoot();
+  const overlay = usePageOverlay();
+  const arrow = useRef<HTMLSpanElement>(null);
   const [way, setWay] = useState<"down" | "up" | null>(null);
+  const following = useRef(false);
+  const arriving = loading !== null && loading.done < loading.total;
 
   useEffect(() => {
     if (!scroller) return;
     const update = () => {
-      const { scrollTop, scrollHeight, clientHeight } = scroller;
-      if (scrollHeight < clientHeight * 4) setWay(null);
-      else setWay(scrollTop > (scrollHeight - clientHeight) / 2 ? "up" : "down");
+      // Still at the end while the rest of the list arrives.
+      if (following.current) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
+      setWay(wayOf(scroller.scrollTop, scroller.scrollHeight, scroller.clientHeight));
     };
+    // Any move of one's own lets the end go.
+    const letGo = () => {
+      following.current = false;
+    };
+    const onWheel = (event: WheelEvent) => event.deltaY < 0 && letGo();
     update();
     scroller.addEventListener("scroll", update, { passive: true });
+    scroller.addEventListener("wheel", onWheel, { passive: true });
+    scroller.addEventListener("pointerdown", letGo);
+    scroller.addEventListener("keydown", letGo);
     const resize = new ResizeObserver(update);
     for (const child of scroller.children) resize.observe(child);
     return () => {
       scroller.removeEventListener("scroll", update);
+      scroller.removeEventListener("wheel", onWheel);
+      scroller.removeEventListener("pointerdown", letGo);
+      scroller.removeEventListener("keydown", letGo);
       resize.disconnect();
     };
   }, [scroller]);
 
-  if (!way) return null;
+  useEffect(() => {
+    if (!arriving) following.current = false;
+  }, [arriving]);
+
+  const go = (to: "up" | "down") => {
+    if (!scroller) return;
+    following.current = to === "down" && arriving;
+    scroller.scrollTo({ top: to === "up" ? 0 : scroller.scrollHeight, behavior: "instant" });
+    // The press shows on the arrow, so the round itself never slips from under the pointer.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      arrow.current?.firstElementChild?.animate(
+        [
+          { transform: "translateY(0)" },
+          { transform: "translateY(4px)" },
+          { transform: "translateY(0)" },
+        ],
+        { duration: 260, easing: "ease-out" },
+      );
+  };
+
+  // Home and End go where the round goes, on the pages that have it.
+  const run = useRef(go);
+  useLayoutEffect(() => {
+    run.current = go;
+  });
+  useEffect(() => {
+    if (!way) return;
+    return onEdges((to) => {
+      run.current(to);
+      return true;
+    });
+  }, [way]);
+
+  if (!overlay) return null;
   const label = way === "up" ? "В начало списка" : "В конец списка";
-  const Arrow = way === "up" ? ArrowUp : ArrowDown;
-  return (
+  const key = way === "up" ? (onMac ? "fn ←" : "Home") : onMac ? "fn →" : "End";
+  const title =
+    arriving && way === "down" && loading
+      ? `${label} — загружено ${formatCount(loading.done)} из ${formatCount(loading.total)}`
+      : `${label} (${key})`;
+  return createPortal(
     <button
       type="button"
+      onClick={() => way && go(way)}
       aria-label={label}
-      title={label}
-      onClick={() =>
-        scroller?.scrollTo({ top: way === "up" ? 0 : scroller.scrollHeight, behavior: "instant" })
-      }
-      className="ml-auto grid size-10 shrink-0 place-content-center rounded-full bg-[rgb(10_10_12/0.62)] text-white/80 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.72)] hover:text-white"
+      title={title}
+      aria-hidden={way ? undefined : true}
+      tabIndex={way ? undefined : -1}
+      className={`absolute right-2 bottom-5 grid size-10 place-content-center rounded-full bg-[rgb(26_26_30/0.84)] text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16),0_12px_30px_-12px_rgb(0_0_0/0.85)] backdrop-blur-[20px] backdrop-saturate-[1.4] transition-[opacity,translate,scale,background-color,color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[rgb(48_48_54/0.92)] hover:text-white motion-reduce:translate-y-0 motion-reduce:scale-100 ${way ? "pointer-events-auto opacity-100" : "translate-y-2.5 scale-[0.94] opacity-0"}`}
     >
-      <Arrow className="size-[18px]" aria-hidden="true" />
-    </button>
+      {arriving && (
+        <span
+          aria-hidden="true"
+          className="jump-ring"
+          style={{ "--done": loading ? loading.done / loading.total : 0 } as CSSProperties}
+        />
+      )}
+      <span
+        ref={arrow}
+        className={`grid transition-[rotate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${way === "up" ? "rotate-180" : ""}`}
+      >
+        <ChevronDown className="size-5" strokeWidth={2.2} aria-hidden="true" />
+      </span>
+    </button>,
+    overlay,
   );
 }
 

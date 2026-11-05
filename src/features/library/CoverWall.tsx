@@ -1,11 +1,14 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AudioLines, Ellipsis, Heart, Pause, Play } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { beat, keysOf, type Place, useCoverMotion } from "@/features/library/motion";
 import { useOpener } from "@/features/library/nav";
+import { COVERED } from "@/features/library/Stage";
+import { monthsOf, TimeHandle } from "@/features/library/TimeHandle";
 import { TrackMenu } from "@/features/library/TrackMenu";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
@@ -17,7 +20,7 @@ const MIN_TILE = 196;
 const GAP_X = 24;
 const GAP_Y = 28;
 /** Title and artist under each cover. */
-const CAPTION = 48;
+export const CAPTION = 48;
 
 /** One track: its cover to play, its name and artist always shown, its actions on hover. */
 export function TrackTile({
@@ -56,6 +59,7 @@ export function TrackTile({
       >
         <button
           type="button"
+          data-cover
           disabled={off}
           onClick={onPlay}
           onMouseEnter={onPoint}
@@ -101,7 +105,10 @@ export function TrackTile({
         >
           <button
             type="button"
-            onClick={onLike}
+            onClick={(event) => {
+              beat(event.currentTarget.querySelector("svg"), !liked);
+              onLike();
+            }}
             aria-pressed={liked}
             aria-label={liked ? `Убрать из лайков: ${track.title}` : `В лайки: ${track.title}`}
             title={liked ? "Убрать из лайков" : "В лайки"}
@@ -164,17 +171,22 @@ interface CoverWallProps {
   /** Where the tracks play from: the queue's name in the player bar. */
   source: QueueSource;
   onPlay: (track: Track) => void;
+  /**
+   * When each track was added (a like's date): a long wall then gets the
+   * handle at the window's edge that says which month you are in.
+   */
+  dateOf?: (track: Track) => string | null;
 }
 
 /**
  * Tracks as a wall of big covers with their names under them, like
  * soundcloud.com's grid. Only the rows near the screen exist, so thousands of
  * likes scroll as lightly as a page; pointing at a cover lends its colours to
- * the light at the top.
+ * the light at the top. A cover that leaves the list greys and shrinks away
+ * while the rest slide into its place; one that arrives opens its own gap.
  */
-export function CoverWall({ tracks, label, source, onPlay }: CoverWallProps) {
+export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallProps) {
   const scroller = useScrollRoot();
-  const wall = useRef<HTMLUListElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
@@ -182,6 +194,16 @@ export function CoverWall({ tracks, label, source, onPlay }: CoverWallProps) {
   const pointAt = usePointing();
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
+
+  const columns = Math.max(1, Math.floor((width + GAP_X) / (MIN_TILE + GAP_X)));
+  const tile = width > 0 ? (width - GAP_X * (columns - 1)) / columns : MIN_TILE;
+  const rowHeight = tile + CAPTION + GAP_Y;
+  const keys = useMemo(() => keysOf(tracks), [tracks]);
+  const place = useCallback<Place>(
+    (index) => [(index % columns) * (tile + GAP_X), Math.floor(index / columns) * rowHeight],
+    [columns, tile, rowHeight],
+  );
+  const { list: wall, ghosts } = useCoverMotion(tracks, keys, place);
 
   // The wall's width sets its columns; where it starts sets the windowing.
   useLayoutEffect(() => {
@@ -200,11 +222,7 @@ export function CoverWall({ tracks, label, source, onPlay }: CoverWallProps) {
     const resize = new ResizeObserver(measure);
     resize.observe(above);
     return () => resize.disconnect();
-  }, [scroller]);
-
-  const columns = Math.max(1, Math.floor((width + GAP_X) / (MIN_TILE + GAP_X)));
-  const tile = width > 0 ? (width - GAP_X * (columns - 1)) / columns : MIN_TILE;
-  const rowHeight = tile + CAPTION + GAP_Y;
+  }, [scroller, wall]);
 
   const rows = useVirtualizer({
     count: Math.ceil(tracks.length / columns),
@@ -218,46 +236,99 @@ export function CoverWall({ tracks, label, source, onPlay }: CoverWallProps) {
     if (rowHeight > 0) rows.measure();
   }, [rowHeight, rows]);
 
+  const months = useMemo(() => (dateOf ? monthsOf(tracks, dateOf) : []), [tracks, dateOf]);
+  /** The track at the top of the screen, under the top bar and the stuck actions. */
+  const indexAtTop = useCallback(() => {
+    if (!scroller) return 0;
+    const past = scroller.scrollTop + COVERED - offset;
+    return past <= 0 ? 0 : Math.min(tracks.length - 1, Math.floor(past / rowHeight) * columns);
+  }, [scroller, offset, rowHeight, columns, tracks.length]);
+  /** Brings the `index`-th track up to the top of the screen; the first one, the whole page. */
+  const toIndex = useCallback(
+    (index: number) =>
+      scroller?.scrollTo({
+        top: index <= 0 ? 0 : offset + Math.floor(index / columns) * rowHeight - COVERED + 8,
+        behavior: "instant",
+      }),
+    [scroller, offset, rowHeight, columns],
+  );
+
+  const virtual = rows.getVirtualItems();
+  const firstRow = virtual[0]?.index ?? 0;
+  const lastRow = virtual[virtual.length - 1]?.index ?? -1;
+  const tileOf = (track: Track) => {
+    const isNow = track.id === nowId;
+    const liked = likedIds.has(track.id);
+    return (
+      <TrackTile
+        track={track}
+        isNow={isNow}
+        playing={isNow && playing}
+        liked={liked}
+        source={source}
+        onPoint={() => pointAt(track.artworkUrl)}
+        onLike={() => toggleLike(track, liked)}
+        onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
+      />
+    );
+  };
+
   return (
-    <ul
-      ref={wall}
-      aria-label={label}
-      onMouseLeave={() => pointAt(null)}
-      onBlur={(event) => leavesGroup(event) && pointAt(null)}
-      className="relative"
-      style={{ height: Math.max(0, rows.getTotalSize() - GAP_Y) }}
-    >
-      {rows.getVirtualItems().flatMap((row) =>
-        tracks.slice(row.index * columns, row.index * columns + columns).map((track, column) => {
-          const index = row.index * columns + column;
-          const isNow = track.id === nowId;
-          const liked = likedIds.has(track.id);
-          return (
-            <li
-              key={`${track.id}:${index}`}
-              aria-posinset={index + 1}
-              aria-setsize={tracks.length}
-              className="absolute top-0 left-0 focus-within:z-10 hover:z-10"
-              style={{
-                width: tile,
-                transform: `translate(${column * (tile + GAP_X)}px, ${row.start - offset}px)`,
-              }}
-            >
-              <TrackTile
-                track={track}
-                isNow={isNow}
-                playing={isNow && playing}
-                liked={liked}
-                source={source}
-                onPoint={() => pointAt(track.artworkUrl)}
-                onLike={() => toggleLike(track, liked)}
-                onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
-              />
-            </li>
-          );
-        }),
+    <>
+      <ul
+        ref={wall}
+        aria-label={label}
+        onMouseLeave={() => pointAt(null)}
+        onBlur={(event) => leavesGroup(event) && pointAt(null)}
+        className="relative"
+        style={{ height: Math.max(0, rows.getTotalSize() - GAP_Y) }}
+      >
+        {virtual.flatMap((row) =>
+          tracks.slice(row.index * columns, row.index * columns + columns).map((track, column) => {
+            const index = row.index * columns + column;
+            const key = keys[index] as string;
+            const [x, y] = place(index);
+            return (
+              <li
+                key={key}
+                data-key={key}
+                aria-posinset={index + 1}
+                aria-setsize={tracks.length}
+                className="absolute top-0 left-0 focus-within:z-10 hover:z-10"
+                style={{ width: tile, transform: `translate(${x}px, ${y}px)` }}
+              >
+                {tileOf(track)}
+              </li>
+            );
+          }),
+        )}
+        {/* Covers on their way out, a moment longer where they were. */}
+        {ghosts
+          .filter((ghost) => {
+            const row = Math.floor(ghost.index / columns);
+            return row >= firstRow && row <= lastRow;
+          })
+          .map((ghost) => {
+            const [x, y] = place(ghost.index);
+            return (
+              <li
+                key={ghost.key}
+                data-key={ghost.key}
+                data-ghost=""
+                inert
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0"
+                style={{ width: tile, transform: `translate(${x}px, ${y}px)` }}
+              >
+                {tileOf(ghost.track)}
+              </li>
+            );
+          })}
+      </ul>
+      {dateOf && months.length > 0 && (
+        <TimeHandle months={months} indexAtTop={indexAtTop} toIndex={toIndex} label={label} />
       )}
-    </ul>
+    </>
   );
 }
 
