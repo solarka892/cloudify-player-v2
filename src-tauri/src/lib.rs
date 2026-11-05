@@ -5,12 +5,14 @@ mod commands;
 mod diary_file;
 mod error;
 mod keychain;
+mod resume_file;
 mod signin;
 mod state;
 
 use tauri::{Manager, WindowEvent};
 
 use crate::diary_file::DiaryState;
+use crate::resume_file::ResumeFiles;
 use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -19,14 +21,22 @@ pub fn run() {
     tauri::Builder::default()
         .manage(state)
         .setup(|app| {
+            let data = app
+                .path()
+                .app_data_dir()
+                .map_err(|error| format!("no folder for the app's data: {error}"));
             // The listening diary: a file in the app's own data folder, never anywhere else.
-            let diary = match app.path().app_data_dir() {
+            let diary = match &data {
                 Ok(folder) => DiaryState::open(&folder.join(diary_file::FILE)),
-                Err(error) => {
-                    DiaryState::unavailable(format!("no folder for the app's data: {error}"))
-                }
+                Err(reason) => DiaryState::unavailable(reason.clone()),
             };
             app.manage(diary);
+            // Where the player stopped, for the next run: the same folder, for every window.
+            let resume = match data {
+                Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
+                Err(reason) => ResumeFiles::unavailable(reason),
+            };
+            app.manage(resume);
             // Find the `client_id` now, so the first real request does not wait for it.
             let client = app.state::<AppState>().client_unsigned();
             tauri::async_runtime::spawn(async move {
@@ -88,6 +98,9 @@ pub fn run() {
             commands::diary::diary_city,
             commands::diary::diary_forget,
             commands::diary::diary_clear,
+            commands::resume::resume_read,
+            commands::resume::resume_keep,
+            commands::resume::resume_forget,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

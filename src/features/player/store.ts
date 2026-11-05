@@ -15,7 +15,6 @@ import {
   startOrder,
   without,
 } from "@/features/player/queue";
-import { loadResumePoint } from "@/features/player/resume";
 import { formatCount, plural } from "@/ui/format";
 
 export type { QueueEntry } from "@/features/player/queue";
@@ -30,8 +29,6 @@ export type QueueSource =
   | { kind: "artist"; title: string }
   | { kind: "station"; title: string }
   | { kind: "search"; title: string }
-  /** The track the app picked up where it stopped last time. */
-  | { kind: "resume" }
   /** A night or an evening played again from the diary. */
   | { kind: "diary"; title: string };
 
@@ -101,6 +98,17 @@ interface PlayerState extends QueueOrder {
   options: QueueOptions;
 
   playQueue: (tracks: Track[], index: number, source: QueueSource, options?: QueueOptions) => void;
+  /**
+   * Puts back the queue the last run left, paused where it stopped: nothing
+   * plays until asked, and the sound is asked for again then. Only into an
+   * empty player; `false` when something is queued already.
+   */
+  restore: (
+    order: QueueOrder & { heard: ReadonlySet<number> },
+    source: QueueSource | null,
+    position: number,
+    options?: QueueOptions,
+  ) => boolean;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
   next: (reason?: SkipReason) => void;
@@ -180,37 +188,6 @@ function orderOf(source: QueueSource | null): string {
   }
 }
 
-/** After a restart the last track waits, paused, where it stopped. */
-function restored(): Pick<
-  PlayerState,
-  "queue" | "index" | "original" | "heard" | "source" | "position" | "duration" | "startAt"
-> {
-  const point = loadResumePoint();
-  if (!point) {
-    return {
-      queue: [],
-      index: -1,
-      original: null,
-      heard: new Set(),
-      source: null,
-      position: 0,
-      duration: 0,
-      startAt: 0,
-    };
-  }
-  const first = entry(point.track);
-  return {
-    queue: [first],
-    index: 0,
-    original: null,
-    heard: new Set([first.key]),
-    source: { kind: "resume" },
-    position: point.position,
-    duration: point.track.durationMs / 1000,
-    startAt: point.position,
-  };
-}
-
 export const usePlayer = create<PlayerState>()((set, get) => {
   /** Makes `index` of `queue` the playing entry, from its start. */
   const playAt = (queue: readonly QueueEntry[], index: number) => {
@@ -244,7 +221,14 @@ export const usePlayer = create<PlayerState>()((set, get) => {
   };
 
   return {
-    ...restored(),
+    queue: [],
+    index: -1,
+    original: null,
+    heard: new Set(),
+    source: null,
+    position: 0,
+    duration: 0,
+    startAt: 0,
     repeat: savedRepeat(),
     playing: false,
     buffering: false,
@@ -277,6 +261,29 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         noticeAction: null,
         loadId: s.loadId + 1,
       }));
+    },
+
+    restore: (order, source, position, options = {}) => {
+      const now = order.queue[order.index];
+      if (!now || get().index >= 0) return false;
+      set((s) => ({
+        queue: order.queue,
+        index: order.index,
+        original: order.original,
+        heard: order.heard,
+        source,
+        options,
+        playing: false,
+        buffering: false,
+        position,
+        duration: now.track.durationMs / 1000,
+        startAt: position,
+        notice: null,
+        noticeShort: null,
+        noticeAction: null,
+        loadId: s.loadId + 1,
+      }));
+      return true;
     },
 
     toggle: () => {

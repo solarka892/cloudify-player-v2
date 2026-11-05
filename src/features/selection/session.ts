@@ -3,19 +3,23 @@ import { relatedTracks, trackStation } from "@/api/player";
 import type { Track } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { noteMore, takeBackRejected } from "@/features/diary/record";
+import { isTrack, leanTrack } from "@/features/player/resume";
 import { type QueueOptions, usePlayer } from "@/features/player/store";
 import {
   explainer,
   NOVELTY_STEPS,
   type Pick,
   type Pool,
+  type Seed,
   type Selection,
   type SelectionInput,
+  SOURCES,
+  type SourceId,
   type Steer,
   select,
   tracksOf,
 } from "@/features/selection/engine";
-import type { MoodId } from "@/features/selection/moods";
+import { MOODS, type MoodId } from "@/features/selection/moods";
 import { nextSeed } from "@/features/selection/random";
 import { useSelectionSettings } from "@/features/selection/settings";
 import {
@@ -74,7 +78,8 @@ export function provide(base: BaseInput) {
   const before = useSelectionSession.getState().base;
   useSelectionSession.setState({ base });
   // The diary changed (a play written, a play forgotten, everything erased): the reasons say so.
-  if (before && before.taste !== base.taste) refreshFacts();
+  // The first reading also explains a queue the last run left, kept without its reasons.
+  if (!before || before.taste !== base.taste) refreshFacts();
 }
 
 /** Works out again why each queued track is there, from the diary as it is now. */
@@ -209,6 +214,94 @@ export function start(selection: Selection, index = 0) {
   if (tracks.length === 0) return;
   usePlayer.getState().playQueue(tracks, index, { kind: "selection" }, options());
   remember(selection, true);
+}
+
+/** The selection's side of a queue kept for the next run. */
+interface SelectionSave {
+  mood: MoodId;
+  seed: number;
+  /** The tracks radios and related lists grew from, each once. */
+  seeds: Track[];
+  /** Where each queued track came from; why is worked out again from the diary as it is then. */
+  picks: {
+    id: number;
+    source: SourceId;
+    seed: { id: number; reason: Seed["reason"]; at: number | null } | null;
+  }[];
+}
+
+/** What a selection queue of `tracks` needs to go on after a restart: its mood, its order and its picks. */
+export function saveSelection(tracks: readonly Track[]): SelectionSave {
+  const s = useSelectionSession.getState();
+  const seeds = new Map<number, Track>();
+  const picks: SelectionSave["picks"] = [];
+  for (const track of tracks) {
+    const pick = s.picks.get(track.id);
+    if (!pick) continue;
+    if (pick.seed) seeds.set(pick.seed.track.id, leanTrack(pick.seed.track));
+    picks.push({
+      id: track.id,
+      source: pick.source,
+      seed: pick.seed && { id: pick.seed.track.id, reason: pick.seed.reason, at: pick.seed.at },
+    });
+  }
+  return { mood: s.mood, seed: s.seed, seeds: [...seeds.values()], picks };
+}
+
+const MOOD_IDS = new Set<unknown>(MOODS.map((mood) => mood.id));
+const SOURCE_IDS = new Set<unknown>(SOURCES);
+const SEED_REASONS = new Set<unknown>(["finished", "played", "liked", "more"]);
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/** A kept selection side that holds together; a pick that does not is left out. */
+function selectionSaveOf(value: unknown): SelectionSave | null {
+  if (!isObject(value) || !MOOD_IDS.has(value.mood) || !isNumber(value.seed)) return null;
+  if (!Array.isArray(value.seeds) || !value.seeds.every(isTrack) || !Array.isArray(value.picks)) {
+    return null;
+  }
+  const picks = value.picks.filter((pick: unknown): pick is SelectionSave["picks"][number] => {
+    if (!isObject(pick) || !isNumber(pick.id) || !SOURCE_IDS.has(pick.source)) return false;
+    const seed = pick.seed;
+    return (
+      seed === null ||
+      (isObject(seed) &&
+        isNumber(seed.id) &&
+        SEED_REASONS.has(seed.reason) &&
+        (seed.at === null || isNumber(seed.at)))
+    );
+  });
+  return { mood: value.mood as MoodId, seed: value.seed, seeds: value.seeds, picks };
+}
+
+/**
+ * Picks a selection queue the last run left back up: its mood, its order and
+ * where each track came from (why is worked out again from the diary as it is
+ * now). Returns what the player needs to keep refilling it.
+ */
+export function resumeSelection(saved: unknown, tracks: readonly Track[]): QueueOptions {
+  const save = selectionSaveOf(saved);
+  if (save) {
+    const queued = new Map(tracks.map((track) => [track.id, track]));
+    const seeds = new Map(save.seeds.map((track) => [track.id, track]));
+    const picks = new Map<number, Pick>();
+    for (const kept of save.picks) {
+      const track = queued.get(kept.id);
+      if (!track) continue;
+      const grewFrom = kept.seed ? seeds.get(kept.seed.id) : undefined;
+      const seed: Seed | null =
+        kept.seed && grewFrom
+          ? { track: grewFrom, reason: kept.seed.reason, at: kept.seed.at }
+          : null;
+      picks.set(track.id, { track, source: kept.source, seed, facts: [] });
+    }
+    useSelectionSession.setState({ mood: save.mood, seed: save.seed, picks, places: null });
+    refreshFacts();
+  }
+  return options();
 }
 
 /** A new mood: a playing selection keeps its track and changes what follows. */

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { session, signInWithToken, signInWithWindow, signOut } from "@/api/session";
 import type { Me, SessionState } from "@/api/types";
-import { forgetResumePoint } from "@/features/player/resume";
+import { forgetResume } from "@/features/player/resumeKeeper";
 import { usePlayer } from "@/features/player/store";
 import { useConnection, useProblems } from "@/features/problems/store";
 import { askAgain } from "@/features/problems/watch";
@@ -34,7 +34,7 @@ function useSignedIn() {
       // A new account must not see the previous one's cached library, nor play its queue.
       if (before?.state === "signed-in") {
         usePlayer.getState().stop();
-        forgetResumePoint();
+        forgetResume();
       }
       client.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] });
     }
@@ -59,7 +59,7 @@ export function useSignOut() {
     mutationFn: signOut,
     onSuccess: () => {
       usePlayer.getState().stop();
-      forgetResumePoint();
+      forgetResume();
       // What went wrong for this account is not the next one's news.
       useProblems.setState({ list: [], open: false, focus: null });
       useConnection.getState().renewed();

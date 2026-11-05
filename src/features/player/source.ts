@@ -39,8 +39,6 @@ export function fromTitle(source: QueueSource | null): string {
       return "Из репостов";
     case "history":
       return "Из истории";
-    case "resume":
-      return "С прошлого раза";
     case "diary":
       return `Из дневника · ${source.title}`;
     case "artist":

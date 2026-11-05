@@ -22,6 +22,7 @@ import type {
   Waveform,
 } from "@/api/types";
 import { answerDiary } from "@/dev/diary";
+import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
 
 const art = (key: string, ext = "jpg") => `https://i1.sndcdn.com/artworks-${key}-large.${ext}`;
@@ -608,6 +609,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
     default: {
       const written = answerDiary(command, args, [...likes, played, ...station]);
       if (written !== undefined) return written;
+      const kept = answerResume(command, args);
+      if (kept !== undefined) return kept;
       const searched = answerSearch(searchPools, command, args);
       if (searched !== undefined) return searched;
       throw new ApiError("app", `dev backend: no stand-in for ${command}`);

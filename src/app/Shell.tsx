@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Me } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { ScrollRoot } from "@/app/scrollRoot";
@@ -22,6 +22,7 @@ import { useHotkeys } from "@/features/player/hotkeys";
 import { KeysHelp } from "@/features/player/KeysHelp";
 import { PlayerBar } from "@/features/player/PlayerBar";
 import { QueueSheet } from "@/features/player/QueueSheet";
+import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Part } from "@/features/problems/Part";
 import { useLightsOut } from "@/features/problems/store";
@@ -60,6 +61,8 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => setScroller(page.current), []);
 
   useEffect(() => startAudioEngine(), []);
+  // The queue the last run left comes back paused, before the first frame; from here on it is kept.
+  useLayoutEffect(() => startResume(me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.
   useEffect(() => startDiaryRecorder(), []);
   // A lost network is watched for its return; what could not load then loads by itself.

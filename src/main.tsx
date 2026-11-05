@@ -6,7 +6,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
 import { queryClient } from "@/app/queryClient";
+import { preloadResume } from "@/features/player/resumeKeeper";
 import { WholeApp } from "@/features/problems/Part";
+
+// Where the player stopped last time is read while the app still asks who is signed in.
+void preloadResume();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");

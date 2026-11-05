@@ -17,10 +17,11 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useOpener } from "@/features/library/nav";
 import { useLikes } from "@/features/library/queries";
 import { usePanels } from "@/features/player/panels";
+import { useResume } from "@/features/player/resumeKeeper";
 import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -71,6 +72,13 @@ export function PlayerBar() {
   );
   const { toggle, next, previous, seek, setVolume, toggleMute, toggleShuffle, cycleRepeat, say } =
     usePlayer.getState();
+  // After a restart: where the track picked up, pinned over the waveform for a few seconds.
+  const pickedUp = useResume((s) => s.hint);
+  const mark = useMemo(
+    () =>
+      pickedUp === null ? null : { at: pickedUp, text: `Продолжил с ${formatSeconds(pickedUp)}` },
+    [pickedUp],
+  );
   const loudness = useLoudness(track);
   const likes = useLikes();
   const open = useOpener();
@@ -241,13 +249,18 @@ export function PlayerBar() {
           </button>
         </div>
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-fg-faint tabular-nums">
-          <span className="min-w-[30px] text-right">{formatSeconds(position)}</span>
+          <span
+            className={`min-w-[30px] text-right transition-colors duration-300 motion-reduce:transition-none ${mark ? "text-glow-1" : ""}`}
+          >
+            {formatSeconds(position)}
+          </span>
           <WaveformSeek
             loudness={loudness}
             position={position}
             duration={duration}
             onSeek={seek}
             disabled={!track}
+            mark={track ? mark : null}
           />
           <span className="min-w-[30px]">{formatSeconds(duration)}</span>
         </div>
