@@ -176,10 +176,36 @@ components:
   input-filter-focus:
     backgroundColor: "{colors.smoke-hover}"
   button-jump:
-    backgroundColor: "{colors.smoke}"
-    textColor: "{colors.fg}"
+    backgroundColor: "rgb(26 26 30 / 0.84)"
+    textColor: "rgb(255 255 255 / 0.85)"
     rounded: "{rounded.pill}"
     size: "40px"
+  button-jump-hover:
+    backgroundColor: "rgb(48 48 54 / 0.92)"
+    textColor: "#ffffff"
+  month-bubble:
+    backgroundColor: "rgb(22 22 26 / 0.82)"
+    textColor: "#ffffff"
+    typography: "{typography.title}"
+    rounded: "19px"
+    height: "38px"
+    padding: "0 17px"
+  month-bubble-held:
+    backgroundColor: "rgb(34 34 40 / 0.9)"
+  month-handle:
+    width: "22px"
+    height: "52px"
+  month-handle-bar:
+    backgroundColor: "rgb(255 255 255 / 0.42)"
+    rounded: "3px"
+    width: "5px"
+    height: "44px"
+  month-handle-bar-active:
+    backgroundColor: "rgb(255 255 255 / 0.9)"
+    width: "8px"
+    height: "52px"
+  month-handle-bar-held:
+    backgroundColor: "{colors.glow-1}"
   track-tile:
     backgroundColor: "{colors.panel-hover}"
     textColor: "{colors.fg}"
@@ -534,7 +560,7 @@ The three hex values in the frontmatter are the registered initial values shown 
 - **Muted** (`fg-muted`): artist names, secondary lines, idle icons, nav tabs at rest.
 - **Faint** (`fg-faint`): counts, durations, timestamps, the disclaimer. It is the lowest text tone allowed and is used only for short labels.
 - **Ink** (`ink`): text and icons on white pills and the selected chip.
-- **Smoke** (`smoke`, `smoke-hover`) with **Rim** (`rim`): the translucent dark fill and 1 px inner rim of everything that sits on the light: secondary round buttons, mood, section and setting chips, the library's and the diary's filter well and its jump round, the day on screen in the diary's day strip, and the learning badge beside the mood chips. Over a cover (the heart and «…» rounds on a track tile) the smoke deepens to black at 72 %, 90 % on hover, so the rounds hold up on any artwork.
+- **Smoke** (`smoke`, `smoke-hover`) with **Rim** (`rim`): the translucent dark fill and 1 px inner rim of everything that sits on the light: secondary round buttons, mood, section and setting chips, the library's and the diary's filter well, the day on screen in the diary's day strip, and the learning badge beside the mood chips. Over a cover (the heart and «…» rounds on a track tile) the smoke deepens to black at 72 %, 90 % on hover, so the rounds hold up on any artwork.
 - **Veil** (`veil`): white at 7 % for wells on ground or panel: the top bar's search field, the token input, the city field in «Где ты», state badges, the keyboard hint, keycaps.
 
 ### Named Rules
@@ -583,7 +609,7 @@ A full-height window: the page scrolls under a floating 68 px top bar, and an 84
 - **Hero:** a two-column grid, the text column flexible and the cover column `clamp(220px, 21vw, 300px)`, 48 px apart. The text starts at `clamp(88px, 13vh, 112px)` from the top, so it clears the top bar on short windows. Inside the text column the rhythm is 18 px (word to lead), 26 px (lead to actions), 22 px (actions to moods); actions are 12 px apart, chips 8 px. The actions are the primary pill, then the 54 px rounds (next, «не то», the sliders round that opens the desk); the learning badge follows the five mood chips on their row while the selection is still learning.
 - **Home grid:** three columns at 400 : 520 : 344 with 32 px gaps («Продолжить», «Лайки», «Плейлисты»). At 1179 px and narrower it becomes two columns with a 40 px row gap: resume and playlists on top, likes across the full width below.
 - **Sections:** an 18 px gap from the section title to its content (12 px for track lists, whose rows carry their own padding). Track rows are 50 px tall.
-- **Library page:** no side column. The light spans the full width (a 480 px box, the ribbon 420 px tall from 24 px down), and the content sits on it at the 56 px gutter: «Библиотека» from `clamp(88px, 13vh, 104px)` with 24 px below it, then the actions row (the white shuffle pill, the 340 px filter well, the jump round pushed to the far end; 12 px apart), then the section chips (8 px apart, 32 px below), then the content.
+- **Library page:** no side column. The light spans the full width (a 480 px box, the ribbon 420 px tall from 24 px down), and the content sits on it at the 56 px gutter: «Библиотека» from `clamp(88px, 13vh, 104px)` with 24 px below it, then the actions row (the white shuffle pill, then the 340 px filter well, 12 px apart; the row ends there), then the section chips (8 px apart, 32 px below), then the content.
 - **Diary page:** the library's page on the same light, with no rail and no face. «Дневник» from `clamp(80px, 13vh, 104px)` at `min(108px, 12.5cqi, 15vh)`; the lead 18 px under it (max 60ch); the facts row 22 px under that (8 px apart); then 14 px to the sticky row (the 340 px find well, then the day strip taking all the rest, 12 px apart, no jump round). Days are 36 px apart (the first 24 px under the sticky row, which keeps 12 px of its own below), each header 12 px above its parts, parts 12 px apart. At 700 px tall or less the header tightens so plays show in the first view: lead 10 px under the word, chips 14 px under the lead, 6 px to the row, the first day 16 px under it. A day picked on the strip scrolls in leaving 156 px for the top bar and the stuck row; the day on screen is the last whose top has passed 220 px.
 - **Day strip:** one column per day, newest at the right, as many days as fit up to 31 at 30 px a column (26 px wide, 4 px apart). Below three weeks at that width the columns narrow (to 20 px) to keep 21 days; only below that do days drop off. A 1 px divider (white at 12 %, 30 px tall, 4 px either side) stands before each Monday.
 - **Search page:** the library's page without a rail, on the same light (see The Answer First Rule): the fitted title from `clamp(88px, 13vh, 112px)` with 24 px below it, one lead line 18 px under it and its actions 26 px under that (12 px apart); a found artist's circular face sits at the right, 40 px from the text. Then the sticky actions row holds the kinds (chips 8 px apart), and the results start 20 px below it. «Всё» is one shelf of the ten best tracks as two columns of rows (32 px apart, five rows each, read down the first column), then shelves of albums (the found artist's own first), playlists and people (people from 150 px). A kind opened in full is a 164 px tile grid, or for tracks a 240 px filter column beside the windowed list, 32 px apart. Choosing a kind scrolls back to where the results start if the page has passed it, leaving 136 px for the top bar and the stuck chips. Results page in by offset (40 tracks, 30 tiles at a time) when the end of the list is within 1 200 px. An artist or playlist opened from the results takes the page's place with a «Поиск» back link, and coming back lands where the results were left.
@@ -591,12 +617,13 @@ A full-height window: the page scrolls under a floating 68 px top bar, and an 84
 - **Walls (a section in full):** track covers in columns of at least 196 px (six across a 1440 px window), 24 px apart across and 28 px down, the caption included in each row. Playlist, person and station tiles use a 164 px minimum grid with 18 / 20 px gaps.
 - **Opened playlist or person:** a back link, the fitted name with its lead line, and the face at the right (`clamp(180px, 20cqi, 240px)`, 40 px from the text, bottoms aligned). The face hides when the content column is narrower than 768 px; the name then takes the full width.
 - **Sticky actions:** the actions row (the library's, the diary's find well and day strip, or search's kinds) sticks 68 px from the top, under the top bar, and spans the full width; once the page has scrolled past it, it grows the top bar's backing (ground at 80 %, strong blur) over 200 ms.
+- **Page overlay:** a pointer-transparent layer over the page area (from the window's top to the player bar) that does not scroll; only its own controls take the pointer. It stands above the page and above the top bar and the stuck row (z 21 over their 20), and under «Что не так», the queue, the key help, the desk (40–45) and the floating menus (50). What a long list keeps at the window's edge lives here: the month handle in a 30 px strip at the right edge from 76 px under the top to 84 px above the player bar, and the jump round 8 px from the right edge and 20 px above the player bar, inside the 56 px gutter and 8 px clear of the wall.
 - **Player bar:** three columns: now playing at `clamp(180px, 24vw, 320px)`, the transport with the waveform taking all remaining width, then secondary controls and a 92 px volume slider; column gaps `clamp(16px, 2.2vw, 30px)`. At 1100 px and narrower the now-playing column is a fixed 180 px and the volume slider 72 px, so the waveform keeps its room; while the selection plays, the right-hand controls also tighten to 6 px apart, and the separator, the disabled lyrics round and the disabled shuffle step out.
 - **Sheets over the player:** the queue floats 16 px from the right edge and 12 px above the bar (`bottom: 96px`), `min(430px, 100vw − 32px)` wide and `min(660px, 100vh − 180px)` tall, so it never reaches under the top bar. The key help spans the full width directly on top of the bar (from 84 px up), 32 px side padding, its keyboard at the left and its text 36 px to the right; its key map is one column, two from 1100 px. «Настроить подборку» takes the key help's place and material: full width directly on top of the bar, 22 / 32 / 26 px padding, up to 76 px from the window's top (the top bar's line) and scrolling inside beyond that. Its header row (title, learning badge, × at the far end, 14 px apart) sits 18 px above three columns at 1.15 : 1 : 0.85 with 32 px gaps; at 1179 px and narrower they become two, the balance column spanning both with its strip of covers 12 across in one row, the sources and «Что подборка знает о тебе» side by side below. Only one shows at a time: the queue and the desk take turns (opening one closes the other), and while the key help is open either steps aside and comes back after.
 - **Full-screen states** (sign-in, unreachable): the same light centred vertically, content capped at 1100 px, scrolling instead of clipping in a small window, the disclaimer pinned at the bottom.
 
 ### Named Rules
-**The Windowed Wall Rule.** A wall that can hold thousands of covers keeps only the rows near the screen in the page (two rows of overscan), all rows one fixed height, so 5 000 likes scroll and filter as lightly as one screen. Loading walls show quiet `panel` tiles in the wall's own rhythm.
+**The Windowed Wall Rule.** A wall that can hold thousands of covers keeps only the rows near the screen in the page (two rows of overscan), all rows one fixed height, so 5 000 likes scroll and filter as lightly as one screen. When a like changes, only the covers in the page move (see Cover Motion); the rest are simply in their new places when they come in. Loading walls show quiet `panel` tiles in the wall's own rhythm.
 
 **The One Row Shelf Rule.** A shelf shows one row that fits the window and nothing more; the rest is one click away through its title, never behind a sideways scroll.
 
@@ -627,10 +654,15 @@ Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground
 - **Key edges** (`inset 0 -1px 0 rgb(255 255 255 / 0.06)` on a keycap; `inset 0 -2px 0` in `glow-1` at 70 % on a drawn key that does something): a bottom edge, not a lift.
 - **Status ping** (`box-shadow: 0 0 0 6px` in `glow-1` at 35 %, widening to 14 px as it fades, with a 1.08 scale, over 900 ms): the status button when an action fails. A ring that fades, not a lift; none under reduced motion.
 - **Now playing ring** (`box-shadow: 0 0 0 3px var(--glow-1)`): the cover of the playing track on a wall or shelf. A ring in the music's colour, not a lift.
+- **Float over the page** (`box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.8)`, 0.85 on the jump round, always with the inner rim): the month bubble and the jump round, which hang on the page overlay over covers, not on the light. They are frosted glass: a dark fill at 82–84 % (`rgb(22 22 26)` / `rgb(26 26 30)`) behind a 20 px backdrop blur with saturate 1.4.
+- **Handle halo** (`box-shadow: 0 0 0 1px rgb(8 8 10 / 0.35)`): the month handle's white bar, so it holds an edge over a white cover. An edge, not a lift.
+- **Arriving ring** (a 2 px conic ring 1 px outside the jump round, `glow-1` for what has arrived over white at 10 % for the rest): how much of a list is in while it still loads. A ring in the music's colour, not a lift.
 - **Text on light** (`text-shadow: 0 10px 50px rgb(0 0 0 / 0.35)` on display, `0 2px 16px rgb(0 0 0 / 0.4)` on the lead): keeps type readable whatever colour the light takes.
 
 ### Named Rules
 **The Tonal Step Rule.** Cards and tiles are flat panels; they never get a drop shadow. A shadow means the thing is floating over other content (a menu, a sheet over the player, a dragged row, a white play round over artwork) or is the hero cover and its twin, the opened face.
+
+**The Still Corner Rule.** What a long list keeps at the window's edge (the month handle, the jump round) is drawn on the page overlay, so it never scrolls away with the page, and it is frosted glass with the float shadow, not smoke: it floats over covers, not on the light.
 
 **The Grain Over Light Rule.** Any surface that shows the ribbon also carries the grain overlay.
 
@@ -638,7 +670,7 @@ Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground
 
 ## Shapes
 
-Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights and mosaics 12 px, filter choices and the desk's source icon wells 10 px, list thumbnails 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist among the search suggestions. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
+Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights and mosaics 12 px, filter choices and the desk's source icon wells 10 px, list thumbnails 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. The month bubble is a 38 px capsule (19 px corners) and the month handle's bar a 5 × 44 px rounded strip (3 px corners); the jump round is a circle. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist among the search suggestions. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
 
 ## Components
 
@@ -697,13 +729,23 @@ The track filters beside the full list, like soundcloud.com's, in Cloudify's mat
 
 ### Track Tile
 A track as its big cover: square, 12 px corners, `panel-hover` while loading. The title (Manrope 800, 14.5px) and the artist (muted 13px, a link to the artist) are always shown under it, never only on hover.
-- **Hover / focus anatomy:** the cover scales to 1.04 over 300 ms; a black veil at 35 % comes up; a 56 px white play round appears in the centre (pause when it is the playing track); a heart round and a «…» round (36 px, deep smoke with the rim) rise 4 px into the bottom-right corner. All of it also shows on keyboard focus, and stays while the menu is open. The veil and play round are pointer-transparent: the cover itself is the play button.
+- **Hover / focus anatomy:** the cover scales to 1.04 over 300 ms; a black veil at 35 % comes up; a 56 px white play round appears in the centre (pause when it is the playing track); a heart round and a «…» round (36 px, deep smoke with the rim) rise 4 px into the bottom-right corner. The heart answers its press: it swells to 1.28 as it fills (420 ms) and gives to 0.78 as it empties (300 ms), on `cubic-bezier(0.2, 0.8, 0.2, 1)`; none under reduced motion. All of it also shows on keyboard focus, and stays while the menu is open. The veil and play round are pointer-transparent: the cover itself is the play button.
 - **Now playing:** the cover gets the `glow-1` ring, a small `AudioLines` round at the top right (dimmed when paused), and the title turns `glow-1`. A liked heart is filled `glow-1`.
 - **Go+ preview:** a «Go+ · 30 с» chip at the top left of the cover.
 - **Unplayable:** the cover drops to 35 % and its caption to 45 %, the cover is disabled and shows no play round, and the second line is the reason (faint) instead of the artist.
 
 ### Shelves
 A section on «Всё» is a shelf: its title in Section type, the count in faint label figures, and a chevron, all one button that opens the whole section; on hover the chevron moves 2 px right and turns white. Under it, exactly one row of track tiles or of playlist, person or station tiles.
+
+### Cover Motion
+How a wall or a shelf of track covers answers a like. Every cover keeps its own key, so the same track is the same cover before and after.
+- **Leaving** (an unlike): the cover stays a moment in its old place as an inert ghost. Its colour drains first (grayscale 1, brightness 0.55 by 38 % of the way), then it shrinks to 0.82 and fades, 420 ms ease-in-out. Focus inside it moves to the cover that takes its place.
+- **Closing up:** the other covers wait 140 ms, then slide to their new places over 420 ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`; a cover that wraps to the row above travels there diagonally.
+- **Arriving** (a new like, «Вернуть», a refused unlike): after the same 140 ms the cover opens its gap and grows in from 0.84, grey first (brightness 0.5–0.6), then in its colours, 520 ms on `cubic-bezier(0.16, 1, 0.3, 1)`. A cover taken back while still leaving simply turns round.
+- **On a shelf:** what a new like pushes past the end slides 40 px right and fades (260 ms ease-in); what an unlike pulls in from beyond the end slides in from 40 px right (340 ms).
+- **Reduced motion:** nothing travels. A leaving cover fades out (200 ms), moved covers show their change by fading from 0.35 to 1 (240 ms), arriving ones fade in.
+
+**The Small Change Rule.** Only a small change moves: at most three covers out and in together, the rest in the same order. A filter, a page of likes arriving or another section is a new list and is drawn at once.
 
 ### Playlist, Person and Station Tiles
 Things you open rather than play.
@@ -712,7 +754,18 @@ Things you open rather than play.
 - **Station:** a playlist-style panel tile with the artist's face as a square cover; pressing anywhere plays the radio, and the white round shows it.
 
 ### Library Actions Row
-The white shuffle pill («Перемешать все 1 574», which shuffles every like, not the loaded ones), the filter well, and at the far end a 40 px smoke jump round that appears only on pages at least four screens long and points toward the further end. A page with its own way around leaves the round out: the diary's row is its find well and its day strip. On an opened item the pill is that item's own action («Слушать», «Радио артиста») with 54 px smoke rounds beside it. The row sticks under the top bar and grows its frosted backing once stuck.
+The white shuffle pill («Перемешать все 1 574», which shuffles every like, not the loaded ones), then the filter well; the row ends at the filter. The way to the far end of a long list is the jump round in the window's corner (see Jump Round). On an opened item the pill is that item's own action («Слушать», «Радио артиста») with 54 px smoke rounds beside it. The row sticks under the top bar and grows its frosted backing once stuck.
+
+### Jump Round
+A long list's way to its far end and back, in the window's bottom-right corner on the page overlay, like the ↓ in a chat. A 40 px circle of frosted glass (see Float over the page) with a 20 px `ChevronDown` at stroke 2.2 in white at 85 % (white on hover, as the glass deepens). It rises in (from 10 px lower at 0.94, 200 ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`) only on pages at least four screens long; in the top half it goes to the end, past the middle its chevron turns over (180°, 300 ms) and it goes back up. A press nudges the chevron 4 px down and back (260 ms), never the round, so it does not slip from under the pointer; none under reduced motion. While the list still arrives it wears the arriving ring, and once pressed toward the end it follows the end until the rest is in (a move of one's own lets go); its title then says «В конец списка — загружено N из M», otherwise it names its key («В конец списка (fn →)», «В начало списка (Home)»). Library sections, opened items and search have it; a page with its own way around leaves it out: the diary, which has its day strip.
+
+### Month Handle
+A long wall's way through time, as in Telegram's fast scroller, on the likes wall (each cover dated by when it was liked). Nothing shows at rest, and while it exists the window's own scrollbar is hidden: this is the one to take.
+- **Strip:** 30 px wide at the window's right edge, from 76 px under the top to 84 px above the player bar, on the page overlay.
+- **Handle:** a 22 × 52 px grip whose 5 × 44 px bar is white at 42 % with 3 px corners and the handle halo. Hover or focus grows the bar to 8 × 52 at white 90 % (150 ms); held, it fills `glow-1`.
+- **Month bubble:** 30 px from the edge and centred on the grip, «Март 2024» in Manrope 800 at 15px white on frosted glass (38 px tall, 19 px corners, 17 px side padding, the inner rim and the float shadow), sliding 6 px in as it shows (200 ms; no slide under reduced motion). It can be grabbed like the handle and deepens to `rgb(34 34 40 / 0.9)` on hover or while held.
+- **Waking:** scrolling wakes it; it rests 3 s after the last scroll and 1.5 s after the pointer leaves, never while hovered, held or focused. Asleep, a press on the edge only wakes it; awake, a press beside the grip brings the grip to the pointer, and dragging carries the page, the month changing as it goes.
+- **Keyboard:** a vertical slider whose value reads as the month: ↑ / ↓ a month, Page Up / Page Down a year, Home / End the ends. Its keys are its own while it has the focus.
 
 ### Opened Item Header
 A back link to the section it came from (32 px, white at 75 % with a chevron; a white-10 % pill on hover), then the fitted name, then one lead line (17px, white at 80 %, max 60ch) saying what it is and how much of it there is. On wide stages the face sits at the right: a playlist's mosaic with 26 px corners, an artist's face as a circle, both with the hero cover shadow. The page's light takes this face's colours. Someone else's playlist names its author in the lead, and the name opens them. On the search page the found artist's header is a way in: the fitted name (underlined on hover) and the face (lifting to 1.03) both open the artist's page.
@@ -722,7 +775,7 @@ From a tile's «…» round: a 240 px `panel` with a `line` border, 16 px corner
 
 ### Track Row
 50 px rows: a 44 px thumbnail (9 px corners), title in Manrope 800 with the artist below in muted 13px, an optional state badge, and the full duration in faint tabular figures. Hover tints the row white at 5 %. The playing track's title turns `glow-1`. A track that cannot play is disabled with its art and text at 40 %, and its badge says why before anyone presses play.
-- **Found track row (search):** 56 px, 10 px side padding, 12 px between parts, 12 px corners. The whole row plays (pause when it is the playing track); on hover or focus the 44 px thumbnail takes a black veil at 45 % with a white play glyph, and at the right a heart and a «…» (32 px bare rounds, muted, white at 8 % on hover) appear before the duration (faint tabular figures, 44 px). The heart stays shown when liked (filled `glow-1`), the «…» while its menu is open, and the row keeps its tint meanwhile. The title is 14.5px 800 on one line with its full name as a tooltip; under it the state badge, then the artist as a link that opens them. Pointing at a row relights the page (The Pointed Light Rule).
+- **Found track row (search):** 56 px, 10 px side padding, 12 px between parts, 12 px corners. The whole row plays (pause when it is the playing track); on hover or focus the 44 px thumbnail takes a black veil at 45 % with a white play glyph, and at the right a heart and a «…» (32 px bare rounds, muted, white at 8 % on hover) appear before the duration (faint tabular figures, 44 px). The heart stays shown when liked (filled `glow-1`) and answers its press as the track tile's does, the «…» while its menu is open, and the row keeps its tint meanwhile. The title is 14.5px 800 on one line with its full name as a tooltip; under it the state badge, then the artist as a link that opens them. Pointing at a row relights the page (The Pointed Light Rule).
 - **Best rows (two columns):** on «Всё» the ten best found tracks as two columns of these rows, 32 px apart, read down the first column and then the second.
 - **Wide windowed list:** «Треки» in full. Over it a row of column heads in 12.5px faint («Трек», «Жанр», «Слушали», «Добавлен», «Длина») on a `line` rule; each row adds genre (150 px), plays (92 px) and the day it was added (104 px) as the list's width allows (from 576, 672 and 768 px of list width: plays, then date, then genre). Only rows near the screen exist (56 px rows, eight rows of overscan), so a list paged two thousand deep scrolls like its first page; loading rows are quiet `panel` shapes in the same rhythm.
 
@@ -730,7 +783,9 @@ From a tile's «…» round: a 240 px `panel` with a `line` border, 16 px corner
 Three stroked bands (130, 70 and 26 px wide in a 1440 × 440 drawing), blurred by 48 and 26 px, drawn in two gradients across `glow-2`, `glow-1` and `glow-3`, blended with `screen`, painted into a quarter-size canvas and stretched. Their swell follows the playing track's loudness curve; moods set energy (height), pace (speed) and a hue turn. It reads its colours from its own element, so a wrapper that sets `--glow-*` relights it without touching the rest of the window. It sits behind the hero (440 px tall, from 40 px below the top), behind the library (420 px, under a 480 px grain box) and behind the full-screen states, always with grain and faded edges.
 
 ### Player Notice
-Under the playing title the player names the artist, and the name opens their page. The line under the playing title in the player bar can carry a short notice («Дальше: …», «Ссылка на трек скопирована») in white instead of the artist, for 7 seconds. It may carry one action that takes back what it reports («Вернуть»), set in Manrope 800 `glow-1`, underlined on hover; pressing it clears the notice. Taking a track out of the queue («Убрал «…»»), taking a play out of the diary («Убрал из дневника: …»), clearing what is next and the selection's two presses all report here with «Вернуть»; nothing asks for confirmation first. At 1100 px and narrower a notice keeps its words: it takes the second line, wrapping to two, in its short form where it has one («Больше такого», «Не то — убрал»), its full text as the title, and «Вернуть» moves to the line below.
+Under the playing title the player names the artist, and the name opens their page. The line under the playing title in the player bar can carry a short notice («Дальше: …», «Ссылка на трек скопирована») in white instead of the artist, for 7 seconds. It may carry one action that takes back what it reports («Вернуть»), set in Manrope 800 `glow-1`, underlined on hover; pressing it clears the notice. Taking a like off («Убрал из лайков: …»), taking a track out of the queue («Убрал «…»»), taking a play out of the diary («Убрал из дневника: …»), clearing what is next and the selection's two presses all report here with «Вернуть»; nothing asks for confirmation first. At 1100 px and narrower a notice keeps its words: it takes the second line, wrapping to two, in its short form where it has one («Больше такого», «Не то — убрал»), its full text as the title, and «Вернуть» moves to the line below.
+
+**The Honest Unlike Rule.** A like taken off leaves every list at once, but SoundCloud is asked only when «Вернуть» is no longer offered (7 s, the notice's life), or at once without a network. «Вернуть» shows the cover again in its own place, since it never left the list on SoundCloud; a refusal brings it back the same way, and «Что не так» says why. A heart is never shown as done when it is not.
 
 ### Waveform Seek
 The player's progress bar is the playing track's real waveform: 4 px bars with 2 px gaps, 8–34 px tall, the played part filled with a `glow-1` → `glow-2` vertical gradient and the rest white at 18 %. It is a keyboard slider (arrows ±5 s, Page keys ±30 s). Without a waveform it draws a quiet even line.
@@ -754,10 +809,10 @@ The 84 px `dock` floor. Now playing at the left: a 56 px cover (12 px corners), 
 
 ### Key Help
 A sheet that rises 24 px out of the player bar over 240 ms (no motion under reduced motion): full width, `panel` with a `line` border on all but its bottom edge, 22 px top corners and the upward sheet shadow, 22 px / 32 px padding. The player bar under it stays usable. It takes the focus itself, not its button, so space still plays, and gives it back on close (Esc, ?, its × or a press outside).
-- **Keyboard:** a drawn keyboard of 34 px keys 4 px apart (wide keys in whole key widths), the arrows as a 34 × 25 px upside-down T at the end of the bottom row, the Mac or PC bottom row by platform, labels in Manrope 700 at 11.5px. A key that does something is white at 10 % with a `glow-1` underline; a key that does nothing is dimmed almost away; the pointed key, or every key of a pointed line, fills `glow-1` with ink text; a pressed key dips 1 px and shrinks to 96 %. Pointing at or pressing a key says what it does, and a press really does it.
+- **Keyboard:** a drawn keyboard of 34 px keys 4 px apart (wide keys in whole key widths), the arrows as a 34 × 25 px upside-down T at the end of the bottom row, the Mac or PC bottom row by platform, labels in Manrope 700 at 11.5px. A key that does something is white at 10 % with a `glow-1` underline (on a Mac, fn too, for Home and End); a key that does nothing is dimmed almost away; the pointed key, or every key of a pointed line, fills `glow-1` with ink text; a pressed key dips 1 px and shrinks to 96 %. Pointing at or pressing a key says what it does, and a press really does it.
 - **Text column:** «Клавиши» in Section type with a 32 px × round; a white-5 % banner (14 px corners, at least 62 px tall, announced politely) with the keycaps and the action in 15.5px 800, or, at rest, an invitation to point or press; then every line of the map as a 30 px row, muted 13px with its keycaps at the right, white at 6 % with white text while it is the line spoken of; last a faint note that keys are quiet while typing and that the layout does not matter.
 
-**The Quiet Keys Rule.** The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.
+**The Quiet Keys Rule.** The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Home and End («fn ← →» on a Mac) go to the ends of a long list, as the jump round does, and only where it exists; elsewhere they are left alone. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.
 
 **The Physical Keys Rule.** Hotkeys are read by the key's place on the keyboard, not the letter it types, so Q, S, R and M work the same in the Russian layout; the help draws them in Latin.
 
@@ -859,6 +914,8 @@ A `panel` card (22 px corners, 26 / 28 px padding, at most 640 px) on the ground
 - **Do** say in the interface why something does not work (region, Go+ preview, offline, expired sign-in), on the row or tile and before play: unplayable covers are dimmed and disabled with the reason as their second line; Go+ previews carry their chip.
 - **Do** let a page's own light take the colours of what is pointed at or opened, and give it back when the pointer leaves.
 - **Do** window any list that can run into thousands, and keep the actions row in reach while it scrolls.
+- **Do** let a cover that leaves grey out in its own place before the rest close up, and draw any bigger change at once (The Small Change Rule).
+- **Do** keep a long list's way to its ends and through its months on the still overlay at the window's edge, the month handle asleep until the page scrolls.
 - **Do** lead a search with its answer: the artist it names, by the strict test of The Answer First Rule, else the query and its tracks; show found tracks as rows, so a long title can be read.
 - **Do** offer only filter choices the results hold, with their counts.
 - **Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title.
@@ -878,5 +935,6 @@ A `panel` card (22 px corners, 26 / 28 px padding, at most 640 px) on the ground
 - **Don't** use stroked outline-only or square-cornered buttons; actions are filled pills and circles, or bare muted icons and text.
 - **Don't** let colour transitions jump or the light run at full frame rate while idle.
 - **Don't** add eyebrow labels or kickers above titles; a section is named by its title alone.
+- **Don't** stand a permanent rail of years or months beside a wall; the month handle sleeps until the page scrolls.
 - **Don't** take a Cmd or Ctrl shortcut for a hotkey, or let a single-key hotkey fire while someone types.
 - **Don't** put an error panel, banner or retry button in place of a part that failed, or offer «Повторить» where asking again cannot help.

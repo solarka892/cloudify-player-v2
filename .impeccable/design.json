@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-04T21:00:00Z",
+  "generatedAt": "2026-11-05T12:00:00Z",
   "title": "Design System: Cloudify",
   "extensions": {
     "colorMeta": {
@@ -273,6 +273,21 @@
         "name": "new-track-ring",
         "value": "0 0 0 2px color-mix(in srgb, var(--glow-1) 70%, transparent)",
         "purpose": "A cover from the new side in the desk's strip (1.5px on its legend tag). A ring, not a lift."
+      },
+      {
+        "name": "float-over-page",
+        "value": "inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 12px 30px -12px rgb(0 0 0 / 0.8)",
+        "purpose": "Frosted glass on the page overlay (the month bubble; 0.85 on the jump round), with a 20px backdrop blur and saturate 1.4."
+      },
+      {
+        "name": "handle-halo",
+        "value": "0 0 0 1px rgb(8 8 10 / 0.35)",
+        "purpose": "The month handle's white bar holding an edge over a white cover. An edge, not a lift."
+      },
+      {
+        "name": "arriving-ring",
+        "value": "conic-gradient(var(--glow-1) calc(var(--done) * 1turn), rgb(255 255 255 / 0.1) 0), masked to a 2px ring at inset -3px",
+        "purpose": "How much of a list has arrived, round the jump round while it loads. A ring, not a lift."
       }
     ],
     "motion": [
@@ -329,7 +344,7 @@
       {
         "name": "notice-timeout",
         "value": "7000ms",
-        "purpose": "A player notice (and its one action) steps aside."
+        "purpose": "A player notice (and its one action) steps aside; a like taken off is sent to SoundCloud only then."
       },
       {
         "name": "ease-sheet",
@@ -395,6 +410,66 @@
         "name": "knob-hold",
         "value": "transform 100ms, scale 1.1 while held",
         "purpose": "The balance slider's knob while dragged."
+      },
+      {
+        "name": "cover-leave",
+        "value": "420ms ease-in-out; filter grayscale(1) brightness(0.55) by 38%, then scale(0.82) and opacity 0",
+        "purpose": "A cover that leaves a wall or shelf (an unlike), drawn as an inert ghost in its old place. Chosen 2026-11-05 from live prototypes («Гаснет», v1)."
+      },
+      {
+        "name": "cover-move",
+        "value": "transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1), after a 140ms delay",
+        "purpose": "The other covers sliding to their new places once the colour has drained; row-wrapping covers travel diagonally."
+      },
+      {
+        "name": "cover-arrive",
+        "value": "520ms cubic-bezier(0.16, 1, 0.3, 1), after 140ms; from scale(0.84) opacity 0 grey, to full colour",
+        "purpose": "A cover that arrives (a new like, «Вернуть», a refused unlike) opening its gap and growing in, grey first."
+      },
+      {
+        "name": "shelf-push",
+        "value": "260ms ease-in, translateX(+40px) and opacity 0",
+        "purpose": "What a new like pushes past a shelf's end."
+      },
+      {
+        "name": "shelf-pull",
+        "value": "340ms cubic-bezier(0.16, 1, 0.3, 1), after 140ms, from translateX(+40px) opacity 0",
+        "purpose": "What an unlike pulls into a shelf from beyond its end."
+      },
+      {
+        "name": "cover-still",
+        "value": "leave: opacity 1 → 0 over 200ms; moved: opacity 0.35 → 1 over 240ms; arrive: opacity 0 → 1 over 240ms",
+        "purpose": "Cover motion under reduced motion: no travel, only fades."
+      },
+      {
+        "name": "heart-beat",
+        "value": "fill: scale 1 → 1.28 → 1 over 420ms; empty: scale 1 → 0.78 → 1 over 300ms; ease-sheet",
+        "purpose": "The heart round on a track tile and a found row answering its press; none under reduced motion."
+      },
+      {
+        "name": "handle-wake",
+        "value": "opacity 200ms; bubble translateX(6px) → 0 over 200ms ease-sheet; bar width/height/colour 150ms ease-sheet",
+        "purpose": "The month handle and its bubble showing when the page scrolls; no slide or transition under reduced motion. Chosen 2026-11-05 («Как в Телеграме», v4) after a permanent year rail was rejected as ugly."
+      },
+      {
+        "name": "handle-rest",
+        "value": "3000ms after the last scroll; 1500ms after the pointer leaves or focus goes",
+        "purpose": "When the month handle falls asleep; never while hovered, held or focused."
+      },
+      {
+        "name": "jump-rise",
+        "value": "200ms ease-sheet, from translateY(10px) scale(0.94) opacity 0",
+        "purpose": "The corner jump round appearing on pages four screens long; no travel under reduced motion."
+      },
+      {
+        "name": "jump-turn",
+        "value": "rotate 180deg, 300ms ease-sheet",
+        "purpose": "The jump round's chevron turning over past the middle of the page."
+      },
+      {
+        "name": "jump-nudge",
+        "value": "chevron translateY 0 → 4px → 0, 260ms ease-out",
+        "purpose": "The press shown on the jump round's chevron, not the round; none under reduced motion."
       }
     ],
     "breakpoints": [
@@ -698,6 +773,22 @@
       "description": "«не то» and «больше такого» before the heart while the selection plays, then a 1px separator; «больше такого» stays lit with the mode dot once pressed. The «почему» line sits under the artist.",
       "html": "<div class=\"ds-press\"><div class=\"ds-press-now\"><b>Цветами радуги</b><span>pyrokinesis</span><small>Дослушал 7 из 11 · из твоих лайков</small></div><button type=\"button\" class=\"ds-press-round\" aria-label=\"Не то\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 14V2\"/><path d=\"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z\"/></svg></button><button type=\"button\" class=\"ds-press-round on\" aria-pressed=\"true\" aria-label=\"Больше такого\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 10v12\"/><path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\"/></svg></button><span class=\"ds-press-sep\" aria-hidden=\"true\"></span></div>",
       "css": ".ds-press { font-family: \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; display: flex; align-items: center; gap: 10px; padding: 16px; background: var(--color-dock, #0c0c0f); color: var(--color-fg, #f4f4f6); } .ds-press-now { width: 240px; margin-right: 16px; } .ds-press-now b { display: block; font-weight: 800; font-size: 15px; } .ds-press-now span { display: block; font-weight: 700; font-size: 13px; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-press-now small { display: block; font-weight: 700; font-size: 12.5px; line-height: 1.25; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-press-round { position: relative; display: grid; place-content: center; width: 32px; height: 32px; border: none; border-radius: 9999px; background: none; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); cursor: pointer; transition: color 150ms; } .ds-press-round:hover { color: var(--color-fg, #f4f4f6); } .ds-press-round:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-press-round.on { color: var(--glow-1, #ff9d6b); } .ds-press-round.on::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 9999px; background: var(--glow-1, #ff9d6b); } .ds-press-sep { width: 1px; height: 20px; margin: 0 2px; background: rgb(255 255 255 / 0.12); }"
+    },
+    {
+      "name": "Jump Round",
+      "kind": "button",
+      "refersTo": "button-jump",
+      "description": "A 40px frosted round in the window's bottom-right corner on long pages: to the far end and back, its chevron turning over past the middle; an arriving ring while the list still loads.",
+      "html": "<div class=\"ds-jr-wrap\"><button class=\"ds-jr\" aria-label=\"В конец списка\" title=\"В конец списка (End)\"><span class=\"ds-jr-ring\" style=\"--done:0.4\"></span><span class=\"ds-jr-chev\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></span></button><button class=\"ds-jr up\" aria-label=\"В начало списка\" title=\"В начало списка (Home)\"><span class=\"ds-jr-chev\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></span></button></div>",
+      "css": ".ds-jr-wrap { display: flex; gap: 16px; padding: 16px; } .ds-jr { position: relative; display: grid; place-content: center; width: 40px; height: 40px; border: none; border-radius: 9999px; background: rgb(26 26 30 / 0.84); color: rgb(255 255 255 / 0.85); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 12px 30px -12px rgb(0 0 0 / 0.85); backdrop-filter: blur(20px) saturate(1.4); cursor: pointer; transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1), color 200ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-jr:hover { background: rgb(48 48 54 / 0.92); color: #fff; } .ds-jr:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-jr-chev { display: grid; transition: rotate 300ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 260ms ease-out; } .ds-jr.up .ds-jr-chev { rotate: 180deg; } .ds-jr:active .ds-jr-chev { translate: 0 4px; } .ds-jr.up:active .ds-jr-chev { translate: 0 -4px; } .ds-jr-ring { position: absolute; inset: -3px; border-radius: 9999px; pointer-events: none; background: conic-gradient(var(--glow-1, #ff9d6b) calc(var(--done, 0) * 1turn), rgb(255 255 255 / 0.1) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); }"
+    },
+    {
+      "name": "Month Handle",
+      "kind": "custom",
+      "refersTo": "month-handle-bar",
+      "description": "Telegram-like fast scroller on the likes wall: a slim white bar at the window's right edge with the month bubble beside it, asleep until the page scrolls; a vertical slider whose value reads as the month.",
+      "html": "<div class=\"ds-mh\"><span class=\"ds-mh-bubble\">Март 2024</span><div class=\"ds-mh-grip\" role=\"slider\" tabindex=\"0\" aria-label=\"Лайки по времени\" aria-orientation=\"vertical\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"40\" aria-valuetext=\"Март 2024\"><span class=\"ds-mh-bar\"></span></div></div>",
+      "css": ".ds-mh { position: relative; width: 240px; height: 120px; background: linear-gradient(135deg, #3a2a4a, #1b1b24); } .ds-mh-grip { position: absolute; top: 34px; right: 0; display: grid; place-items: center end; width: 22px; height: 52px; border-radius: 11px; cursor: grab; outline: none; } .ds-mh-bar { margin-right: 7px; width: 5px; height: 44px; border-radius: 3px; background: rgb(255 255 255 / 0.42); box-shadow: 0 0 0 1px rgb(8 8 10 / 0.35); transition: width 150ms cubic-bezier(0.2, 0.8, 0.2, 1), height 150ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-mh-grip:hover .ds-mh-bar, .ds-mh-grip:focus-visible .ds-mh-bar { width: 8px; height: 52px; background: rgb(255 255 255 / 0.9); } .ds-mh-grip:active { cursor: grabbing; } .ds-mh-grip:active .ds-mh-bar { width: 8px; height: 52px; background: var(--glow-1, #ff9d6b); } .ds-mh-bubble { position: absolute; top: 60px; right: 30px; display: flex; align-items: center; height: 38px; padding: 0 17px; transform: translateY(-50%); border-radius: 19px; background: rgb(22 22 26 / 0.82); color: #fff; white-space: nowrap; font: 800 15px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 12px 30px -12px rgb(0 0 0 / 0.8); backdrop-filter: blur(20px) saturate(1.4); cursor: grab; transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-mh-bubble:hover { background: rgb(34 34 40 / 0.9); }"
     }
   ],
   "narrative": {
@@ -755,7 +846,7 @@
       },
       {
         "name": "The Windowed Wall Rule",
-        "body": "A wall that can hold thousands of covers keeps only the rows near the screen in the page (two rows of overscan), all rows one fixed height, so 5 000 likes scroll and filter as lightly as one screen. Loading walls show quiet `panel` tiles in the wall's own rhythm.",
+        "body": "A wall that can hold thousands of covers keeps only the rows near the screen in the page (two rows of overscan), all rows one fixed height, so 5 000 likes scroll and filter as lightly as one screen. When a like changes, only the covers in the page move (see Cover Motion); the rest are simply in their new places when they come in. Loading walls show quiet `panel` tiles in the wall's own rhythm.",
         "section": "layout"
       },
       {
@@ -794,6 +885,11 @@
         "section": "elevation"
       },
       {
+        "name": "The Still Corner Rule",
+        "body": "What a long list keeps at the window's edge (the month handle, the jump round) is drawn on the page overlay, so it never scrolls away with the page, and it is frosted glass with the float shadow, not smoke: it floats over covers, not on the light.",
+        "section": "elevation"
+      },
+      {
         "name": "The Grain Over Light Rule",
         "body": "Any surface that shows the ribbon also carries the grain overlay.",
         "section": "elevation"
@@ -804,13 +900,23 @@
         "section": "elevation"
       },
       {
+        "name": "The Small Change Rule",
+        "body": "Only a small change moves: at most three covers out and in together, the rest in the same order. A filter, a page of likes arriving or another section is a new list and is drawn at once.",
+        "section": "components"
+      },
+      {
+        "name": "The Honest Unlike Rule",
+        "body": "A like taken off leaves every list at once, but SoundCloud is asked only when «Вернуть» is no longer offered (7 s, the notice's life), or at once without a network. «Вернуть» shows the cover again in its own place, since it never left the list on SoundCloud; a refusal brings it back the same way, and «Что не так» says why. A heart is never shown as done when it is not.",
+        "section": "components"
+      },
+      {
         "name": "The Honest Queue Rule",
         "body": "The queue never claims more than happened. The played-before tab is «Уже играло» only when every track above the playing one really played; when some were only passed over (a jump forward, a list started from its middle) it is «Выше в списке». The end of the list says how the queue will really end, with the key that changes it.",
         "section": "components"
       },
       {
         "name": "The Quiet Keys Rule",
-        "body": "The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.",
+        "body": "The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Home and End («fn ← →» on a Mac) go to the ends of a long list, as the jump round does, and only where it exists; elsewhere they are left alone. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.",
         "section": "components"
       },
       {
@@ -880,6 +986,8 @@
       "**Do** say in the interface why something does not work (region, Go+ preview, offline, expired sign-in), on the row or tile and before play: unplayable covers are dimmed and disabled with the reason as their second line; Go+ previews carry their chip.",
       "**Do** let a page's own light take the colours of what is pointed at or opened, and give it back when the pointer leaves.",
       "**Do** window any list that can run into thousands, and keep the actions row in reach while it scrolls.",
+      "**Do** let a cover that leaves grey out in its own place before the rest close up, and draw any bigger change at once (The Small Change Rule).",
+      "**Do** keep a long list's way to its ends and through its months on the still overlay at the window's edge, the month handle asleep until the page scrolls.",
       "**Do** lead a search with its answer: the artist it names, by the strict test of The Answer First Rule, else the query and its tracks; show found tracks as rows, so a long title can be read.",
       "**Do** offer only filter choices the results hold, with their counts.",
       "**Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title.",
@@ -899,6 +1007,7 @@
       "**Don't** use stroked outline-only or square-cornered buttons; actions are filled pills and circles, or bare muted icons and text.",
       "**Don't** let colour transitions jump or the light run at full frame rate while idle.",
       "**Don't** add eyebrow labels or kickers above titles; a section is named by its title alone.",
+      "**Don't** stand a permanent rail of years or months beside a wall; the month handle sleeps until the page scrolls.",
       "**Don't** take a Cmd or Ctrl shortcut for a hotkey, or let a single-key hotkey fire while someone types.",
       "**Don't** put an error panel, banner or retry button in place of a part that failed, or offer «Повторить» where asking again cannot help."
     ]
