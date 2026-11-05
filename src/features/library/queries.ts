@@ -44,8 +44,8 @@ export function useAllLikes() {
   return useWholeList(["library", "likes", "all"], myLikes, same);
 }
 
-export function useAllPlaylists() {
-  return useWholeList(["library", "playlists", "all"], myPlaylists, same);
+export function useAllPlaylists(enabled = true) {
+  return useWholeList(["library", "playlists", "all"], myPlaylists, same, { enabled });
 }
 
 export function useAllAlbums(enabled = true) {
@@ -53,8 +53,10 @@ export function useAllAlbums(enabled = true) {
 }
 
 /** Liked playlists and albums together; `isAlbum` tells them apart. */
-export function useAllLikedPlaylists() {
-  return useWholeList(["library", "liked-playlists", "all"], myLikedPlaylists, likedPlaylist);
+export function useAllLikedPlaylists(enabled = true) {
+  return useWholeList(["library", "liked-playlists", "all"], myLikedPlaylists, likedPlaylist, {
+    enabled,
+  });
 }
 
 export function useAllReposts(enabled = true) {

@@ -2,10 +2,10 @@ import { Keyboard, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
+import { CommandWell } from "@/features/command/CommandWell";
 import { Keys } from "@/features/player/KeysHelp";
 import { usePanels } from "@/features/player/panels";
 import { StatusButton } from "@/features/problems/StatusButton";
-import { SearchField } from "@/features/search/SearchField";
 import { useSignOut } from "@/features/session/useSession";
 import { Artwork } from "@/ui/Artwork";
 import { Logo } from "@/ui/Mark";
@@ -137,7 +137,7 @@ export function TopBar({
           </button>
         ))}
       </nav>
-      <SearchField />
+      <CommandWell />
       <StatusButton />
       <AccountMenu me={me} />
     </header>

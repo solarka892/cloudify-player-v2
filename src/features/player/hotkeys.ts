@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useCommand } from "@/features/command/store";
 import { usePanels } from "@/features/player/panels";
 import { usePlayer } from "@/features/player/store";
 
@@ -20,7 +21,7 @@ export type KeyId =
   | "pick"
   | "drop"
   | "move"
-  | "search"
+  | "command"
   | "find"
   | "help"
   | "close";
@@ -64,7 +65,7 @@ export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] 
   {
     name: "Окно",
     lines: [
-      { id: "search", caps: [MOD, "K"], label: "Поиск" },
+      { id: "command", caps: [MOD, "K"], label: "Командная строка и поиск" },
       { id: "find", caps: [MOD, "F"], label: "Найти у себя в библиотеке" },
       { id: "help", caps: ["?"], label: "Эта справка" },
       { id: "close", caps: ["Esc"], label: "Закрыть" },
@@ -76,7 +77,7 @@ export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] 
 export function keyOf(event: KeyboardEvent): KeyId | null {
   const { code } = event;
   if (event.metaKey || event.ctrlKey) {
-    return code === "KeyK" ? "search" : code === "KeyF" ? "find" : null;
+    return code === "KeyK" ? "command" : code === "KeyF" ? "find" : null;
   }
   if (event.key === "?" || (code === "Slash" && event.shiftKey)) return "help";
   if (code === "Escape") return "close";
@@ -169,7 +170,7 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
       }
       return false;
     default:
-      // Search and the library's filter have their own keys; the queue's rows take theirs.
+      // The command line and the library's filter have their own keys; the queue's rows take theirs.
       return false;
   }
 }
@@ -183,6 +184,8 @@ export function useHotkeys() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
+      // The command line has the keyboard while it is open.
+      if (useCommand.getState().open) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
       const id = keyOf(event);

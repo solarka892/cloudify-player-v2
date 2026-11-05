@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Me } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { ScrollRoot } from "@/app/scrollRoot";
 import { type Tab, TopBar } from "@/app/TopBar";
+import { CommandLine } from "@/features/command/CommandLine";
+import type { Nav } from "@/features/command/rows";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
 import { HomePage } from "@/features/home/HomePage";
@@ -38,6 +40,7 @@ const PLAYER: Named = { name: "Плеер", form: "m" };
 const QUEUE: Named = { name: "Очередь", form: "f" };
 const KEYS: Named = { name: "Справка по клавишам", form: "f" };
 const DESK: Named = { name: "«Настроить подборку»", form: "n" };
+const COMMAND: Named = { name: "Командная строка", form: "f" };
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
@@ -81,17 +84,22 @@ export function Shell({ me }: { me: Me }) {
     fromSelection ? moodById(selection.mood).light.hueShift : 0,
   );
 
-  const open = (next: Tab) => {
+  const open = useCallback((next: Tab) => {
     // A tab leaves the search; the field's recent searches bring it back.
     useSearch.getState().close();
     setTab(next);
     // A section always opens at its top.
     page.current?.scrollTo({ top: 0 });
-  };
-  const openLibrary = (section: SectionId) => {
-    useLibraryNav.getState().open({ kind: "section", section });
-    open("library");
-  };
+  }, []);
+  const openLibrary = useCallback(
+    (section: SectionId) => {
+      useLibraryNav.getState().open({ kind: "section", section });
+      open("library");
+    },
+    [open],
+  );
+  // Where the command line can go.
+  const nav = useMemo<Nav>(() => ({ tab: open, section: openLibrary }), [open, openLibrary]);
 
   /**
    * An artist's or a playlist's page, from anywhere — a name in the player, on
@@ -161,6 +169,9 @@ export function Shell({ me }: { me: Me }) {
         </Part>
         <Part name={DESK} frames={null}>
           <SelectionDesk />
+        </Part>
+        <Part name={COMMAND} frames={null}>
+          <CommandLine nav={nav} />
         </Part>
       </div>
     </OpenerContext>

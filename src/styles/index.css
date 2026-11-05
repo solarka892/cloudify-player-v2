@@ -241,6 +241,31 @@
     }
   }
 
+  /* The command line comes up over the dimmed window, a little from above. */
+  .command-scrim {
+    animation: command-scrim 160ms ease-out;
+  }
+  .command-in {
+    animation: command-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes command-scrim {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes command-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .command-scrim,
+    .command-in {
+      animation: none;
+    }
+  }
+
   /* Your music under the light: three columns, two rows in a narrow window. */
   .home-grid {
     display: grid;
