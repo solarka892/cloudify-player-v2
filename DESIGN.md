@@ -297,6 +297,12 @@ components:
   player-round-open:
     backgroundColor: "rgb(255 255 255 / 0.1)"
     textColor: "{colors.fg}"
+  player-resume-mark:
+    backgroundColor: "{colors.panel-hover}"
+    textColor: "{colors.fg}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    padding: "6px 12px"
   sheet-queue:
     backgroundColor: "{colors.panel}"
     rounded: "{rounded.card}"
@@ -529,7 +535,7 @@ The three hex values in the frontmatter are the registered initial values shown 
 - **Panel** (`panel`): every card, tile, popover and skeleton block.
 - **Panel Lift** (`panel-hover`): hover state of panels, and the fill behind artwork while it loads or when it is missing.
 - **Dock** (`dock`): the player bar, one step above ground so it reads as a separate floor.
-- **Line** (`line`): the hairline on top of the player bar, around floating menus and the sheets that rise over the player (the queue, and the key help and «Настроить подборку» on all but their bottom edge), the separators between groups inside the search suggestions and between the diary's keep choices and «Стереть дневник», and the one rule under a wide list's column heads. Nowhere else.
+- **Line** (`line`): the hairline on top of the player bar, around floating menus and the sheets that rise over the player (the queue, and the key help and «Настроить подборку» on all but their bottom edge), the separators between groups inside the search suggestions and between the diary's keep choices and «Стереть дневник», the one rule under a wide list's column heads, and the inner rim of the mark over the waveform after a restart. Nowhere else.
 - **Paper White** (`fg`): primary text and icons on hover.
 - **Muted** (`fg-muted`): artist names, secondary lines, idle icons, nav tabs at rest.
 - **Faint** (`fg-faint`): counts, durations, timestamps, the disclaimer. It is the lowest text tone allowed and is used only for short labels.
@@ -638,7 +644,7 @@ Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground
 
 ## Shapes
 
-Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights and mosaics 12 px, filter choices and the desk's source icon wells 10 px, list thumbnails 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist among the search suggestions. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
+Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights, mosaics and the mark over the waveform after a restart 12 px, filter choices and the desk's source icon wells 10 px, list thumbnails 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist among the search suggestions. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
 
 ## Components
 
@@ -734,6 +740,9 @@ Under the playing title the player names the artist, and the name opens their pa
 
 ### Waveform Seek
 The player's progress bar is the playing track's real waveform: 4 px bars with 2 px gaps, 8–34 px tall, the played part filled with a `glow-1` → `glow-2` vertical gradient and the rest white at 18 %. It is a keyboard slider (arrows ±5 s, Page keys ±30 s). Without a waveform it draws a quiet even line.
+
+### Resume Mark
+After a restart the player waits, paused, where it stopped, and for six seconds a small floating mark stands over the waveform at exactly that moment: «Продолжил с 3:41» in Manrope 800 at 12.5px, white on `panel-hover` with a 1 px inner `line` rim and 12 px corners, its bottom 30 px above the waveform (just over the player bar's top edge), with a 2 px thread down to the waveform running from white at 35 % into `glow-1`. Meanwhile the elapsed time to the left of the waveform is `glow-1`. It fades in over 300 ms, rising 2 px, and fades out the same way after six seconds, or at once when play starts, the track is sought or another track is chosen; under reduced motion it simply appears and goes. A track waiting at its very start gets no mark. It never takes clicks. Chosen 2026-11-05 from a live prototype («У волны») over a white notice in place of the artist and a faint third line.
 
 ### Player Bar
 The 84 px `dock` floor. Now playing at the left: a 56 px cover (12 px corners), the title in Manrope 800 at 15px, and under it the artist (a link) then « · » and where the queue came from, both muted 13px; the artist keeps its room and the source label is the one that truncates. The transport: shuffle, back, the 44 px white play round, next, repeat, 6 px apart, with shuffle and repeat as mode rounds (repeat cycles off → queue → track; repeat-one shows the repeat icon with a 1). Shuffle is disabled for the endless selection, which is already mixed, and its title says so. Then times in faint tabular figures around the waveform. At the right: heart, lyrics, the sliders round that opens «Настроить подборку» (lit while it is open), the queue round (lit while the queue is open), mute and volume, 10 px apart. Every control's title names its key («Перемешать (S)», «Очередь (Q)»).
@@ -863,6 +872,7 @@ A `panel` card (22 px corners, 26 / 28 px padding, at most 640 px) on the ground
 - **Do** offer only filter choices the results hold, with their counts.
 - **Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title.
 - **Do** say what really happened and what will happen: «Уже играло» only for what played, and how the queue ends where it ends.
+- **Do** bring the last queue back after a restart, paused where it stopped, and point at that place only for a moment, over the place itself; nothing plays by itself.
 - **Do** gather everything that went wrong in the status button and «Что не так», and show the button only while something is wrong.
 - **Do** keep a failed or broken part's shape as its skeleton at 45 % with one smoke pill, and grey the light while there is no network or sign-in.
 - **Do** say how each play ended («дослушал», «пропустил на 0:12») with a bar of how far it got, and play a part again in its own order.
