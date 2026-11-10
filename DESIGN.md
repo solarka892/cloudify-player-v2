@@ -118,33 +118,53 @@ components:
   nav-tab-current:
     backgroundColor: "rgb(255 255 255 / 0.1)"
     textColor: "{colors.fg}"
-  input-search:
+  command-well:
     backgroundColor: "{colors.veil}"
-    textColor: "{colors.fg}"
+    textColor: "{colors.fg-muted}"
     rounded: "20px"
     height: "40px"
     width: "340px"
     padding: "0 6px 0 16px"
-  input-search-focus:
+  command-well-hover:
     backgroundColor: "rgb(255 255 255 / 0.1)"
-  menu-suggest:
+  command-line:
     backgroundColor: "{colors.panel}"
-    rounded: "{rounded.menu}"
-    width: "max(100%, 420px)"
-    padding: "6px"
-  menu-suggest-item:
+    rounded: "{rounded.card}"
+    width: "min(640px, calc(100vw - 64px))"
+  command-field:
+    textColor: "{colors.fg}"
+    height: "60px"
+    padding: "0 16px 0 20px"
+  command-group-name:
+    textColor: "{colors.fg-faint}"
+    padding: "12px 12px 6px"
+  command-row:
     textColor: "{colors.fg-muted}"
     rounded: "{rounded.md}"
-    height: "40px"
-    padding: "0 12px"
-  menu-suggest-item-active:
+    height: "48px"
+    padding: "0 10px"
+  command-row-track:
+    height: "52px"
+  command-row-active:
     backgroundColor: "rgb(255 255 255 / 0.06)"
     textColor: "{colors.fg}"
-  menu-suggest-hit:
-    textColor: "{colors.fg}"
-    rounded: "{rounded.md}"
-    height: "52px"
-    padding: "0 12px"
+  command-icon-well:
+    backgroundColor: "{colors.veil}"
+    rounded: "10px"
+    size: "36px"
+  command-icon-well-active:
+    textColor: "{colors.glow-1}"
+  badge-network:
+    backgroundColor: "{colors.veil}"
+    textColor: "{colors.fg-muted}"
+    typography: "{typography.badge}"
+    rounded: "8px"
+    height: "22px"
+    padding: "0 8px"
+  command-foot:
+    textColor: "{colors.fg-faint}"
+    height: "42px"
+    padding: "0 16px"
   card-panel:
     backgroundColor: "{colors.panel}"
     rounded: "{rounded.card}"
@@ -529,13 +549,13 @@ The three hex values in the frontmatter are the registered initial values shown 
 - **Panel** (`panel`): every card, tile, popover and skeleton block.
 - **Panel Lift** (`panel-hover`): hover state of panels, and the fill behind artwork while it loads or when it is missing.
 - **Dock** (`dock`): the player bar, one step above ground so it reads as a separate floor.
-- **Line** (`line`): the hairline on top of the player bar, around floating menus and the sheets that rise over the player (the queue, and the key help and «Настроить подборку» on all but their bottom edge), the separators between groups inside the search suggestions and between the diary's keep choices and «Стереть дневник», and the one rule under a wide list's column heads. Nowhere else.
+- **Line** (`line`): the hairline on top of the player bar, around floating menus and the sheets that rise over the player (the queue, and the key help and «Настроить подборку» on all but their bottom edge), the command line's border, the rule under its field and the one over its foot, the separator between the diary's keep choices and «Стереть дневник», and the one rule under a wide list's column heads. Nowhere else.
 - **Paper White** (`fg`): primary text and icons on hover.
 - **Muted** (`fg-muted`): artist names, secondary lines, idle icons, nav tabs at rest.
 - **Faint** (`fg-faint`): counts, durations, timestamps, the disclaimer. It is the lowest text tone allowed and is used only for short labels.
 - **Ink** (`ink`): text and icons on white pills and the selected chip.
 - **Smoke** (`smoke`, `smoke-hover`) with **Rim** (`rim`): the translucent dark fill and 1 px inner rim of everything that sits on the light: secondary round buttons, mood, section and setting chips, the library's and the diary's filter well and its jump round, the day on screen in the diary's day strip, and the learning badge beside the mood chips. Over a cover (the heart and «…» rounds on a track tile) the smoke deepens to black at 72 %, 90 % on hover, so the rounds hold up on any artwork.
-- **Veil** (`veil`): white at 7 % for wells on ground or panel: the top bar's search field, the token input, the city field in «Где ты», state badges, the keyboard hint, keycaps.
+- **Veil** (`veil`): white at 7 % for wells on ground or panel: the top bar's command well, the command line's icon wells and its «нужна сеть» badge, the token input, the city field in «Где ты», state badges, the keyboard hint, keycaps.
 
 ### Named Rules
 **The Music Paints Rule.** No component gets a fixed accent colour. Anything that needs emphasis takes `glow-1`/`glow-2` (or white for actions); everything else stays on the neutral scale.
@@ -564,11 +584,11 @@ Both are self-hosted through fontsource, with Cyrillic, and ship inside the app.
 - **Fitted name** (Unbounded 800, 0.92, −0.055em, same text shadow): the name of an opened playlist or person, and the search page's title (the found artist's name, or the query itself), which can be anything. It is measured, not guessed: one line up to 112 px while that stays at 64 px or more; otherwise balanced over two lines up to 84 px (no smaller than 44 px); a very long name gets three lines at 34–60 px. Never clipped mid-letter, never shrunk to body size.
 - **Headline** (Unbounded 800, `clamp(64px, 8vw, 112px)`, 0.92, −0.055em): the title of a section page that is not built yet.
 - **Section** (Unbounded 700, 19px, 1, −0.02em): section titles («Продолжить», «Лайки», «Плейлисты»), the key help's «Клавиши», the desk's «Настроить подборку», the diary's day dates («Сегодня, 4 ноября», the date after the comma in `fg-muted`), and the wordmark beside the mark; 15px in the titles of the diary's small panels («Сколько хранить», «Где ты»).
-- **Lead** (Manrope 600, 17px, 1.45, max 42–52ch): the one line under a display word, in white at 80 % with a soft shadow when it sits on the light. The diary's lead drops to 15px at 1.4 when the window is 700 px tall or less.
-- **Title** (Manrope 800, 14–16.5px, about 1.25): track and playlist titles in rows, cards, tiles and the player (14.5px under a track tile and in a found track's row, 14px under playlist and person tiles and in the search suggestions); 19px bold under the hero cover; 15.5px for a diary part's name («Ночь на 4-е», «Утро»).
+- **Lead** (Manrope 600, 17px, 1.45, max 42–52ch): the one line under a display word, in white at 80 % with a soft shadow when it sits on the light. The diary's lead drops to 15px at 1.4 when the window is 700 px tall or less. The command line's field is the lead's size at 700, so what is typed reads as the line's one statement.
+- **Title** (Manrope 800, 14–16.5px, about 1.25): track and playlist titles in rows, cards, tiles and the player (14.5px under a track tile and in a found track's row, 14px under playlist and person tiles; 14.5px in the command line's rows); 19px bold under the hero cover; 15.5px for a diary part's name («Ночь на 4-е», «Утро»).
 - **Body** (Manrope 600, 14px, 1.4): the default for everything; nav tabs and secondary buttons go to 700 at 15px.
-- **Label** (Manrope 700, 12.5–13.5px, tabular figures): counts, durations, times, timestamps, plan names, helper text; the count inside a section chip (12.5px at 55 %), the match count inside the filter («120 из 1 312»), the line under a playlist, person or station tile; the filter column's group names, genre counts and the found rows' genre, plays and date cells (12.5px faint); in the diary, a play's time, source and ending (12.5px), a day's and a part's facts (13px faint), the sky word (12.5px faint) and the day strip's dates (10.5px); in the selection's desk, the column names in 13px faint 800 and the source lines, legend and artist figures (12–12.5px); the player's «почему» line (12.5px faint).
-- **Badge** (Manrope 800, 11px, 1): state badges on rows («Go+ · 30 с», «не в твоём регионе») and the keyboard hint; 10.5px on the Go+ chip that sits on a cover.
+- **Label** (Manrope 700, 12.5–13.5px, tabular figures): counts, durations, times, timestamps, plan names, helper text; the count inside a section chip (12.5px at 55 %), the match count inside the filter («120 из 1 312»), the line under a playlist, person or station tile; the filter column's group names, genre counts and the found rows' genre, plays and date cells (12.5px faint); in the diary, a play's time, source and ending (12.5px), a day's and a part's facts (13px faint), the sky word (12.5px faint) and the day strip's dates (10.5px); in the selection's desk, the column names in 13px faint 800 and the source lines, legend and artist figures (12–12.5px); the player's «почему» line (12.5px faint); in the command line, its group names (12.5px faint 800), a row's second line, state and duration (12.5px faint) and its foot (12px faint bold).
+- **Badge** (Manrope 800, 11px, 1): state badges on rows («Go+ · 30 с», «не в твоём регионе», the command line's «нужна сеть») and the keyboard hint; 10.5px on the Go+ chip that sits on a cover.
 
 ### Named Rules
 **The Place Name Rule.** Unbounded names places: the hero word, page titles, section titles, the titles of panels and sheets («Клавиши», «Настроить подборку», «Что не так», «Вход устарел», «Сколько хранить», «Где ты»), the diary's day dates and the wordmark. It never sets a track title, a button, a label or a sentence.
@@ -593,6 +613,7 @@ A full-height window: the page scrolls under a floating 68 px top bar, and an 84
 - **Sticky actions:** the actions row (the library's, the diary's find well and day strip, or search's kinds) sticks 68 px from the top, under the top bar, and spans the full width; once the page has scrolled past it, it grows the top bar's backing (ground at 80 %, strong blur) over 200 ms.
 - **Player bar:** three columns: now playing at `clamp(180px, 24vw, 320px)`, the transport with the waveform taking all remaining width, then secondary controls and a 92 px volume slider; column gaps `clamp(16px, 2.2vw, 30px)`. At 1100 px and narrower the now-playing column is a fixed 180 px and the volume slider 72 px, so the waveform keeps its room; while the selection plays, the right-hand controls also tighten to 6 px apart, and the separator, the disabled lyrics round and the disabled shuffle step out.
 - **Sheets over the player:** the queue floats 16 px from the right edge and 12 px above the bar (`bottom: 96px`), `min(430px, 100vw − 32px)` wide and `min(660px, 100vh − 180px)` tall, so it never reaches under the top bar. The key help spans the full width directly on top of the bar (from 84 px up), 32 px side padding, its keyboard at the left and its text 36 px to the right; its key map is one column, two from 1100 px. «Настроить подборку» takes the key help's place and material: full width directly on top of the bar, 22 / 32 / 26 px padding, up to 76 px from the window's top (the top bar's line) and scrolling inside beyond that. Its header row (title, learning badge, × at the far end, 14 px apart) sits 18 px above three columns at 1.15 : 1 : 0.85 with 32 px gaps; at 1179 px and narrower they become two, the balance column spanning both with its strip of covers 12 across in one row, the sources and «Что подборка знает о тебе» side by side below. Only one shows at a time: the queue and the desk take turns (opening one closes the other), and while the key help is open either steps aside and comes back after.
+- **Command line:** centred across the window, `max(76px, 13vh)` from its top (under the top bar's line) and `min(640px, 100vw − 64px)` wide. It grows with what it lists and is never taller than the window minus 104 px below it, so it stops above the player bar; beyond that only its list scrolls, while the 60 px field and the 42 px foot stay. The list has 6 px side padding, and caps what it shows per group (five commands, six tracks, four places, eight from SoundCloud).
 - **Full-screen states** (sign-in, unreachable): the same light centred vertically, content capped at 1100 px, scrolling instead of clipping in a small window, the disclaimer pinned at the bottom.
 
 ### Named Rules
@@ -615,7 +636,7 @@ A full-height window: the page scrolls under a floating 68 px top bar, and an 84
 Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground` → `dock` → `panel` → `panel-hover`), and the only real "height" is the light: blurred ribbon bands blended with `screen`, covered by film grain at 45 % overlay so the gradients never band. The ribbon's box fades out at its top and bottom 16 %, and a 120 px gradient into ground closes the hero, so the light never shows an edge.
 
 ### Shadow Vocabulary
-- **Floating menu** (`box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8)`): popovers that float over content (the account menu, the search suggestions, «Что не так», the «Вход устарел» sheet, the diary's «Сколько хранить» and «Где ты»), together with a `line` border.
+- **Floating menu** (`box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8)`): popovers that float over content (the account menu, the command line, «Что не так», the «Вход устарел» sheet, the diary's «Сколько хранить» and «Где ты»), together with a `line` border.
 - **Hero cover** (`box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.8)`): the large cover in the hero, so it lifts off the light.
 - **Opened face**: the face beside an opened playlist or person, and a found artist's face on the search page, use the hero cover shadow; they are that cover's twins.
 - **Play round over a cover** (`box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.8)` on the 56 px round of a track tile, `0 10px 24px -10px rgb(0 0 0 / 0.8)` on the 44 px round of a playlist or station tile): the white round floats over artwork.
@@ -627,10 +648,11 @@ Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground
 - **Key edges** (`inset 0 -1px 0 rgb(255 255 255 / 0.06)` on a keycap; `inset 0 -2px 0` in `glow-1` at 70 % on a drawn key that does something): a bottom edge, not a lift.
 - **Status ping** (`box-shadow: 0 0 0 6px` in `glow-1` at 35 %, widening to 14 px as it fades, with a 1.08 scale, over 900 ms): the status button when an action fails. A ring that fades, not a lift; none under reduced motion.
 - **Now playing ring** (`box-shadow: 0 0 0 3px var(--glow-1)`): the cover of the playing track on a wall or shelf. A ring in the music's colour, not a lift.
+- **Dimmed window** (ground at 56 % with a 2 px backdrop blur): the whole window under the command line, the player bar included, so the line is the one lit thing. It is the only scrim in the app, and it is a dimming, not a shadow: it fades in over 160 ms (none under reduced motion), and a press on it closes the line.
 - **Text on light** (`text-shadow: 0 10px 50px rgb(0 0 0 / 0.35)` on display, `0 2px 16px rgb(0 0 0 / 0.4)` on the lead): keeps type readable whatever colour the light takes.
 
 ### Named Rules
-**The Tonal Step Rule.** Cards and tiles are flat panels; they never get a drop shadow. A shadow means the thing is floating over other content (a menu, a sheet over the player, a dragged row, a white play round over artwork) or is the hero cover and its twin, the opened face.
+**The Tonal Step Rule.** Cards and tiles are flat panels; they never get a drop shadow. A shadow means the thing is floating over other content (a menu, the command line, a sheet over the player, a dragged row, a white play round over artwork) or is the hero cover and its twin, the opened face.
 
 **The Grain Over Light Rule.** Any surface that shows the ribbon also carries the grain overlay.
 
@@ -638,7 +660,7 @@ Depth is tonal and luminous, not shadowed. Surfaces step up from ground (`ground
 
 ## Shapes
 
-Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights and mosaics 12 px, filter choices and the desk's source icon wells 10 px, list thumbnails 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist among the search suggestions. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
+Everything is round. Interactive controls are full pills or circles; containers use large soft radii that shrink as they nest: hero cover and an opened playlist's face 26 px, cards, the diary's part blocks and empty panel, the sheets over the player, the command line and the panels under the status button 22 px (the key help and the desk only at their top corners), tiles and section notices 18 px, popovers (the diary's two panels too) and the cards inside «Что не так» 16 px, artwork inside a card 14 px, track covers on walls and shelves, inner controls, menu items, row highlights and mosaics 12 px, filter choices and the icon wells of the desk's sources and the command line's rows 10 px, list thumbnails and the command line's covers 9 px, badges and the day strip's columns 8 px, keycaps and drawn keys 7 px, the Go+ chip on a cover 6 px. People are always circles: a followed or found artist's tile, an opened or found artist's face, and an artist in the command line. Progress tracks, waveform bars, the diary's heard-bars and the desk's artist bars are 4 px and 2 px rounded strips, the balance slider's rail a 6 px one; the learning badge's marks are 4 × 10 px rounded bars; the day strip's bars are 10 px wide with 3 px top corners. Mosaics clip four covers into one rounded square. The mark is a single rounded stroke: one swell of a sound wave.
 
 ## Components
 
@@ -670,8 +692,8 @@ Confident and soft: big pills, quick spring on press.
 - **Empty states** use the same panel with muted 13.5px text that says exactly why. **Failed** parts do not: they keep their own shape (see Held Part), and what to do about them lives in «Что не так».
 
 ### Inputs / Fields
-- **Style:** veil fill (white at 7 %), no border; the search field is a 340 px, 40 px pill-like well (20 px radius) with a search icon and, while empty, the keyboard hint; the token field is 44 px with 12 px corners.
-- **Focus:** the search well brightens to white at 10 %; other fields show the `glow-1` outline. The caret is `glow-1`.
+- **Style:** veil fill (white at 7 %), no border; the token field is 44 px with 12 px corners. The top bar's well looks like a field but is the command line's door (see Command Well).
+- **Focus:** fields show the `glow-1` outline. The caret is `glow-1`. The command line's own field shows no outline: it is the only thing that can hold the focus there, and its search icon turns `glow-1` once there is text.
 - **Filter well (on the light):** the same 40 px, 20 px-radius well, but smoke with the inner rim (see The Smoke On Light Rule); on focus the smoke deepens. Inside, after the text: the match count while filtering («120 из 1 312») and a 28 px clear round once there is text. ⌘F / Ctrl+F jumps into it; Escape empties it.
 
 ### Navigation
@@ -679,12 +701,27 @@ Confident and soft: big pills, quick spring on press.
 - **States:** muted at rest, white on hover; the current tab gets a white-10 % pill and white text. While the search page is open no tab is current; pressing a tab leaves the search.
 - **Top bar:** transparent over the light, growing an 80 % ground backing with a strong backdrop blur once the page scrolls more than 8 px. The whole bar is a window drag region.
 
-### Search Field and Suggestions
-The top bar's search is live: it opens the search page, and the field always shows what that page searched.
-- **Field:** the veil well above; once there is text the keyboard hint gives way to a 28 px clear round (white at 10 % on hover). ⌘K / Ctrl+K jumps in and selects the text; Escape closes the list, then puts back the searched text, then leaves the field.
-- **Suggestions list:** a floating menu 48 px under the field's top, aligned to its right edge, at least 420 px wide (`panel`, `line` border, 16 px corners, 6 px padding, floating-menu shadow). It asks 150 ms after typing stops. Three groups, a 1 px `line` between them: up to six of SoundCloud's completions (a search icon, the typed part as typed and the rest in white 800); then what was found at once in 52 px rows with a 36 px picture (a circle for the artist, 9 px corners for a track), a 14px 800 name and a 12.5px faint line («Артист · 34 842 подписчика», «Трек · Artist»): the artist (see The Answer First Rule) and two playable tracks, or three without an artist; last, «Искать «…»» with a `glow-1` return icon. Rows are 40 px, 12 px corners, bold muted 14px; the active row (pointer or arrows) is white at 6 % with white text. A found track plays straight away; the artist opens in place of the results.
-- **Empty field:** the same list offers the last eight searches («Недавние», with «Забыть» to clear them), kept on this computer.
-- **Combobox:** the field keeps the focus and the keyboard; arrows move through every row, Enter runs the active one or searches the text.
+### Command Well
+The top bar's one field is the command line's door, not a search box of its own. It is a button in the veil well's shape: 340 px (down to 180 px in a narrow bar), 40 px, 20 px corners, a 20 px search icon, then what the search page last searched in white, or «Команда, трек, раздел» in muted while nothing is searched, and the keyboard hint («⌘K», «Ctrl K») at the right. Hover brightens it to white at 10 %. Pressing it opens the line with that search in its field, selected, so typing replaces it.
+- **Where the suggestions went:** the field's own list is gone. SoundCloud's completions, the artist and tracks found at once and «Искать «…» на SoundCloud» are now the last group of the command line, «На SoundCloud»; the recent searches are its empty state's «Недавние поиски».
+
+**The One Door Rule.** The window has one field to type into from anywhere, and it is the command line: the top bar's well and ⌘K / Ctrl+K open the same line, and a search on SoundCloud starts there. No page grows a second search box of its own; a page's filter well finds only inside that page.
+
+### Command Line
+One line in the middle of the window for everything the app can do and everything that is yours, with SoundCloud last. It is a dialog in the floating-menu material: `panel`, `line` border, 22 px corners, the floating-menu shadow, over the dimmed window (see Elevation & Depth). Where it sits and how tall it may grow is under Layout.
+- **Field (60 px):** a 22 px search icon (muted, `glow-1` once there is text), the field in Manrope 700 at 17px white with «Что сделать или включить?» in muted while empty, and a small Esc keycap at the right; a `line` rule under it.
+- **Groups:** each named in 12.5px faint 800 (12 px in, 12 px above, 6 px below its rows), no rules between them. Typed: «Команды», «Твои треки», «Перейти», ordered by their best answer, then always last «На SoundCloud». A number answers at once and leads «Команды» («Громкость 30 %», «Перемотать на 1:30»). Empty: «Недавнее» (the last four things run), «Сейчас» (what fits the moment), «Недавние поиски» (three, then the row «Забыть недавние поиски» with its × icon and a faint line that they are kept only on this computer; pressing it leaves the line open).
+- **Rows:** 48 px (52 px for a track), 10 px side padding, 12 px corners, a 36 px lead, 12 px between parts; muted at rest, and the active row (pointer or arrows) white at 6 % with white text. The lead is a 36 px veil icon well (10 px corners, an 18 px icon) that turns `glow-1` on `glow-1` at 15 % while its row is active, or a 36 px cover (9 px corners; a person round). The title is 14.5px 800 on one line with its full text as a tooltip; under it a 12.5px faint line (a track's artist and how it is yours, «Артист · N подписчиков»). At the right, in 12.5px faint figures: a command's state («сейчас вперемешку», «80 %») and its small keycaps; a track's Go+ chip and duration.
+- **Matched letters:** white over a 2 px underline of `glow-1` at 60 %, in the title and a track's artist; a SoundCloud completion shows the typed part as typed and the rest in white 800 instead.
+- **Without a network:** what is yours is still found. A row that needs SoundCloud stays in its place, its lead and title at 55 %, and carries a «нужна сеть» badge (22 px veil, 8 px corners, a 12 px `WifiOff`, 11px 800 muted) instead of its keys or duration. A row that cannot run for another reason (a track this app cannot play, a place past the end of the track) is dimmed the same way without the badge.
+- **Notes in the list:** a keyboard layout read the other way says so first, in 12.5px muted bold after a 15 px `glow-1` keyboard icon («Похоже на другую раскладку — ищу «…»», the meant text in white 800). When only SoundCloud answers, a 13px muted line says nothing of yours matched. Nothing at all: «Ничего не нашлось» in 15px 800 over a muted 13.5px line saying where it looked and that typos and the other layout do not matter.
+- **Foot (42 px):** a `line` rule over it, 12px faint bold, announced politely. At the left where it looks, after a 15 px icon: «У тебя и на SoundCloud» (laptop) or «Без сети — ищу у тебя на компьютере» (`WifiOff`). At the right, 12 px apart: the arrows' caps, Enter with what it will do to the active row («сделать», «открыть», «включить», «искать»), ⌘Enter / Ctrl+Enter «следующим» when the active row is a track, Esc «закрыть». When a row cannot run, the whole foot says why for 4.5 s in white after a 15 px `glow-1` `TriangleAlert`, and the row stays active.
+- **Keyboard:** the field keeps the focus and the keyboard the whole time; a press inside the line never takes it away, and Tab stays put. Arrows walk every row across groups and wrap; Enter runs the active one; ⌘Enter / Ctrl+Enter puts a track right after the playing one; Esc, ⌘K / Ctrl+K again or a press on the dimmed window close it, and the focus goes back where it was. «Громче» and «Тише» run and leave the line open so they can be pressed again. What was run lately comes up sooner the next time.
+- **Motion:** the dimmed window fades in over 160 ms; the line comes 6 px down from above at 98.5 % scale over 180 ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`. While typing, rows that stay slide to their new place in 140 ms on the same curve instead of blinking, and new rows fade in over 110 ms. None of it under reduced motion.
+
+**The Honest Network Rule.** The command line searches only what is already on this computer, so it never needs a network to find what is yours. What needs SoundCloud is never hidden or faked while offline: it stays listed with «нужна сеть», pressing it says in the foot why it cannot run, and the foot always says where the line is looking. SoundCloud's answers are shown only for what is typed now, never an older answer kept while the next is asked.
+
+**The Teaching Keys Rule.** A command that has a key shows its keycaps at the right of its row, and the foot names what Enter will do, so the line teaches the hotkeys it stands in for.
 
 ### Filter Column
 The track filters beside the full list, like soundcloud.com's, in Cloudify's material: one 240 px `panel` with 22 px corners and 14 px padding, sticky 140 px from the top (under the top bar and the stuck chips) and never taller than the window above the player, scrolling inside itself.
@@ -757,12 +794,12 @@ A sheet that rises 24 px out of the player bar over 240 ms (no motion under redu
 - **Keyboard:** a drawn keyboard of 34 px keys 4 px apart (wide keys in whole key widths), the arrows as a 34 × 25 px upside-down T at the end of the bottom row, the Mac or PC bottom row by platform, labels in Manrope 700 at 11.5px. A key that does something is white at 10 % with a `glow-1` underline; a key that does nothing is dimmed almost away; the pointed key, or every key of a pointed line, fills `glow-1` with ink text; a pressed key dips 1 px and shrinks to 96 %. Pointing at or pressing a key says what it does, and a press really does it.
 - **Text column:** «Клавиши» in Section type with a 32 px × round; a white-5 % banner (14 px corners, at least 62 px tall, announced politely) with the keycaps and the action in 15.5px 800, or, at rest, an invitation to point or press; then every line of the map as a 30 px row, muted 13px with its keycaps at the right, white at 6 % with white text while it is the line spoken of; last a faint note that keys are quiet while typing and that the layout does not matter.
 
-**The Quiet Keys Rule.** The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K and ⌘F / Ctrl+F, handled by the search and the filter. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.
+**The Quiet Keys Rule.** The window's single keys (space, arrows, digits, letters) stay silent while typing in a field, leave a focused control the keys it handles itself (a slider's arrows, a keyboard-focused button's space, a queue row's arrows), and never take Cmd or Ctrl shortcuts; the only ones the app uses are ⌘K / Ctrl+K, which opens and closes the command line from anywhere, even while typing in a field, and ⌘F / Ctrl+F, handled by the filter. While the command line is open every single key is its own and the window's stay quiet. Held down, only seek and volume repeat. Esc closes the key help first, then the desk, then the queue, and leaves an open menu its own Escape.
 
 **The Physical Keys Rule.** Hotkeys are read by the key's place on the keyboard, not the letter it types, so Q, S, R and M work the same in the Russian layout; the help draws them in Latin.
 
 ### Keycap
-A key name as a cap, used in the key help and in the account menu («Горячие клавиши ?»): veil, 7 px corners, a 1 px white-6 % bottom edge, Manrope 800 white, 26 px tall (12px text) or 22 px small (11px); arrows are drawn as icons, a range as «0 … 9», the modifier by platform (⌘ / ⌥ on a Mac, Ctrl / Alt elsewhere).
+A key name as a cap, used in the key help, in the account menu («Горячие клавиши ?») and in the command line (each command's keys, the foot's hints, Esc in the field; all small): veil, 7 px corners, a 1 px white-6 % bottom edge, Manrope 800 white, 26 px tall (12px text) or 22 px small (11px); arrows are drawn as icons, a range as «0 … 9», the modifier by platform (⌘ / ⌥ on a Mac, Ctrl / Alt elsewhere).
 
 ### «Настроить подборку» (Selection Desk)
 The selection set in one place, rising out of the player bar like the key help and in its material: full width, `panel` with a `line` border on all but its bottom edge, 22 px top corners, the upward sheet shadow, the same 240 ms rise (none under reduced motion). The player bar under it stays usable. It takes the focus itself and gives it back on close; Esc, the × or a press outside close it (the player bar and the sliders rounds do not count). Its layout is under Layout.
@@ -787,7 +824,7 @@ How much the selection has learned, said honestly: a 28 px pill of ten 4 × 10 p
 **The Rules By Default Rule.** Before the diary holds a play the selection says it plays by default rules («Правила по умолчанию»; «Пока по правилам: два лайка, потом трек со станции» as «Как обычно»'s lead), while learning it says how far («Учусь: N из 30»), once learned how much it learned from («Подбираю по твоему дневнику — N прослушиваний»). It never claims to know you before it does.
 
 ### Status Button
-The one place for what went wrong: a 38 px pill in the top bar between the search field and the account, there only while something is wrong. White at 8 % (13 % on hover, 16 % while open), Manrope 800 at 13.5px, a 17 px icon or an 8 px dot before the words. It arrives over 250 ms from 92 % scale.
+The one place for what went wrong: a 38 px pill in the top bar between the command well and the account, there only while something is wrong. White at 8 % (13 % on hover, 16 % while open), Manrope 800 at 13.5px, a 17 px icon or an 8 px dot before the words. It arrives over 250 ms from 92 % scale.
 - **One problem:** its few words («Лайки не загрузились») after a `TriangleAlert` in `glow-1`. **Several:** «N проблем».
 - **Offline:** «Нет сети» after a pulsing `fg-faint` dot. **Back:** «Сеть вернулась» after a `glow-1` dot, for 3.5 s, then the button goes.
 - **Expired sign-in:** the button turns white with ink text, «Войти снова» with its icon, and opens the «Вход устарел» sheet instead of the panel.
@@ -861,7 +898,8 @@ A `panel` card (22 px corners, 26 / 28 px padding, at most 640 px) on the ground
 - **Do** window any list that can run into thousands, and keep the actions row in reach while it scrolls.
 - **Do** lead a search with its answer: the artist it names, by the strict test of The Answer First Rule, else the query and its tracks; show found tracks as rows, so a long title can be read.
 - **Do** offer only filter choices the results hold, with their counts.
-- **Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title.
+- **Do** read hotkeys by physical key and keep them quiet while typing; name each control's key in its title, and in the command line show each command's keys on its row.
+- **Do** keep what needs SoundCloud listed in the command line while offline, marked «нужна сеть» with its reason, and say where the line looks.
 - **Do** say what really happened and what will happen: «Уже играло» only for what played, and how the queue ends where it ends.
 - **Do** gather everything that went wrong in the status button and «Что не так», and show the button only while something is wrong.
 - **Do** keep a failed or broken part's shape as its skeleton at 45 % with one smoke pill, and grey the light while there is no network or sign-in.
@@ -870,7 +908,8 @@ A `panel` card (22 px corners, 26 / 28 px padding, at most 640 px) on the ground
 
 ### Don't:
 - **Don't** add a fixed brand accent, SoundCloud's orange as a UI colour, or Yandex Music's signature yellow; a mood turn must never produce yellow.
-- **Don't** put borders around cards or tiles; `line` belongs only to the player bar's top edge, floating menus (and the rules inside them), the sheets over the player and the rule under a list's column heads.
+- **Don't** put borders around cards or tiles; `line` belongs only to the player bar's top edge, floating menus and the command line (and the rules inside them), the sheets over the player and the rule under a list's column heads.
+- **Don't** add a second search box; the top bar's well is the command line's door.
 - **Don't** put veil wells on the light; there they are smoke with a rim.
 - **Don't** hide a track's name until hover; the caption under a cover is always there.
 - **Don't** give flat panels drop shadows.

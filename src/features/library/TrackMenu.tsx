@@ -1,13 +1,10 @@
 import { Link, ListStart, type LucideIcon, Radio, UserRound } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { trackStation } from "@/api/player";
 import type { Track } from "@/api/types";
 import { useOpener } from "@/features/library/nav";
-import { playInOrder } from "@/features/library/play";
+import { playRadio } from "@/features/library/play";
 import { type QueueSource, usePlayer } from "@/features/player/store";
-import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
-import { actionWords } from "@/features/problems/words";
 
 const WIDTH = 240;
 /** The menu's height with its four items, to decide whether it opens up or down. */
@@ -36,29 +33,6 @@ function Item({
       {children}
     </button>
   );
-}
-
-/** A station from one track, started with it; the menu may be gone by the time it arrives. */
-async function playRadio(track: Track) {
-  try {
-    const tracks = await trackStation(track.id);
-    requestSucceeded();
-    playInOrder([track, ...tracks.filter((t) => t.id !== track.id)], {
-      kind: "station",
-      title: track.title,
-    });
-  } catch (error) {
-    requestFailed(error);
-    actionFailed(
-      "track-radio",
-      actionWords(
-        "Радио по треку не включилось",
-        `Радио по «${track.title}» не загрузилось.`,
-        error,
-      ),
-      error,
-    );
-  }
 }
 
 /**

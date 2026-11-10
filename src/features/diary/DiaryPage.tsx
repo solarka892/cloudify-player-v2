@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, ChevronDown, Laptop, MapPin, Moon, Play, Sun, Sunset } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import type { Play as DiaryPlay } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { zoneCityName } from "@/features/diary/cities";
 import { DayStrip } from "@/features/diary/DayStrip";
@@ -13,7 +12,6 @@ import {
   lightLength,
   minuteClock,
   type PartGroup,
-  partTitle,
   SKY_WORDS,
   type Sky,
   todayKey,
@@ -27,12 +25,12 @@ import {
   useDiaryPlays,
   useDiarySettings,
 } from "@/features/diary/queries";
+import { playPart } from "@/features/diary/replay";
 import { PageLight } from "@/features/library/PageLight";
 import { FilterField, primaryButton, StageActions, StageNote } from "@/features/library/Stage";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
-import { canPlay } from "@/features/selection/engine";
 import { useSelection } from "@/features/selection/useSelection";
 import { formatCount, formatLength, plural } from "@/ui/format";
 
@@ -57,21 +55,6 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => clearTimeout(timer);
   }, [value, ms]);
   return settled;
-}
-
-/** Plays a part again from one of its plays, in the order it was heard. */
-function playFrom(part: PartGroup, from: DiaryPlay, today: string) {
-  const heard = [...part.plays].reverse().filter((play) => canPlay(play.track));
-  const at = heard.findIndex((play) => play.id === from.id);
-  if (at < 0) {
-    usePlayer.getState().say("Этот трек здесь больше не играет");
-    return;
-  }
-  usePlayer.getState().playQueue(
-    heard.map((play) => play.track),
-    at,
-    { kind: "diary", title: partTitle(part.part, part.day, today) },
-  );
 }
 
 function PartBlock({
@@ -99,7 +82,7 @@ function PartBlock({
         <button
           type="button"
           disabled={!first}
-          onClick={() => first && playFrom(part, first, today)}
+          onClick={() => first && playPart(part, today, first)}
           aria-label={`Включить снова: ${part.name}`}
           title="Включить снова, по порядку"
           className="grid size-9 shrink-0 place-content-center rounded-full bg-white text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95"
@@ -124,7 +107,7 @@ function PartBlock({
             key={play.id}
             play={play}
             now={now}
-            onPlay={() => (now ? usePlayer.getState().toggle() : playFrom(part, play, today))}
+            onPlay={() => (now ? usePlayer.getState().toggle() : playPart(part, today, play))}
             onForget={() => forgetPlay(play, client)}
           />
         );

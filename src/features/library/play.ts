@@ -1,8 +1,11 @@
 import { useEffect } from "react";
+import { trackStation } from "@/api/player";
 import type { Track } from "@/api/types";
 import { makeFilter } from "@/features/library/filter";
 import { useAllLikes } from "@/features/library/queries";
 import { type QueueSource, usePlayer } from "@/features/player/store";
+import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
+import { actionWords } from "@/features/problems/words";
 import { canPlay } from "@/features/selection/engine";
 
 /** What the filter reads of a track: its title and who uploaded it. */
@@ -38,6 +41,29 @@ export function playShuffled(tracks: readonly Track[], source: QueueSource): boo
   const first = Math.floor(Math.random() * playable.length);
   usePlayer.getState().playQueue(playable, first, source, { shuffle: true });
   return true;
+}
+
+/** A station from one track, started with it; whoever asked may be gone by the time it arrives. */
+export async function playRadio(track: Track) {
+  try {
+    const tracks = await trackStation(track.id);
+    requestSucceeded();
+    playInOrder([track, ...tracks.filter((t) => t.id !== track.id)], {
+      kind: "station",
+      title: track.title,
+    });
+  } catch (error) {
+    requestFailed(error);
+    actionFailed(
+      "track-radio",
+      actionWords(
+        "Радио по треку не включилось",
+        `Радио по «${track.title}» не загрузилось.`,
+        error,
+      ),
+      error,
+    );
+  }
 }
 
 /** A shuffle of the likes started before every page was in; the rest joins once it is. */

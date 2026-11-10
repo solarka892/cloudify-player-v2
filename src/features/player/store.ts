@@ -117,6 +117,8 @@ interface PlayerState extends QueueOrder {
   moveBy: (key: number, step: 1 | -1) => boolean;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  /** One mode straight away (the command line names each); an endless queue has no «all». */
+  setRepeat: (mode: Repeat) => void;
   seek: (seconds: number) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
@@ -415,7 +417,11 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const { repeat, options } = get();
       // An endless queue never ends, so it has nothing to start again.
       const cycle: readonly Repeat[] = options.refill ? ["off", "one"] : REPEATS;
-      const next = cycle[(cycle.indexOf(repeat) + 1) % cycle.length] ?? "off";
+      get().setRepeat(cycle[(cycle.indexOf(repeat) + 1) % cycle.length] ?? "off");
+    },
+
+    setRepeat: (mode) => {
+      const next = mode === "all" && get().options.refill ? "off" : mode;
       set({ repeat: next });
       try {
         localStorage.setItem(REPEAT_KEY, next);

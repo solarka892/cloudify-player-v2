@@ -100,7 +100,7 @@ const CODES: Record<KeyId, readonly string[]> = {
   pick: ["Enter"],
   drop: ["Backspace"],
   move: ["AltLeft", "AltRight", "ArrowUp", "ArrowDown"],
-  search: [...MODS, "KeyK"],
+  command: [...MODS, "KeyK"],
   find: [...MODS, "KeyF"],
   help: [...SHIFTS, "Slash"],
   close: ["Escape"],
