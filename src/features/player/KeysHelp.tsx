@@ -57,7 +57,7 @@ const ROWS: readonly (readonly Key[])[] = [
   ],
   onMac
     ? [
-        { label: "fn" },
+        { label: "fn", code: "Fn" },
         { label: "⌃" },
         { label: "⌥", code: "AltLeft", width: 1.2 },
         { label: "⌘", code: "MetaLeft", width: 1.4 },
@@ -102,6 +102,8 @@ const CODES: Record<KeyId, readonly string[]> = {
   move: ["AltLeft", "AltRight", "ArrowUp", "ArrowDown"],
   command: [...MODS, "KeyK"],
   find: [...MODS, "KeyF"],
+  // A Mac has no Home and End of its own: fn turns the arrows into them.
+  edges: onMac ? ["Fn", "ArrowLeft", "ArrowRight"] : ["Home", "End"],
   help: [...SHIFTS, "Slash"],
   close: ["Escape"],
 };

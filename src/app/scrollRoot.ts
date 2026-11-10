@@ -9,3 +9,14 @@ export const ScrollRoot = createContext<HTMLElement | null>(null);
 export function useScrollRoot(): HTMLElement | null {
   return useContext(ScrollRoot);
 }
+
+/**
+ * A layer over the page that does not scroll with it: what a long list puts at
+ * the window's edge (the month handle, the round to the far end) is drawn
+ * here, above the page and under the sheets that rise from the player.
+ */
+export const PageOverlay = createContext<HTMLElement | null>(null);
+
+export function usePageOverlay(): HTMLElement | null {
+  return useContext(PageOverlay);
+}

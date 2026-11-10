@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { session, signInWithToken, signInWithWindow, signOut } from "@/api/session";
 import type { Me, SessionState } from "@/api/types";
+import { sendUnlikesNow } from "@/features/library/likes";
 import { forgetResumePoint } from "@/features/player/resume";
 import { usePlayer } from "@/features/player/store";
 import { useConnection, useProblems } from "@/features/problems/store";
@@ -56,7 +57,11 @@ export function useSignInWithToken() {
 export function useSignOut() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: signOut,
+    // A like taken off a moment ago is still this account's to send.
+    mutationFn: async () => {
+      await sendUnlikesNow(client);
+      await signOut();
+    },
     onSuccess: () => {
       usePlayer.getState().stop();
       forgetResumePoint();

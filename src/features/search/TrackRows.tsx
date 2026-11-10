@@ -5,6 +5,7 @@ import type { Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { beat } from "@/features/library/motion";
 import { useOpener } from "@/features/library/nav";
 import { TrackMenu } from "@/features/library/TrackMenu";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
@@ -133,7 +134,10 @@ export function TrackRow({
         >
           <button
             type="button"
-            onClick={onLike}
+            onClick={(event) => {
+              beat(event.currentTarget.querySelector("svg"), !liked);
+              onLike();
+            }}
             aria-pressed={liked}
             aria-label={liked ? `Убрать из лайков: ${track.title}` : `В лайки: ${track.title}`}
             title={liked ? "Убрать из лайков" : "В лайки"}

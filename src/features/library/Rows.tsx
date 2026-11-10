@@ -1,18 +1,26 @@
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Track } from "@/api/types";
-import { TrackTile } from "@/features/library/CoverWall";
+import { CAPTION, TrackTile } from "@/features/library/CoverWall";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { keysOf, type Place, useCoverMotion } from "@/features/library/motion";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Part } from "@/features/problems/Part";
 
 // «Всё» as shelves: each section shows exactly one row, as much as fits the
 // window, and its title opens the whole section.
 
-/** How many items at least `min` px wide fit side by side in the element. */
-function useRowFit(min: number, gap: number) {
-  const row = useRef<HTMLUListElement>(null);
+/** How many items at least `min` px wide fit side by side in the element, and how wide each is. */
+function useRowFit(row: RefObject<HTMLUListElement | null>, min: number, gap: number) {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const node = row.current;
@@ -22,8 +30,9 @@ function useRowFit(min: number, gap: number) {
     const resize = new ResizeObserver(measure);
     resize.observe(node);
     return () => resize.disconnect();
-  }, []);
-  return { row, count: Math.max(1, Math.floor((width + gap) / (min + gap))) };
+  }, [row]);
+  const count = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  return { count, cell: width > 0 ? (width - gap * (count - 1)) / count : min };
 }
 
 /** A shelf: its title is the way to the whole section. */
@@ -73,7 +82,14 @@ export function Shelf({
   );
 }
 
-/** One row of track tiles, as many as fit; pointing at one lends the light its colours. */
+const ROW_GAP = 18;
+
+/**
+ * One row of track tiles, as many as fit; pointing at one lends the light its
+ * colours. A cover that leaves greys and shrinks away while the rest slide
+ * over and the next one comes in from the end; a new like comes in first and
+ * pushes the last one out.
+ */
 export function CoverRow({
   tracks,
   label,
@@ -85,36 +101,68 @@ export function CoverRow({
   source: QueueSource;
   onPlay: (track: Track) => void;
 }) {
-  const { row, count } = useRowFit(168, 18);
+  const list = useRef<HTMLUListElement>(null);
+  const { count, cell } = useRowFit(list, 168, ROW_GAP);
+  const keys = useMemo(() => keysOf(tracks), [tracks]);
+  const place = useCallback<Place>((index) => [index * (cell + ROW_GAP), 0], [cell]);
+  const { ghosts } = useCoverMotion(tracks, keys, place, { shown: count, list });
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
   const playing = usePlayer((s) => s.playing);
   const pointAt = usePointing();
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
+  const tile = (track: Track) => {
+    const isNow = track.id === nowId;
+    const liked = likedIds.has(track.id);
+    return (
+      <TrackTile
+        track={track}
+        isNow={isNow}
+        playing={isNow && playing}
+        liked={liked}
+        source={source}
+        onPoint={() => pointAt(track.artworkUrl)}
+        onLike={() => toggleLike(track, liked)}
+        onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
+      />
+    );
+  };
   return (
     <ul
-      ref={row}
+      ref={list}
       aria-label={label}
       onMouseLeave={() => pointAt(null)}
       onBlur={(event) => leavesGroup(event) && pointAt(null)}
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      className="relative"
+      style={{ height: cell + CAPTION }}
     >
-      {tracks.slice(0, count).map((track) => {
-        const isNow = track.id === nowId;
-        const liked = likedIds.has(track.id);
+      {tracks.slice(0, count).map((track, index) => {
+        const key = keys[index] as string;
+        const [x] = place(index);
         return (
-          <li key={track.id} className="relative min-w-0 focus-within:z-10 hover:z-10">
-            <TrackTile
-              track={track}
-              isNow={isNow}
-              playing={isNow && playing}
-              liked={liked}
-              source={source}
-              onPoint={() => pointAt(track.artworkUrl)}
-              onLike={() => toggleLike(track, liked)}
-              onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
-            />
+          <li
+            key={key}
+            data-key={key}
+            className="absolute top-0 left-0 focus-within:z-10 hover:z-10"
+            style={{ width: cell, transform: `translate(${x}px, 0px)` }}
+          >
+            {tile(track)}
+          </li>
+        );
+      })}
+      {ghosts.map((ghost) => {
+        const [x] = place(ghost.index);
+        return (
+          <li
+            key={ghost.key}
+            data-key={ghost.key}
+            data-ghost=""
+            inert
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0"
+            style={{ width: cell, transform: `translate(${x}px, 0px)` }}
+          >
+            {tile(ghost.track)}
           </li>
         );
       })}
@@ -134,7 +182,8 @@ export function TileRow<T>({
   min?: number;
   render: (item: T) => ReactNode;
 }) {
-  const { row, count } = useRowFit(min, 18);
+  const row = useRef<HTMLUListElement>(null);
+  const { count } = useRowFit(row, min, 18);
   return (
     <ul
       ref={row}

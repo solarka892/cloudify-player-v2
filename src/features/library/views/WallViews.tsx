@@ -1,5 +1,5 @@
-import { useMemo, useRef } from "react";
-import type { Me, TrackOrPlaylist } from "@/api/types";
+import { useCallback, useMemo, useRef } from "react";
+import type { Me, Track, TrackOrPlaylist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { playInOrder, playShuffled, shuffleLikes, trackText } from "@/features/library/play";
 import { useAllLikes, useAllReposts, useRecentPlays } from "@/features/library/queries";
@@ -19,10 +19,17 @@ export function LikesWallView({ me }: { me: Me }) {
 
   const total = tracks.length;
   const count = likes.complete ? total : me.user.likesCount;
+  // When each was liked: the handle at the window's edge says which month you are in.
+  const likedAt = useMemo(
+    () => new Map(likes.items.map((like) => [like.track.id, like.likedAt])),
+    [likes.items],
+  );
+  const dateOf = useCallback((track: Track) => likedAt.get(track.id) ?? null, [likedAt]);
   return (
     <>
       <SectionTop
         me={me}
+        loading={!likes.complete && count ? { done: total, total: count } : null}
         shuffle={{
           label: filtering
             ? "Перемешать найденное"
@@ -66,6 +73,7 @@ export function LikesWallView({ me }: { me: Me }) {
             label="Лайки"
             source={{ kind: "likes" }}
             onPlay={(track) => playInOrder(shown, { kind: "likes" }, track)}
+            dateOf={dateOf}
           />
         )}
         {likes.error && total > 0 ? <Held error={likes.error} rest /> : null}

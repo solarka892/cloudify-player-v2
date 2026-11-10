@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Me } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
-import { ScrollRoot } from "@/app/scrollRoot";
+import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { type Tab, TopBar } from "@/app/TopBar";
 import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
@@ -10,6 +10,7 @@ import { startDiaryRecorder } from "@/features/diary/record";
 import { HomePage } from "@/features/home/HomePage";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import { LibraryPage } from "@/features/library/LibraryPage";
+import { useUnlikesOnExit } from "@/features/library/likes";
 import {
   type Opener,
   OpenerContext,
@@ -57,10 +58,15 @@ export function Shell({ me }: { me: Me }) {
   const [scrolled, setScrolled] = useState(false);
   const page = useRef<HTMLElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const searching = useSearch((s) => s.query !== null);
   const lightsOut = useLightsOut();
 
-  useEffect(() => setScroller(page.current), []);
+  useEffect(() => {
+    setScroller(page.current);
+    setOverlay(layer.current);
+  }, []);
 
   useEffect(() => startAudioEngine(), []);
   // Every play goes into the listening diary, on this computer only.
@@ -71,6 +77,8 @@ export function Shell({ me }: { me: Me }) {
   useHotkeys();
   // Every like, loading from the start: the library and its shuffle need all of them.
   useLikesInBackground();
+  // A like taken off just before the window goes is still sent.
+  useUnlikesOnExit();
 
   // «Подборка» is gathered here once, from the library and the diary, for every screen.
   useSelectionFeed();
@@ -140,20 +148,24 @@ export function Shell({ me }: { me: Me }) {
             className="h-full overflow-y-auto overscroll-contain"
           >
             <ScrollRoot value={scroller}>
-              {/* A page that breaks is only that page: another tab opens it afresh. */}
-              <Part key={searching ? "search" : tab} name={PAGE} frames={<PageFrames />}>
-                {searching ? (
-                  <SearchPage me={me} />
-                ) : tab === "home" ? (
-                  <HomePage me={me} onOpenLibrary={openLibrary} />
-                ) : tab === "library" ? (
-                  <LibraryPage me={me} />
-                ) : (
-                  <DiaryPage />
-                )}
-              </Part>
+              <PageOverlay value={overlay}>
+                {/* A page that breaks is only that page: another tab opens it afresh. */}
+                <Part key={searching ? "search" : tab} name={PAGE} frames={<PageFrames />}>
+                  {searching ? (
+                    <SearchPage me={me} />
+                  ) : tab === "home" ? (
+                    <HomePage me={me} onOpenLibrary={openLibrary} />
+                  ) : tab === "library" ? (
+                    <LibraryPage me={me} />
+                  ) : (
+                    <DiaryPage />
+                  )}
+                </Part>
+              </PageOverlay>
             </ScrollRoot>
           </main>
+          {/* What a long list keeps at the window's edge, still while the page scrolls. */}
+          <div ref={layer} className="pointer-events-none absolute inset-0 z-[21]" />
         </div>
         <Part
           name={PLAYER}
