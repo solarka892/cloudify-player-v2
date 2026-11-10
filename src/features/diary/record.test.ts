@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StartPlay } from "@/api/diary";
 import type { Heard, PlayOutcome, Track } from "@/api/types";
 import { diaryWritten, noteLiked, outcomeOf, startDiaryRecorder } from "@/features/diary/record";
+import { type QueueEntry, startOrder } from "@/features/player/queue";
 import { usePlayer } from "@/features/player/store";
 
 // The player is driven the way the audio engine drives it (positions reported
@@ -188,10 +189,15 @@ describe("the diary's pen", () => {
     ]);
   });
 
-  it("writes a resumed track from where it picked up", async () => {
-    player().playQueue([track(1)], 0, { kind: "resume" }, { startAt: 120 });
+  it("writes a queue brought back after a restart from where it stopped, with its own source", async () => {
+    const order = startOrder([track(1), track(2)], 0, false);
+    const first = order.queue[0] as QueueEntry;
+    player().restore({ ...order, heard: new Set([first.key]) }, { kind: "likes" }, 120);
+    // Waiting paused is not a play.
+    expect(await calls()).toEqual([]);
+    player().setPlaying(true);
     hear(125);
-    expect((await calls())[0]).toEqual(["start", 1, 1, "resume", 120_000, false]);
+    expect((await calls())[0]).toEqual(["start", 1, 1, "likes", 120_000, false]);
   });
 
   it("marks a track put next by hand", async () => {

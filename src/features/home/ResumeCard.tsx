@@ -1,37 +1,39 @@
-import { useState } from "react";
 import { SectionHeader } from "@/features/home/SectionHeader";
 import { useOpener } from "@/features/library/nav";
 import { useHistory } from "@/features/library/queries";
-import { loadResumePoint } from "@/features/player/resume";
+import { useResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds, relativeDay } from "@/ui/format";
 
 /**
- * «Продолжить»: the track you stopped on, from where you stopped. Cloudify's
- * own resume point comes first (it knows the second); otherwise the last thing
- * SoundCloud says you played (it knows only the day).
+ * «Продолжить»: the track in the player — the one the last run left, back
+ * where it stopped, or what played since — and from where; with nothing in
+ * the player, the last thing SoundCloud says you played (it knows only the day).
  */
 export function ResumeCard({ className = "" }: { className?: string }) {
   const history = useHistory();
   const loaded = usePlayer(currentTrack);
   const playing = usePlayer((s) => s.playing);
   const position = usePlayer((s) => s.position);
-  // Where the previous session stopped, read once: what plays now is the player's business.
-  const [point] = useState(loadResumePoint);
+  const stopped = useResume((s) => s.stopped);
   const last = history.data?.items[0];
   const open = useOpener();
 
-  const track = point?.track ?? last?.track ?? null;
-  const isLoaded = track !== null && loaded?.id === track.id;
-  const at = isLoaded ? position : (point?.position ?? 0);
+  const track = loaded ?? last?.track ?? null;
+  const isLoaded = loaded !== null;
+  const at = isLoaded ? position : 0;
   const length = track ? track.durationMs / 1000 : 0;
 
   let when = "";
-  if (point && track?.id === point.track.id) {
-    const day = point.savedAt ? relativeDay(point.savedAt) : "";
-    when = `Остановился ${day ? `${day} ` : ""}на ${formatSeconds(at)}`;
-  } else if (last?.playedAt) {
+  if (loaded && playing) {
+    when = `Сейчас играет · ${formatSeconds(at)}`;
+  } else if (loaded && at >= 1) {
+    // The track the restart brought back stopped on its own day; anything since, today.
+    const day =
+      stopped?.trackId === loaded.id ? relativeDay(new Date(stopped.savedAt).toISOString()) : "";
+    when = `Остановился ${day || "сегодня"} на ${formatSeconds(at)}`;
+  } else if (!loaded && last?.playedAt) {
     when = `Слушал ${relativeDay(last.playedAt)}`;
   }
 
@@ -39,7 +41,7 @@ export function ResumeCard({ className = "" }: { className?: string }) {
     if (!track) return;
     const player = usePlayer.getState();
     if (isLoaded) player.toggle();
-    else player.playQueue([track], 0, { kind: "history" }, { startAt: point?.position ?? 0 });
+    else player.playQueue([track], 0, { kind: "history" });
   };
 
   return (

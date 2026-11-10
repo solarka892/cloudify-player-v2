@@ -2,7 +2,6 @@ import type Hls from "hls.js";
 import { ApiError } from "@/api/invoke";
 import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
-import { saveResumePoint } from "@/features/player/resume";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
@@ -32,7 +31,6 @@ export function startAudioEngine(): () => void {
   /** Each load gets a number; an answer for an older one is dropped. */
   let loadToken = 0;
   let failures = 0;
-  let lastSave = 0;
   const media = "mediaSession" in navigator ? navigator.mediaSession : null;
   const state = () => usePlayer.getState();
   const keyOf = (s: State) => `${s.loadId}:${currentTrack(s)?.id ?? "-"}`;
@@ -49,15 +47,6 @@ export function startAudioEngine(): () => void {
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
-  };
-
-  /** Remembers where `track` (the one the element holds) is, at most every few seconds. */
-  const persist = (force: boolean, track = currentTrack(state())) => {
-    if (!track || !loadedKey) return;
-    const now = performance.now();
-    if (!force && now - lastSave < 5000) return;
-    lastSave = now;
-    saveResumePoint(track, audio.currentTime);
   };
 
   const seekWhenReady = (seconds: number) => {
@@ -208,17 +197,13 @@ export function startAudioEngine(): () => void {
       if (loadedKey) empty();
       describe(null);
     } else if (key !== keyOf(prev)) {
-      // The element still holds the previous track: file its position under that track.
-      if (loadedKey === keyOf(prev)) persist(true, currentTrack(prev));
       describe(track);
       // A new track, or the same one again: load it now if sound is wanted, else on play.
       if (s.playing) void load(track, key, s.startAt);
       else empty();
     } else if (s.playing !== prev.playing) {
-      if (!s.playing) {
-        audio.pause();
-        persist(true);
-      } else if (loadedKey === key) void playNow();
+      if (!s.playing) audio.pause();
+      else if (loadedKey === key) void playNow();
       else void load(track, key, s.position);
     }
     if (track && s.seekId !== prev.seekId && loadedKey === key) seekWhenReady(s.position);
@@ -230,13 +215,7 @@ export function startAudioEngine(): () => void {
   };
 
   const listeners: [keyof HTMLMediaElementEventMap, () => void][] = [
-    [
-      "timeupdate",
-      () => {
-        report({ position: audio.currentTime });
-        persist(false);
-      },
-    ],
+    ["timeupdate", () => report({ position: audio.currentTime })],
     [
       "durationchange",
       () => {
@@ -295,13 +274,9 @@ export function startAudioEngine(): () => void {
   audio.muted = initial.muted;
   describe(currentTrack(initial));
   const unsubscribe = usePlayer.subscribe(sync);
-  const saveOnExit = () => persist(true);
-  window.addEventListener("beforeunload", saveOnExit);
 
   return () => {
     unsubscribe();
-    window.removeEventListener("beforeunload", saveOnExit);
-    persist(true);
     for (const [event, handler] of listeners) audio.removeEventListener(event, handler);
     for (const [action] of actions) {
       try {
