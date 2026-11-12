@@ -426,8 +426,14 @@ lists, through `Client::page`.
   is taken instead. `created_at` may be ISO or an epoch number. A `uuid`, if
   there is one, is the entry's id; otherwise one is built from the type, who,
   when and what.
-- The app keeps "seen up to" on this computer, per account, and asks for the
-  newest 5 every 5 minutes for the bell's dot.
+- The app keeps "seen up to" on this computer, per account — by SoundCloud's
+  own `created_at` of the newest entry the panel showed, never this
+  computer's clock — and asks for the newest 5 every 5 minutes for the
+  bell's dot.
+- A `401` from these routes (and from the messages ones) is not taken at its
+  word, since they were never seen signed in: the app asks `/me` first. Signed
+  in after all, it is reported as that part refused (`forbidden`), not as an
+  expired sign-in.
 
 ### Messages 🔒 ⚠️
 
@@ -453,10 +459,14 @@ the page. The first key found wins:
 
 - **text:** `content`, `body`, `message`, `text` — a string, or an object
   holding `content` / `body` / `text`.
-- **sender:** a user object under `sender`, `from`, `author`, `user`; else an
-  id under `sender_urn`, `sender_id`, `from_urn`, `from_id`, `author_id`,
-  `user_urn`, `user_id` (a number, a numeric string or `soundcloud:users:N`).
-  A message is "mine" when that is `/me`; with no sender at all it is not.
+- **sender:** under `sender`, `from`, `author`, `user`: a user object, or
+  only its id there (a number, a numeric string or `soundcloud:users:N`, also
+  as an object's `id` / `urn`); else an id under `sender_urn`, `sender_id`,
+  `from_urn`, `from_id`, `author_id`, `user_urn`, `user_id`. A message is
+  "mine" when that is `/me`; with no sender at all it is not.
+- **id:** `id`, `urn`, `message_id`, `uuid`; else one is made up from when,
+  who and a fingerprint of what it says (starting with `~`), and look-alikes
+  on one page get `#2`, `#3`…, so two identical «ок» are never merged.
 - **sent:** `sent_at`, `created_at`, `timestamp`, `date`, `time` — ISO or epoch.
 - **carries:** a `track` or `playlist` object, or `attachment` /
   `attachments[]` read by their own `kind`. A message with neither text nor
@@ -481,7 +491,8 @@ the page. The first key found wins:
   other lists.
 
 The app never marks anything read on SoundCloud (that would be a write). It
-remembers which conversations were opened here, per account, and asks for the
+remembers which conversations were opened here and up to which message (by
+SoundCloud's own times), per account, and asks for the
 latest 20 conversations every 5 minutes for the speech bubble's dot; the
 unread count is asked only while the conversations carry no read state at all.
 

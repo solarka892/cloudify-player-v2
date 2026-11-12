@@ -24,7 +24,7 @@ pub use stream::{Stream, StreamProtocol};
 pub use track::{Monetization, Policy, Track, TrackAccess};
 pub use user::{Me, Plan, User};
 
-pub(crate) use inbox::{conversation, message, notification, unread_count};
+pub(crate) use inbox::{conversation, message, notification, tell_apart, unread_count};
 pub(crate) use items::{feed_item, repost, selection};
 pub(crate) use playlist::restore_order;
 pub(crate) use stream::rank_transcodings;

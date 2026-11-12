@@ -191,7 +191,8 @@ pub struct Conversation {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Message {
-    /// SoundCloud's id when it sends one, else built from when and who.
+    /// SoundCloud's id when it sends one; else made up from when, who and what
+    /// (starting with `~`, and `#2`, `#3`… on look-alikes in one page).
     pub id: String,
     /// What it says; empty when it only carries a track.
     pub text: String,
@@ -249,15 +250,26 @@ pub(crate) fn message(raw: raw::Loose, me: u64) -> Option<Message> {
         tracing::debug!("skipping a message with nothing in it");
         return None;
     }
-    let sender = MESSAGE_SENDER
+    // The sender as a whole user, or only as an id: a number or a URN in its
+    // place, or an object without a numeric `id`.
+    let named = MESSAGE_SENDER
         .iter()
-        .find_map(|key| raw.get(*key).filter(|value| value.is_object()))
-        .and_then(user_from);
-    let sender_id = sender.as_ref().map(|user| user.id).or_else(|| {
-        MESSAGE_SENDER_ID
-            .iter()
-            .find_map(|key| raw.get(*key).and_then(user_id_of))
-    });
+        .find_map(|key| raw.get(*key).filter(|value| !value.is_null()));
+    let sender = named.filter(|value| value.is_object()).and_then(user_from);
+    let sender_id = sender
+        .as_ref()
+        .map(|user| user.id)
+        .or_else(|| match named? {
+            Value::Object(fields) => ["id", "urn"]
+                .iter()
+                .find_map(|key| fields.get(*key).and_then(user_id_of)),
+            other => user_id_of(other),
+        })
+        .or_else(|| {
+            MESSAGE_SENDER_ID
+                .iter()
+                .find_map(|key| raw.get(*key).and_then(user_id_of))
+        });
     let sent_at = MESSAGE_TIME
         .iter()
         .find_map(|key| raw.get(*key).and_then(time_of));
@@ -265,11 +277,16 @@ pub(crate) fn message(raw: raw::Loose, me: u64) -> Option<Message> {
         .iter()
         .find_map(|key| raw.get(*key).and_then(id_text))
         .unwrap_or_else(|| {
-            let start: String = text.chars().take(24).collect();
+            // Made up, and marked so (`~`): repeats on a page are told apart later.
+            let about = item.as_ref().map_or("", |item| match item {
+                TrackOrPlaylist::Track(track) => track.urn.as_str(),
+                TrackOrPlaylist::Playlist(playlist) => playlist.urn.as_str(),
+            });
             format!(
-                "{}|{}|{start}",
+                "~{}|{}|{:016x}",
                 sent_at.as_deref().unwrap_or_default(),
                 sender_id.unwrap_or_default(),
+                fnv1a(&[text.as_bytes(), about.as_bytes()]),
             )
         });
     Some(Message {
@@ -280,6 +297,30 @@ pub(crate) fn message(raw: raw::Loose, me: u64) -> Option<Message> {
         sender,
         item,
     })
+}
+
+/// Made-up ids of messages that are alike in every way the reply says (the
+/// same «ок» from the same person, with no time) get `#2`, `#3`… in the order
+/// SoundCloud lists them, so none is taken for a repeat of another and lost.
+pub(crate) fn tell_apart(messages: &mut [Message]) {
+    let mut seen = std::collections::HashMap::<String, u32>::new();
+    for message in messages.iter_mut().filter(|m| m.id.starts_with('~')) {
+        let count = seen.entry(message.id.clone()).or_default();
+        *count += 1;
+        if *count > 1 {
+            message.id = format!("{}#{count}", message.id);
+        }
+    }
+}
+
+/// FNV-1a over a few byte strings: a short, stable fingerprint for a made-up id.
+fn fnv1a(parts: &[&[u8]]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in parts.iter().flat_map(|part| part.iter().chain(&[0xff])) {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
 }
 
 /// The text of a message: a string under one of its names, or one level
@@ -664,6 +705,44 @@ mod tests {
             assert!(message.mine, "{case}");
             assert!(!message.id.is_empty(), "{case}");
         }
+    }
+
+    #[test]
+    fn a_sender_named_only_by_id_still_counts() {
+        for case in [
+            json!({ "content": "hi", "sender": "soundcloud:users:42" }),
+            json!({ "content": "hi", "from": 42 }),
+            json!({ "content": "hi", "sender": { "urn": "soundcloud:users:42", "username": "me" } }),
+            json!({ "content": "hi", "author": "42" }),
+        ] {
+            let message = message(loose(case.clone()), ME).expect("a message");
+            assert!(message.mine, "{case}");
+            assert!(message.sender.is_none(), "{case}");
+        }
+        let theirs = message(loose(json!({ "content": "hi", "sender": 7 })), ME).unwrap();
+        assert!(!theirs.mine);
+    }
+
+    #[test]
+    fn made_up_ids_never_merge_two_messages() {
+        let mut messages: Vec<Message> = [
+            json!({ "content": "ок", "sender_id": 7 }),
+            json!({ "content": "ок", "sender_id": 7 }),
+            json!({ "content": "ок", "sender_id": 42 }),
+            json!({ "id": "real", "content": "ок", "sender_id": 7 }),
+        ]
+        .into_iter()
+        .filter_map(|body| message(loose(body), ME))
+        .collect();
+        tell_apart(&mut messages);
+        let ids: Vec<&str> = messages.iter().map(|m| m.id.as_str()).collect();
+        assert!(ids[0].starts_with('~'));
+        assert_eq!(ids[1], format!("{}#2", ids[0]));
+        assert_ne!(ids[2], ids[0]);
+        assert_eq!(ids[3], "real");
+        // The same message read twice gets the same id.
+        let again = message(loose(json!({ "content": "ок", "sender_id": 7 })), ME).unwrap();
+        assert_eq!(again.id, ids[0]);
     }
 
     #[test]

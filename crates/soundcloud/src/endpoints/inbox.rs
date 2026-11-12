@@ -11,7 +11,8 @@ use crate::client::Client;
 use crate::error::Result;
 use crate::http::Kind;
 use crate::model::{
-    Conversation, Message, Notification, conversation, message, notification, unread_count,
+    Conversation, Message, Notification, conversation, message, notification, tell_apart,
+    unread_count,
 };
 use crate::paging::{Page, PageRequest};
 
@@ -46,8 +47,11 @@ impl Client {
     ) -> Result<Page<Message>> {
         let me = self.my_user_id().await?;
         let path = format!("/users/{me}/conversations/{other_id}/messages");
-        self.page(&path, &[], page, Kind::PrivateRead, |raw| message(raw, me))
-            .await
+        let mut page = self
+            .page(&path, &[], page, Kind::PrivateRead, |raw| message(raw, me))
+            .await?;
+        tell_apart(&mut page.items);
+        Ok(page)
     }
 
     /// How many conversations SoundCloud counts unread; `None` when its reply
