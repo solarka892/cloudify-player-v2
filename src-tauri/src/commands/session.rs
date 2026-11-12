@@ -1,10 +1,13 @@
 //! Signing in and out. Twins: `src/api/session.ts`.
 
+use std::path::PathBuf;
+
 use serde::Serialize;
 use soundcloud::{ErrorKind, Me, Token};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
-use crate::error::CommandResult;
+use crate::browser_signin::{self, BrowserId, Os, Places, SignInWays};
+use crate::error::{CommandError, CommandResult};
 use crate::keychain;
 use crate::signin;
 use crate::state::AppState;
@@ -72,6 +75,72 @@ pub async fn sign_in_with_token(token: String, state: State<'_, AppState>) -> Co
         return Err(error);
     }
     Ok(me)
+}
+
+/// Which ways in can work on this computer — the browsers here and what each
+/// can do, and how the sign-in window is likely to fare — before trying any.
+/// Reads no cookie.
+#[tauri::command]
+pub async fn sign_in_ways(app: AppHandle) -> CommandResult<SignInWays> {
+    let places = places(&app)?;
+    tokio::task::spawn_blocking(move || browser_signin::ways(&places))
+        .await
+        .map_err(|_| CommandError::App("looking for browsers stopped".into()))
+}
+
+/// Signs in with the session of `browser`: at once when it is already signed
+/// in to soundcloud.com, else after opening the sign-in page in it and
+/// waiting. `None` when the wait was called off or ran out (ten minutes).
+#[tauri::command]
+pub async fn sign_in_with_browser(
+    browser: BrowserId,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CommandResult<Option<Me>> {
+    let places = places(&app)?;
+    let client = state.client().await;
+    browser_signin::sign_in(client, places, browser).await
+}
+
+/// Calls off a sign-in through the browser that is waiting.
+#[tauri::command]
+pub fn stop_browser_sign_in() {
+    browser_signin::stop();
+}
+
+/// Opens the place in System Settings where Cloudify can be given Full Disk
+/// Access, which Safari's cookies need (macOS only).
+#[tauri::command]
+pub async fn open_disk_access_settings() -> CommandResult<()> {
+    tokio::task::spawn_blocking(browser_signin::open_disk_access_settings)
+        .await
+        .map_err(|_| CommandError::App("opening System Settings stopped".into()))?
+        .map_err(|error| CommandError::App(format!("System Settings did not open: {error}")))
+}
+
+/// This computer's folders, where browsers keep their files.
+fn places(app: &AppHandle) -> CommandResult<Places> {
+    let path = app.path();
+    let home = path
+        .home_dir()
+        .map_err(|error| CommandError::App(format!("no home folder: {error}")))?;
+    let os = Os::current();
+    let programs = match os {
+        Os::Mac => vec![PathBuf::from("/Applications"), home.join("Applications")],
+        Os::Windows => ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"]
+            .into_iter()
+            .filter_map(std::env::var_os)
+            .map(PathBuf::from)
+            .collect(),
+        Os::Linux => Vec::new(),
+    };
+    Ok(Places {
+        os,
+        roaming: path.data_dir().unwrap_or_else(|_| home.clone()),
+        local: path.local_data_dir().unwrap_or_else(|_| home.clone()),
+        home,
+        programs,
+    })
 }
 
 /// Signs out here. SoundCloud has no route to revoke the token, so the

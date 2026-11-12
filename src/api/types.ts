@@ -207,6 +207,43 @@ export type SessionState =
   | { state: "expired" }
   | { state: "signed-in"; me: Me };
 
+/** A browser Cloudify can name. Mirrored by `BrowserId` in `browser_signin/catalog.rs`. */
+export type BrowserId =
+  | "firefox"
+  | "librewolf"
+  | "waterfox"
+  | "zen"
+  | "floorp"
+  | "safari"
+  | "chrome"
+  | "yandex"
+  | "edge"
+  | "brave"
+  | "arc"
+  | "opera"
+  | "vivaldi"
+  | "chromium";
+
+/**
+ * What a browser can do for sign-in on this computer: its cookies can be
+ * read; macOS keeps its files from Cloudify until it has Full Disk Access;
+ * it is installed but has never been opened; or it encrypts its cookies.
+ */
+export type BrowserState = "ready" | "needs-access" | "never-opened" | "encrypted";
+
+export interface BrowserWay {
+  id: BrowserId;
+  state: BrowserState;
+}
+
+/** Every way in, judged before any is tried. Mirrored by `SignInWays`. */
+export interface SignInWays {
+  /** On Linux the sign-in window tends to meet a captcha it cannot pass. */
+  window: "works" | "captcha-likely";
+  /** The browsers on this computer, the ones that can sign in first. */
+  browsers: BrowserWay[];
+}
+
 /** `ErrorKind` from the crate, plus the app's own kinds. */
 export type ErrorKind =
   | "network"

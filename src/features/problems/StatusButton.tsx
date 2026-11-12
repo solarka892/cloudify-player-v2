@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Globe,
   KeyRound,
   LoaderCircle,
   LogIn,
@@ -21,6 +22,7 @@ import {
   useProblems,
 } from "@/features/problems/store";
 import { detailsOf, EXPIRED, reportOf } from "@/features/problems/words";
+import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
 import { describeError } from "@/ui/errors";
@@ -60,6 +62,9 @@ export function Countdown({ until }: { until: number }) {
 
 const quietButton =
   "inline-flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-white/10 px-[13px] font-bold text-[13.5px] text-fg transition-colors hover:bg-white/[0.16] [&_svg]:size-4";
+const otherWay =
+  "inline-flex items-center gap-2 font-bold text-[13px] text-fg-faint transition-colors hover:text-fg aria-expanded:text-fg";
+
 const moreButton =
   "inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:text-fg [&_svg]:size-4 [&_svg]:transition-transform aria-expanded:[&_svg]:rotate-180";
 
@@ -281,7 +286,8 @@ function ExpiredSheet() {
   const problem = useProblems((s) => s.list.find((p) => p.id === "session" && isActive(p)));
   const viaWindow = useSignInWithWindow();
   const [more, setMore] = useState(false);
-  const [byKey, setByKey] = useState(false);
+  // One of the other ways in at a time.
+  const [other, setOther] = useState<"browser" | "token" | null>(null);
   const waiting = viaWindow.isPending;
   const note = waiting
     ? "Откроется страница входа SoundCloud. Войди там как обычно — окно закроется само."
@@ -341,16 +347,30 @@ function ExpiredSheet() {
         </p>
       )}
       {more && problem && <Details problem={problem} />}
-      <button
-        type="button"
-        onClick={() => setByKey((open) => !open)}
-        aria-expanded={byKey}
-        className="mt-4 inline-flex items-center gap-2 font-bold text-[13px] text-fg-faint transition-colors hover:text-fg"
-      >
-        <KeyRound className="size-4" aria-hidden="true" />
-        Вставить ключ вручную
-      </button>
-      {byKey && <TokenForm className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />}
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+        <button
+          type="button"
+          onClick={() => setOther((open) => (open === "browser" ? null : "browser"))}
+          aria-expanded={other === "browser"}
+          className={otherWay}
+        >
+          <Globe className="size-4" aria-hidden="true" />
+          Через браузер
+        </button>
+        <button
+          type="button"
+          onClick={() => setOther((open) => (open === "token" ? null : "token"))}
+          aria-expanded={other === "token"}
+          className={otherWay}
+        >
+          <KeyRound className="size-4" aria-hidden="true" />
+          Вставить ключ вручную
+        </button>
+      </div>
+      {other === "browser" && (
+        <BrowserSignIn className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />
+      )}
+      {other === "token" && <TokenForm className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />}
     </section>
   );
 }

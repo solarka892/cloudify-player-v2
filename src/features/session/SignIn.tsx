@@ -1,7 +1,8 @@
-import { KeyRound, LoaderCircle, LogIn } from "lucide-react";
+import { Globe, KeyRound, LoaderCircle, LogIn } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { ApiError } from "@/api/invoke";
 import { roomForTrafficLights } from "@/app/chrome";
+import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { useSignInWithToken, useSignInWithWindow } from "@/features/session/useSession";
 import { describeError } from "@/ui/errors";
 import { Logo } from "@/ui/Mark";
@@ -90,9 +91,18 @@ export function TokenForm({ className }: { className: string }) {
   );
 }
 
+/** WebKitGTK tends to get a captcha on SoundCloud's page that cannot be passed. */
+const windowMeetsCaptcha =
+  /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+
+const secondary =
+  "flex h-[54px] items-center gap-2 rounded-full bg-[rgb(10_10_12/0.62)] px-5 font-bold text-[15px] text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors hover:bg-[rgb(40_40_46/0.72)] hover:text-white aria-expanded:bg-[rgb(40_40_46/0.72)] aria-expanded:text-white";
+
 export function SignIn({ expired }: { expired: boolean }) {
   const viaWindow = useSignInWithWindow();
-  const [tokenOpen, setTokenOpen] = useState(false);
+  // One of the other ways in at a time.
+  const [other, setOther] = useState<"browser" | "token" | null>(null);
+  const toggle = (way: "browser" | "token") => setOther((open) => (open === way ? null : way));
   const waiting = viaWindow.isPending;
   const closedWithoutSignIn = viaWindow.isSuccess && viaWindow.data === null;
 
@@ -127,9 +137,18 @@ export function SignIn({ expired }: { expired: boolean }) {
         </button>
         <button
           type="button"
-          onClick={() => setTokenOpen((open) => !open)}
-          aria-expanded={tokenOpen}
-          className="flex h-[54px] items-center gap-2 rounded-full bg-[rgb(10_10_12/0.62)] px-5 font-bold text-[15px] text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors hover:bg-[rgb(40_40_46/0.72)] hover:text-white"
+          onClick={() => toggle("browser")}
+          aria-expanded={other === "browser"}
+          className={secondary}
+        >
+          <Globe className="size-[18px]" aria-hidden="true" />
+          Через браузер
+        </button>
+        <button
+          type="button"
+          onClick={() => toggle("token")}
+          aria-expanded={other === "token"}
+          className={secondary}
         >
           <KeyRound className="size-[18px]" aria-hidden="true" />
           Вставить ключ вручную
@@ -141,10 +160,19 @@ export function SignIn({ expired }: { expired: boolean }) {
           : viaWindow.isError
             ? describeError(viaWindow.error)
             : closedWithoutSignIn
-              ? "Окно закрылось до входа. Можно попробовать ещё раз."
-              : ""}
+              ? windowMeetsCaptcha
+                ? "Окно закрылось до входа. Если мешала капча — войди через браузер."
+                : "Окно закрылось до входа. Можно попробовать ещё раз."
+              : windowMeetsCaptcha
+                ? "На Linux окно SoundCloud часто встречает капчу, которую не пройти. Тогда войди через браузер или вставь ключ."
+                : ""}
       </p>
-      {tokenOpen && <TokenForm className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />}
+      {other === "browser" && (
+        <BrowserSignIn className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />
+      )}
+      {other === "token" && (
+        <TokenForm className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />
+      )}
       <p className="mt-6 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
         Пароль вводится на сайте SoundCloud — приложение его не видит. Cloudify хранит только ключ
         входа, в связке ключей системы, и отправляет его только в SoundCloud.

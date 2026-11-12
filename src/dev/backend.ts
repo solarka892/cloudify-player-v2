@@ -16,6 +16,7 @@ import type {
   Playlist,
   Repost,
   SessionState,
+  SignInWays,
   Stream,
   Track,
   User,
@@ -428,7 +429,15 @@ function newMusic(seed: number, count: number): Track[] {
 // --- breaking on purpose ----------------------------------------------------------
 
 /** Commands a `*` leaves alone: without them the app could not sign in at all. */
-const NEVER_BROKEN = new Set(["sign_in_with_window", "sign_in_with_token", "sign_out"]);
+const NEVER_BROKEN = new Set([
+  "sign_in_with_window",
+  "sign_in_with_token",
+  "sign_in_ways",
+  "sign_in_with_browser",
+  "stop_browser_sign_in",
+  "open_disk_access_settings",
+  "sign_out",
+]);
 
 /**
  * How a command should fail, if it should: `?fail=my_playlists:api,like_track:bot-filtered`
@@ -533,6 +542,27 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       return me;
     case "sign_in_with_token":
       return me;
+    case "sign_in_ways": {
+      // A Mac like the one Cloudify is made on: Firefox can, Safari needs access, Chromium cannot.
+      const ways: SignInWays = {
+        window: "works",
+        browsers: [
+          { id: "firefox", state: "ready" },
+          { id: "safari", state: "needs-access" },
+          { id: "zen", state: "never-opened" },
+          { id: "chrome", state: "encrypted" },
+          { id: "yandex", state: "encrypted" },
+        ],
+      };
+      return ways;
+    }
+    case "sign_in_with_browser":
+      // As if the person signed in on the page a moment after it opened.
+      await wait(2500);
+      return me;
+    case "stop_browser_sign_in":
+    case "open_disk_access_settings":
+      return null;
     case "sign_out":
       return null;
     case "my_likes":

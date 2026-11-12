@@ -523,6 +523,42 @@ real account.
 Phones are redirected to `m.soundcloud.com`, where the cookie is set
 host-only — look for it on that host as well, or the sign-in never "finishes".
 
+How the app does way 2 (`src-tauri/src/browser_signin/`, 2026-11): only when
+the person picks a browser. It first reads that browser's cookies (signed in
+there already → done at once); otherwise it opens `soundcloud.com/signin` in
+it (`open -a <app>` on macOS, the browser's own program on Windows and Linux,
+the default browser as a fallback) and reads again every 1.5 s, only the files
+that changed, for up to ten minutes. Every `oauth_token` on `soundcloud.com`
+or a subdomain is tried newest first with `/me`; a refused one is not tried
+twice.
+
+- **Firefox family** (Firefox, LibreWolf, Waterfox, Zen, Floorp):
+  `cookies.sqlite` in each profile — `Profiles/*/` under
+  `~/Library/Application Support/<Browser>` (macOS) or `%APPDATA%\<Browser>`
+  (Windows), right under `~/.mozilla/firefox` (Linux; also its Snap, Flatpak
+  and `~/.config/mozilla` places). Table `moz_cookies`: `host`, `name`,
+  `value`, `creationTime` (microseconds since 1970). The browser keeps the
+  file open and a fresh sign-in sits in `cookies.sqlite-wal`, so the app
+  copies both into a private temporary folder (0700), reads the copy and
+  deletes it.
+- **Safari**: `~/Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies`
+  (`~/Library/Cookies/` before macOS 10.14). Big-endian header (`cook`, page
+  count, page sizes), little-endian pages (`00 00 01 00`, cookie count,
+  offsets), records with the offsets of domain / name / path / value at
+  16 / 20 / 24 / 28 and creation time (f64, seconds since 2001) at 48.
+- **macOS guards other apps' data.** Safari's container always needs Full
+  Disk Access; on macOS 26 even `~/Library/Application Support/Firefox`
+  answers "Operation not permitted" to another app. Both show up as
+  "needs access", with a button to System Settings → Privacy & Security →
+  Full Disk Access (`x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles`).
+  While the app runs from a terminal (`pnpm tauri dev`), it is the terminal
+  that needs the access.
+- **Chromium family** (Chrome, Yandex Browser, Edge, Brave, Arc, Opera,
+  Vivaldi): values are encrypted (a key in the keychain on macOS, app-bound
+  encryption on Windows) — listed only to say it will not work.
+
+Not yet tried against a real account.
+
 ---
 
 ## Beyond SoundCloud: lyrics (LRCLIB)

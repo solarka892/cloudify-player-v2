@@ -28,3 +28,5 @@ thiserror.workspace = true
 tokio.workspace = true
 # The OS keychain: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux.
 keyring = "4"
+# Reading a Firefox-family `cookies.sqlite` for sign-in through the browser.
+rusqlite.workspace = true

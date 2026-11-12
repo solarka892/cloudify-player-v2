@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { session, signInWithToken, signInWithWindow, signOut } from "@/api/session";
+import {
+  session,
+  signInWays,
+  signInWithBrowser,
+  signInWithToken,
+  signInWithWindow,
+  signOut,
+} from "@/api/session";
 import type { Me, SessionState } from "@/api/types";
 import { sendUnlikesNow } from "@/features/library/likes";
 import { forgetResume } from "@/features/player/resumeKeeper";
@@ -52,6 +59,26 @@ export function useSignInWithWindow() {
 export function useSignInWithToken() {
   const signedIn = useSignedIn();
   return useMutation({ mutationFn: signInWithToken, onSuccess: signedIn });
+}
+
+/**
+ * The browsers here and what each can do for sign-in. Asked only once the
+ * person opens that way in: on recent macOS even looking at another app's
+ * folder can make the system ask about it.
+ */
+export function useSignInWays(enabled: boolean) {
+  return useQuery({
+    queryKey: ["sign-in-ways"],
+    queryFn: signInWays,
+    enabled,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+export function useSignInWithBrowser() {
+  const signedIn = useSignedIn();
+  return useMutation({ mutationFn: signInWithBrowser, onSuccess: signedIn });
 }
 
 export function useSignOut() {

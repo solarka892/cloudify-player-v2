@@ -16,8 +16,9 @@ use crate::error::{CommandError, CommandResult};
 use crate::keychain;
 
 pub const LABEL: &str = "signin";
-const SIGN_IN_PAGE: &str = "https://soundcloud.com/signin";
-const COOKIE: &str = "oauth_token";
+pub const SIGN_IN_PAGE: &str = "https://soundcloud.com/signin";
+/// The cookie soundcloud.com keeps the session in.
+pub const COOKIE: &str = "oauth_token";
 /// Phones are sent to m.soundcloud.com, where the cookie is set host-only.
 const HOSTS: [&str; 2] = ["https://soundcloud.com/", "https://m.soundcloud.com/"];
 const POLL: Duration = Duration::from_millis(600);
@@ -83,27 +84,49 @@ pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>>
             refused = Some(value);
             continue;
         };
-        client.set_token(token.clone());
-        match client.me().await {
-            Ok(me) => {
-                let stored = keychain::save(&token).await;
+        match try_cookie(client, token).await {
+            Ok(Tried::SignedIn(me)) => {
                 let _ = window.close();
-                if let Err(error) = stored {
-                    // Signed in for this run only would surprise on the next start: say so now.
-                    client.clear_token();
-                    return Err(error);
-                }
-                return Ok(Some(me));
+                return Ok(Some(*me));
             }
-            Err(error) if error.kind() == ErrorKind::Unauthorized => {
-                client.clear_token();
-                refused = Some(value);
-            }
+            Ok(Tried::Refused) => refused = Some(value),
             Err(error) => {
-                client.clear_token();
                 let _ = window.close();
-                return Err(error.into());
+                return Err(error);
             }
+        }
+    }
+}
+
+/// What SoundCloud said about a session cookie found during sign-in.
+pub enum Tried {
+    /// Accepted and stored in the keychain: the client is signed in with it.
+    SignedIn(Box<Me>),
+    /// Refused (a stale or revoked session); the client is left signed out.
+    Refused,
+}
+
+/// Checks a session cookie with SoundCloud (`/me`) and stores it in the
+/// keychain once accepted. Any other trouble (no network, a keychain that
+/// refuses) leaves the client signed out and comes back as the error.
+pub async fn try_cookie(client: &Client, token: Token) -> CommandResult<Tried> {
+    client.set_token(token.clone());
+    match client.me().await {
+        Ok(me) => {
+            if let Err(error) = keychain::save(&token).await {
+                // Signed in for this run only would surprise on the next start: say so now.
+                client.clear_token();
+                return Err(error);
+            }
+            Ok(Tried::SignedIn(Box::new(me)))
+        }
+        Err(error) if error.kind() == ErrorKind::Unauthorized => {
+            client.clear_token();
+            Ok(Tried::Refused)
+        }
+        Err(error) => {
+            client.clear_token();
+            Err(error.into())
         }
     }
 }
@@ -123,7 +146,8 @@ fn session_cookie<'a>(
         .map(|(_, value, _)| value)
 }
 
-fn is_soundcloud(domain: &str) -> bool {
+/// soundcloud.com itself or a subdomain of it, never a lookalike.
+pub fn is_soundcloud(domain: &str) -> bool {
     let domain = domain.trim_start_matches('.').to_ascii_lowercase();
     domain == "soundcloud.com" || domain.ends_with(".soundcloud.com")
 }

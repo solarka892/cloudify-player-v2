@@ -1,6 +1,7 @@
 //! The Tauri shell: windows, state and the commands the frontend calls.
 //! Talking to SoundCloud lives in the `soundcloud` crate, not here.
 
+mod browser_signin;
 mod commands;
 mod diary_file;
 mod error;
@@ -60,6 +61,10 @@ pub fn run() {
             commands::session::session,
             commands::session::sign_in_with_window,
             commands::session::sign_in_with_token,
+            commands::session::sign_in_ways,
+            commands::session::sign_in_with_browser,
+            commands::session::stop_browser_sign_in,
+            commands::session::open_disk_access_settings,
             commands::session::sign_out,
             commands::library::my_likes,
             commands::library::my_playlists,
