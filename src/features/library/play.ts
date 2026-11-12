@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import { isSystemPlaylist } from "@/api/home";
 import { trackStation } from "@/api/player";
-import type { Track } from "@/api/types";
+import type { Playlist, Track } from "@/api/types";
 import { makeFilter } from "@/features/library/filter";
 import { useAllLikes } from "@/features/library/queries";
 import { type QueueSource, usePlayer } from "@/features/player/store";
@@ -11,6 +12,13 @@ import { canPlay } from "@/features/selection/engine";
 /** What the filter reads of a track: its title and who uploaded it. */
 export function trackText(track: Track): string {
   return `${track.title} ${track.user?.username ?? ""}`;
+}
+
+/** A playlist as the queue's source: its title, and its id when it has one (SoundCloud's own have none). */
+export function playlistSource(playlist: Playlist): QueueSource {
+  return isSystemPlaylist(playlist)
+    ? { kind: "playlist", title: playlist.title }
+    : { kind: "playlist", title: playlist.title, id: playlist.id };
 }
 
 /**

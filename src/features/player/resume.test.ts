@@ -236,6 +236,16 @@ describe("keeping the player for the next run", () => {
     expect(noTitle?.source).toBeNull();
   });
 
+  it("brings a queue from the feed back as the feed", () => {
+    const save = queueSave(
+      holding(startOrder(tracks(1, 2), 0, false), 40, { kind: "feed" }),
+      USER,
+      "q",
+      1,
+    );
+    expect(restoredFrom(kept(save), USER)?.source).toEqual({ kind: "feed" });
+  });
+
   it("goes on to the next track, from its start, when the kept one was all but over", () => {
     const order = startOrder(tracks(1, 2, 3), 1, false);
     const at = (position: number, index = 1) =>

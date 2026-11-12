@@ -9,6 +9,7 @@ import {
   EXPIRED,
   likeWords,
   loadWords,
+  type Part,
   partOf,
   reportOf,
 } from "@/features/problems/words";
@@ -62,6 +63,14 @@ describe("words", () => {
     expect(partOf(["search", "suggest", "molch"])).toBeNull();
     expect(partOf(["waveform", "https://wave"])).toBeNull();
     expect(partOf(["session"])).toBeNull();
+    // The home page below «Подборка»: SoundCloud's rows, its own playlists, the feed.
+    expect(partOf(["home", "selections"])).toEqual({ name: "Подборки SoundCloud", form: "pl" });
+    expect(
+      partOf(["system-playlist", "soundcloud:system-playlists:trending-by-genre:house"]),
+    ).toEqual({ name: "Плейлист", form: "m" });
+    expect(loadWords(partOf(["home", "feed"]) as Part, new ApiError("api", "502")).title).toBe(
+      "Лента не загрузилась",
+    );
   });
 
   it("say what SoundCloud answered, and to what", () => {

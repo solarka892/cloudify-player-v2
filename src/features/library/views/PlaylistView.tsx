@@ -3,7 +3,7 @@ import { useMemo, useRef } from "react";
 import type { Me, Playlist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpener } from "@/features/library/nav";
-import { playInOrder, playShuffled, trackText } from "@/features/library/play";
+import { playInOrder, playlistSource, playShuffled, trackText } from "@/features/library/play";
 import { usePlaylist } from "@/features/library/queries";
 import {
   asideCover,
@@ -34,12 +34,12 @@ export function PlaylistView({
   /** The way back to where it was opened from. */
   back: { label: string; onClick: () => void };
 }) {
-  const full = usePlaylist(known.id);
+  const full = usePlaylist(known);
   const playlist = full.data ?? known;
   const tracks = useMemo(() => full.data?.tracks ?? [], [full.data]);
   const start = useRef<HTMLDivElement>(null);
   const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
-  const source = { kind: "playlist", title: playlist.title, id: playlist.id } as const;
+  const source = playlistSource(playlist);
 
   const open = useOpener();
   const kind = playlist.isAlbum ? "Альбом" : "Плейлист";

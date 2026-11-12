@@ -79,7 +79,9 @@ export interface Track {
 }
 
 export interface Playlist {
+  /** `0` for one of SoundCloud's own playlists, which only its `urn` names. */
   id: number;
+  /** `soundcloud:playlists:{id}`, or `soundcloud:system-playlists:…` for SoundCloud's own. */
   urn: string;
   title: string;
   permalinkUrl: string | null;
@@ -123,6 +125,27 @@ export interface Repost {
   repostedAt: string | null;
   caption: string | null;
   item: TrackOrPlaylist;
+}
+
+/** An entry of the feed from the people you follow. */
+export interface FeedItem {
+  /** When it was posted, or reposted. */
+  createdAt: string | null;
+  /** Who reposted it; `null` when the uploader posted it themselves. */
+  repostedBy: User | null;
+  item: TrackOrPlaylist;
+}
+
+/**
+ * A row of SoundCloud's own home page: its URN, its English title as
+ * SoundCloud names it, and its playlists (some of them SoundCloud's own,
+ * opened by URN).
+ */
+export interface Selection {
+  id: string;
+  title: string;
+  description: string | null;
+  playlists: Playlist[];
 }
 
 /** One page of a cursor-paged list. `next` is opaque: pass it back as `cursor`. */
@@ -277,6 +300,7 @@ export interface PlaySource {
     | "search"
     | "resume"
     | "diary"
+    | "feed"
     | "other";
   /** A playlist's title, the search query, the artist. */
   title: string | null;

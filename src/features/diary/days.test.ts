@@ -169,6 +169,7 @@ describe("how a play ended", () => {
     expect(sourceWords({ kind: "diary", title: "вечер 3 ноября", id: null })).toBe(
       "из дневника · вечер 3 ноября",
     );
+    expect(sourceWords({ kind: "feed", title: null, id: null })).toBe("из ленты");
     expect(sourceWords({ kind: "other", title: null, id: null })).toBe("");
   });
 });

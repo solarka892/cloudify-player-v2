@@ -169,7 +169,11 @@ export function partOf(key: QueryKey): Part | null {
         return { name: "Библиотека", form: "f" };
     }
   }
-  if (head === "playlist") return { name: "Плейлист", form: "m" };
+  if (head === "playlist" || head === "system-playlist") return { name: "Плейлист", form: "m" };
+  if (head === "home") {
+    if (second === "feed") return { name: "Лента", form: "f" };
+    return { name: "Подборки SoundCloud", form: "pl" };
+  }
   if (head === "artist") return { name: "Популярное артиста", form: "n" };
   // Without them the selection still plays from the likes; only the new finds are missing.
   if (head === "station" || head === "related")
@@ -212,6 +216,9 @@ const ASKED: Record<string, string> = {
   play_history: "История прослушиваний",
   playlist: "Плейлист целиком",
   artist_top_tracks: "Популярное артиста",
+  home_selections: "Подборки SoundCloud для главной",
+  system_playlist: "Плейлист SoundCloud целиком",
+  feed: "Лента от тех, на кого ты подписан",
   like_track: "Лайк",
   unlike_track: "Снять лайк",
   search_all: "Поиск",

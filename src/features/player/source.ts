@@ -21,6 +21,8 @@ export function from(source: QueueSource | null): string {
       return `из поиска «${source.title}»`;
     case "diary":
       return `из дневника · ${source.title}`;
+    case "feed":
+      return "из ленты";
     default:
       return "";
   }
@@ -47,6 +49,8 @@ export function fromTitle(source: QueueSource | null): string {
       return `Радио · ${source.title}`;
     case "search":
       return `Из поиска «${source.title}»`;
+    case "feed":
+      return "Из ленты";
     default:
       return "";
   }
@@ -73,6 +77,8 @@ export function aheadFrom(source: QueueSource | null): string {
       return `Дальше из поиска «${source.title}»`;
     case "diary":
       return `Дальше из дневника · ${source.title}`;
+    case "feed":
+      return "Дальше из ленты";
     default:
       return "Дальше";
   }
