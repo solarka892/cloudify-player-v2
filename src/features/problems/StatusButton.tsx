@@ -420,42 +420,39 @@ export function StatusButton() {
     };
   }, [open, asking, hide, ask]);
 
-  let label: ReactNode = null;
+  // The sign and the words. In a narrow window the words shorten first, and at
+  // 1100 px and less only the sign stays (the words are in its title and the
+  // panel), so the top bar's rounds are never pushed off its end.
+  let sign: ReactNode = null;
+  let words = "";
   if (expired) {
-    label = (
-      <>
-        <LogIn aria-hidden="true" className="size-[17px]" />
-        Войти снова
-      </>
-    );
+    sign = <LogIn aria-hidden="true" className="size-[17px] shrink-0" />;
+    words = "Войти снова";
   } else if (offline) {
-    label = (
-      <>
-        <i
-          aria-hidden="true"
-          className="size-2 rounded-full bg-fg-faint motion-safe:animate-pulse"
-        />
-        Нет сети
-      </>
+    sign = (
+      <i
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-full bg-fg-faint motion-safe:animate-pulse"
+      />
     );
+    words = "Нет сети";
   } else if (now.length === 0 && back) {
-    label = (
-      <>
-        <i aria-hidden="true" className="size-2 rounded-full bg-glow-1" />
-        Сеть вернулась
-      </>
-    );
+    sign = <i aria-hidden="true" className="size-2 shrink-0 rounded-full bg-glow-1" />;
+    words = "Сеть вернулась";
   } else if (now.length > 0) {
     const first = now[0];
-    label = (
-      <>
-        <TriangleAlert aria-hidden="true" className="size-[17px] text-glow-1" />
-        {now.length === 1 && first
-          ? first.lead.short
-          : `${now.length} ${plural(now.length, PROBLEMS)}`}
-      </>
-    );
+    sign = <TriangleAlert aria-hidden="true" className="size-[17px] shrink-0 text-glow-1" />;
+    words =
+      now.length === 1 && first
+        ? first.lead.short
+        : `${now.length} ${plural(now.length, PROBLEMS)}`;
   }
+  const label: ReactNode = sign ? (
+    <>
+      {sign}
+      <span className="min-w-0 truncate max-[1100px]:sr-only">{words}</span>
+    </>
+  ) : null;
 
   const toggle = () => {
     if (expired) {
@@ -466,7 +463,7 @@ export function StatusButton() {
   };
 
   return (
-    <div ref={box} className="relative shrink-0">
+    <div ref={box} className="relative min-w-[38px] shrink">
       {label && (
         <button
           key={pings}
@@ -474,7 +471,8 @@ export function StatusButton() {
           onClick={toggle}
           aria-expanded={expired ? asking : open}
           aria-haspopup="dialog"
-          className={`flex h-[38px] items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 ${
+          title={words}
+          className={`flex h-[38px] max-w-full items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 max-[1100px]:w-[38px] max-[1100px]:justify-center max-[1100px]:px-0 ${
             expired
               ? "bg-white text-ink"
               : "bg-white/[0.08] text-fg hover:bg-white/[0.13] aria-expanded:bg-white/[0.16]"
