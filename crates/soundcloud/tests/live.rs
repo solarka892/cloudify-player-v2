@@ -411,3 +411,60 @@ fn refusals_are_classified() {
         assert_eq!(error.kind(), ErrorKind::NotFound);
     });
 }
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_tracks_page_reads_who_liked_reposted_and_listed_it() {
+    live(async {
+        let likers = CLIENT
+            .track_likers(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("likers");
+        assert!(!likers.items.is_empty(), "a 2007 track has likers");
+        assert!(likers.items.iter().all(|user| !user.username.is_empty()));
+
+        let reposters = CLIENT
+            .track_reposters(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("reposters");
+        println!("reposters on the first page: {}", reposters.items.len());
+
+        let playlists = CLIENT
+            .track_in_playlists(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("playlists with the track");
+        println!("playlists on the first page: {}", playlists.items.len());
+        assert!(playlists.items.iter().all(|playlist| playlist.id > 0));
+
+        let comments = CLIENT
+            .track_comments(KNOWN_TRACK_ID, PageRequest::first(20))
+            .await
+            .expect("comments");
+        let timed = comments
+            .items
+            .iter()
+            .filter(|comment| comment.timestamp_ms.is_some())
+            .count();
+        println!(
+            "comments on the first page: {}, timed: {timed}",
+            comments.items.len()
+        );
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_profiles_spotlight_and_related_artists_decode() {
+    live(async {
+        let pinned = CLIENT
+            .user_spotlight(KNOWN_USER_ID, PageRequest::first(10))
+            .await
+            .expect("spotlight");
+        println!("pinned on the profile: {}", pinned.items.len());
+        let related = CLIENT
+            .related_artists(KNOWN_USER_ID, PageRequest::first(10))
+            .await
+            .expect("related artists");
+        println!("related artists: {}", related.items.len());
+    });
+}

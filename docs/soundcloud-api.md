@@ -254,6 +254,11 @@ GET /tracks/{id}/download                    🔒 the artist's original file
 beside the station; both grow from the tracks heard to the end lately
 (`related_tracks` and `track_station` commands).
 
+`/likers`, `/reposters` and `/playlists_without_albums` are plain cursor
+lists of users and playlists; ✅ 2026-11-12 signed out on "Flickermood" (ten
+reposters and seven playlists on the first page; all sixteen comments on the
+first page were timed).
+
 `/tracks?ids=` does **not** keep the requested order — re-sort afterwards. It
 answers a bare JSON array (not `{ collection }`), and 51 ids is a `400`.
 `/related` pages by cursor like the user lists. Comments carry `timestamp`,
@@ -294,7 +299,8 @@ GET /stream/users/{id}/reposts      items carry track | playlist
 All cursor-paged. `/users/{id}/web-profiles` wants a URN, not a number (`400`
 otherwise); unused. `/spotlight` mixes tracks and playlists in one
 `collection`: read each item by its own `kind` and skip anything else
-(`Client::user_spotlight`, tested against a mock; not yet seen live).
+(`Client::user_spotlight`; ✅ 2026-11-12 signed out: two pinned items on
+Forss's profile decode, and `/relatedartists` gives ten people).
 
 ### The signed-in user 🔒
 
