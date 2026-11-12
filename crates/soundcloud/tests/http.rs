@@ -429,6 +429,50 @@ async fn cursor_pages_follow_next_href_with_a_fresh_key() {
 }
 
 #[tokio::test]
+async fn a_tracks_people_and_playlists_are_cursor_lists() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    for (route, body) in [
+        (
+            "/tracks/7/likers",
+            json!({ "collection": [user(1), user(2)] }),
+        ),
+        ("/tracks/7/reposters", json!({ "collection": [user(3)] })),
+        (
+            "/tracks/7/playlists_without_albums",
+            json!({ "collection": [{ "id": 9, "kind": "playlist", "title": "Ночь", "tracks": [] }] }),
+        ),
+    ] {
+        Mock::given(method("GET"))
+            .and(path(route))
+            .and(query_param("linked_partitioning", "1"))
+            .and(query_param("client_id", KEY_A))
+            .respond_with(ok_json(body))
+            .expect(1)
+            .mount(&world.api)
+            .await;
+    }
+
+    let client = world.client();
+    let likers = client
+        .track_likers(7, PageRequest::first(20))
+        .await
+        .unwrap();
+    assert_eq!(likers.items.len(), 2);
+    assert!(likers.next.is_none());
+    let reposters = client
+        .track_reposters(7, PageRequest::first(20))
+        .await
+        .unwrap();
+    assert_eq!(reposters.items[0].username, "user 3");
+    let playlists = client
+        .track_in_playlists(7, PageRequest::first(20))
+        .await
+        .unwrap();
+    assert_eq!(playlists.items[0].title, "Ночь");
+}
+
+#[tokio::test]
 async fn search_pages_by_offset_with_filters() {
     let world = World::new().await;
     world.serve_key(KEY_A).await;

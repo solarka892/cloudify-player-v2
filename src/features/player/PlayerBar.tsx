@@ -115,9 +115,19 @@ export function PlayerBar() {
           className="size-14 shrink-0 rounded-xl"
         />
         <div className="min-w-0">
-          <b className="block truncate font-extrabold text-[15px]">
-            {track ? track.title : "Ничего не играет"}
-          </b>
+          {track ? (
+            // The title is the way to the track's own page.
+            <button
+              type="button"
+              onClick={() => open.track(track)}
+              title={`Открыть «${track.title}»`}
+              className="block max-w-full truncate rounded text-left font-extrabold text-[15px] underline-offset-2 hover:underline"
+            >
+              {track.title}
+            </button>
+          ) : (
+            <b className="block truncate font-extrabold text-[15px]">Ничего не играет</b>
+          )}
           {/* In a narrow window a notice keeps its words: its «Вернуть» moves to the line below. */}
           <span
             role="status"

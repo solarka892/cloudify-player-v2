@@ -126,6 +126,16 @@ export interface Repost {
 }
 
 /** One page of a cursor-paged list. `next` is opaque: pass it back as `cursor`. */
+/** A comment under a track; a timed one points at a moment in it. */
+export interface Comment {
+  id: number;
+  body: string;
+  /** Milliseconds into the track; `null` for an untimed comment. */
+  timestampMs: number | null;
+  createdAt: string | null;
+  user: User | null;
+}
+
 export interface Page<T> {
   items: T[];
   next: string | null;

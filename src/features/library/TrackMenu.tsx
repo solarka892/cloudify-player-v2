@@ -1,4 +1,4 @@
-import { Link, ListStart, type LucideIcon, Radio, UserRound } from "lucide-react";
+import { AudioLines, Link, ListStart, type LucideIcon, Radio, UserRound } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Track } from "@/api/types";
@@ -7,8 +7,8 @@ import { playRadio } from "@/features/library/play";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 
 const WIDTH = 240;
-/** The menu's height with its four items, to decide whether it opens up or down. */
-const HEIGHT = 190;
+/** The menu's height with its five items, to decide whether it opens up or down. */
+const HEIGHT = 232;
 
 function Item({
   icon: Icon,
@@ -36,8 +36,8 @@ function Item({
 }
 
 /**
- * What can be done with one track, from its «…» button: play it next, its
- * radio, its artist, its link. Floats over the page and closes on Escape, a
+ * What can be done with one track, from its «…» button: its own page, play
+ * it next, its radio, its artist, its link. Floats over the page and closes on Escape, a
  * click elsewhere or any scroll.
  */
 export function TrackMenu({
@@ -103,6 +103,9 @@ export function TrackMenu({
       style={{ ...style, width: WIDTH }}
       className="fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
     >
+      <Item icon={AudioLines} onClick={done(() => open.track(track))}>
+        Открыть трек
+      </Item>
       <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
         Играть следующим
       </Item>

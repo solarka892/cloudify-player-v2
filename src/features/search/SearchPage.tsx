@@ -41,6 +41,7 @@ import {
   TrackRowList,
 } from "@/features/search/TrackRows";
 import { useLoadMore } from "@/features/search/useLoadMore";
+import { TrackView } from "@/features/track/TrackView";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, plural } from "@/ui/format";
 
@@ -157,7 +158,9 @@ export function SearchPage({ me }: { me: Me }) {
   const cover = opened
     ? opened.kind === "artist"
       ? opened.user.avatarUrl
-      : (opened.playlist.artworkUrl ?? opened.playlist.covers[0] ?? null)
+      : opened.kind === "track"
+        ? opened.track.artworkUrl
+        : (opened.playlist.artworkUrl ?? opened.playlist.covers[0] ?? null)
     : (best?.avatarUrl ?? null);
 
   return (
@@ -169,6 +172,8 @@ export function SearchPage({ me }: { me: Me }) {
           <ArtistView key={opened.user.id} user={opened.user} back={back} />
         ) : opened?.kind === "playlist" ? (
           <PlaylistView key={opened.playlist.id} me={me} playlist={opened.playlist} back={back} />
+        ) : opened?.kind === "track" ? (
+          <TrackView key={opened.track.id} me={me} track={opened.track} back={back} />
         ) : (
           <Results key={query} me={me} query={query} best={best} users={users} />
         )}

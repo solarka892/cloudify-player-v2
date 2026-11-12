@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Playlist, TrackFilters, User } from "@/api/types";
+import type { Playlist, Track, TrackFilters, User } from "@/api/types";
 import { cleanFilters } from "@/features/search/filters";
 import { loadRecent, remember, saveRecent } from "@/features/search/recent";
 
@@ -7,7 +7,10 @@ import { loadRecent, remember, saveRecent } from "@/features/search/recent";
 export type Category = "all" | "tracks" | "users" | "playlists" | "albums";
 
 /** Something opened from the results; it takes their place until «Поиск» brings them back. */
-export type Opened = { kind: "artist"; user: User } | { kind: "playlist"; playlist: Playlist };
+export type Opened =
+  | { kind: "artist"; user: User }
+  | { kind: "playlist"; playlist: Playlist }
+  | { kind: "track"; track: Track };
 
 interface SearchState {
   /** What was searched; `null` while the search page is closed. */

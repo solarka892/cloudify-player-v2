@@ -15,24 +15,27 @@ import { PlaylistView } from "@/features/library/views/PlaylistView";
 import { HistoryView, LikesWallView, RepostsView } from "@/features/library/views/WallViews";
 import { Part } from "@/features/problems/Part";
 import type { Part as Named } from "@/features/problems/words";
+import { TrackView } from "@/features/track/TrackView";
 
 /** The cover an opened playlist or person lends the light; sections keep the room's. */
 function openedCover(view: LibraryView): string | null {
   if (view.kind === "playlist") return view.playlist.artworkUrl ?? view.playlist.covers[0] ?? null;
   if (view.kind === "artist") return view.user.avatarUrl;
+  if (view.kind === "track") return view.track.artworkUrl;
   return null;
 }
 
 const viewKey = (view: LibraryView) =>
   view.kind === "section"
     ? view.section
-    : `${view.kind}:${view.kind === "playlist" ? view.playlist.id : view.user.id}`;
+    : `${view.kind}:${view.kind === "playlist" ? view.playlist.id : view.kind === "track" ? view.track.id : view.user.id}`;
 
 /** What a view is called when it breaks: «Лайки сломались», «Плейлист сломался». */
 function partName(view: LibraryView): Named {
   if (view.kind === "playlist")
     return { name: view.playlist.isAlbum ? "Альбом" : "Плейлист", form: "m" };
   if (view.kind === "artist") return { name: "Страница артиста", form: "f" };
+  if (view.kind === "track") return { name: "Страница трека", form: "f" };
   if (view.section === "all") return { name: "Библиотека", form: "f" };
   if (view.section === "history") return { name: "История", form: "f" };
   return { name: SECTION_NAMES[view.section], form: "pl" };
@@ -56,6 +59,8 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
       );
     case "artist":
       return <ArtistView key={view.user.id} user={view.user} back={back(view.from)} />;
+    case "track":
+      return <TrackView key={view.track.id} me={me} track={view.track} back={back(view.from)} />;
     case "section":
       switch (view.section) {
         case "all":

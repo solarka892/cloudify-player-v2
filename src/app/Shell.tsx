@@ -129,7 +129,9 @@ export function Shell({ me }: { me: Me }) {
       nav.open(
         item.kind === "artist"
           ? { kind: "artist", user: item.user, from }
-          : { kind: "playlist", playlist: item.playlist, from },
+          : item.kind === "playlist"
+            ? { kind: "playlist", playlist: item.playlist, from }
+            : { kind: "track", track: item.track, from },
       );
       setTab("library");
       page.current?.scrollTo({ top: 0 });
@@ -137,6 +139,7 @@ export function Shell({ me }: { me: Me }) {
     return {
       artist: (user) => show({ kind: "artist", user }),
       playlist: (playlist) => show({ kind: "playlist", playlist }),
+      track: (track) => show({ kind: "track", track }),
     };
   }, []);
 

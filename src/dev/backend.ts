@@ -9,6 +9,7 @@
 
 import { ApiError } from "@/api/invoke";
 import type {
+  Comment,
   LikedTrack,
   Me,
   Page,
@@ -562,6 +563,66 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       return me;
     case "stop_browser_sign_in":
     case "open_disk_access_settings":
+      return null;
+    case "track": {
+      const found = everything.find((t) => t.id === args.trackId);
+      if (!found) throw new ApiError("not-found", "dev: unknown track");
+      const details: Track = {
+        ...found,
+        description:
+          found.description ??
+          "Записано дома за одну ночь, на старом синтезаторе.\nСпасибо всем, кто слушает 🖤\n\nСведение — сам, мастеринг — друг.",
+        tags: found.tags.length > 0 ? found.tags : ["indie", "ночь", "lo-fi"],
+        createdAt: found.createdAt ?? "2021-04-09T12:00:00Z",
+        playbackCount: found.playbackCount ?? 1_234_567,
+        likesCount: found.likesCount ?? 34_012,
+        repostsCount: found.repostsCount ?? 1_104,
+        commentCount: found.commentCount ?? 12,
+      };
+      return details;
+    }
+    case "track_comments": {
+      const people = Object.values(artists);
+      const found = everything.find((t) => t.id === args.trackId);
+      const length = found?.fullDurationMs ?? 200_000;
+      const bodies = [
+        "это шедевр",
+        "на этом месте мурашки",
+        "кто здесь в 2026?",
+        "лучший трек альбома",
+        "слушаю на повторе весь день",
+        "этот бас!!!",
+        "спасибо за трек",
+        "ностальгия",
+        "почему так мало прослушиваний",
+        "идеально для ночи",
+        "залетело в рекомендации, не пожалел",
+        "дроп 🔥",
+      ];
+      const comments: Comment[] = bodies.map((body, i) => ({
+        id: 9000 + i,
+        body,
+        timestampMs: i % 4 === 3 ? null : Math.round((((i * 37) % 100) / 100) * length),
+        createdAt: new Date(Date.now() - i * 2 * 86_400_000).toISOString(),
+        user: people[i % people.length] ?? null,
+      }));
+      return page(comments);
+    }
+    case "track_likers":
+    case "track_reposters":
+      return page(
+        Object.values(artists).map((a) => ({ ...a, followersCount: 1000 + a.id * 7919 })),
+      );
+    case "track_in_playlists":
+      return page([...playlists, ...playlistsLiked].slice(0, 6));
+    case "follow_user":
+    case "unfollow_user":
+    case "repost_track":
+    case "unrepost_track":
+    case "repost_playlist":
+    case "unrepost_playlist":
+    case "like_playlist":
+    case "unlike_playlist":
       return null;
     case "sign_out":
       return null;

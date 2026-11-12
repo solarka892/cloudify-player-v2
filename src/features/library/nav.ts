@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { create } from "zustand";
-import type { Playlist, User } from "@/api/types";
+import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 
 export type SectionId =
@@ -32,7 +32,8 @@ export const SECTION_NAMES: Record<SectionId, string> = {
 export type LibraryView =
   | { kind: "section"; section: SectionId }
   | { kind: "playlist"; playlist: Playlist; from: SectionId }
-  | { kind: "artist"; user: User; from: SectionId };
+  | { kind: "artist"; user: User; from: SectionId }
+  | { kind: "track"; track: Track; from: SectionId };
 
 interface LibraryNav {
   view: LibraryView;
@@ -62,10 +63,11 @@ export function sectionOf(view: LibraryView): SectionId {
   return view.kind === "section" ? view.section : view.from;
 }
 
-/** Where an artist or a playlist pressed on a tile or in a menu opens. */
+/** Where an artist, a playlist or a track's own page pressed on a tile or in a menu opens. */
 export interface Opener {
   artist: (user: User) => void;
   playlist: (playlist: Playlist) => void;
+  track: (track: Track) => void;
 }
 
 /**
@@ -84,6 +86,8 @@ export function useOpener(): Opener {
           open({ kind: "artist", user, from: sectionOf(useLibraryNav.getState().view) }),
         playlist: (playlist) =>
           open({ kind: "playlist", playlist, from: sectionOf(useLibraryNav.getState().view) }),
+        track: (track) =>
+          open({ kind: "track", track, from: sectionOf(useLibraryNav.getState().view) }),
       },
     [own, open],
   );
