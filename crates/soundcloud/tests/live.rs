@@ -390,9 +390,41 @@ fn discovery_answers() {
         let rows = CLIENT.mixed_selections(10).await.unwrap();
         println!(
             "home rows: {:?}",
-            rows.iter().map(|row| &row.title).collect::<Vec<_>>()
+            rows.iter()
+                .map(|row| (&row.id, &row.title, row.playlists.len()))
+                .collect::<Vec<_>>()
         );
         assert!(rows.iter().all(|row| !row.playlists.is_empty()));
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn opens_a_system_playlist_from_the_home_rows() {
+    live(async {
+        let rows = CLIENT.mixed_selections(10).await.unwrap();
+        let system = rows
+            .iter()
+            .flat_map(|row| &row.playlists)
+            .find(|playlist| playlist.is_system())
+            .expect("a row of SoundCloud's own playlists (\"Trending by genre\")");
+        let opened = CLIENT.system_playlist(&system.urn).await.unwrap();
+        let tracks = opened.tracks.as_deref().expect("all tracks");
+        println!(
+            "system playlist {} «{}»: {} of {} tracks filled in, {} min",
+            opened.urn,
+            opened.title,
+            tracks.len(),
+            opened.track_count,
+            opened.duration_ms / 60_000
+        );
+        assert!(opened.is_system());
+        assert_eq!(opened.urn, system.urn);
+        assert!(opened.artwork_url.is_some());
+        // Some tracks may be gone or private since the list was made.
+        assert!(tracks.len() * 10 >= opened.track_count as usize * 9);
+        assert!(tracks.iter().all(|track| !track.title.is_empty()));
+        assert!(opened.duration_ms > 0);
     });
 }
 

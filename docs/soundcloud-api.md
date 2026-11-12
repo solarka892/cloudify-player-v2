@@ -271,7 +271,9 @@ GET /playlists/{id}?representation=full
 Measured: a 478-track playlist came back as 5 full + 473 stubs (and a
 479-track one as 5 + 474 in 2026-11). Playlists inside lists
 (`/users/{id}/albums`, `/search/playlists`) carry the same 5 + stubs;
-`/mixed-selections` sends them with `tracks: []`.
+`/mixed-selections` sends them without `tracks` at all. SoundCloud's own
+playlists (`soundcloud:system-playlists:…`) are opened by URN instead and
+come as stubs only: see "Discovery".
 
 ### Users ✅ (all public, `client_id` is enough)
 
@@ -310,8 +312,19 @@ accepting both an ISO string and an epoch number.
 
 `/me` is how a token is validated: `200` means good, `401` means dead (after
 the one `client_id` retry). The play history repeats a track once per play —
-de-duplicate for display. Feed items have `type` = `track`, `track-repost`,
-`playlist` or `playlist-repost`.
+de-duplicate for display.
+
+**The feed** (`/stream`, «Лента» on the home page) is newest first and
+cursor-paged like the user lists (its `offset` is a time and a type:
+`2026-11-10T08:00:00.000Z,track-reposts,123`). Each item is
+`{ type, created_at, user, caption?, track | playlist }`: `type` is `track`,
+`track-repost`, `playlist` or `playlist-repost`; `user` is the reposter for a
+repost and the uploader otherwise; `created_at` is when it was posted or
+reposted. Anything else (promotions) is skipped. The same track comes once per
+post and once per repost, so the app shows it once, at its newest, with
+everyone who reposted it (`features/home/feedRows.ts`). Anonymously `/stream`
+is a `401` (2026-11-12); the shape above is believed from the website and the
+crate's tests, not yet seen signed in — every field is read as optional.
 
 ### Search ✅
 
@@ -371,22 +384,77 @@ caller: 23 of the first 120 for «pyrokinesis».
 ### Discovery ✅
 
 ```
-GET /mixed-selections?limit=6
+GET /mixed-selections?limit=10              the website's home page: rows
+GET /system-playlists/{urn}                 one of SoundCloud's own playlists, by URN
 GET /stations/soundcloud:track-stations:{track_id}/tracks?limit=50
 GET /stations/soundcloud:artist-stations:{user_id}/tracks?limit=50
 GET /recent-tracks/{tag}
 ```
 
 - `/mixed-selections` is the website's home page: rows, each
-  `{ urn, title, items: { collection } }` where the items are playlists. Skip
-  rows that carry anything else. Signed out (2026-11) there are three:
-  "Artists to watch out for" and "Curated by SoundCloud" hold playlists;
-  "Trending by genre" holds `system-playlist` items (`soundcloud:system-playlists:trending-by-genre:…`),
-  which need routes of their own — skipped.
+  `{ urn, title, kind: "selection", items: { collection } }`. Read every item
+  by its own `kind` — `playlist` or `system-playlist` — and skip anything
+  else; a row left with nothing is dropped. Each row comes whole (its own
+  `items.next_href` is `null`), and `limit` changed nothing from 1 to 200.
+  Signed out (✅ 2026-11-12) there are three, the same for everyone:
+
+  | row `urn` | `title` | items |
+  |---|---|---|
+  | `soundcloud:selections:buzzing` | Artists to watch out for | 8 playlists («Buzzing Electronic», «Buzzing R&B»…) of an account called «New!» |
+  | `soundcloud:selections:personalised-curated-global` | Curated by SoundCloud | 12 playlists of SoundCloud's curator accounts («Scenes: Indie», «Hustle: Rap & Hip-Hop») |
+  | `soundcloud:selections:trending-by-genre-playlists` | Trending by genre | 20 system playlists, one per genre |
+
+  The playlists in a row have no `tracks` key; their own `artwork_url` and
+  `track_count` are there. The app names the rows in Russian by URN, else by
+  their English title, and keeps an unknown row's own title
+  (`features/home/selections.ts`). What a signed-in home page adds has not
+  been seen.
+- **System playlists** (`kind: "system-playlist"`) are SoundCloud's own. In
+  that row: `urn` `soundcloud:system-playlists:trending-by-genre:{genre}`
+  (`trap`, `all-genres`, `r-n-b`, `house`…), and `id` is **the URN again** (a
+  string — there is no number); `title` and `short_title` are the genre,
+  `description` «Trending tracks in Trap», `permalink_url`
+  `https://soundcloud.com/discover/sets/trending-by-genre:trap`, `user`
+  SoundCloud (id 193), `playlist_type` `PLAYLIST`, `likes_count`,
+  `artwork_url` `null` with the website's own `calculated_artwork_url` beside
+  it, and `tracks`: 49–50 entries, **every one a stub**. No `track_count`, no
+  `duration`. The crate gives them the usual `Playlist` shape with `id: 0`,
+  the URN as their name, the calculated art, the stubs counted, and the
+  length added up from the tracks once they are filled in.
+- ✅ **`GET /system-playlists/{urn}`** opens one (signed out, 2026-11-12): the
+  same object, its tracks still all stubs (`representation=full` changes
+  nothing). Fill them in with `/tracks?ids=`, as for any playlist; all 49 of
+  «Trap» came back. The colons may go raw or as `%3A`. The URN's tail alone
+  (`/system-playlists/trending-by-genre:trap`) is
+  `400 {"errors":["Invalid urn"]}`, an unknown genre a `404`, and
+  `/playlists/{urn}` a `500`. It is what the website itself does: its route
+  table names `systemPlaylist → system-playlists/:urn` and its
+  `/discover/sets/{permalink}` page opens one. The URN comes back from the
+  frontend, so the crate sends it only when it starts with
+  `soundcloud:system-playlists:` and holds nothing but letters, digits, `-`,
+  `_` and `:` (nothing that could lead the request to another route).
+- Stations are system playlists too: a user object carries `station_urn`
+  `soundcloud:system-playlists:artist-stations:{id}`, and
+  `/system-playlists/soundcloud:system-playlists:artist-stations:183` and
+  `…:track-stations:293` answer the same way (`playlist_type`
+  `ARTIST_STATION` / `TRACK_STATION`, 48 stubs). The app still asks
+  `/stations/{urn}/tracks`, which sends them whole. Someone else's personal
+  mix (`…:the-upload:183`) is a `404`.
 - Stations return `{ collection: [track] }` once, **no paging**, and ignore
   `limit` (48 back for 5 asked). The station object itself
   (`/stations/{urn}`) is a `404`; only `/tracks` works.
-- `/charts` is **dead** (`404`). Genre browsing is `/recent-tracks/{tag}`.
+- `/charts` is **dead** (`404`; `400 {}` on 2026-11-12). Genre browsing is
+  `/recent-tracks/{tag}`. What replaced it on the website, ✅ `GET
+  /charts/selections` (signed out, 2026-11-12), answers rows shaped like
+  `/mixed-selections` (`soundcloud:selections:music-charts-us` «Music Charts
+  US», `…-uk`…), each of 10 playlists («All music genres», «New & Hot», «Hip
+  Hop»…) without tracks. Not used yet.
+- Named in the website's route table, not tried: `GET
+  /me/system_playlist_likes/urns` and `PUT`/`DELETE
+  /users/{me}/system_playlist_likes/{urn}` (liking a system playlist, a
+  write), `GET /me/library/stations` (`401` signed out, so it exists: see
+  "Still unknown"), `GET /playlists/discovery` (an empty collection signed
+  out), `GET /stream/posts`.
 
 ### Notifications 🔒 ⚠️
 
@@ -641,6 +709,10 @@ only path; revisit if likes and follows through it really get refused.
   anonymous caller is offered only encrypted.
 - Uploading tracks (a policy → S3 → create flow; routes not found by guessing).
 - Blocking or reporting a user (`/users/{id}/block` is a 404).
-- The user's liked stations (the website's library has a «Stations» tab): no
-  route known. The library builds its own from the artists most present in
+- The user's liked stations (the website's library has a «Stations» tab):
+  the website's route table names `GET /me/library/stations`, which answers
+  `401` signed out (2026-11-12), so it exists; its reply has not been seen.
+  Until it is, the library builds its own from the artists most present in
   the likes, through `/stations/soundcloud:artist-stations:{id}/tracks`.
+- What a signed-in `/mixed-selections` adds to the three rows everyone gets
+  (mixes made for one listener are believed to be system playlists too).

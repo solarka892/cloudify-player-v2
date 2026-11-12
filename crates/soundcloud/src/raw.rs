@@ -201,6 +201,28 @@ pub(crate) struct Playlist {
     pub tracks: Lenient<Track>,
 }
 
+/// One of SoundCloud's own playlists (`soundcloud:system-playlists:…`): the
+/// genre trends on the home page, a station, a mix made for one listener.
+/// Named by its URN alone — its `id` is the URN again, so it is not read —
+/// and every track comes as a stub, even with `representation=full`.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct SystemPlaylist {
+    pub urn: Option<String>,
+    pub title: Option<String>,
+    pub short_title: Option<String>,
+    pub description: Option<String>,
+    pub permalink_url: Option<String>,
+    pub artwork_url: Option<String>,
+    /// What the website shows instead of `artwork_url`, which was always
+    /// `null` (2026-11).
+    pub calculated_artwork_url: Option<String>,
+    pub likes_count: Option<u64>,
+    pub last_updated: Option<String>,
+    pub user: Option<User>,
+    #[serde(default)]
+    pub tracks: Lenient<Track>,
+}
+
 /// `/users/{id}/likes` and `/users/{id}/playlist_likes`.
 #[derive(Debug, Deserialize)]
 pub(crate) struct Like {
@@ -239,7 +261,8 @@ pub(crate) struct Comment {
     pub user: Option<User>,
 }
 
-/// A row of `/mixed-selections`, the website's home page.
+/// A row of `/mixed-selections`, the website's home page. Its items are
+/// playlists and system playlists, told apart by their own `kind`.
 #[derive(Debug, Deserialize)]
 pub(crate) struct Selection {
     pub id: Option<String>,

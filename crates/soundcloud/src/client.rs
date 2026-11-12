@@ -286,6 +286,7 @@ mod tests {
         assert_send(&client.feed(crate::PageRequest::default()));
         assert_send(&client.like_track(1));
         assert_send(&client.mixed_selections(6));
+        assert_send(&client.system_playlist("soundcloud:system-playlists:x"));
     }
 
     #[test]
