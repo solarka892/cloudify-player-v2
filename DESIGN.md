@@ -826,8 +826,19 @@ A track opened from the player's title or the «…» menu takes the page the wa
 - **Shelves:** «Похожие» (track tiles in one row), «В плейлистах» (playlist tiles), «Лайкнули» and «Репостнули» (people at 150 px), each with a Section title and kept to one row; a shelf with nothing in it is left out, except «Похожие», which says SoundCloud found none.
 - **Comments:** last, at most 860 px wide: a 36 px face (opens the person), the name in 14px 800, a white-7 % chip «на 1:23» in `glow-1` that plays from that moment, when in faint 12.5px, then the text in muted 14px with its line breaks. Newer first; the next fifty page in while scrolling.
 
+### Playlist Panels
+The panels that change your own playlists drop from the control that opened them, in the diary panels' material (`panel`, `line` border, 16 px corners, 8 px padding, the floating-menu shadow, `drop-in`), 320 px wide, under the control or over it when the player bar is in the way; Escape, a press elsewhere, a resize or a page scroll close them. A title in Section type at 15px, one muted 13px line, then:
+- **Новый плейлист:** a 40 px white-7 % field for the name (focused), two 40 px options «Видят все» and «Только я» (the chosen one white at 10 % with white text), and a full-width 36 px white pill «Создать» («Создать и добавить» when it is made for a track). The new playlist opens once it is made.
+- **Добавить в плейлист:** «Новый плейлист…» first, a find field when there are more than seven, then your playlists as 40 px options with the count at the right in faint figures. A choice adds the track, closes the panel and says so in the player's notice.
+- **Переименовать:** the name field, its text selected, and «Сохранить» (only once the name has changed).
+- **Удалить «…»?:** says it cannot be undone and that the tracks stay, then «Удалить» (white) and «Отмена» (white-10 %) side by side.
+On the library's «Плейлисты», a 36 px white-7 % pill «Новый плейлист» with a plus sits above the tiles; on your own playlist's page, after the link round, a pencil round (rename) and a bin round (delete).
+
+### Command Line Link
+A pasted soundcloud.com or on.soundcloud.com link, and nothing else, gives the line one row under «На SoundCloud»: «Открыть ссылку» with a link icon and the link as its second line. Enter opens what is behind it in place — a track's page, a person, a playlist — and a link that leads nowhere says so in «Что не так».
+
 ### Floating Track Menu
-From a tile's «…» round: a 240 px `panel` with a `line` border, 16 px corners, 6 px padding and the floating-menu shadow, opening below the round or above it when the player bar is in the way. The first item opens the track's own page. Items are 40 px rows with an 18 px icon and bold muted text, 12 px corners, white at 6 % with white text on hover or focus. Focus lands on the first item; Escape, a click elsewhere, a resize or any scroll closes it.
+From a tile's «…» round: a 240 px `panel` with a `line` border, 16 px corners, 6 px padding and the floating-menu shadow, opening below the round or above it when the player bar is in the way. The first item opens the track's own page; «Добавить в плейлист…» turns the menu into the Playlist Panel in its place. Items are 40 px rows with an 18 px icon and bold muted text, 12 px corners, white at 6 % with white text on hover or focus. Focus lands on the first item; Escape, a click elsewhere, a resize or any scroll closes it.
 
 ### Track Row
 50 px rows: a 44 px thumbnail (9 px corners), title in Manrope 800 with the artist below in muted 13px, an optional state badge, and the full duration in faint tabular figures. Hover tints the row white at 5 %. The playing track's title turns `glow-1`. A track that cannot play is disabled with its art and text at 40 %, and its badge says why before anyone presses play.
