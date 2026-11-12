@@ -1066,7 +1066,7 @@
       },
       {
         "name": "The Seen Here Rule",
-        "body": "SoundCloud has no \"seen\" for notifications, and marking a message read would be a write, so the dots answer to what was looked at in Cloudify, on this computer and per account. The bell's dot shows notifications newer than the last look, and while the panel is open those rows carry a small dot (the very first look marks none). A conversation is unread while SoundCloud counts it unread and it has not been opened here since its last message; when SoundCloud's conversations say nothing about being read, its unread count stands in. Nothing is marked on SoundCloud; losing what is remembered costs a dot, nothing more.",
+        "body": "SoundCloud has no \"seen\" for notifications, and marking a message read would be a write, so the dots answer to what was shown in Cloudify, on this computer and per account, measured by SoundCloud's own times rather than this computer's clock. The bell's dot shows notifications newer than the newest one the panel showed, so one that arrived after the list was fetched still counts as new; while the panel is open the rows that came after the last look carry a small dot (the very first look marks none: everything would be new). A conversation is unread while SoundCloud counts it unread and the thread has not been shown here up to its last message; when SoundCloud's conversations say nothing about being read, its unread count stands in. Nothing is marked on SoundCloud, and losing what is remembered costs a dot, nothing more.",
         "section": "components"
       },
       {
