@@ -18,8 +18,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
+import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
-import { useLikes } from "@/features/library/queries";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
 import { from } from "@/features/player/source";
@@ -80,9 +80,11 @@ export function PlayerBar() {
     [pickedUp],
   );
   const loudness = useLoudness(track);
-  const likes = useLikes();
+  const likedIds = useLikedIds();
+  const toggleLike = useToggleLike();
   const open = useOpener();
-  const liked = track !== null && Boolean(likes.data?.items.some((i) => i.track.id === track.id));
+  // Every like, not only the latest two hundred: a liked track deep in the list still shows.
+  const liked = track !== null && likedIds.has(track.id);
 
   // A notice is news, not a state: it steps aside after a while.
   useEffect(() => {
@@ -308,10 +310,12 @@ export function PlayerBar() {
         )}
         <button
           type="button"
-          disabled
-          aria-label={liked ? "В твоих лайках" : "Лайк отсюда — скоро"}
-          title={liked ? "В твоих лайках" : "Лайк отсюда — скоро"}
-          className={`${iconButton} ${liked ? "disabled:opacity-100" : ""}`}
+          disabled={!track}
+          onClick={() => track && toggleLike(track, liked)}
+          aria-pressed={liked}
+          aria-label={liked ? "Убрать из лайков" : "В лайки"}
+          title={liked ? "Убрать из лайков" : "В лайки"}
+          className={iconButton}
         >
           <Heart
             className={`size-5 ${liked ? "fill-glow-1 text-glow-1" : ""}`}
