@@ -86,6 +86,8 @@ pub enum SourceKind {
     Resume,
     /// Played again from the diary itself (an evening, a night).
     Diary,
+    /// The feed from the people the user follows («Лента» on the home page).
+    Feed,
     /// A kind this version does not know (written by a newer one).
     #[serde(other)]
     Other,
@@ -104,6 +106,7 @@ impl SourceKind {
             Self::Search => "search",
             Self::Resume => "resume",
             Self::Diary => "diary",
+            Self::Feed => "feed",
             Self::Other => "other",
         }
     }
@@ -1149,5 +1152,12 @@ mod tests {
         assert_eq!(SourceKind::parse("dream"), SourceKind::Other);
         let back: Source = serde_json::from_value(json!({ "kind": "likes" })).unwrap();
         assert_eq!(back.kind, SourceKind::Likes);
+        // The feed is a kind of its own, kept and read back by name.
+        let feed: Source = serde_json::from_value(json!({ "kind": "feed" })).unwrap();
+        assert_eq!(feed.kind, SourceKind::Feed);
+        assert_eq!(
+            SourceKind::parse(SourceKind::Feed.as_str()),
+            SourceKind::Feed
+        );
     }
 }

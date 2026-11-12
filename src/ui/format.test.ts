@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { artworkUrl } from "@/ui/artworkUrl";
 import {
+  formatAgo,
   formatCount,
   formatLength,
   formatSeconds,
@@ -80,5 +81,20 @@ describe("artworkUrl", () => {
     expect(shortDate(new Date(2026, 9, 12, 9).toISOString(), now)).toBe("12 окт");
     expect(shortDate(new Date(2019, 4, 9, 9).toISOString(), now)).toBe("9 мая 2019");
     expect(shortDate("not a date", now)).toBe("");
+  });
+
+  it("says how long ago a post came in, by the hour within a day", () => {
+    const now = new Date(2026, 10, 12, 18, 0);
+    const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+    expect(formatAgo(ago(0), now)).toBe("только что");
+    expect(formatAgo(ago(-5), now)).toBe("только что");
+    expect(formatAgo(ago(12), now)).toBe("12 мин назад");
+    expect(formatAgo(ago(59), now)).toBe("59 мин назад");
+    expect(formatAgo(ago(60), now)).toBe("1 ч назад");
+    expect(formatAgo(ago(23 * 60 + 59), now)).toBe("23 ч назад");
+    expect(formatAgo(ago(24 * 60), now)).toBe("вчера");
+    expect(formatAgo(new Date(2026, 10, 9, 12).toISOString(), now)).toBe("3 дня назад");
+    expect(formatAgo(new Date(2026, 9, 12, 12).toISOString(), now)).toBe("12 окт");
+    expect(formatAgo("not a date", now)).toBe("");
   });
 });

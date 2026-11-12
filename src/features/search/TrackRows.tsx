@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Ellipsis, Heart, Pause, Play } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { leavesGroup, usePointing } from "@/features/library/light";
@@ -23,6 +23,8 @@ const ROW = 56;
 const GENRE = "hidden w-[150px] shrink-0 truncate @3xl:block";
 const PLAYS = "hidden w-[92px] shrink-0 text-right @xl:block";
 const ADDED = "hidden w-[104px] shrink-0 text-right @2xl:block";
+/** When it came into a feed, at the right of a row that is not wide. */
+const WHEN = "hidden w-[104px] shrink-0 text-right @xl:block";
 
 const round =
   "pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg";
@@ -35,6 +37,10 @@ interface RowProps {
   source: QueueSource;
   /** With genre, plays and the day it was added, for a list of tracks in full. */
   wide?: boolean;
+  /** More of the second line, after the artist («репост от …» in the feed); it gives way first. */
+  byline?: ReactNode;
+  /** When it came in («2 ч назад»), as a column before the heart. */
+  when?: string | null;
   onPlay: () => void;
   onPoint: () => void;
   onLike: () => void;
@@ -48,6 +54,8 @@ export function TrackRow({
   liked,
   source,
   wide = false,
+  byline,
+  when,
   onPlay,
   onPoint,
   onLike,
@@ -110,11 +118,12 @@ export function TrackRow({
             <button
               type="button"
               onClick={() => open.artist(artist)}
-              className="pointer-events-auto min-w-0 truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors hover:text-fg"
+              className={`pointer-events-auto min-w-0 truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors hover:text-fg ${byline ? "max-w-[55%] shrink-0" : ""}`}
             >
               {artist.username}
             </button>
           )}
+          {byline}
         </span>
       </span>
       {wide && (
@@ -127,6 +136,9 @@ export function TrackRow({
             {track.createdAt ? shortDate(track.createdAt) : ""}
           </span>
         </>
+      )}
+      {when !== undefined && (
+        <span className={`pointer-events-none relative ${WHEN} ${cell}`}>{when}</span>
       )}
       <span className="relative flex shrink-0 items-center gap-0.5">
         <span

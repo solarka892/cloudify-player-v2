@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
+import { isSystemPlaylist, systemPlaylist } from "@/api/home";
 import {
   myAlbums,
   myFollowings,
@@ -11,7 +12,7 @@ import {
   playlist,
 } from "@/api/library";
 import { artistTopTracks } from "@/api/people";
-import type { LikedPlaylist, LikedTrack, Page, PlayedTrack, Repost } from "@/api/types";
+import type { LikedPlaylist, LikedTrack, Page, PlayedTrack, Playlist, Repost } from "@/api/types";
 import { useUnliked, withoutUnliked } from "@/features/library/unliked";
 import { useWholeList, type WholeList } from "@/features/library/useWholeList";
 
@@ -104,9 +105,22 @@ export function useRecentPlays(enabled = true) {
   return { ...list, items };
 }
 
+/**
+ * Where one playlist is held whole: by its id, or by URN for one of
+ * SoundCloud's own, which has none. Opening it and playing it share the answer.
+ */
+export function wholePlaylist(item: Playlist): {
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<Playlist>;
+} {
+  return isSystemPlaylist(item)
+    ? { queryKey: ["system-playlist", item.urn], queryFn: () => systemPlaylist(item.urn) }
+    : { queryKey: ["playlist", item.id], queryFn: () => playlist(item.id) };
+}
+
 /** One playlist or album with every track. */
-export function usePlaylist(id: number) {
-  return useQuery({ queryKey: ["playlist", id], queryFn: () => playlist(id) });
+export function usePlaylist(item: Playlist) {
+  return useQuery(wholePlaylist(item));
 }
 
 /** An artist's fifty most played tracks. */

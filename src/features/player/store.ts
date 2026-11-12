@@ -30,7 +30,9 @@ export type QueueSource =
   | { kind: "station"; title: string }
   | { kind: "search"; title: string }
   /** A night or an evening played again from the diary. */
-  | { kind: "diary"; title: string };
+  | { kind: "diary"; title: string }
+  /** «Лента»: the feed from the people you follow, on the home page. */
+  | { kind: "feed" };
 
 export type SkipReason = "skip" | "dislike" | "ended" | "unavailable";
 
@@ -185,6 +187,8 @@ function orderOf(source: QueueSource | null): string {
       return "поиска";
     case "diary":
       return "дневника";
+    case "feed":
+      return "ленты";
     default:
       return "списка";
   }

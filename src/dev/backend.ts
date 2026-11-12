@@ -24,6 +24,7 @@ import type {
   Waveform,
 } from "@/api/types";
 import { answerDiary } from "@/dev/diary";
+import { answerHome, type HomePools, ROW_PLAYLISTS } from "@/dev/home";
 import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
 
@@ -422,6 +423,20 @@ const searchPools: SearchPools = {
 
 const everything = [...allLikes.map((like) => like.track), played, ...station, ...searchTracks];
 
+/** The home page's feed and SoundCloud's own playlists, from the same stand-ins. */
+const following = new Set(Object.values(artists).map((a) => a.id));
+const homePools: HomePools = {
+  // What they posted: the likes, and their own versions of them («(live)», «(remix)»).
+  posts: [
+    ...likes,
+    ...searchTracks.filter((t) => t.user !== null && following.has(t.user.id) && t.id % 10 !== 0),
+  ],
+  // People, not a collaboration's account: «uglyhot, Boulevard Depo» reposting reads as two.
+  people: Object.values(artists).filter((a) => a !== artists.ugly),
+  sets: playlistsLiked,
+  pool: searchTracks,
+};
+
 /** Re-uploads the stand-in diary has never played: new music for a radio, a different cut per track. */
 const unheard = searchTracks.filter((t) => t.user && reuploaders.includes(t.user));
 function newMusic(seed: number, count: number): Track[] {
@@ -746,7 +761,9 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
     case "my_playlists":
       return page(playlists);
     case "playlist": {
-      const found = [...playlists, ...playlistsLiked].find((p) => p.id === args.id);
+      const found = [...playlists, ...playlistsLiked, ...ROW_PLAYLISTS].find(
+        (p) => p.id === args.id,
+      );
       if (!found) throw new ApiError("not-found", "dev: no such playlist");
       // As many tracks as the playlist says it has, so an opened one looks its real size.
       const pool = [...station, ...likes];
@@ -778,6 +795,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (written !== undefined) return written;
       const kept = answerResume(command, args);
       if (kept !== undefined) return kept;
+      const home = answerHome(command, args, homePools);
+      if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);
       if (searched !== undefined) return searched;
       throw new ApiError("app", `dev backend: no stand-in for ${command}`);

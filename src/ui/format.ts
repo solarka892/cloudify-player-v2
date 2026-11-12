@@ -69,3 +69,17 @@ export function shortDate(iso: string, now: Date = new Date()): string {
   const date = `${then.getDate()} ${MONTHS[then.getMonth()]}`;
   return then.getFullYear() === now.getFullYear() ? date : `${date} ${then.getFullYear()}`;
 }
+
+/**
+ * When something came into a feed: «только что», «12 мин назад», «3 ч назад»
+ * within a day, then as a list's date column: «вчера», «3 дня назад», «12 окт».
+ */
+export function formatAgo(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return "";
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return "только что";
+  if (minutes < 60) return `${minutes} мин назад`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} ч назад`;
+  return shortDate(iso, now);
+}

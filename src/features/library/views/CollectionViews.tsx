@@ -1,11 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import { playlist as fetchPlaylist } from "@/api/library";
 import type { Me, Playlist } from "@/api/types";
 import { type SectionId, useOpenView } from "@/features/library/nav";
-import { playInOrder } from "@/features/library/play";
-import { useAllAlbums, useAllLikedPlaylists, useAllPlaylists } from "@/features/library/queries";
+import { playInOrder, playlistSource } from "@/features/library/play";
+import {
+  useAllAlbums,
+  useAllLikedPlaylists,
+  useAllPlaylists,
+  wholePlaylist,
+} from "@/features/library/queries";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
 import { PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
@@ -24,13 +28,8 @@ const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?
 export function usePlayPlaylist() {
   const client = useQueryClient();
   const play = useMutation({
-    mutationFn: (item: Playlist) =>
-      client.fetchQuery({
-        queryKey: ["playlist", item.id],
-        queryFn: () => fetchPlaylist(item.id),
-      }),
-    onSuccess: (full) =>
-      playInOrder(full.tracks ?? [], { kind: "playlist", title: full.title, id: full.id }),
+    mutationFn: (item: Playlist) => client.fetchQuery(wholePlaylist(item)),
+    onSuccess: (full) => playInOrder(full.tracks ?? [], playlistSource(full)),
     onError: (error, item) =>
       actionFailed(
         "play-playlist",
@@ -41,6 +40,8 @@ export function usePlayPlaylist() {
   return {
     play: (item: Playlist) => play.mutate(item),
     busyId: play.isPending ? (play.variables?.id ?? null) : null,
+    /** What tells SoundCloud's own playlists apart: they all have id 0. */
+    busyUrn: play.isPending ? (play.variables?.urn ?? null) : null,
   };
 }
 

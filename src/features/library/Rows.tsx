@@ -35,13 +35,18 @@ function useRowFit(row: RefObject<HTMLUListElement | null>, min: number, gap: nu
   return { count, cell: width > 0 ? (width - gap * (count - 1)) / count : min };
 }
 
-/** A shelf: its title is the way to the whole section. */
+/**
+ * A shelf: its title is the way to the whole section. A shelf whose rest has
+ * no page of its own (SoundCloud's rows on the home page) says `unfolded`: its
+ * title then shows the rest in place, and folds it back.
+ */
 export function Shelf({
   id,
   title,
   count,
   onOpen,
   one = false,
+  unfolded,
   children,
 }: {
   id: string;
@@ -50,6 +55,8 @@ export function Shelf({
   onOpen: () => void;
   /** The title names one thing («История»), so «сломалась», not «сломались». */
   one?: boolean;
+  /** Whether the whole row shows in place, for a shelf that unfolds instead of opening. */
+  unfolded?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -58,6 +65,7 @@ export function Shelf({
         <button
           type="button"
           onClick={onOpen}
+          aria-expanded={unfolded}
           className="group inline-flex items-center gap-2.5 rounded-lg pr-1"
         >
           <span className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
@@ -69,7 +77,7 @@ export function Shelf({
             </span>
           )}
           <ChevronRight
-            className="-ml-1 size-5 text-fg-muted transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-fg"
+            className={`-ml-1 size-5 text-fg-muted transition-[translate,rotate,color] duration-150 group-hover:text-fg ${unfolded ? "rotate-90 group-hover:translate-y-0.5" : "group-hover:translate-x-0.5"}`}
             aria-hidden="true"
           />
         </button>
@@ -170,16 +178,22 @@ export function CoverRow({
   );
 }
 
-/** One row of tiles (playlists, people, stations), as many as fit. */
+/**
+ * One row of tiles (playlists, people, stations), as many as fit. With `all`,
+ * every item in the same columns: the first row stays where it was and the
+ * rest comes in under it.
+ */
 export function TileRow<T>({
   items,
   label,
   min = 168,
+  all = false,
   render,
 }: {
   items: readonly T[];
   label: string;
   min?: number;
+  all?: boolean;
   render: (item: T) => ReactNode;
 }) {
   const row = useRef<HTMLUListElement>(null);
@@ -188,10 +202,10 @@ export function TileRow<T>({
     <ul
       ref={row}
       aria-label={label}
-      className="grid gap-[18px]"
+      className="grid gap-x-[18px] gap-y-5"
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
-      {items.slice(0, count).map(render)}
+      {(all ? items : items.slice(0, count)).map(render)}
     </ul>
   );
 }

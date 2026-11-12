@@ -8,7 +8,7 @@ use futures_util::future::join_all;
 use serde_json::{Value, json};
 use soundcloud::{
     Client, Cursor, ErrorKind, OffsetRequest, PageRequest, Resource, StreamProtocol, Token,
-    TrackFilters,
+    TrackFilters, TrackOrPlaylist,
 };
 use url::Url;
 use wiremock::matchers::{body_json, header, method, path, query_param, query_param_is_missing};
@@ -893,4 +893,184 @@ async fn a_transcoding_off_the_api_host_is_never_asked() {
     for request in world.web_requests().await {
         assert!(!request.url.path().starts_with("/media"), "{}", request.url);
     }
+}
+
+#[tokio::test]
+async fn home_rows_keep_soundclouds_own_playlists() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(path("/mixed-selections"))
+        .respond_with(ok_json(json!({
+            "collection": [
+                {
+                    "urn": "soundcloud:selections:personalised-curated-global",
+                    "title": "Curated by SoundCloud",
+                    "kind": "selection",
+                    "items": { "collection": [
+                        { "kind": "playlist", "id": 728644707, "title": "Tomorrow's Rap Hits",
+                          "track_count": 149, "artwork_url": "https://i1.sndcdn.com/artworks-a-large.jpg" },
+                    ]},
+                },
+                {
+                    "urn": "soundcloud:selections:trending-by-genre-playlists",
+                    "title": "Trending by genre",
+                    "kind": "selection",
+                    "items": { "collection": [
+                        { "kind": "system-playlist",
+                          "id": "soundcloud:system-playlists:trending-by-genre:house",
+                          "urn": "soundcloud:system-playlists:trending-by-genre:house",
+                          "title": "House", "artwork_url": null,
+                          "calculated_artwork_url": "https://i1.sndcdn.com/artworks-h-large.jpg",
+                          "user": { "id": 193, "username": "SoundCloud" },
+                          "tracks": [{ "id": 1, "kind": "track" }, { "id": 2, "kind": "track" }] },
+                    ]},
+                },
+            ],
+            "next_href": null,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let rows = world.client().mixed_selections(10).await.unwrap();
+    assert_eq!(rows.len(), 2);
+    let curated = &rows[0].playlists[0];
+    assert!(!curated.is_system());
+    assert_eq!((curated.id, curated.track_count), (728644707, 149));
+    let house = &rows[1].playlists[0];
+    assert!(house.is_system());
+    assert_eq!(
+        house.urn,
+        "soundcloud:system-playlists:trending-by-genre:house"
+    );
+    assert_eq!(
+        house.artwork_url.as_deref(),
+        Some("https://i1.sndcdn.com/artworks-h-large.jpg")
+    );
+    assert_eq!(house.track_count, 2);
+}
+
+#[tokio::test]
+async fn a_system_playlist_opens_by_urn_and_is_filled_in() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    let urn = "soundcloud:system-playlists:trending-by-genre:house";
+    // Every track a stub, as SoundCloud sends them; 4 is gone from SoundCloud.
+    let stubs: Vec<Value> = [3, 1, 4, 2]
+        .iter()
+        .map(|id| json!({ "id": id, "kind": "track", "policy": "ALLOW" }))
+        .collect();
+    Mock::given(method("GET"))
+        .and(path(format!("/system-playlists/{urn}")))
+        .and(query_param("client_id", KEY_A))
+        .respond_with(ok_json(json!({
+            "urn": urn, "id": urn, "kind": "system-playlist", "title": "House",
+            "calculated_artwork_url": "https://i1.sndcdn.com/artworks-h-large.jpg",
+            "user": { "id": 193, "username": "SoundCloud" },
+            "tracks": stubs,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(path("/tracks"))
+        .and(query_param("ids", "3,1,4,2"))
+        .respond_with(ok_json(json!([track(2), track(1), track(3)])))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let playlist = world.client().system_playlist(urn).await.unwrap();
+    assert!(playlist.is_system());
+    assert_eq!(playlist.title, "House");
+    assert_eq!(playlist.track_count, 4);
+    let tracks = playlist.tracks.expect("filled in");
+    let ids: Vec<u64> = tracks.iter().map(|t| t.id).collect();
+    assert_eq!(ids, [3, 1, 2]);
+    assert_eq!(playlist.duration_ms, 3000, "the tracks' own lengths");
+}
+
+#[tokio::test]
+async fn a_strange_system_urn_is_refused_before_sending() {
+    let world = World::new().await;
+    let client = world.signed_in_client();
+    for urn in [
+        "soundcloud:playlists:5",
+        "soundcloud:system-playlists:../../me",
+        "soundcloud:system-playlists:x?limit=1",
+    ] {
+        let error = client.system_playlist(urn).await.unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidInput, "{urn}");
+    }
+    assert!(world.web_requests().await.is_empty());
+    assert!(world.api_requests().await.is_empty());
+}
+
+#[tokio::test]
+async fn the_feed_reads_posts_and_reposts_page_by_page() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    let auth = format!("OAuth {TOKEN}");
+    let next_href = format!(
+        "{}/stream?offset=2026-11-10T08%3A00%3A00.000Z%2Ctrack-reposts%2C123&limit=4",
+        world.api.uri()
+    );
+    let reposter = json!({ "id": 7, "username": "a friend" });
+    Mock::given(path("/stream"))
+        .and(query_param_is_missing("offset"))
+        .and(query_param("linked_partitioning", "1"))
+        .and(query_param("limit", "4"))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({
+            "collection": [
+                { "type": "track", "created_at": "2026-11-12T09:00:00Z", "track": track(1),
+                  "user": { "id": 100, "username": "artist" } },
+                { "type": "track-repost", "created_at": "2026-11-11T20:00:00Z", "track": track(2),
+                  "user": reposter, "caption": "listen" },
+                { "type": "track-promoted", "track": track(3), "user": { "id": 9, "username": "ad" } },
+                { "type": "playlist-repost", "created_at": "2026-11-10T08:00:00Z",
+                  "playlist": { "id": 50, "title": "a mix", "track_count": 12 },
+                  "user": reposter },
+            ],
+            "next_href": next_href,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(path("/stream"))
+        .and(query_param(
+            "offset",
+            "2026-11-10T08:00:00.000Z,track-reposts,123",
+        ))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({
+            "collection": [
+                { "type": "playlist", "created_at": "2026-11-09T12:00:00Z",
+                  "playlist": { "id": 51, "title": "an album", "is_album": true },
+                  "user": { "id": 100, "username": "artist" } },
+            ],
+            "next_href": null,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    let first = client.feed(PageRequest::first(4)).await.unwrap();
+    assert_eq!(first.items.len(), 3, "the promotion is left out");
+    assert!(first.items[0].reposted_by.is_none());
+    assert_eq!(
+        first.items[0].created_at.as_deref(),
+        Some("2026-11-12T09:00:00Z")
+    );
+    let repost = &first.items[1];
+    assert_eq!(repost.reposted_by.as_ref().unwrap().username, "a friend");
+    assert!(matches!(repost.item, TrackOrPlaylist::Track(ref t) if t.id == 2));
+    assert!(matches!(first.items[2].item, TrackOrPlaylist::Playlist(ref p) if p.id == 50));
+
+    let second = client
+        .feed(PageRequest::after(first.next.expect("a second page")))
+        .await
+        .unwrap();
+    assert!(second.next.is_none());
+    assert!(matches!(second.items[0].item, TrackOrPlaylist::Playlist(ref p) if p.is_album));
 }

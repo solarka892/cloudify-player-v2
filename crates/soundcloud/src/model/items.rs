@@ -155,38 +155,46 @@ impl Suggestion {
     }
 }
 
-/// A row of the home page ("Curated by SoundCloud", "Artists to watch out for").
+/// A row of the home page ("Curated by SoundCloud", "Trending by genre"):
+/// SoundCloud's own title, and its playlists.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
+    /// The row's URN (`soundcloud:selections:buzzing`), the same for everyone.
     pub id: String,
+    /// In English, as SoundCloud names it; the UI puts it in its own words.
     pub title: String,
     pub description: Option<String>,
+    /// Playlists and SoundCloud's own playlists (genre trends, mixes), which
+    /// open by URN: see [`Playlist::is_system`].
     pub playlists: Vec<Playlist>,
 }
 
-/// Keeps rows of playlists. Rows of anything else (e.g. "Trending by genre",
-/// which holds system playlists) are dropped: they need routes this crate
-/// does not speak.
+/// A row's playlists and system playlists, each read by its own `kind`;
+/// anything else in it is skipped. A row left with nothing is dropped.
 pub(crate) fn selection(raw: raw::Selection) -> Option<Selection> {
     let items = raw
         .items
         .map(|items| items.collection.0)
         .unwrap_or_default();
-    if items.is_empty() || items.iter().any(|item| item["kind"] != "playlist") {
-        return None;
-    }
     let playlists: Vec<Playlist> = items
         .into_iter()
-        .filter_map(|item| serde_json::from_value::<raw::Playlist>(item).ok())
-        .map(Playlist::from_raw)
+        .filter_map(|item| match item["kind"].as_str() {
+            Some("playlist") => serde_json::from_value::<raw::Playlist>(item)
+                .ok()
+                .map(Playlist::from_raw),
+            Some("system-playlist") => serde_json::from_value::<raw::SystemPlaylist>(item)
+                .ok()
+                .and_then(Playlist::from_system),
+            _ => None,
+        })
         .collect();
     if playlists.is_empty() {
         return None;
     }
     Some(Selection {
         id: text(raw.urn).or_else(|| text(raw.id))?,
-        title: raw.title.unwrap_or_default(),
+        title: text(raw.title).unwrap_or_default(),
         description: text(raw.description),
         playlists,
     })
@@ -279,27 +287,70 @@ mod tests {
         assert!(repost(activity(r#"{"type":"track","track":{"id":1,"title":"t"}}"#)).is_none());
     }
 
-    #[test]
-    fn selections_keep_playlist_rows_only() {
-        let rows: raw::Collection<raw::Selection> = serde_json::from_str(
-            r#"{"collection":[
-                {"urn":"soundcloud:selections:curated","title":"Curated by SoundCloud",
-                 "items":{"collection":[{"kind":"playlist","id":1,"title":"a","tracks":[]}]}},
-                {"urn":"soundcloud:selections:trending","title":"Trending by genre",
-                 "items":{"collection":[{"kind":"system-playlist","urn":"soundcloud:system-playlists:x"}]}},
-                {"urn":"soundcloud:selections:empty","title":"Empty","items":{"collection":[]}}
-            ]}"#,
-        )
-        .unwrap();
-        let kept: Vec<Selection> = rows
-            .collection
+    fn rows(json: &str) -> Vec<Selection> {
+        let rows: raw::Collection<raw::Selection> = serde_json::from_str(json).unwrap();
+        rows.collection
             .0
             .into_iter()
             .filter_map(selection)
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    fn selections_keep_playlists_and_system_playlists() {
+        let kept = rows(
+            r#"{"collection":[
+                {"urn":"soundcloud:selections:personalised-curated-global","title":"Curated by SoundCloud",
+                 "kind":"selection","items":{"collection":[{"kind":"playlist","id":1,"title":"a"}]}},
+                {"urn":"soundcloud:selections:trending-by-genre-playlists","title":"Trending by genre",
+                 "items":{"collection":[
+                    {"kind":"system-playlist","id":"soundcloud:system-playlists:trending-by-genre:trap",
+                     "urn":"soundcloud:system-playlists:trending-by-genre:trap","title":"Trap",
+                     "tracks":[{"id":7,"kind":"track"}]},
+                    {"kind":"system-playlist","urn":"soundcloud:system-playlists:trending-by-genre:pop",
+                     "title":"Pop"}]}},
+                {"urn":"soundcloud:selections:empty","title":"Empty","items":{"collection":[]}},
+                {"urn":"soundcloud:selections:no-items","title":"No items"}
+            ]}"#,
+        );
+        let ids: Vec<&str> = kept.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "soundcloud:selections:personalised-curated-global",
+                "soundcloud:selections:trending-by-genre-playlists"
+            ]
+        );
+        assert_eq!(kept[0].title, "Curated by SoundCloud");
+        assert_eq!(kept[0].playlists[0].urn, "soundcloud:playlists:1");
+        let trends = &kept[1].playlists;
+        assert_eq!(trends.len(), 2);
+        assert!(trends.iter().all(Playlist::is_system));
+        assert_eq!(
+            (trends[0].title.as_str(), trends[0].track_count),
+            ("Trap", 1)
+        );
+    }
+
+    #[test]
+    fn selections_skip_what_they_cannot_show() {
+        let kept = rows(
+            r#"{"collection":[
+                {"urn":"soundcloud:selections:mixed","title":"Mixed",
+                 "items":{"collection":[
+                    {"kind":"track","id":1,"title":"a track"},
+                    {"kind":"user","id":2,"username":"someone"},
+                    {"kind":"playlist","id":"not a number","title":"broken"},
+                    {"kind":"system-playlist","urn":"soundcloud:playlists:3","title":"misnamed"},
+                    {"kind":"playlist","id":4,"title":"kept"}]}},
+                {"urn":"soundcloud:selections:people","title":"People",
+                 "items":{"collection":[{"kind":"user","id":2,"username":"someone"}]}},
+                {"title":"No name","items":{"collection":[{"kind":"playlist","id":5,"title":"p"}]}}
+            ]}"#,
+        );
         assert_eq!(kept.len(), 1);
-        assert_eq!(kept[0].id, "soundcloud:selections:curated");
-        assert_eq!(kept[0].playlists[0].title, "a");
+        let titles: Vec<&str> = kept[0].playlists.iter().map(|p| p.title.as_str()).collect();
+        assert_eq!(titles, ["kept"]);
     }
 
     #[test]

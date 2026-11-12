@@ -26,10 +26,11 @@ function openedCover(view: LibraryView): string | null {
   return null;
 }
 
+// A playlist by its URN: SoundCloud's own playlists all have id 0.
 const viewKey = (view: LibraryView) =>
   view.kind === "section"
     ? view.section
-    : `${view.kind}:${view.kind === "playlist" ? view.playlist.id : view.kind === "track" ? view.track.id : view.user.id}`;
+    : `${view.kind}:${view.kind === "playlist" ? view.playlist.urn : view.kind === "track" ? view.track.id : view.user.id}`;
 
 /** What a view is called when it breaks: «Лайки сломались», «Плейлист сломался». */
 function partName(view: LibraryView): Named {
@@ -52,7 +53,7 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
     case "playlist":
       return (
         <PlaylistView
-          key={view.playlist.id}
+          key={view.playlist.urn}
           me={me}
           playlist={view.playlist}
           back={back(view.from)}

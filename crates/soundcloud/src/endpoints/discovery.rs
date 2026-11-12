@@ -38,8 +38,10 @@ impl Client {
             .collect())
     }
 
-    /// The website's home page: rows of playlists such as "Curated by
-    /// SoundCloud". Rows of anything but playlists are left out.
+    /// The website's home page: rows such as "Curated by SoundCloud" (of
+    /// playlists) and "Trending by genre" (of SoundCloud's own playlists,
+    /// opened with [`Client::system_playlist`]). Whatever else a row holds is
+    /// left out. Each row comes whole; `limit` changed nothing in 2026-11.
     pub async fn mixed_selections(&self, limit: u32) -> Result<Vec<Selection>> {
         let limit = clamp_limit(Some(limit)).to_string();
         let url = self.api_url("/mixed-selections", &[("limit", &limit)]);

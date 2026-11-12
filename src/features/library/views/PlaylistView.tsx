@@ -1,9 +1,10 @@
 import { Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { isSystemPlaylist } from "@/api/home";
 import type { Me, Playlist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpener } from "@/features/library/nav";
-import { playInOrder, playShuffled, trackText } from "@/features/library/play";
+import { playInOrder, playlistSource, playShuffled, trackText } from "@/features/library/play";
 import { usePlaylist } from "@/features/library/queries";
 import {
   asideCover,
@@ -38,12 +39,12 @@ export function PlaylistView({
   /** The way back to where it was opened from. */
   back: { label: string; onClick: () => void };
 }) {
-  const full = usePlaylist(known.id);
+  const full = usePlaylist(known);
   const playlist = full.data ?? known;
   const tracks = useMemo(() => full.data?.tracks ?? [], [full.data]);
   const start = useRef<HTMLDivElement>(null);
   const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
-  const source = { kind: "playlist", title: playlist.title, id: playlist.id } as const;
+  const source = playlistSource(playlist);
 
   const open = useOpener();
   const say = usePlayer((s) => s.say);
@@ -51,6 +52,8 @@ export function PlaylistView({
   const repost = useRepost({ kind: "playlist", id: playlist.id, title: playlist.title });
   const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
   const mine = playlist.user?.id === me.user.id;
+  // SoundCloud's own playlists have no id to like or repost them by.
+  const system = isSystemPlaylist(playlist);
   // Your own playlist (not an album) can be renamed and deleted from here.
   const editable = mine && !playlist.isAlbum;
   const [panel, setPanel] = useState<{ kind: "rename" | "delete"; anchor: HTMLElement } | null>(
@@ -123,7 +126,7 @@ export function PlaylistView({
           <Shuffle className="size-5" aria-hidden="true" />
         </button>
         {/* Your own playlist is yours already: a heart and a repost are for someone else's. */}
-        {!mine && (
+        {!mine && !system && (
           <>
             <button
               type="button"

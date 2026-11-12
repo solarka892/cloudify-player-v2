@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod diary;
+pub mod home;
 pub mod library;
 pub mod links;
 pub mod my_playlists;
