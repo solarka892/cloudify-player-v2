@@ -1,29 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
-import { Play, Radio } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { artistStation } from "@/api/player";
 import type { Me, Track, User } from "@/api/types";
-import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpenView } from "@/features/library/nav";
-import { playInOrder, trackText } from "@/features/library/play";
-import { useAllFollowings, useAllLikes, useTopTracks } from "@/features/library/queries";
-import {
-  FilterField,
-  foundLine,
-  NoMatch,
-  primaryButton,
-  roundButton,
-  StageActions,
-  StageHeader,
-  StageNote,
-} from "@/features/library/Stage";
+import { playInOrder } from "@/features/library/play";
+import { useAllFollowings, useAllLikes } from "@/features/library/queries";
+import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
 import { PersonTile, StationTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
-import { Artwork } from "@/ui/Artwork";
 import { formatCount, plural } from "@/ui/format";
 
 const FOLLOWERS = ["подписчик", "подписчика", "подписчиков"] as const;
@@ -167,94 +155,6 @@ export function StationsView({ me }: { me: Me }) {
             />
           ))}
         </TileGrid>
-      )}
-    </>
-  );
-}
-
-/** An artist, opened: their radio, and their most played tracks as covers. */
-export function ArtistView({
-  user,
-  back,
-}: {
-  user: User;
-  /** The way back to where it was opened from. */
-  back: { label: string; onClick: () => void };
-}) {
-  const top = useTopTracks(user.id);
-  const radio = useArtistRadio();
-  const tracks = useMemo(() => top.data?.items ?? [], [top.data]);
-  const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
-  const source = { kind: "artist", title: user.username } as const;
-  const lead = [
-    followersLine(user),
-    user.trackCount != null
-      ? `${formatCount(user.trackCount)} ${plural(user.trackCount, TRACKS)}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <>
-      <StageHeader
-        title={user.username}
-        lead={lead || "Артист на SoundCloud"}
-        back={back}
-        aside={
-          <Artwork
-            url={user.avatarUrl}
-            size={500}
-            eager
-            className="aspect-square w-[clamp(180px,20cqi,240px)] rounded-full shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)]"
-          />
-        }
-      />
-      <StageActions>
-        <button
-          type="button"
-          onClick={() => radio.play(user)}
-          aria-busy={radio.busyId === user.id}
-          className={primaryButton}
-        >
-          <Radio className="size-5" aria-hidden="true" />
-          Радио артиста
-        </button>
-        <button
-          type="button"
-          disabled={shown.length === 0}
-          onClick={() => playInOrder(shown, source)}
-          aria-label="Слушать популярное"
-          title="Слушать популярное"
-          className={roundButton}
-        >
-          <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
-        </button>
-        <FilterField
-          value={query}
-          onChange={onQuery}
-          placeholder="Найти у артиста"
-          found={foundLine(filtering, shown.length, tracks.length)}
-        />
-      </StageActions>
-      <div ref={start} className="mt-5" />
-      <SectionTitle id="artist-top" title="Популярное" />
-      {top.isError ? (
-        <Held error={top.error} frames={<WallSkeleton count={12} />} />
-      ) : top.isPending ? (
-        <WallSkeleton count={12} />
-      ) : tracks.length === 0 ? (
-        <StageNote text="У артиста пока нет треков, которые SoundCloud отдаёт." />
-      ) : shown.length === 0 ? (
-        <NoMatch query={query} />
-      ) : (
-        <CoverWall
-          tracks={shown}
-          label={`Популярное: ${user.username}`}
-          source={source}
-          onPlay={(track) => playInOrder(shown, source, track)}
-        />
       )}
     </>
   );

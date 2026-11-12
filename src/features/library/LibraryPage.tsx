@@ -1,4 +1,5 @@
 import type { Me } from "@/api/types";
+import { ArtistView } from "@/features/artist/ArtistView";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import {
   type LibraryView,
@@ -10,7 +11,7 @@ import {
 import { PageLight } from "@/features/library/PageLight";
 import { AlbumsView, PlaylistsView } from "@/features/library/views/CollectionViews";
 import { OverviewView } from "@/features/library/views/OverviewView";
-import { ArtistView, FollowingsView, StationsView } from "@/features/library/views/PeopleViews";
+import { FollowingsView, StationsView } from "@/features/library/views/PeopleViews";
 import { PlaylistView } from "@/features/library/views/PlaylistView";
 import { HistoryView, LikesWallView, RepostsView } from "@/features/library/views/WallViews";
 import { Part } from "@/features/problems/Part";
@@ -58,7 +59,7 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
         />
       );
     case "artist":
-      return <ArtistView key={view.user.id} user={view.user} back={back(view.from)} />;
+      return <ArtistView key={view.user.id} me={me} user={view.user} back={back(view.from)} />;
     case "track":
       return <TrackView key={view.track.id} me={me} track={view.track} back={back(view.from)} />;
     case "section":

@@ -608,6 +608,44 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       }));
       return page(comments);
     }
+    case "artist": {
+      const found = Object.values(artists).find((a) => a.id === args.userId);
+      if (!found) throw new ApiError("not-found", "dev: unknown artist");
+      return {
+        ...found,
+        followersCount: 1000 + found.id * 7919,
+        trackCount: 40 + found.id,
+        city: "Москва",
+      } satisfies User;
+    }
+    case "artist_tracks": {
+      const mine = everything.filter((t) => t.user?.id === args.userId);
+      return page(mine.length > 0 ? mine : station.slice(0, 8));
+    }
+    case "artist_albums":
+      return page(playlistsLiked.filter((p) => p.isAlbum).slice(0, 4));
+    case "artist_playlists":
+      return page(playlists.slice(0, 5));
+    case "artist_reposts":
+      return page([
+        { repostedAt: null, caption: null, item: { kind: "track", ...(likes[3] as Track) } },
+        { repostedAt: null, caption: null, item: { kind: "track", ...(likes[8] as Track) } },
+        {
+          repostedAt: null,
+          caption: null,
+          item: { kind: "playlist", ...(playlistsLiked[0] as Playlist) },
+        },
+      ] satisfies Repost[]);
+    case "artist_spotlight":
+      return [
+        { kind: "track", ...(station[0] as Track) },
+        { kind: "track", ...(station[2] as Track) },
+        { kind: "playlist", ...(playlists[1] as Playlist) },
+      ];
+    case "related_artists":
+      return Object.values(artists)
+        .filter((a) => a.id !== args.userId)
+        .map((a) => ({ ...a, followersCount: 1000 + a.id * 7919 }));
     case "track_likers":
     case "track_reposters":
       return page(

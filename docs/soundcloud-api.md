@@ -292,7 +292,9 @@ GET /stream/users/{id}/reposts      items carry track | playlist
 ```
 
 All cursor-paged. `/users/{id}/web-profiles` wants a URN, not a number (`400`
-otherwise); unused.
+otherwise); unused. `/spotlight` mixes tracks and playlists in one
+`collection`: read each item by its own `kind` and skip anything else
+(`Client::user_spotlight`, tested against a mock; not yet seen live).
 
 ### The signed-in user 🔒
 

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "rea
 import { artistTopTracks } from "@/api/people";
 import type { Me, Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import { ArtistView } from "@/features/artist/ArtistView";
 import { useOpener } from "@/features/library/nav";
 import { PageLight } from "@/features/library/PageLight";
 import { playInOrder } from "@/features/library/play";
@@ -18,7 +19,7 @@ import {
 import { PersonTile, PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
-import { ArtistView, useArtistRadio } from "@/features/library/views/PeopleViews";
+import { useArtistRadio } from "@/features/library/views/PeopleViews";
 import { PlaylistView } from "@/features/library/views/PlaylistView";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
@@ -169,7 +170,7 @@ export function SearchPage({ me }: { me: Me }) {
       <PageLight cover={cover} />
       <div className="@container relative z-10 px-14 pb-12">
         {opened?.kind === "artist" ? (
-          <ArtistView key={opened.user.id} user={opened.user} back={back} />
+          <ArtistView key={opened.user.id} me={me} user={opened.user} back={back} />
         ) : opened?.kind === "playlist" ? (
           <PlaylistView key={opened.playlist.id} me={me} playlist={opened.playlist} back={back} />
         ) : opened?.kind === "track" ? (

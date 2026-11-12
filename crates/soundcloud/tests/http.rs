@@ -473,6 +473,39 @@ async fn a_tracks_people_and_playlists_are_cursor_lists() {
 }
 
 #[tokio::test]
+async fn a_profiles_spotlight_keeps_tracks_and_playlists_by_kind() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("GET"))
+        .and(path("/users/5/spotlight"))
+        .respond_with(ok_json(json!({
+            "collection": [
+                track(1),
+                { "id": 2, "kind": "playlist", "title": "EP", "tracks": [] },
+                { "id": 3, "kind": "something-new" },
+            ],
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let pinned = world
+        .client()
+        .user_spotlight(5, PageRequest::first(10))
+        .await
+        .unwrap();
+    let kinds: Vec<&str> = pinned
+        .items
+        .iter()
+        .map(|item| match item {
+            soundcloud::TrackOrPlaylist::Track(_) => "track",
+            soundcloud::TrackOrPlaylist::Playlist(_) => "playlist",
+        })
+        .collect();
+    assert_eq!(kinds, ["track", "playlist"]);
+}
+
+#[tokio::test]
 async fn search_pages_by_offset_with_filters() {
     let world = World::new().await;
     world.serve_key(KEY_A).await;

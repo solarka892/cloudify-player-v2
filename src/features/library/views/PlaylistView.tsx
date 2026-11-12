@@ -1,4 +1,4 @@
-import { Play, Shuffle } from "lucide-react";
+import { Heart, Link, Play, Repeat2, Shuffle } from "lucide-react";
 import { useMemo, useRef } from "react";
 import type { Me, Playlist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
@@ -17,7 +17,10 @@ import {
   StageNote,
 } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
+import { usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
+import { usePlaylistLike } from "@/features/social/playlistLikes";
+import { useRepost } from "@/features/social/reposts";
 import { formatCount, formatLength, plural } from "@/ui/format";
 import { Mosaic } from "@/ui/Mosaic";
 
@@ -42,7 +45,19 @@ export function PlaylistView({
   const source = { kind: "playlist", title: playlist.title, id: playlist.id } as const;
 
   const open = useOpener();
+  const say = usePlayer((s) => s.say);
+  const heart = usePlaylistLike(playlist);
+  const repost = useRepost({ kind: "playlist", id: playlist.id, title: playlist.title });
   const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
+  const mine = playlist.user?.id === me.user.id;
+  const copyLink = () => {
+    if (!playlist.permalinkUrl) return;
+    navigator.clipboard.writeText(playlist.permalinkUrl).then(
+      () =>
+        say(playlist.isAlbum ? "Ссылка на альбом скопирована" : "Ссылка на плейлист скопирована"),
+      () => say("Не получилось скопировать ссылку"),
+    );
+  };
   // Someone else's playlist names its author, who opens; your own needs no name.
   const author = playlist.user && playlist.user.id !== me.user.id ? playlist.user : null;
   const count = playlist.trackCount;
@@ -98,6 +113,49 @@ export function PlaylistView({
           className={roundButton}
         >
           <Shuffle className="size-5" aria-hidden="true" />
+        </button>
+        {/* Your own playlist is yours already: a heart and a repost are for someone else's. */}
+        {!mine && (
+          <>
+            <button
+              type="button"
+              onClick={heart.toggle}
+              disabled={heart.busy}
+              aria-pressed={heart.liked}
+              aria-label={heart.liked ? "Убрать из библиотеки" : "В библиотеку"}
+              title={heart.liked ? "Убрать из библиотеки" : "В библиотеку"}
+              className={roundButton}
+            >
+              <Heart
+                className={`size-5 ${heart.liked ? "fill-glow-1 text-glow-1" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={repost.toggle}
+              disabled={repost.busy}
+              aria-pressed={repost.reposted}
+              aria-label={repost.reposted ? "Убрать репост" : "Репостнуть"}
+              title={repost.reposted ? "Убрать репост" : "Репостнуть"}
+              className={roundButton}
+            >
+              <Repeat2
+                className={`size-5 ${repost.reposted ? "text-glow-1" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={copyLink}
+          disabled={!playlist.permalinkUrl}
+          aria-label="Скопировать ссылку"
+          title="Скопировать ссылку"
+          className={roundButton}
+        >
+          <Link className="size-5" aria-hidden="true" />
         </button>
         <FilterField
           value={query}
