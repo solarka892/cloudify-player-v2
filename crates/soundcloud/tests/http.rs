@@ -7,8 +7,8 @@ use std::time::Duration;
 use futures_util::future::join_all;
 use serde_json::{Value, json};
 use soundcloud::{
-    Client, Cursor, ErrorKind, OffsetRequest, PageRequest, Resource, StreamProtocol, Token,
-    TrackFilters,
+    Client, Cursor, ErrorKind, NotificationKind, OffsetRequest, PageRequest, Resource,
+    StreamProtocol, Token, TrackFilters, TrackOrPlaylist,
 };
 use url::Url;
 use wiremock::matchers::{body_json, header, method, path, query_param, query_param_is_missing};
@@ -369,6 +369,16 @@ async fn signed_out_private_calls_send_nothing() {
             .unwrap_err(),
         client.like_track(1).await.unwrap_err(),
         client.follow(1).await.unwrap_err(),
+        client.activities(PageRequest::default()).await.unwrap_err(),
+        client
+            .conversations(PageRequest::default())
+            .await
+            .unwrap_err(),
+        client
+            .conversation_messages(7, PageRequest::default())
+            .await
+            .unwrap_err(),
+        client.unread_conversations().await.unwrap_err(),
     ] {
         assert_eq!(error.kind(), ErrorKind::SignInRequired);
     }
@@ -705,4 +715,187 @@ async fn a_transcoding_off_the_api_host_is_never_asked() {
     for request in world.web_requests().await {
         assert!(!request.url.path().starts_with("/media"), "{}", request.url);
     }
+}
+
+/// `/me` once, for the session's own id, which the inbox routes are keyed on.
+async fn serve_me(world: &World) {
+    Mock::given(method("GET"))
+        .and(path("/me"))
+        .and(header("authorization", format!("OAuth {TOKEN}").as_str()))
+        .respond_with(ok_json(json!({ "id": 42, "username": "me" })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+}
+
+#[tokio::test]
+async fn notifications_say_who_did_what_and_page_on() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    let auth = format!("OAuth {TOKEN}");
+    let next_href = format!(
+        "{}/activities?cursor=2026-11-10T00%3A00%3A00Z&limit=4&client_id=STALEKEY",
+        world.api.uri()
+    );
+    Mock::given(method("GET"))
+        .and(path("/activities"))
+        .and(query_param_is_missing("cursor"))
+        .and(query_param("linked_partitioning", "1"))
+        .and(query_param("limit", "4"))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({
+            "collection": [
+                { "type": "favoriting", "created_at": "2026-11-12T08:00:00Z",
+                  "user": user(5), "origin": track(1) },
+                // A type the app does not know, and something that is not an entry at all.
+                { "type": "track-promoted", "origin": track(2) },
+                "not an entry",
+                { "type": "comment", "created_at": 1_793_621_497_000_u64,
+                  "user": { "id": "five", "username": "odd" },
+                  "origin": { "kind": "comment", "body": "огонь", "user": user(6), "track": track(3) } },
+                { "type": "affiliation", "user": user(42), "origin": user(9) },
+            ],
+            "next_href": next_href,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/activities"))
+        .and(query_param("cursor", "2026-11-10T00:00:00Z"))
+        .and(query_param("client_id", KEY_A))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({ "collection": [], "next_href": null })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    let first = client.activities(PageRequest::first(4)).await.unwrap();
+    let kinds: Vec<NotificationKind> = first.items.iter().map(|n| n.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            NotificationKind::Like,
+            NotificationKind::Comment,
+            NotificationKind::Follow
+        ]
+    );
+    let [like, comment, follow] = first.items.as_slice() else {
+        panic!("three notifications");
+    };
+    assert_eq!(like.user.as_ref().unwrap().username, "user 5");
+    assert!(matches!(&like.item, Some(TrackOrPlaylist::Track(t)) if t.title == "Track 1"));
+    // A commenter in an odd shape is taken from the comment itself.
+    assert_eq!(comment.user.as_ref().unwrap().id, 6);
+    assert_eq!(comment.comment.as_deref(), Some("огонь"));
+    assert_eq!(
+        comment.created_at.as_deref(),
+        Some("2026-11-02T12:11:37.000Z")
+    );
+    // The entry named the reader; the follower is the origin.
+    assert_eq!(follow.user.as_ref().unwrap().id, 9);
+
+    let cursor = first.next.expect("a second page");
+    assert!(!cursor.as_str().contains("client_id"));
+    let second = client.activities(PageRequest::after(cursor)).await.unwrap();
+    assert!(second.items.is_empty());
+    assert!(second.next.is_none());
+    for request in world.api_requests().await {
+        assert!(!request.url.as_str().contains("STALEKEY"));
+    }
+}
+
+#[tokio::test]
+async fn conversations_and_messages_are_read_under_any_spelling() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    let auth = format!("OAuth {TOKEN}");
+    Mock::given(method("GET"))
+        .and(path("/users/42/conversations"))
+        .and(query_param("linked_partitioning", "1"))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({
+            "collection": [
+                { "id": "42:7", "users": [user(42), user(7)], "read": false,
+                  "last_message": { "content": "послушай это", "sender_urn": "soundcloud:users:7",
+                                    "sent_at": "2026-11-12T08:00:00Z" } },
+                // Nobody named but the pair in its id, and a count instead of a flag.
+                { "conversation_id": "soundcloud:users:42:soundcloud:users:8", "unread_count": 0,
+                  "updated_at": "2026-11-01T10:00:00Z" },
+                // Nothing to open it by, and not a conversation at all.
+                { "summary": "?" },
+                17,
+            ],
+            "next_href": null,
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/users/42/conversations/7/messages"))
+        .and(query_param("limit", "50"))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({
+            "collection": [
+                { "id": "m3", "body": "послушай это", "sender_id": 7, "sent_at": "2026-11-12T08:00:00Z",
+                  "track": track(1) },
+                { "id": 2, "message": "что скинуть?", "sender": user(42), "created_at": 1_793_621_497 },
+                { "id": "m1", "text": "привет", "user_id": "7" },
+                { "id": "m0", "sender_id": 7 },
+            ],
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/users/42/conversations/unread"))
+        .and(header("authorization", auth.as_str()))
+        .respond_with(ok_json(json!({ "count": 1 })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    let inbox = client.conversations(PageRequest::default()).await.unwrap();
+    assert_eq!(inbox.items.len(), 2);
+    let with_7 = &inbox.items[0];
+    assert_eq!(with_7.user_id, Some(7));
+    assert_eq!(with_7.user.as_ref().unwrap().username, "user 7");
+    assert_eq!(with_7.unread, Some(true));
+    let last = with_7.last_message.as_ref().unwrap();
+    assert_eq!(last.text, "послушай это");
+    assert!(!last.mine);
+    let with_8 = &inbox.items[1];
+    assert_eq!(with_8.user_id, Some(8));
+    assert!(with_8.user.is_none());
+    assert_eq!(with_8.unread, Some(false));
+    assert_eq!(with_8.updated_at.as_deref(), Some("2026-11-01T10:00:00Z"));
+
+    let thread = client
+        .conversation_messages(7, PageRequest::first(50))
+        .await
+        .unwrap();
+    let said: Vec<(&str, bool)> = thread
+        .items
+        .iter()
+        .map(|m| (m.text.as_str(), m.mine))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("послушай это", false),
+            ("что скинуть?", true),
+            ("привет", false)
+        ]
+    );
+    assert!(matches!(&thread.items[0].item, Some(TrackOrPlaylist::Track(t)) if t.id == 1));
+    assert_eq!(
+        thread.items[1].sent_at.as_deref(),
+        Some("2026-11-02T12:11:37.000Z")
+    );
+
+    assert_eq!(client.unread_conversations().await.unwrap(), Some(1));
 }

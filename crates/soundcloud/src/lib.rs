@@ -29,8 +29,9 @@ pub use endpoints::search::{
 };
 pub use error::{Error, ErrorKind, Result};
 pub use model::{
-    ArtworkSize, Comment, FeedItem, LikedPlaylist, LikedTrack, Me, Monetization, Plan, PlayedTrack,
-    Playlist, Policy, Repost, Resource, Selection, Stream, StreamProtocol, Suggestion, Track,
-    TrackAccess, TrackOrPlaylist, User, Waveform, artwork_url,
+    ArtworkSize, Comment, Conversation, FeedItem, LikedPlaylist, LikedTrack, Me, Message,
+    Monetization, Notification, NotificationKind, Plan, PlayedTrack, Playlist, Policy, Repost,
+    Resource, Selection, Stream, StreamProtocol, Suggestion, Track, TrackAccess, TrackOrPlaylist,
+    User, Waveform, artwork_url,
 };
 pub use paging::{Cursor, MAX_LIMIT, OffsetRequest, Page, PageRequest, SearchPage};

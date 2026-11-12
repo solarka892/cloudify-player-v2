@@ -2,6 +2,7 @@
 //! [`Client`]; the routes and their quirks are in `docs/soundcloud-api.md`.
 
 mod discovery;
+mod inbox;
 mod me;
 mod playlists;
 mod resolve;

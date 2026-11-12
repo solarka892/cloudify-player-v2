@@ -229,6 +229,30 @@ pub(crate) struct Activity {
     pub user: Option<User>,
 }
 
+/// An entry of `/activities`, the signed-in user's notifications.
+///
+/// Every field stays raw JSON: `origin` is read by its own `kind` (a track
+/// and a comment look alike enough to be confused by shape), and a `user` in
+/// an odd shape must cost only the face, never the whole entry. See
+/// `model::inbox`.
+#[derive(Debug, Deserialize)]
+pub(crate) struct Notification {
+    #[serde(rename = "type")]
+    pub kind: Option<serde_json::Value>,
+    pub created_at: Option<serde_json::Value>,
+    pub user: Option<serde_json::Value>,
+    pub origin: Option<serde_json::Value>,
+    /// Not seen; taken as the entry's id when it is there.
+    pub uuid: Option<serde_json::Value>,
+}
+
+/// A conversation or a message (`/users/{me}/conversations…`). Their bodies
+/// have never been seen, so they are read key by key, each under several
+/// spellings (`content` / `body` / `message`, `sender_urn` / `sender_id`, …):
+/// a renamed or doubled key costs that one field, not the list. See
+/// `model::inbox`.
+pub(crate) type Loose = serde_json::Map<String, serde_json::Value>;
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct Comment {
     pub id: u64,
