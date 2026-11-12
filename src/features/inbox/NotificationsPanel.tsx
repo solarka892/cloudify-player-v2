@@ -62,6 +62,9 @@ export function NotificationsPanel() {
   if (list.pending) body = <RowShapes />;
   else if (list.items.length === 0 && list.error) {
     body = <Held error={list.error} frames={<RowShapes />} />;
+  } else if (list.items.length === 0 && list.hasMore) {
+    // A page that read as nothing, with more after it: those come in now.
+    body = <RowShapes />;
   } else if (list.items.length === 0) {
     body = (
       <EmptyNote title="Пока тихо">

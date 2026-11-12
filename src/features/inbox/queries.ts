@@ -6,6 +6,8 @@ import {
   notifications,
   unreadConversations,
 } from "@/api/inbox";
+import { ApiError } from "@/api/invoke";
+import { session } from "@/api/session";
 import type { Page, PageRequest } from "@/api/types";
 
 // The inbox, cached by TanStack Query. The panels page their lists in as they
@@ -15,8 +17,31 @@ import type { Page, PageRequest } from "@/api/types";
 
 /** How often the dots ask again, and how long an answer counts as fresh. */
 const POLL_MS = 5 * 60_000;
+/** A panel opened again after this long shows its list afresh. */
+const PANEL_FRESH_MS = 30_000;
 const PAGE = 30;
 const THREAD_PAGE = 50;
+
+/**
+ * These routes were never seen signed in, so one refusing the session is not
+ * taken at its word: the smallest question — who is signed in — decides. Still
+ * signed in, only that route refused, and only its part says so («SoundCloud
+ * не дал к этому доступа»); the window is not told the sign-in is over, and
+ * the dots asking every few minutes cannot keep sending it to «Вход устарел».
+ */
+export async function asked<T>(ask: () => Promise<T>): Promise<T> {
+  try {
+    return await ask();
+  } catch (error) {
+    const failed = ApiError.from(error);
+    if (failed.kind !== "unauthorized") throw error;
+    const state = await session().catch(() => null);
+    if (state?.state !== "signed-in") throw error;
+    const refused = new ApiError("forbidden", failed.message, failed.status);
+    refused.command = failed.command;
+    throw refused;
+  }
+}
 
 /** A cursor-paged list as far as it has been paged in. */
 export interface PagedList<T> {
@@ -37,9 +62,11 @@ function usePaged<T extends { id: string }>(
 ): PagedList<T> {
   const query = useInfiniteQuery({
     queryKey: key,
-    queryFn: ({ pageParam }) => fetchPage(pageParam ? { cursor: pageParam } : { limit }),
+    queryFn: ({ pageParam }) =>
+      asked(() => fetchPage(pageParam ? { cursor: pageParam } : { limit })),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next,
+    staleTime: PANEL_FRESH_MS,
     enabled,
   });
   const pages = query.data?.pages;
@@ -98,7 +125,7 @@ const polled = {
 export function useNewestNotifications() {
   return useQuery({
     queryKey: ["inbox", "newest-notifications"],
-    queryFn: () => notifications({ limit: 5 }),
+    queryFn: () => asked(() => notifications({ limit: 5 })),
     ...polled,
   });
 }
@@ -107,7 +134,7 @@ export function useNewestNotifications() {
 export function useLatestConversations() {
   return useQuery({
     queryKey: ["inbox", "latest-conversations"],
-    queryFn: () => conversations({ limit: 20 }),
+    queryFn: () => asked(() => conversations({ limit: 20 })),
     ...polled,
   });
 }
@@ -116,7 +143,7 @@ export function useLatestConversations() {
 export function useUnreadCount(enabled: boolean) {
   return useQuery({
     queryKey: ["inbox", "unread"],
-    queryFn: unreadConversations,
+    queryFn: () => asked(unreadConversations),
     enabled,
     ...polled,
   });

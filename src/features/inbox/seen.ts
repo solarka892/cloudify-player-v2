@@ -64,12 +64,14 @@ export function newestOf<T>(items: readonly T[], at: (item: T) => string | null)
 }
 
 /**
- * What counts as seen once the panel shows: now, or the newest notification
- * if SoundCloud's clock runs ahead of this computer's — never earlier than
- * what was seen before.
+ * Seen up to the newest notification the panel showed, by SoundCloud's own
+ * time — not this computer's clock, which can run ahead, and not "now": what
+ * arrived after the list was fetched has not been seen. Never earlier than
+ * before; nothing shown changes nothing.
  */
-export function seenUpTo(before: number | null, newest: number | null, now: number): number {
-  return Math.max(before ?? 0, newest ?? 0, now);
+export function seenUpTo(before: number | null, newestShown: number | null): number | null {
+  if (newestShown === null) return before;
+  return before === null ? newestShown : Math.max(before, newestShown);
 }
 
 /** A notification newer than the last look. Before the first look, everything dated is. */
@@ -101,11 +103,21 @@ export function saveReadHere(store: Keep | null, userId: number, readHere: ReadH
 }
 
 /**
- * `readHere` with `conversation` read up to its last message (or now, if
- * that is later: the two clocks may differ), the oldest let go past a few hundred.
+ * `readHere` with `conversation` read up to what was shown of it: its last
+ * message as the inbox listed it, or a newer one the thread showed — by
+ * SoundCloud's own times, so a message that came after them stays unread.
+ * The oldest are let go past a few hundred.
  */
-export function withRead(readHere: ReadHere, conversation: Conversation, now: number): ReadHere {
-  const upTo = Math.max(now, timeOf(conversation.updatedAt) ?? 0);
+export function withRead(
+  readHere: ReadHere,
+  conversation: Conversation,
+  newestShown: number | null = null,
+): ReadHere {
+  const upTo = Math.max(
+    readHere[conversation.id] ?? 0,
+    timeOf(conversation.updatedAt) ?? 0,
+    newestShown ?? 0,
+  );
   const others = Object.entries(readHere)
     .filter(([id]) => id !== conversation.id)
     .sort((a, b) => b[1] - a[1]);

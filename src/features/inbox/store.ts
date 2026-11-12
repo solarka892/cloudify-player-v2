@@ -39,9 +39,10 @@ interface InboxState {
   show: (panel: InboxPanel) => void;
   hide: () => void;
   toggle: (panel: InboxPanel) => void;
-  /** The notifications up to `newest` (ms) have been seen. */
+  /** The panel showed notifications up to `newest` (ms, SoundCloud's time). */
   sawNotifications: (newest: number | null) => void;
-  readConversation: (conversation: Conversation) => void;
+  /** The thread was shown, up to its newest message (ms) when it is known. */
+  readConversation: (conversation: Conversation, newestShown?: number | null) => void;
   /** SoundCloud's unread count as it is now (`null` while unknown). */
   noteCount: (count: number | null, opened?: boolean) => void;
 }
@@ -69,14 +70,11 @@ export const useInbox = create<InboxState>()((set, get) => ({
     // The spot under the top bar holds one panel.
     useProblems.getState().hide();
     useConnection.getState().ask(false);
-    const was = get().open;
-    if (was === panel) return;
-    if (was === "notifications") get().sawNotifications(null);
+    if (get().open === panel) return;
     // What is new this time is what came after the last look.
     set((s) => ({ open: panel, seenBefore: panel === "notifications" ? s.seenAt : s.seenBefore }));
   },
   hide: () => {
-    if (get().open === "notifications") get().sawNotifications(null);
     if (get().open !== null) set({ open: null });
   },
   toggle: (panel) => {
@@ -85,14 +83,15 @@ export const useInbox = create<InboxState>()((set, get) => ({
   },
   sawNotifications: (newest) => {
     const { userId, seenAt } = get();
-    const upTo = seenUpTo(seenAt, newest, Date.now());
-    if (upTo === seenAt) return;
+    const upTo = seenUpTo(seenAt, newest);
+    if (upTo === seenAt || upTo === null) return;
     set({ seenAt: upTo });
     if (userId !== null) saveSeenAt(keep(), userId, upTo);
   },
-  readConversation: (conversation) => {
+  readConversation: (conversation, newestShown = null) => {
     const { userId, readHere } = get();
-    const next = withRead(readHere, conversation, Date.now());
+    const next = withRead(readHere, conversation, newestShown);
+    if (readHere[conversation.id] === next[conversation.id]) return;
     set({ readHere: next });
     if (userId !== null) saveReadHere(keep(), userId, next);
   },

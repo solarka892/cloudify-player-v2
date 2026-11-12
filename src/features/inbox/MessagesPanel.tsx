@@ -102,6 +102,9 @@ function Inbox({
   if (list.pending) body = <RowShapes />;
   else if (list.items.length === 0 && list.error) {
     body = <Held error={list.error} frames={<RowShapes />} />;
+  } else if (list.items.length === 0 && list.hasMore) {
+    // A page that read as nothing, with more after it: those come in now.
+    body = <RowShapes />;
   } else if (list.items.length === 0) {
     body = (
       <EmptyNote title="Сообщений нет">
@@ -243,13 +246,10 @@ function Thread({
 
   useEffect(() => backButton.current?.focus({ preventScroll: true }), []);
 
-  // Read here up to its newest message, which may be newer than the inbox knew.
-  const newest = ordered.at(-1)?.sentAt ?? null;
+  // Read here up to its newest message shown, which may be newer than the inbox knew.
+  const newest = timeOf(ordered.at(-1)?.sentAt ?? null);
   useEffect(() => {
-    const at = timeOf(newest);
-    if (at !== null && at > (timeOf(conversation.updatedAt) ?? 0)) {
-      useInbox.getState().readConversation({ ...conversation, updatedAt: newest });
-    }
+    if (newest !== null) useInbox.getState().readConversation(conversation, newest);
   }, [newest, conversation]);
 
   // Opens at the newest message; older ones arriving above leave the view where it was.
@@ -259,20 +259,23 @@ function Thread({
     if (!placed.current) {
       box.scrollTop = box.scrollHeight;
       placed.current = true;
+      anchor.current = null;
     } else if (anchor.current !== null) {
       box.scrollTop = box.scrollHeight - anchor.current;
       anchor.current = null;
     }
   }, [ordered]);
 
-  // Scrolled up to the oldest one: the next page of older ones comes in.
+  // Scrolled up to the oldest one: the next page of older ones comes in. A
+  // first page that read as nothing asks for the next one straight away.
   const load = useRef(thread.loadMore);
   load.current = thread.loadMore;
   const { hasMore, loadingMore } = thread;
+  const empty = ordered.length === 0;
   useEffect(() => {
     const node = top.current;
     const root = scroller.current;
-    if (!node || !root || !hasMore || loadingMore || !placed.current) return;
+    if (!node || !root || !hasMore || loadingMore || (!empty && !placed.current)) return;
     const watch = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
@@ -283,13 +286,15 @@ function Thread({
     );
     watch.observe(node);
     return () => watch.disconnect();
-  }, [hasMore, loadingMore]);
+  }, [hasMore, loadingMore, empty]);
 
   let body: ReactNode;
   if (thread.pending) body = <BubbleShapes />;
-  else if (ordered.length === 0 && thread.error) {
+  else if (empty && thread.error) {
     body = <Held error={thread.error} frames={<BubbleShapes />} />;
-  } else if (ordered.length === 0) {
+  } else if (empty && hasMore) {
+    body = <BubbleShapes />;
+  } else if (empty) {
     body = (
       <EmptyNote title="Здесь пусто">
         SoundCloud не отдал ни одного сообщения из этой переписки.
@@ -297,7 +302,8 @@ function Thread({
     );
   } else {
     body = runs.map((run) => (
-      <section key={`${run.key}:${run.items[0]?.id}`} aria-label={run.title || undefined}>
+      // Keyed by its day alone: older messages of the same day join it without rebuilding it.
+      <section key={run.key || "undated"} aria-label={run.title || undefined}>
         {run.title && (
           <h3 className="pt-3 pb-1.5 text-center font-bold text-[12.5px] text-fg-faint">
             {run.title}
@@ -344,7 +350,7 @@ function Thread({
         }}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3"
       >
-        {ordered.length > 0 && (
+        {(!empty || hasMore) && (
           <div ref={top} className="grid h-7 place-content-center text-fg-faint">
             {loadingMore ? (
               <LoaderCircle
@@ -357,7 +363,7 @@ function Thread({
             )}
           </div>
         )}
-        {ordered.length > 0 && thread.error ? <Held error={thread.error} rest /> : null}
+        {!empty && thread.error ? <Held error={thread.error} rest /> : null}
         {body}
       </div>
       <p className="shrink-0 border-line border-t px-5 py-3 text-center font-bold text-[12.5px] text-fg-faint leading-snug">

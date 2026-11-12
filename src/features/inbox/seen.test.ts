@@ -66,12 +66,14 @@ describe("what the notifications panel has seen", () => {
     expect(loadSeenAt(null, 1)).toBeNull();
   });
 
-  it("moves up to now, or to the newest if SoundCloud's clock runs ahead", () => {
-    const now = T("2026-11-12T15:00:00Z");
-    expect(seenUpTo(null, null, now)).toBe(now);
-    expect(seenUpTo(null, T("2026-11-12T15:02:00Z"), now)).toBe(T("2026-11-12T15:02:00Z"));
-    // Never back in time.
-    expect(seenUpTo(T("2026-11-12T16:00:00Z"), null, now)).toBe(T("2026-11-12T16:00:00Z"));
+  it("moves up to the newest one shown, by SoundCloud's time, never back", () => {
+    expect(seenUpTo(null, null)).toBeNull();
+    expect(seenUpTo(null, T("2026-11-12T15:02:00Z"))).toBe(T("2026-11-12T15:02:00Z"));
+    expect(seenUpTo(T("2026-11-12T16:00:00Z"), T("2026-11-12T15:00:00Z"))).toBe(
+      T("2026-11-12T16:00:00Z"),
+    );
+    // Nothing shown (still loading, or failed): nothing more is seen.
+    expect(seenUpTo(T("2026-11-12T16:00:00Z"), null)).toBe(T("2026-11-12T16:00:00Z"));
   });
 
   it("tells what came after the last look", () => {
@@ -89,20 +91,27 @@ describe("what the notifications panel has seen", () => {
 
 describe("conversations read here", () => {
   it("are unread while SoundCloud says so and they were not opened since", () => {
-    const now = T("2026-11-12T15:00:00Z");
     let read: ReadHere = {};
     const talk = conversation("42:7", true, "2026-11-12T10:00:00Z");
     expect(isUnread(talk, read)).toBe(true);
-    read = withRead(read, talk, now);
+    read = withRead(read, talk);
+    expect(read["42:7"]).toBe(T("2026-11-12T10:00:00Z"));
     expect(isUnread(talk, read)).toBe(false);
-    // A newer message makes it unread again.
-    expect(isUnread({ ...talk, updatedAt: "2026-11-12T16:00:00Z" }, read)).toBe(true);
+    // A message after what was shown makes it unread again…
+    expect(isUnread({ ...talk, updatedAt: "2026-11-12T10:05:00Z" }, read)).toBe(true);
+    // …unless the thread itself showed it, newer than the inbox knew.
+    read = withRead(read, talk, T("2026-11-12T10:05:00Z"));
+    expect(isUnread({ ...talk, updatedAt: "2026-11-12T10:05:00Z" }, read)).toBe(false);
+    // Reading an older list again never moves it back.
+    expect(withRead(read, talk)["42:7"]).toBe(T("2026-11-12T10:05:00Z"));
     // SoundCloud saying it is read, or saying nothing, is never unread.
     expect(isUnread(conversation("x", false), {})).toBe(false);
     expect(isUnread(conversation("y", null), {})).toBe(false);
-    // Opened, and no time to compare with: read.
+    // Opened with no time to compare with: read, until a dated message comes.
     const timeless = conversation("z", true, null);
-    expect(isUnread(timeless, withRead({}, timeless, now))).toBe(false);
+    const opened = withRead({}, timeless);
+    expect(isUnread(timeless, opened)).toBe(false);
+    expect(isUnread({ ...timeless, updatedAt: "2026-11-12T11:00:00Z" }, opened)).toBe(true);
   });
 
   it("are kept for the latest few hundred, and survive a broken store", () => {
@@ -113,9 +122,9 @@ describe("conversations read here", () => {
     expect(Object.keys(read)).toHaveLength(200);
     expect(read.c0).toBeUndefined();
     expect(read.c204).toBe(now + 204);
-    // Read at the same moment as everything else, the latest one still stays.
-    const same = withRead(read, conversation("new", true), 0);
-    expect(same.new).toBeDefined();
+    // Older than everything kept, the one just read still stays.
+    const same = withRead(read, conversation("new", true));
+    expect(same.new).toBe(T("2026-11-12T10:00:00Z"));
     saveReadHere(store, 1, read);
     expect(loadReadHere(store, 1)).toEqual(read);
     store.items.set("cloudify.inbox.2.conversations-read", '{"a":1,"b":"x","c":null}');
@@ -181,14 +190,21 @@ describe("the inbox panels", () => {
     expect(useInbox.getState().open).toBeNull();
   });
 
-  it("mark what is new this time, and count it seen once closed", () => {
+  it("mark what is new this time, and count as seen only what was shown", () => {
     useInbox.setState({ seenAt: 1000, seenBefore: null });
+    // Opened while the list is still on its way: nothing seen yet.
     useInbox.getState().show("notifications");
     expect(useInbox.getState().seenBefore).toBe(1000);
-    useInbox.getState().sawNotifications(Date.now() + 60_000);
+    useInbox.getState().sawNotifications(null);
+    expect(useInbox.getState().seenAt).toBe(1000);
+    useInbox.getState().sawNotifications(5000);
     // What was new when it opened stays marked while it is open.
     expect(useInbox.getState().seenBefore).toBe(1000);
+    expect(useInbox.getState().seenAt).toBe(5000);
+    // Closing adds nothing: what came after the list was fetched is still new.
     useInbox.getState().hide();
-    expect(useInbox.getState().seenAt).toBeGreaterThan(Date.now());
+    expect(useInbox.getState().seenAt).toBe(5000);
+    useInbox.getState().sawNotifications(3000);
+    expect(useInbox.getState().seenAt).toBe(5000);
   });
 });

@@ -22,11 +22,16 @@ export function DropPanel({ label, children }: { label: string; children: ReactN
   );
 }
 
+/** Closes the panel; the keyboard goes back to the round it came from. */
 export function CloseRound() {
   return (
     <button
       type="button"
-      onClick={() => useInbox.getState().hide()}
+      onClick={() => {
+        const { open, hide } = useInbox.getState();
+        hide();
+        document.querySelector<HTMLElement>(`[data-inbox-round="${open}"]`)?.focus();
+      }}
       aria-label="Закрыть"
       className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
     >

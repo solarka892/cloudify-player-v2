@@ -79,6 +79,7 @@ function InboxRound({
       <button
         ref={round}
         type="button"
+        data-inbox-round={panel}
         onClick={() => {
           if (!open) onOpen();
           useInbox.getState().toggle(panel);
