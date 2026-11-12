@@ -1,5 +1,5 @@
-import { Heart, Link, Play, Repeat2, Shuffle } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import type { Me, Playlist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpener } from "@/features/library/nav";
@@ -18,6 +18,7 @@ import {
 } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
 import { usePlayer } from "@/features/player/store";
+import { DeletePanel, RenamePanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { usePlaylistLike } from "@/features/social/playlistLikes";
 import { useRepost } from "@/features/social/reposts";
@@ -50,6 +51,13 @@ export function PlaylistView({
   const repost = useRepost({ kind: "playlist", id: playlist.id, title: playlist.title });
   const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
   const mine = playlist.user?.id === me.user.id;
+  // Your own playlist (not an album) can be renamed and deleted from here.
+  const editable = mine && !playlist.isAlbum;
+  const [panel, setPanel] = useState<{ kind: "rename" | "delete"; anchor: HTMLElement } | null>(
+    null,
+  );
+  const toggle = (kind: "rename" | "delete", anchor: HTMLElement) =>
+    setPanel((open) => (open?.kind === kind ? null : { kind, anchor }));
   const copyLink = () => {
     if (!playlist.permalinkUrl) return;
     navigator.clipboard.writeText(playlist.permalinkUrl).then(
@@ -157,6 +165,41 @@ export function PlaylistView({
         >
           <Link className="size-5" aria-hidden="true" />
         </button>
+        {editable && (
+          <>
+            <button
+              type="button"
+              onClick={(event) => toggle("rename", event.currentTarget)}
+              aria-expanded={panel?.kind === "rename"}
+              aria-label="Переименовать"
+              title="Переименовать"
+              className={roundButton}
+            >
+              <Pencil className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={(event) => toggle("delete", event.currentTarget)}
+              aria-expanded={panel?.kind === "delete"}
+              aria-label="Удалить плейлист"
+              title="Удалить плейлист"
+              className={roundButton}
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
+            </button>
+          </>
+        )}
+        {panel?.kind === "rename" && (
+          <RenamePanel anchor={panel.anchor} playlist={playlist} onClose={() => setPanel(null)} />
+        )}
+        {panel?.kind === "delete" && (
+          <DeletePanel
+            anchor={panel.anchor}
+            playlist={playlist}
+            onClose={() => setPanel(null)}
+            onGone={back.onClick}
+          />
+        )}
         <FilterField
           value={query}
           onChange={onQuery}

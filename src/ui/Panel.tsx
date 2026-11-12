@@ -1,0 +1,116 @@
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+// A small panel that drops from the control it belongs to: the diary's
+// settings, and the playlist panels (new, add to, rename, delete).
+
+/** The top bar above, the player bar below: a panel stays between them. */
+const TOP = 76;
+const BOTTOM = 96;
+
+/**
+ * A panel under (or, without room, over) the control it drops from. Escape,
+ * a press elsewhere, a resize or a scroll close it, and the focus goes back
+ * to the control.
+ */
+export function Panel({
+  anchor,
+  label,
+  onClose,
+  width = 340,
+  children,
+}: {
+  anchor: HTMLElement;
+  label: string;
+  onClose: () => void;
+  width?: number;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ left: number; top: number; height: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const rect = anchor.getBoundingClientRect();
+    const natural = node.scrollHeight;
+    const below = window.innerHeight - BOTTOM - (rect.bottom + 8);
+    const above = rect.top - 8 - TOP;
+    const down = natural <= below || below >= above;
+    const height = Math.min(natural, down ? below : above);
+    setPlace({
+      left: Math.min(window.innerWidth - width - 16, Math.max(16, rect.left)),
+      top: down ? rect.bottom + 8 : rect.top - 8 - height,
+      height,
+    });
+  }, [anchor, width]);
+
+  useEffect(() => {
+    const close = () => {
+      onClose();
+      anchor.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node;
+      // The control toggles the panel itself.
+      if (!box.current?.contains(target) && !anchor.contains(target)) onClose();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        close();
+      }
+    };
+    const onScroll = (event: Event) => {
+      // Scrolling the panel's own list is not leaving it.
+      if (!box.current?.contains(event.target as Node)) onClose();
+    };
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onClose);
+    document.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onClose);
+      document.removeEventListener("scroll", onScroll, true);
+    };
+  }, [anchor, onClose]);
+
+  return createPortal(
+    <div
+      ref={box}
+      role="dialog"
+      aria-label={label}
+      style={
+        place
+          ? { left: place.left, top: place.top, maxHeight: place.height, width }
+          : { left: -9999, top: 0, width }
+      }
+      className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] drop-in"
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+export function PanelTitle({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="shrink-0 px-2.5 pt-2.5 pb-1.5 font-bold font-display text-[15px] leading-none tracking-[-0.02em]">
+      {children}
+    </h3>
+  );
+}
+
+export function PanelText({ children }: { children: ReactNode }) {
+  return (
+    <p className="shrink-0 text-pretty px-2.5 pt-1 pb-2 text-[13px] text-fg-muted leading-[1.45]">
+      {children}
+    </p>
+  );
+}
+
+/** A row of a panel's list: an icon, words, pressed or not. */
+export const panelOption =
+  "flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg aria-checked:bg-white/10 aria-checked:text-fg";

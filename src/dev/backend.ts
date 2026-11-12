@@ -239,6 +239,8 @@ const me: Me = {
   user: user(1, "solarka", "https://i1.sndcdn.com/avatars-iQdloPteC4sCvuuB-1thxeg-large.jpg"),
   plan: "free",
 };
+// Your own playlists are yours, as SoundCloud says: that is what offers rename and delete.
+for (const own of playlists) own.user = me.user;
 
 const page = <T>(items: T[]): Page<T> => ({ items, next: null });
 
@@ -653,6 +655,42 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       );
     case "track_in_playlists":
       return page([...playlists, ...playlistsLiked].slice(0, 6));
+    case "create_playlist": {
+      const ids = (args.trackIds as number[] | undefined) ?? [];
+      const made: Playlist = {
+        ...(playlists[0] as Playlist),
+        id: 70_000 + playlists.length,
+        urn: `soundcloud:playlists:${70_000 + playlists.length}`,
+        title: String(args.title).trim(),
+        trackCount: ids.length,
+        durationMs: 0,
+        private: args.public !== true,
+        covers: [],
+        artworkUrl: null,
+        user: me.user,
+      };
+      playlists.unshift(made);
+      return made;
+    }
+    case "rename_playlist": {
+      const found = playlists.find((p) => p.id === args.playlistId);
+      if (found) found.title = String(args.title).trim();
+      return null;
+    }
+    case "add_to_playlist":
+      return true;
+    case "delete_playlist": {
+      const at = playlists.findIndex((p) => p.id === args.playlistId);
+      if (at >= 0) playlists.splice(at, 1);
+      return null;
+    }
+    case "open_link": {
+      const link = String(args.link);
+      if (link.includes("/sets/")) return { kind: "playlist", ...(playlists[0] as Playlist) };
+      if (/soundcloud\.com\/[^/\s]+\/[^/\s?]+/.test(link))
+        return { kind: "track", ...(likes[0] as Track) };
+      return { kind: "user", ...artists.kateNv };
+    }
     case "follow_user":
     case "unfollow_user":
     case "repost_track":

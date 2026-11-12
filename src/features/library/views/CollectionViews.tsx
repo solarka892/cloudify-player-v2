@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { Plus } from "lucide-react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { playlist as fetchPlaylist } from "@/api/library";
 import type { Me, Playlist } from "@/api/types";
 import { type SectionId, useOpenView } from "@/features/library/nav";
@@ -9,6 +10,7 @@ import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
 import { PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
+import { NewPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
@@ -90,6 +92,7 @@ function CollectionView({
   items,
   pending,
   error,
+  action,
 }: {
   me: Me;
   section: SectionId;
@@ -99,6 +102,8 @@ function CollectionView({
   items: Playlist[];
   pending: boolean;
   error: unknown;
+  /** Something to do above the tiles: «Новый плейлист». */
+  action?: ReactNode;
 }) {
   const shuffle = useShuffleAllLikes(me);
   const start = useRef<HTMLDivElement>(null);
@@ -115,6 +120,7 @@ function CollectionView({
         found={foundLine(filtering, shown.length, items.length)}
       />
       <div ref={start} />
+      {action && <div className="mb-6">{action}</div>}
       {error && items.length === 0 ? (
         <Held error={error} frames={<TileSkeleton />} />
       ) : pending ? (
@@ -131,6 +137,32 @@ function CollectionView({
   );
 }
 
+/** «Новый плейлист»: a name and who sees it; the new playlist opens once it is made. */
+function NewPlaylistButton() {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const open = useOpenView();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
+        aria-expanded={anchor !== null}
+        className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.07] px-4 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:bg-white/[0.12] hover:text-fg aria-expanded:bg-white/[0.12] aria-expanded:text-fg"
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        Новый плейлист
+      </button>
+      {anchor && (
+        <NewPlaylistPanel
+          anchor={anchor}
+          onClose={() => setAnchor(null)}
+          onMade={(playlist) => open({ kind: "playlist", playlist, from: "playlists" })}
+        />
+      )}
+    </>
+  );
+}
+
 /** «Плейлисты»: your own first, then the ones you liked. */
 export function PlaylistsView({ me }: { me: Me }) {
   const own = useAllPlaylists();
@@ -143,10 +175,11 @@ export function PlaylistsView({ me }: { me: Me }) {
       section="playlists"
       title="Плейлисты"
       placeholder="Найти плейлист"
-      empty="Плейлистов пока нет: ни своих, ни лайкнутых. Собери первый на SoundCloud — он появится здесь."
+      empty="Плейлистов пока нет: ни своих, ни лайкнутых. Создай первый — кнопка выше."
       items={items}
       pending={own.pending || liked.pending}
       error={own.error ?? liked.error}
+      action={<NewPlaylistButton />}
     />
   );
 }

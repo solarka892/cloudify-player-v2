@@ -4,6 +4,8 @@
 pub mod app;
 pub mod diary;
 pub mod library;
+pub mod links;
+pub mod my_playlists;
 pub mod people;
 pub mod player;
 pub mod resume;

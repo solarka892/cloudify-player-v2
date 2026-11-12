@@ -506,6 +506,117 @@ async fn a_profiles_spotlight_keeps_tracks_and_playlists_by_kind() {
 }
 
 #[tokio::test]
+async fn a_new_playlist_is_sent_with_its_name_sharing_and_tracks() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("POST"))
+        .and(path("/playlists"))
+        .and(body_json(json!({
+            "playlist": { "title": "Ночь", "sharing": "private", "tracks": [1, 2] }
+        })))
+        .respond_with(ok_json(
+            json!({ "id": 77, "kind": "playlist", "title": "Ночь", "tracks": [] }),
+        ))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let made = world
+        .signed_in_client()
+        .create_playlist("  Ночь ", false, &[1, 2])
+        .await
+        .unwrap();
+    assert_eq!(made.id, 77);
+    // A blank name is refused before anything is sent.
+    assert!(
+        world
+            .signed_in_client()
+            .create_playlist("   ", true, &[])
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn a_rename_never_sends_the_track_list() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("PUT"))
+        .and(path("/playlists/5"))
+        .and(body_json(json!({ "playlist": { "title": "Новое" } })))
+        .respond_with(ok_json(json!({ "id": 5 })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    world
+        .signed_in_client()
+        .rename_playlist(5, "Новое")
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn adding_a_track_sends_the_whole_list_once_and_never_twice() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("GET"))
+        .and(path("/playlists/5"))
+        .respond_with(ok_json(json!({
+            "id": 5, "kind": "playlist", "track_count": 3,
+            "tracks": [{ "id": 1 }, { "id": 2, "title": "whole" }, { "id": 3, "oddly": true }],
+        })))
+        .mount(&world.api)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/playlists/5"))
+        .and(body_json(json!({ "playlist": { "tracks": [1, 2, 3, 9] } })))
+        .respond_with(ok_json(json!({ "id": 5 })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    assert!(client.add_to_playlist(5, 9).await.unwrap());
+    // Already there: nothing is sent.
+    assert!(!client.add_to_playlist(5, 2).await.unwrap());
+}
+
+#[tokio::test]
+async fn a_track_list_that_came_back_short_is_never_sent() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("GET"))
+        .and(path("/playlists/6"))
+        .respond_with(ok_json(json!({
+            "id": 6, "kind": "playlist", "track_count": 4, "tracks": [{ "id": 1 }],
+        })))
+        .mount(&world.api)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/playlists/6"))
+        .respond_with(ok_json(json!({})))
+        .expect(0)
+        .mount(&world.api)
+        .await;
+
+    let refused = world.signed_in_client().add_to_playlist(6, 9).await;
+    assert!(refused.is_err());
+}
+
+#[tokio::test]
+async fn a_playlist_is_deleted_by_its_id() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("DELETE"))
+        .and(path("/playlists/5"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    world.signed_in_client().delete_playlist(5).await.unwrap();
+}
+
+#[tokio::test]
 async fn search_pages_by_offset_with_filters() {
     let world = World::new().await;
     world.serve_key(KEY_A).await;

@@ -39,15 +39,40 @@ struct Reply {
 impl Client {
     pub(crate) async fn get_json<T: DeserializeOwned>(&self, url: Url, kind: Kind) -> Result<T> {
         let context = url.path().to_owned();
-        let body = self.send(Method::GET, url, kind).await?;
+        let body = self.send(Method::GET, url, kind, None).await?;
         serde_json::from_slice(&body).map_err(|err| Error::decode(&context, &err))
     }
 
+    /// A write whose body is `{}`: likes, follows, reposts, deletes.
     pub(crate) async fn write(&self, method: Method, url: Url) -> Result<()> {
-        self.send(method, url, Kind::Write).await.map(drop)
+        self.send(method, url, Kind::Write, None).await.map(drop)
     }
 
-    async fn send(&self, method: Method, url: Url, kind: Kind) -> Result<Vec<u8>> {
+    /// A write that carries a JSON body (making or editing a playlist); the
+    /// reply is whatever SoundCloud sends back, as JSON.
+    pub(crate) async fn write_json(
+        &self,
+        method: Method,
+        url: Url,
+        body: &serde_json::Value,
+    ) -> Result<serde_json::Value> {
+        let context = url.path().to_owned();
+        let reply = self
+            .send(method, url, Kind::Write, Some(body.to_string()))
+            .await?;
+        if reply.is_empty() {
+            return Ok(serde_json::Value::Null);
+        }
+        serde_json::from_slice(&reply).map_err(|err| Error::decode(&context, &err))
+    }
+
+    async fn send(
+        &self,
+        method: Method,
+        url: Url,
+        kind: Kind,
+        body: Option<String>,
+    ) -> Result<Vec<u8>> {
         let inner = &self.inner;
         // Callers check URLs that come from outside; this is the backstop
         // that keeps the key and the session from going anywhere else.
@@ -60,7 +85,7 @@ impl Client {
         }
         let key = inner.client_id.get(&inner.http, &inner.web_base).await?;
         let mut reply = self
-            .attempt(&method, &url, kind, &key, token.as_ref())
+            .attempt(&method, &url, kind, &key, token.as_ref(), body.as_deref())
             .await?;
         if wants_fresh_key(reply.status, &reply.headers, kind) {
             tracing::info!(
@@ -76,7 +101,7 @@ impl Client {
             // (usually the session); asking twice would not change the answer.
             if fresh != key {
                 reply = self
-                    .attempt(&method, &url, kind, &fresh, token.as_ref())
+                    .attempt(&method, &url, kind, &fresh, token.as_ref(), body.as_deref())
                     .await?;
             }
         }
@@ -98,6 +123,7 @@ impl Client {
         kind: Kind,
         key: &str,
         token: Option<&Token>,
+        body: Option<&str>,
     ) -> Result<Reply> {
         let inner = &self.inner;
         let mut target = paging::without_client_id(url);
@@ -119,7 +145,7 @@ impl Client {
                 .header(CONTENT_TYPE, "application/json")
                 .header(REFERER, format!("{origin}/"))
                 .header(ORIGIN, origin)
-                .body("{}");
+                .body(body.unwrap_or("{}").to_owned());
         }
 
         tracing::debug!(%method, path = url.path(), "api request");

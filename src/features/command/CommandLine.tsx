@@ -19,6 +19,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   emptyLines,
+  GROUP_NAMES,
   type Lines,
   lines,
   numbered,
@@ -28,6 +29,7 @@ import {
   toEntry,
   withOnline,
 } from "@/features/command/find";
+import { useLinkRow } from "@/features/command/link";
 import { type Field, type Hit, marks } from "@/features/command/match";
 import {
   MOD,
@@ -144,8 +146,19 @@ function CommandSheet({ nav }: { nav: Nav }) {
   }, [typed, entries, first, ran, tracks.heard, tracks.likedAt]);
   const meant = local?.layout ?? typed;
   const onlineRows = useOnlineRows(meant, online);
+  // A pasted soundcloud.com link means one thing: open it.
+  const linkRow = useLinkRow(typed);
 
   const shown: Lines = useMemo(() => {
+    if (linkRow) {
+      const rows = [{ row: linkRow, hits: [] }];
+      return {
+        groups: [{ id: "online", name: GROUP_NAMES.online, rows }],
+        rows,
+        layout: null,
+        empty: false,
+      };
+    }
     if (local) return withOnline(local, onlineRows);
     const known = new Map<string, Row>();
     for (const row of commands.all) known.set(row.id, row);
@@ -155,7 +168,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
       now: commands.now,
       searches: searchRows(recentSearches),
     });
-  }, [local, onlineRows, commands, tracks.rows, ran, recentSearches]);
+  }, [linkRow, local, onlineRows, commands, tracks.rows, ran, recentSearches]);
 
   // The field takes the focus; what it opened with is selected, so typing replaces it.
   useEffect(() => {

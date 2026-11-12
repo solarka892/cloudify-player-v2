@@ -1,14 +1,23 @@
-import { AudioLines, Link, ListStart, type LucideIcon, Radio, UserRound } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import {
+  AudioLines,
+  Link,
+  ListPlus,
+  ListStart,
+  type LucideIcon,
+  Radio,
+  UserRound,
+} from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Track } from "@/api/types";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
 import { type QueueSource, usePlayer } from "@/features/player/store";
+import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 
 const WIDTH = 240;
-/** The menu's height with its five items, to decide whether it opens up or down. */
-const HEIGHT = 232;
+/** The menu's height with its six items, to decide whether it opens up or down. */
+const HEIGHT = 272;
 
 function Item({
   icon: Icon,
@@ -37,7 +46,7 @@ function Item({
 
 /**
  * What can be done with one track, from its «…» button: its own page, play
- * it next, its radio, its artist, its link. Floats over the page and closes on Escape, a
+ * it next, put it in a playlist, its radio, its artist, its link. Floats over the page and closes on Escape, a
  * click elsewhere or any scroll.
  */
 export function TrackMenu({
@@ -55,8 +64,11 @@ export function TrackMenu({
   const box = useRef<HTMLDivElement>(null);
   const open = useOpener();
   const say = usePlayer((s) => s.say);
+  // «Добавить в плейлист…» turns the menu into the list of your playlists.
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
+    if (picking) return;
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
       // The «…» button toggles the menu itself.
@@ -79,7 +91,9 @@ export function TrackMenu({
       window.removeEventListener("resize", onClose);
       document.removeEventListener("scroll", onClose, true);
     };
-  }, [anchor, onClose]);
+  }, [anchor, onClose, picking]);
+
+  if (picking) return <AddToPlaylistPanel anchor={anchor} track={track} onClose={onClose} />;
 
   const rect = anchor.getBoundingClientRect();
   const left = Math.min(window.innerWidth - WIDTH - 12, Math.max(12, rect.right - WIDTH));
@@ -108,6 +122,9 @@ export function TrackMenu({
       </Item>
       <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
         Играть следующим
+      </Item>
+      <Item icon={ListPlus} onClick={() => setPicking(true)}>
+        Добавить в плейлист…
       </Item>
       <Item icon={Radio} onClick={done(() => void playRadio(track))}>
         Радио по треку

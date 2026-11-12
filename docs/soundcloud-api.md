@@ -455,6 +455,20 @@ one-time `client_id` retry as reads, and should carry
 track list: a `"tracks": []` in the body empties the playlist. A rename must
 not send `tracks` at all.
 
+What the app sends (`endpoints/my_playlists.rs`, 2026-11-12; ⚠️ the bodies
+are what the website is believed to send — never seen accepted, since writes
+from the app have not been tried against a real account):
+
+| action | request |
+|---|---|
+| create | `POST /playlists` `{"playlist":{"title","sharing":"public"\|"private","tracks":[ids]}}`; the reply is the new playlist |
+| rename | `PUT /playlists/{id}` `{"playlist":{"title"}}` — no `tracks` |
+| add a track | read `GET /playlists/{id}?representation=full` as plain JSON, take every `tracks[].id` (stubs too), refuse if fewer than `track_count`, append, `PUT` `{"playlist":{"tracks":[ids]}}`; nothing is sent when the track is there already |
+| delete | `DELETE /playlists/{id}` (body `{}`) |
+
+Writes now carry their JSON body through `Client::write_json`; the others
+still send `{}`.
+
 ### DataDome — why writes may fail anyway
 
 Writes sit behind **DataDome**, a bot filter that the read routes do not have.

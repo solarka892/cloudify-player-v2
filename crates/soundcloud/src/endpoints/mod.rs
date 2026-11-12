@@ -3,6 +3,7 @@
 
 mod discovery;
 mod me;
+mod my_playlists;
 mod playlists;
 mod resolve;
 pub(crate) mod search;
