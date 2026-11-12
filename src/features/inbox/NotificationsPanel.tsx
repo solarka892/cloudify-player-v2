@@ -103,7 +103,8 @@ export function NotificationsPanel() {
 
 /** What pressing the row does: play its track, open its playlist or its person. */
 interface RowAction {
-  label: string;
+  /** Said after the sentence: «слушать», «открыть плейлист». */
+  verb: string;
   run: () => void;
   /** Why it cannot, said before anyone presses. */
   blocked?: string | undefined;
@@ -133,7 +134,7 @@ function NotificationRow({
   let action: RowAction | null = null;
   if (track) {
     action = {
-      label: `${isCurrent && playing ? "Пауза" : "Слушать"}: ${track.title}`,
+      verb: isCurrent && playing ? "пауза" : "слушать",
       run: () => {
         if (isCurrent) usePlayer.getState().toggle();
         else playInOrder(tracks, SOURCE, track);
@@ -143,14 +144,14 @@ function NotificationRow({
   } else if (playlist) {
     const opened: Playlist = playlist;
     action = {
-      label: `Открыть ${opened.isAlbum ? "альбом" : "плейлист"} «${opened.title}»`,
+      verb: `открыть ${opened.isAlbum ? "альбом" : "плейлист"}`,
       run: () => {
         useInbox.getState().hide();
         opener.playlist(opened);
       },
     };
   } else if (user) {
-    action = { label: `Открыть страницу ${user.username}`, run: () => openPerson(user) };
+    action = { verb: "открыть страницу", run: () => openPerson(user) };
   }
 
   return (
@@ -165,9 +166,7 @@ function NotificationRow({
           type="button"
           onClick={action.run}
           disabled={action.blocked !== undefined}
-          aria-label={
-            action.blocked ? `${sentence(notification)} — ${action.blocked}` : action.label
-          }
+          aria-label={`${sentence(notification)} — ${action.blocked ?? action.verb}`}
           title={action.blocked}
           className="absolute inset-0 rounded-xl outline-offset-[-2px] disabled:cursor-default"
         />

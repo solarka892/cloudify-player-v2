@@ -162,7 +162,7 @@ function ConversationRow({
         data-conversation={conversation.id}
         onClick={onOpen}
         disabled={!openable}
-        aria-label={`Переписка с ${name}${unread ? " — не прочитано" : ""}`}
+        aria-label={`Переписка с ${name}${unread ? ", не прочитано" : ""}${preview ? `: ${preview}` : ""}`}
         title={openable ? undefined : "SoundCloud не сказал, с кем эта переписка: её не открыть"}
         className="absolute inset-0 rounded-xl outline-offset-[-2px] disabled:cursor-default"
       />
