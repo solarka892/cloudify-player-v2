@@ -86,6 +86,10 @@ pub enum SourceKind {
     Resume,
     /// Played again from the diary itself (an evening, a night).
     Diary,
+    /// The tracks the notifications are about.
+    Notifications,
+    /// The tracks sent in a conversation; the title is who it is with.
+    Messages,
     /// A kind this version does not know (written by a newer one).
     #[serde(other)]
     Other,
@@ -104,6 +108,8 @@ impl SourceKind {
             Self::Search => "search",
             Self::Resume => "resume",
             Self::Diary => "diary",
+            Self::Notifications => "notifications",
+            Self::Messages => "messages",
             Self::Other => "other",
         }
     }
@@ -1149,5 +1155,9 @@ mod tests {
         assert_eq!(SourceKind::parse("dream"), SourceKind::Other);
         let back: Source = serde_json::from_value(json!({ "kind": "likes" })).unwrap();
         assert_eq!(back.kind, SourceKind::Likes);
+        // The inbox's kinds read back as themselves.
+        for kind in [SourceKind::Notifications, SourceKind::Messages] {
+            assert_eq!(SourceKind::parse(kind.as_str()), kind);
+        }
     }
 }

@@ -104,6 +104,7 @@ export function sourceOf(source: QueueSource | null): PlaySource {
     case "station":
     case "search":
     case "diary":
+    case "messages":
       return { kind: source.kind, title: source.title, id: null };
     default:
       return { kind: source.kind, title: null, id: null };

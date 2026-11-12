@@ -62,6 +62,12 @@ describe("words", () => {
     expect(partOf(["search", "suggest", "molch"])).toBeNull();
     expect(partOf(["waveform", "https://wave"])).toBeNull();
     expect(partOf(["session"])).toBeNull();
+    // The inbox's panels are parts; what the dots ask every few minutes is not.
+    expect(partOf(["inbox", "notifications"])?.name).toBe("Уведомления");
+    expect(partOf(["inbox", "thread", 7])?.form).toBe("f");
+    expect(partOf(["inbox", "newest-notifications"])).toBeNull();
+    expect(partOf(["inbox", "latest-conversations"])).toBeNull();
+    expect(partOf(["inbox", "unread"])).toBeNull();
   });
 
   it("say what SoundCloud answered, and to what", () => {

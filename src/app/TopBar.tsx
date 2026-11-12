@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { CommandWell } from "@/features/command/CommandWell";
+import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { Keys } from "@/features/player/KeysHelp";
 import { usePanels } from "@/features/player/panels";
 import { StatusButton } from "@/features/problems/StatusButton";
@@ -117,14 +118,15 @@ export function TopBar({
   scrolled: boolean;
 }) {
   return (
+    // A narrow window tightens the bar's spacing, so the inbox rounds keep their room.
     <header
       data-tauri-drag-region
-      className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 ${
+      className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 ${
         roomForTrafficLights ? "pl-[94px]" : "pl-7"
       } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
       <Logo />
-      <nav aria-label="Разделы" className="ml-[18px] flex gap-1">
+      <nav aria-label="Разделы" className="ml-[18px] flex gap-1 max-[1100px]:ml-0">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -139,7 +141,11 @@ export function TopBar({
       </nav>
       <CommandWell />
       <StatusButton />
-      <AccountMenu me={me} />
+      {/* The bell and the speech bubble stand with the account, 8 px apart. */}
+      <div className="flex shrink-0 items-center gap-2">
+        <InboxButtons me={me} />
+        <AccountMenu me={me} />
+      </div>
     </header>
   );
 }

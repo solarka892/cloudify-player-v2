@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod diary;
+pub mod inbox;
 pub mod library;
 pub mod people;
 pub mod player;

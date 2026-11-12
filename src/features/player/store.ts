@@ -30,7 +30,11 @@ export type QueueSource =
   | { kind: "station"; title: string }
   | { kind: "search"; title: string }
   /** A night or an evening played again from the diary. */
-  | { kind: "diary"; title: string };
+  | { kind: "diary"; title: string }
+  /** The tracks the notifications are about, newest first. */
+  | { kind: "notifications" }
+  /** The tracks sent in a conversation; the title is who it is with. */
+  | { kind: "messages"; title: string };
 
 export type SkipReason = "skip" | "dislike" | "ended" | "unavailable";
 
@@ -185,6 +189,10 @@ function orderOf(source: QueueSource | null): string {
       return "поиска";
     case "diary":
       return "дневника";
+    case "notifications":
+      return "уведомлений";
+    case "messages":
+      return "переписки";
     default:
       return "списка";
   }
