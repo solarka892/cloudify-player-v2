@@ -178,8 +178,8 @@ export function isTrack(value: unknown): value is Track {
   );
 }
 
-const BARE_SOURCES = new Set(["selection", "likes", "history", "reposts", "feed"]);
-const TITLED_SOURCES = new Set(["artist", "station", "search", "diary"]);
+const BARE_SOURCES = new Set(["selection", "likes", "history", "reposts", "feed", "notifications"]);
+const TITLED_SOURCES = new Set(["artist", "station", "search", "diary", "messages"]);
 
 /** Whether a kept source is one this player knows; an unknown one is simply left unnamed. */
 export function isSource(value: unknown): value is QueueSource {

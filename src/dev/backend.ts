@@ -25,6 +25,7 @@ import type {
 } from "@/api/types";
 import { answerDiary } from "@/dev/diary";
 import { answerHome, type HomePools, ROW_PLAYLISTS } from "@/dev/home";
+import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
 
@@ -437,6 +438,24 @@ const homePools: HomePools = {
   pool: searchTracks,
 };
 
+// The inbox: people from the library like, repost and write; the tracks they mention are the stand-ins.
+const inboxPools: InboxPools = {
+  me: me.user,
+  people: {
+    kateNv: artists.kateNv,
+    depo: artists.depo,
+    pyro: artists.pyro,
+    bicep: artists.bicep,
+    archive: reuploaders[0] as User,
+    slowed: reuploaders[1] as User,
+    rapScene: reuploaders[2] as User,
+    nightdrive: reuploaders[3] as User,
+    house: houseSessions,
+  },
+  tracks: [...likes, played, ...station, ...houseMixes],
+  playlists: [...playlists, ...playlistsLiked],
+};
+
 /** Re-uploads the stand-in diary has never played: new music for a radio, a different cut per track. */
 const unheard = searchTracks.filter((t) => t.user && reuploaders.includes(t.user));
 function newMusic(seed: number, count: number): Track[] {
@@ -799,6 +818,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);
       if (searched !== undefined) return searched;
+      const inbox = answerInbox(inboxPools, command, args);
+      if (inbox !== undefined) return inbox;
       throw new ApiError("app", `dev backend: no stand-in for ${command}`);
     }
   }

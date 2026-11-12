@@ -467,7 +467,7 @@ GET /recent-tracks/{tag}
 ### Notifications 🔒 ⚠️
 
 ```
-GET /activities
+GET /activities?linked_partitioning=1&limit=30        Client::activities
 ```
 
 Every other spelling 404s (`/notifications`, `/me/activities`, …). Items have
@@ -477,22 +477,100 @@ Every other spelling 404s (`/notifications`, `/me/activities`, …). Items have
 look alike enough to be confused. No "mark as seen" route has been found;
 track unread state locally.
 
+How the crate reads it (2026-11-12, `model/inbox.rs`). Not yet seen signed in,
+so the reading is believed, not checked; it is cursor-paged like the user
+lists, through `Client::page`.
+
+| `type` | the app's kind | what `origin` is read as |
+|---|---|---|
+| `favoriting` | like | the `track` or `playlist` by its kind; a wrapper (`kind: "like"`) by its nested `track` / `playlist` |
+| `track-repost`, `playlist-repost` | repost | the track or playlist |
+| `affiliation` | follow | the follower (`kind: "user"`) |
+| `comment` | comment | the comment: `body` (or `content` / `text` / `comment`), its `track`, its `user` |
+| `track`, `playlist` | upload | the new track or playlist from someone followed |
+
+- An origin without a `kind` of its own is read as its `type` names it (a
+  `track-repost` is about a track); a `favoriting` without one, only by a
+  nested `track` / `playlist`.
+- Also accepted, in case the types are spelt otherwise: `like`, `track-like`,
+  `playlist-like`, `favorite`, `repost`, `follow`, `following`,
+  `track-comment`, in any case. Other types (promotions and the like) are dropped.
+- A `user` or `origin` in another shape costs only that part (the row then
+  says «SoundCloud не сказал что»), never the entry or the page. A stub track
+  without a title says nothing about what was liked and is left out.
+- `user` is who did it; when it names the signed-in user, the origin's person
+  is taken instead. `created_at` may be ISO or an epoch number. A `uuid`, if
+  there is one, is the entry's id; otherwise one is built from the type, who,
+  when and what.
+- The app keeps "seen up to" on this computer, per account — by SoundCloud's
+  own `created_at` of the newest entry the panel showed, never this
+  computer's clock — and asks for the newest 5 every 5 minutes for the
+  bell's dot.
+- A `401` from these routes (and from the messages ones) is not taken at its
+  word, since they were never seen signed in: the app asks `/me` first. Signed
+  in after all, it is reported as that part refused (`forbidden`), not as an
+  expired sign-in.
+
 ### Messages 🔒 ⚠️
 
 Keyed on the pair of user ids (the website's URL is `/messages/{me}:{other}`).
 
-| | route |
-|---|---|
-| inbox | `GET /users/{me}/conversations` |
-| unread count | `GET /users/{me}/conversations/unread` |
-| one thread | `GET /users/{me}/conversations/{other}/messages` |
-| mark read / unread | `PUT /users/{me}/conversations/{other}` |
-| delete thread | `DELETE /users/{me}/conversations/{other}` |
-| send | `POST /users/{me}/conversations/{other}` — blocked for us, see "Writes" |
+| | route | in the crate |
+|---|---|---|
+| inbox | `GET /users/{me}/conversations` | `Client::conversations` |
+| unread count | `GET /users/{me}/conversations/unread` | `Client::unread_conversations` |
+| one thread | `GET /users/{me}/conversations/{other}/messages` | `Client::conversation_messages` |
+| mark read / unread | `PUT /users/{me}/conversations/{other}` | not used: it is a write |
+| delete thread | `DELETE /users/{me}/conversations/{other}` | not used |
+| send | `POST /users/{me}/conversations/{other}` | blocked for us, see "Writes" |
 
 Bodies have never been seen: decode every field as optional and accept several
 spellings (`content` / `body` / `message`, `sender_urn` / `sender_id`) so an
 unexpected key degrades instead of failing. A message can carry a `track`.
+
+How the crate reads them (2026-11-12, `model/inbox.rs`). The lists page by
+cursor through `Client::page`; each item is read key by key (`raw::Loose`, a
+plain JSON object), so a renamed or doubled key costs that one field, never
+the page. The first key found wins:
+
+- **text:** `content`, `body`, `message`, `text` — a string, or an object
+  holding `content` / `body` / `text`.
+- **sender:** under `sender`, `from`, `author`, `user`: a user object, or
+  only its id there (a number, a numeric string or `soundcloud:users:N`, also
+  as an object's `id` / `urn`); else an id under `sender_urn`, `sender_id`,
+  `from_urn`, `from_id`, `author_id`, `user_urn`, `user_id`. A message is
+  "mine" when that is `/me`; with no sender at all it is not.
+- **id:** `id`, `urn`, `message_id`, `uuid`; else one is made up from when,
+  who and a fingerprint of what it says (starting with `~`), and look-alikes
+  on one page get `#2`, `#3`…, so two identical «ок» are never merged.
+- **sent:** `sent_at`, `created_at`, `timestamp`, `date`, `time` — ISO or epoch.
+- **carries:** a `track` or `playlist` object, or `attachment` /
+  `attachments[]` read by their own `kind`. A message with neither text nor
+  a track is dropped.
+- **conversation id:** `id`, `urn`, `conversation_id`, `conversation_urn`.
+- **the other person:** a user under `user`, `other_user`, `recipient`,
+  `partner`, `correspondent`, `with`, or the one among `users` /
+  `participants` / `members` who is not `/me`; else the id when it is the two
+  user ids (`123:456`, or the same with URNs); else the last message's
+  sender. With no id and nobody named, the conversation is dropped; with an
+  id but nobody, it is listed but cannot be opened.
+- **last message:** `last_message`, `latest_message`, `message`, `last`.
+- **unread:** `unread` / `is_unread`, else `read` / `is_read` / `seen`
+  (inverted), else `unread_count` / `unread_messages_count` /
+  `unread_messages` above 0; unknown (`null`) when there is none of these.
+- **unread count:** a bare number, or a number (or numeric string) under
+  `unread`, `count`, `unread_count`, `unread_conversations`,
+  `unread_conversations_count`, `total`, `total_unread`, or the length of
+  `collection` / `conversations`; `null` when the reply is none of these.
+- **order:** the thread's order is not known, so the app sorts by sent time;
+  with no times at all it takes SoundCloud's order as newest first, like its
+  other lists.
+
+The app never marks anything read on SoundCloud (that would be a write). It
+remembers which conversations were opened here and up to which message (by
+SoundCloud's own times), per account, and asks for the
+latest 20 conversations every 5 minutes for the speech bubble's dot; the
+unread count is asked only while the conversations carry no read state at all.
 
 ---
 
@@ -724,7 +802,11 @@ only path; revisit if likes and follows through it really get refused.
 
 ## Still unknown
 
-- Message and comment bodies — needs one signed-in session watched in DevTools.
+- Message, conversation, notification and comment bodies — needs one
+  signed-in session watched in DevTools. The crate reads all of them
+  leniently (see "Notifications" and "Messages"); once seen, the guesses can
+  be cut down to the real keys.
+- What a mention («упомянул») is called in `/activities`.
 - How `client_id` gets rate-limited, and when.
 - What a Go+ subscriber receives.
 - Whether a session gets unencrypted streams for label releases that an

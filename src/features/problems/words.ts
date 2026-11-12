@@ -196,6 +196,19 @@ export function partOf(key: QueryKey): Part | null {
     }
   }
   if (head === "diary") return { name: "Дневник", form: "m" };
+  if (head === "inbox") {
+    switch (second) {
+      case "notifications":
+        return { name: "Уведомления", form: "pl" };
+      case "conversations":
+        return { name: "Сообщения", form: "pl" };
+      case "thread":
+        return { name: "Переписка", form: "f" };
+      default:
+        // What the dots ask every few minutes: a failure costs a dot, not a word.
+        return null;
+    }
+  }
   if (head === "session" || head === "waveform") return null;
   return { name: "Часть страницы", form: "f" };
 }
@@ -221,6 +234,10 @@ const ASKED: Record<string, string> = {
   feed: "Лента от тех, на кого ты подписан",
   like_track: "Лайк",
   unlike_track: "Снять лайк",
+  notifications: "Уведомления",
+  conversations: "Сообщения",
+  conversation_messages: "Переписка",
+  unread_conversations: "Сколько сообщений не прочитано",
   search_all: "Поиск",
   search_tracks: "Поиск треков",
   search_track_genres: "Жанры найденных треков",

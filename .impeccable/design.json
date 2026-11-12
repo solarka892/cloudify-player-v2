@@ -176,7 +176,7 @@
       },
       "section": {
         "displayName": "Section",
-        "purpose": "Section titles and the wordmark."
+        "purpose": "Section titles, the titles of panels and sheets («Что не так», «Уведомления», «Сообщения», …) and the wordmark."
       },
       "lead": {
         "displayName": "Lead",
@@ -207,7 +207,7 @@
       {
         "name": "floating-menu",
         "value": "0 18px 40px -16px rgb(0 0 0 / 0.8)",
-        "purpose": "Popovers over content and the command line, always with a line border."
+        "purpose": "Popovers over content, the command line, «Что не так» and the inbox panels («Уведомления», «Сообщения»), always with a line border."
       },
       {
         "name": "hero-cover",
@@ -379,7 +379,7 @@
       {
         "name": "status-in",
         "value": "250ms ease-sheet, from opacity 0, scale(0.92)",
-        "purpose": "The status button arriving when something goes wrong; none under reduced motion."
+        "purpose": "The status button arriving when something goes wrong, and the inbox rounds' dot when there is something new; none under reduced motion."
       },
       {
         "name": "status-ping",
@@ -389,7 +389,7 @@
       {
         "name": "drop-in",
         "value": "200ms ease-sheet, from opacity 0, translateY(-8px)",
-        "purpose": "«Что не так» and the «Вход устарел» sheet dropping from the top bar; none under reduced motion."
+        "purpose": "«Что не так», the «Вход устарел» sheet and the inbox panels («Уведомления», «Сообщения») dropping from the top bar; none under reduced motion."
       },
       {
         "name": "light-out",
@@ -530,7 +530,7 @@
       {
         "name": "player-compact",
         "value": "1100px",
-        "purpose": "At and below: now-playing column 180px, volume slider 72px; key map in one column; while the selection plays, right-hand controls 6px apart, separator, lyrics and shuffle step out, the «почему» line and a notice wrap to two lines."
+        "purpose": "At and below: now-playing column 180px, volume slider 72px; key map in one column; while the selection plays, right-hand controls 6px apart, separator, lyrics and shuffle step out, the «почему» line and a notice wrap to two lines; the top bar's items close up to 20px apart (the tabs too, after the wordmark), so the inbox rounds fit beside a 180px command well in a 960px window."
       }
     ]
   },
@@ -854,6 +854,30 @@
       "description": "The track page's whole-width waveform: 3 px bars, the played part in glow-1 while it plays, a press plays from there; over it the 20 px faces of timed comments stand at their moments, one per 26 px, each playing from its moment.",
       "html": "<div class=\"ds-twave\"><ul class=\"ds-twave-faces\"><li style=\"left:6%\"><span></span></li><li style=\"left:22%\"><span></span></li><li style=\"left:31%\"><span></span></li><li style=\"left:48%\"><span></span></li><li style=\"left:70%\"><span></span></li><li style=\"left:88%\"><span></span></li></ul><div class=\"ds-twave-bars\"><i class=\"on\" style=\"height:10px\"></i><i class=\"on\" style=\"height:47px\"></i><i class=\"on\" style=\"height:24px\"></i><i class=\"on\" style=\"height:61px\"></i><i class=\"on\" style=\"height:38px\"></i><i class=\"on\" style=\"height:15px\"></i><i class=\"on\" style=\"height:52px\"></i><i class=\"on\" style=\"height:29px\"></i><i class=\"on\" style=\"height:66px\"></i><i class=\"on\" style=\"height:43px\"></i><i class=\"on\" style=\"height:20px\"></i><i class=\"on\" style=\"height:57px\"></i><i class=\"on\" style=\"height:34px\"></i><i class=\"on\" style=\"height:11px\"></i><i class=\"\" style=\"height:48px\"></i><i class=\"\" style=\"height:25px\"></i><i class=\"\" style=\"height:62px\"></i><i class=\"\" style=\"height:39px\"></i><i class=\"\" style=\"height:16px\"></i><i class=\"\" style=\"height:53px\"></i><i class=\"\" style=\"height:30px\"></i><i class=\"\" style=\"height:67px\"></i><i class=\"\" style=\"height:44px\"></i><i class=\"\" style=\"height:21px\"></i><i class=\"\" style=\"height:58px\"></i><i class=\"\" style=\"height:35px\"></i><i class=\"\" style=\"height:12px\"></i><i class=\"\" style=\"height:49px\"></i><i class=\"\" style=\"height:26px\"></i><i class=\"\" style=\"height:63px\"></i><i class=\"\" style=\"height:40px\"></i><i class=\"\" style=\"height:17px\"></i><i class=\"\" style=\"height:54px\"></i><i class=\"\" style=\"height:31px\"></i><i class=\"\" style=\"height:68px\"></i><i class=\"\" style=\"height:45px\"></i><i class=\"\" style=\"height:22px\"></i><i class=\"\" style=\"height:59px\"></i><i class=\"\" style=\"height:36px\"></i><i class=\"\" style=\"height:13px\"></i><i class=\"\" style=\"height:50px\"></i><i class=\"\" style=\"height:27px\"></i><i class=\"\" style=\"height:64px\"></i><i class=\"\" style=\"height:41px\"></i><i class=\"\" style=\"height:18px\"></i><i class=\"\" style=\"height:55px\"></i><i class=\"\" style=\"height:32px\"></i><i class=\"\" style=\"height:69px\"></i><i class=\"\" style=\"height:46px\"></i><i class=\"\" style=\"height:23px\"></i><i class=\"\" style=\"height:60px\"></i><i class=\"\" style=\"height:37px\"></i><i class=\"\" style=\"height:14px\"></i><i class=\"\" style=\"height:51px\"></i><i class=\"\" style=\"height:28px\"></i><i class=\"\" style=\"height:65px\"></i></div><div class=\"ds-twave-times\"><span>0:24</span><span>4:00</span></div></div>",
       "css": ".ds-twave { position: relative; padding: 32px 16px 12px; background: var(--color-ground, #08080a); font: 700 12.5px/1 \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-twave-faces { position: absolute; inset: 0 16px auto; height: 28px; margin: 0; padding: 0; list-style: none; } .ds-twave-faces li { position: absolute; top: 0; transform: translateX(-50%); } .ds-twave-faces span { display: block; width: 20px; height: 20px; border-radius: 9999px; background: linear-gradient(135deg, #ff9d6b, #7b5cff); box-shadow: 0 0 0 2px var(--color-ground, #08080a); } .ds-twave-bars { display: flex; align-items: center; gap: 2px; height: 72px; } .ds-twave-bars i { width: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.22); } .ds-twave-bars i.on { background: var(--glow-1, #ff9d6b); } .ds-twave-times { display: flex; justify-content: space-between; margin-top: 8px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Inbox Rounds",
+      "kind": "custom",
+      "refersTo": "inbox-round",
+      "description": "The bell and the speech bubble before the account in the top bar, 8 px apart: 38 px rounds in the status button's material that open «Уведомления» and «Сообщения». An 8 px glow-1 dot waits on one while there is something not yet looked at here.",
+      "html": "<div class=\"ds-inbox-rounds\"><button type=\"button\" class=\"ds-inbox-round\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Уведомления: есть новое\" title=\"Уведомления\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/></svg><i class=\"ds-inbox-dot\"></i></button><button type=\"button\" class=\"ds-inbox-round\" aria-haspopup=\"dialog\" aria-expanded=\"true\" aria-label=\"Сообщения\" title=\"Сообщения\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/></svg></button><span class=\"ds-inbox-avatar\" aria-hidden=\"true\"></span></div>",
+      "css": ".ds-inbox-rounds { display: flex; align-items: center; gap: 8px; } .ds-inbox-round { position: relative; display: grid; place-content: center; width: 38px; height: 38px; border: none; border-radius: 9999px; background: rgb(255 255 255 / 0.08); color: var(--color-fg, #f4f4f6); cursor: pointer; transition: background-color 150ms; } .ds-inbox-round:hover { background: rgb(255 255 255 / 0.13); } .ds-inbox-round[aria-expanded=\"true\"] { background: rgb(255 255 255 / 0.16); } .ds-inbox-round:focus-visible { outline: 2px solid var(--glow-1, #ff9d6b); outline-offset: 3px; } .ds-inbox-dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 9999px; background: var(--glow-1, #ff9d6b); } .ds-inbox-avatar { width: 38px; height: 38px; border-radius: 9999px; background: linear-gradient(135deg, #3a2a4a, #1b1b24); }"
+    },
+    {
+      "name": "Уведомления",
+      "kind": "card",
+      "refersTo": "panel-inbox",
+      "description": "Dropped from the bell where «Что не так» drops: newest first in groups by day, each row who (face and name open them), what happened in plain words with the thing's title, how long ago and the thing's small cover; a comment in its own quote. A track plays from the row, a playlist or a person opens.",
+      "html": "<section class=\"ds-inbox\" role=\"dialog\" aria-label=\"Уведомления\"><header class=\"ds-inbox-head\"><h2>Уведомления</h2><button type=\"button\" class=\"ds-inbox-x\" aria-label=\"Закрыть\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></header><div class=\"ds-inbox-list\"><h3 class=\"ds-inbox-day\">Сегодня</h3><ul class=\"ds-note-list\"><li class=\"ds-note\"><span class=\"ds-note-face\"></span><div class=\"ds-note-text\"><p><b>Kate NV</b> <span>лайкнул твой трек</span> <strong>«ночной луп #3»</strong></p><small><i class=\"ds-note-new\" aria-label=\"новое\"></i>4 мин назад</small></div><span class=\"ds-note-cover\"></span></li><li class=\"ds-note\"><span class=\"ds-note-face\"></span><div class=\"ds-note-text\"><p><b>nightdrive</b> <span>прокомментировал</span> <strong>«ночной луп #3»</strong><span>:</span></p><q class=\"ds-note-quote\">на 1:12 мурашки. можно ещё такого?</q><small>38 мин назад</small></div><span class=\"ds-note-cover\"></span></li></ul><h3 class=\"ds-inbox-day\">Вчера</h3><ul class=\"ds-note-list\"><li class=\"ds-note\"><span class=\"ds-note-face\"></span><div class=\"ds-note-text\"><p><b>slowed + reverb</b> <span>подписался на тебя</span></p><small>21:40</small></div><span></span></li></ul></div></section>",
+      "css": ".ds-inbox { width: 460px; max-height: 560px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); border-radius: 22px; background: var(--color-panel, #121215); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8); color: var(--color-fg, #f4f4f6); font-family: \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-inbox-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 6px 20px; } .ds-inbox-head h2 { flex: 1; margin: 0; font: 700 19px/1 \"Unbounded Variable\", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; } .ds-inbox-x { display: grid; place-content: center; width: 32px; height: 32px; border: none; border-radius: 9999px; background: transparent; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-inbox-x:hover { background: rgb(255 255 255 / 0.08); color: var(--color-fg, #f4f4f6); } .ds-inbox-list { min-height: 0; flex: 1; overflow-y: auto; padding: 0 8px 8px; } .ds-inbox-day { margin: 0; padding: 12px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-note-list { margin: 0; padding: 0; list-style: none; } .ds-note { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: start; gap: 12px; padding: 10px; border-radius: 12px; transition: background-color 150ms; } .ds-note:hover { background: rgb(255 255 255 / 0.04); } .ds-note-face { width: 40px; height: 40px; border-radius: 9999px; background: linear-gradient(135deg, #4a2a30, #24324a); } .ds-note-cover { width: 44px; height: 44px; border-radius: 9px; background: linear-gradient(135deg, #3a2a4a, #2a4a3c); } .ds-note-text p { margin: 0; font-size: 14px; line-height: 1.4; } .ds-note-text b { font-weight: 800; } .ds-note-text span { font-weight: 600; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-note-text strong { font-weight: 700; } .ds-note-quote { display: block; width: fit-content; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.05); font-size: 13.5px; font-weight: 600; line-height: 1.375; quotes: none; } .ds-note-text small { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); font-variant-numeric: tabular-nums; } .ds-note-new { width: 6px; height: 6px; border-radius: 9999px; background: var(--glow-1, #ff9d6b); }"
+    },
+    {
+      "name": "Сообщения",
+      "kind": "card",
+      "refersTo": "panel-inbox",
+      "description": "Dropped from the speech bubble: the conversations (face, name, the last line and when; unread ones bolder with a glow-1 dot), and one of them as a thread in the same panel with a back round. Bubbles, yours at the right; a track inside plays. No field and no send button anywhere: the thread ends with one quiet line saying where to answer.",
+      "html": "<section class=\"ds-inbox\" role=\"dialog\" aria-label=\"Переписка с Kate NV\"><header class=\"ds-thread-head\"><button type=\"button\" class=\"ds-inbox-x\" aria-label=\"Назад к сообщениям\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"/></svg></button><span class=\"ds-thread-face\"></span><b>Kate NV</b><span class=\"ds-thread-gap\"></span><button type=\"button\" class=\"ds-inbox-x\" aria-label=\"Закрыть\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></header><div class=\"ds-inbox-list ds-thread\"><h3 class=\"ds-thread-day\">Вчера</h3><div class=\"ds-bubble-row mine\"><div class=\"ds-bubble mine\"><p>давай, вот набросок</p><div class=\"ds-bubble-track\"><span class=\"ds-bubble-cover\"></span><span><b>битик для домашки</b><small>solarka</small></span></div><time>19:03</time></div></div><h3 class=\"ds-thread-day\">Сегодня</h3><div class=\"ds-bubble-row\"><div class=\"ds-bubble\"><p>скинула демку, послушай</p><time>10:12</time></div></div></div><p class=\"ds-thread-foot\">Ответить можно только на soundcloud.com — SoundCloud не даёт сторонним приложениям отправлять сообщения.</p></section>",
+      "css": ".ds-inbox { width: 460px; max-height: 560px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); border-radius: 22px; background: var(--color-panel, #121215); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8); color: var(--color-fg, #f4f4f6); font-family: \"Manrope Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-inbox-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 6px 20px; } .ds-inbox-head h2 { flex: 1; margin: 0; font: 700 19px/1 \"Unbounded Variable\", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; } .ds-inbox-x { display: grid; place-content: center; width: 32px; height: 32px; border: none; border-radius: 9999px; background: transparent; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-inbox-x:hover { background: rgb(255 255 255 / 0.08); color: var(--color-fg, #f4f4f6); } .ds-inbox-list { min-height: 0; flex: 1; overflow-y: auto; padding: 0 8px 8px; } .ds-inbox-day { margin: 0; padding: 12px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-thread-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px 12px; } .ds-thread-head b { font-size: 15px; font-weight: 800; } .ds-thread-face { width: 32px; height: 32px; border-radius: 9999px; background: linear-gradient(135deg, #4a2a30, #24324a); } .ds-thread-gap { flex: 1; } .ds-thread { padding: 0 12px 12px; } .ds-thread-day { margin: 0; padding: 12px 0 6px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); } .ds-bubble-row { display: flex; justify-content: flex-start; margin-top: 10px; } .ds-bubble-row.mine { justify-content: flex-end; } .ds-bubble { max-width: 85%; padding: 8px 14px 6px; border-radius: 18px 18px 18px 6px; background: rgb(255 255 255 / 0.06); } .ds-bubble.mine { border-radius: 18px 18px 6px 18px; background: rgb(255 255 255 / 0.12); } .ds-bubble p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; user-select: text; } .ds-bubble time { display: block; margin-top: 2px; text-align: right; font-size: 11.5px; font-weight: 700; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); font-variant-numeric: tabular-nums; } .ds-bubble-track { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; width: 260px; max-width: 100%; margin-top: 6px; padding: 6px 12px 6px 6px; border-radius: 12px; background: rgb(0 0 0 / 0.25); transition: background-color 150ms; } .ds-bubble-track:hover { background: rgb(0 0 0 / 0.4); } .ds-bubble-cover { width: 44px; height: 44px; border-radius: 9px; background: linear-gradient(135deg, #3a2a4a, #2a4a3c); } .ds-bubble-track b { display: block; font-size: 13.5px; font-weight: 800; } .ds-bubble-track small { display: block; font-size: 12.5px; font-weight: 600; color: var(--color-fg-muted, rgb(244 244 246 / 0.62)); } .ds-thread-foot { margin: 0; padding: 12px 20px; border-top: 1px solid var(--color-line, rgb(255 255 255 / 0.08)); text-align: center; font-size: 12.5px; font-weight: 700; line-height: 1.375; color: var(--color-fg-faint, rgb(244 244 246 / 0.5)); }"
     }
   ],
   "narrative": {
@@ -1068,6 +1092,21 @@
         "name": "The One Row Each Rule",
         "body": "A track or a playlist that comes into the feed more than once — posted by its artist, then reposted by others you follow — is one row, where it came in last, naming who reposted it. An artist reposting their own track counts as their own post. Rows keep their places as more of the feed pages in: a later page only adds names to rows already there, and the feed's queue holds each track once.",
         "section": "components"
+      },
+      {
+        "name": "The One Spot Rule",
+        "body": "The spot under the top bar's right end holds one panel at a time: «Что не так», «Вход устарел», «Уведомления» and «Сообщения» take turns, and opening one closes whichever is there.",
+        "section": "components"
+      },
+      {
+        "name": "The Seen Here Rule",
+        "body": "SoundCloud has no \"seen\" for notifications, and marking a message read would be a write, so the dots answer to what was shown in Cloudify, on this computer and per account, measured by SoundCloud's own times rather than this computer's clock. The bell's dot shows notifications newer than the newest one the panel showed, so one that arrived after the list was fetched still counts as new; while the panel is open the rows that came after the last look carry a small dot (the very first look marks none: everything would be new). A conversation is unread while SoundCloud counts it unread and the thread has not been shown here up to its last message; when SoundCloud's conversations say nothing about being read, its unread count stands in. Nothing is marked on SoundCloud, and losing what is remembered costs a dot, nothing more.",
+        "section": "components"
+      },
+      {
+        "name": "The Read-Only Inbox Rule",
+        "body": "Messages are read, never written: no field to type in and no send button anywhere, not even a disabled one. A thread ends with one quiet line saying where to answer and why.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -1089,6 +1128,8 @@
       "**Do** keep what needs SoundCloud listed in the command line while offline, marked «нужна сеть» with its reason, and say where the line looks.",
       "**Do** say what really happened and what will happen: «Уже играло» only for what played, and how the queue ends where it ends.",
       "**Do** gather everything that went wrong in the status button and «Что не так», and show the button only while something is wrong.",
+      "**Do** say in a notification what it was about («лайкнул твой трек «…»»), and say so plainly when SoundCloud did not tell.",
+      "**Do** let the inbox's dots answer to what was looked at here, per account, and keep them still: a dot waits, it never counts or pulses.",
       "**Do** keep a failed or broken part's shape as its skeleton at 45 % with one smoke pill, and grey the light while there is no network or sign-in.",
       "**Do** say how each play ended («дослушал», «пропустил на 0:12») with a bar of how far it got, and play a part again in its own order.",
       "**Do** let the selection explain itself only from what the diary holds now: why this track, why a source is empty and when it fills, how much is learned, «правила по умолчанию» before anything is.",
@@ -1108,7 +1149,9 @@
       "**Don't** add eyebrow labels or kickers above titles; a section is named by its title alone.",
       "**Don't** stand a permanent rail of years or months beside a wall; the month handle sleeps until the page scrolls.",
       "**Don't** take a Cmd or Ctrl shortcut for a hotkey, or let a single-key hotkey fire while someone types.",
-      "**Don't** put an error panel, banner or retry button in place of a part that failed, or offer «Повторить» where asking again cannot help."
+      "**Don't** put an error panel, banner or retry button in place of a part that failed, or offer «Повторить» where asking again cannot help.",
+      "**Don't** give a message thread a field or a send button, not even a disabled one; and never mark anything read on SoundCloud.",
+      "**Don't** open two panels under the top bar at once."
     ]
   }
 }

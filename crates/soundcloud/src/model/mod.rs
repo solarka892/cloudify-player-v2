@@ -4,6 +4,7 @@
 //! stubs filled in, empty strings turned into `None`.
 
 mod artwork;
+mod inbox;
 mod items;
 mod playlist;
 mod stream;
@@ -13,6 +14,7 @@ mod track;
 mod user;
 
 pub use artwork::{ArtworkSize, artwork_url};
+pub use inbox::{Conversation, Message, Notification, NotificationKind};
 pub use items::{
     Comment, FeedItem, LikedPlaylist, LikedTrack, PlayedTrack, Repost, Resource, Selection,
     Suggestion, TrackOrPlaylist, Waveform,
@@ -22,6 +24,7 @@ pub use stream::{Stream, StreamProtocol};
 pub use track::{Monetization, Policy, Track, TrackAccess};
 pub use user::{Me, Plan, User};
 
+pub(crate) use inbox::{conversation, message, notification, tell_apart, unread_count};
 pub(crate) use items::{feed_item, repost, selection};
 pub(crate) use playlist::{is_system_urn, restore_order};
 pub(crate) use stream::rank_transcodings;

@@ -88,6 +88,10 @@ pub enum SourceKind {
     Diary,
     /// The feed from the people the user follows («Лента» on the home page).
     Feed,
+    /// The tracks the notifications are about.
+    Notifications,
+    /// The tracks sent in a conversation; the title is who it is with.
+    Messages,
     /// A kind this version does not know (written by a newer one).
     #[serde(other)]
     Other,
@@ -107,6 +111,8 @@ impl SourceKind {
             Self::Resume => "resume",
             Self::Diary => "diary",
             Self::Feed => "feed",
+            Self::Notifications => "notifications",
+            Self::Messages => "messages",
             Self::Other => "other",
         }
     }
@@ -1159,5 +1165,9 @@ mod tests {
             SourceKind::parse(SourceKind::Feed.as_str()),
             SourceKind::Feed
         );
+        // The inbox's kinds read back as themselves.
+        for kind in [SourceKind::Notifications, SourceKind::Messages] {
+            assert_eq!(SourceKind::parse(kind.as_str()), kind);
+        }
     }
 }
