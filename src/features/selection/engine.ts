@@ -2,6 +2,13 @@ import type { Track } from "@/api/types";
 import { shuffled } from "@/features/library/shuffle";
 import { isCalm, isUpbeat, type MoodId } from "@/features/selection/moods";
 import { placeOf, random } from "@/features/selection/random";
+import {
+  type Sounds,
+  soundLean,
+  soundsCalm,
+  soundsUpbeat,
+  soundTaste,
+} from "@/features/selection/sound";
 import { affinity, type Evidence, known, refused, type Taste } from "@/features/selection/taste";
 
 // «Подборка»: tracks from several sources, a score for each from what you did
@@ -123,6 +130,8 @@ export type Fact =
   | { kind: "artist"; name: string; finished: number; plays: number }
   /** An artist that is not in your likes or your diary. */
   | { kind: "stranger" }
+  /** Sounds like what you hear to the end (measured from the audio); its tempo when known. */
+  | { kind: "sound"; bpm: number | null }
   /** Nothing learned yet: the rules the selection starts with. */
   | { kind: "rules" };
 
@@ -153,6 +162,8 @@ export interface SelectionInput {
   places?: ReadonlyMap<number, number> | undefined;
   /** What plays just before this queue, latest last: its artists are kept apart from the start. */
   before?: readonly Track[] | undefined;
+  /** How tracks sound, where it was measured: moods judge by it, a learned selection leans by it. */
+  sounds?: Sounds | undefined;
 }
 
 export interface SourceCount {
@@ -195,6 +206,11 @@ const SPREAD = 2;
 const LOOK = 600;
 /** A recent track goes behind everything else. */
 const BACK = 10;
+/** How much a track's sound leans, against a track's own record (1). */
+const SOUND_SHARE = 0.6;
+/** A lean by sound this strong is worth saying in the «почему» line. */
+const SOUND_SAYS = 0.25;
+const NO_SOUNDS: Sounds = new Map();
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -236,6 +252,8 @@ export function select(input: SelectionInput): Selection {
   const taste = input.taste && input.taste.plays > 0 ? input.taste : null;
   const learned = taste ? taste.plays / (taste.plays + LEARNING_PLAYS) : 0;
   const cold = learned === 0 && steers.length === 0;
+  const sounds = input.sounds ?? NO_SOUNDS;
+  const heard = soundTaste(taste, sounds);
   const exclude = input.exclude ?? NONE;
   const on = (source: SourceId) => settings.sources[source].on;
   const evidence = (id: number) => taste?.tracks.get(id);
@@ -348,6 +366,7 @@ export function select(input: SelectionInput): Selection {
     }
     const artist = artistEvidence(track);
     if (artist) score += ARTIST_SHARE * affinity(artist, ARTIST_PRIOR);
+    score += SOUND_SHARE * soundLean(sounds.get(track.id), heard);
     return learned * score;
   };
   const steered = (track: Track, seed: Seed | null): number => {
@@ -370,7 +389,19 @@ export function select(input: SelectionInput): Selection {
     return { track, source, seed, place, value };
   };
 
-  const fits = input.mood === "up" ? isUpbeat : input.mood === "calm" ? isCalm : () => true;
+  // «Бодрее» and «Спокойнее» judge by the sound where it is known, by tags and genre elsewhere.
+  const fits =
+    input.mood === "up"
+      ? (track: Track) => {
+          const sound = sounds.get(track.id);
+          return sound ? soundsUpbeat(sound) : isUpbeat(track);
+        }
+      : input.mood === "calm"
+        ? (track: Track) => {
+            const sound = sounds.get(track.id);
+            return sound ? soundsCalm(sound) : isCalm(track);
+          }
+        : () => true;
   const lists = new Map<SourceId, Candidate[]>();
   const push = (c: Candidate) => {
     if (!fits(c.track)) return;
@@ -506,6 +537,7 @@ export interface Explaining {
   taste: Taste | null;
   steers?: readonly Steer[] | undefined;
   now?: number | undefined;
+  sounds?: Sounds | undefined;
 }
 
 /**
@@ -517,6 +549,8 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
   const steers = context.steers ?? [];
   const now = context.now ?? Date.now();
   const likedArtists = new Set(context.likes.map(artistOf).filter((a) => a !== null));
+  const sounds = context.sounds ?? NO_SOUNDS;
+  const heard = soundTaste(taste, sounds);
   // Last winter's and a year ago's counts, for tracks picked from another source too.
   const heardThen = new Map<number, Fact>();
   for (const pool of context.pools) {
@@ -576,6 +610,10 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
     if (then && source !== "winter" && source !== "yearAgo") facts.push(then);
     if (SIDE[source] === "new" && artist !== null && !likedArtists.has(artist) && !theirs) {
       facts.push({ kind: "stranger" });
+    }
+    const sound = sounds.get(track.id);
+    if (!own && soundLean(sound, heard) >= SOUND_SAYS) {
+      facts.push({ kind: "sound", bpm: sound?.bpm ?? null });
     }
     if (!taste) facts.push({ kind: "rules" });
     return facts;

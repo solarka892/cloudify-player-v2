@@ -40,6 +40,7 @@ export interface BaseInput {
   history: SelectionInput["history"];
   pools: SelectionInput["pools"];
   taste: SelectionInput["taste"];
+  sounds?: SelectionInput["sounds"];
 }
 
 /** How long a SoundCloud list stays fresh for the selection. */
@@ -79,7 +80,7 @@ export function provide(base: BaseInput) {
   useSelectionSession.setState({ base });
   // The diary changed (a play written, a play forgotten, everything erased): the reasons say so.
   // The first reading also explains a queue the last run left, kept without its reasons.
-  if (!before || before.taste !== base.taste) refreshFacts();
+  if (!before || before.taste !== base.taste || before.sounds !== base.sounds) refreshFacts();
 }
 
 /** Works out again why each queued track is there, from the diary as it is now. */

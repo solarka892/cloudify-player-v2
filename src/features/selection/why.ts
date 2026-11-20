@@ -150,6 +150,10 @@ function whatYouDid(fact: Fact, now: number): string | null {
       return `${fact.name}: дослушиваешь ${outOf(fact.finished, fact.plays)}`;
     case "stranger":
       return "новый для тебя артист";
+    case "sound":
+      return fact.bpm
+        ? `звучит как то, что ты дослушиваешь (${Math.round(fact.bpm)}${NB}BPM)`
+        : "звучит как то, что ты дослушиваешь";
     case "rules":
       return "пока по правилам — тебя ещё не выучил";
     default:
@@ -163,6 +167,7 @@ const DID_ORDER: readonly Fact["kind"][] = [
   "again",
   "finished",
   "artist",
+  "sound",
   "stranger",
   "rules",
 ];

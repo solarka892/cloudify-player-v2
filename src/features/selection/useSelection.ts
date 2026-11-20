@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
 import { diaryTaste } from "@/api/diary";
 import { relatedTracks, trackStation } from "@/api/player";
+import { soundProfilesKnown } from "@/api/sound";
 import type { DiaryTaste, Track } from "@/api/types";
 import { onDiaryWritten } from "@/features/diary/record";
 import { useAllLikes, useLikes, useRecentPlays } from "@/features/library/queries";
@@ -26,6 +27,7 @@ import {
   useSelectionSession,
 } from "@/features/selection/session";
 import { useSelectionSettings } from "@/features/selection/settings";
+import type { Sounds } from "@/features/selection/sound";
 import { learn, type Taste } from "@/features/selection/taste";
 
 // «Подборка» as the screens need it. The shell gathers what it is made from —
@@ -90,6 +92,44 @@ const useFeed = create<Feed>()(() => ({
   windows: null,
   retry: () => {},
 }));
+
+/** The most track ids asked about at once. */
+const SOUND_IDS = 6000;
+const NO_SOUNDS: Sounds = new Map();
+
+/**
+ * What is already known of how these tracks sound (measured as they played
+ * or were saved): the diary's tracks, the candidates and the likes. Asked
+ * again when that set changes, and every few minutes as more gets measured.
+ */
+function useKnownSounds(
+  likes: readonly Track[],
+  pools: readonly Pool[],
+  taste: Taste | null,
+): Sounds {
+  const ids = useMemo(() => {
+    const all = new Set<number>(taste ? taste.tracks.keys() : []);
+    for (const pool of pools) for (const track of pool.tracks) all.add(track.id);
+    for (const track of likes) all.add(track.id);
+    return [...all].slice(0, SOUND_IDS);
+  }, [likes, pools, taste]);
+  const key = useMemo(
+    () => `${ids.length}:${ids.reduce((sum, id) => (sum + id) % 1e15, 0)}`,
+    [ids],
+  );
+  const known = useQuery({
+    queryKey: ["sounds", "known", key],
+    queryFn: async () => {
+      const found = await soundProfilesKnown(ids);
+      return new Map(found.map((one) => [one.trackId, one.profile])) as Sounds;
+    },
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+    placeholderData: (previous) => previous,
+    retry: false,
+  });
+  return known.data ?? NO_SOUNDS;
+}
 
 /** A few lists' answers, in order; the same array while none of them changes. */
 const answersOf = (results: UseQueryResult<Track[]>[]) => ({
@@ -211,9 +251,12 @@ export function useSelectionFeed() {
     [taste.data],
   );
 
+  // How the tracks it could pick and the ones it learned from sound, where that was measured.
+  const sounds = useKnownSounds(likes, pools, learned);
+
   useEffect(() => {
-    provide({ likes, history: played, pools, taste: learned });
-  }, [likes, played, pools, learned]);
+    provide({ likes, history: played, pools, taste: learned, sounds });
+  }, [likes, played, pools, learned, sounds]);
 
   // What would play now: rebuilt when the library, the diary, the mood or a setting changes.
   const base = useSelectionSession((s) => s.base);
