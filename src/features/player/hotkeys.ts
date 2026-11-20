@@ -17,6 +17,7 @@ export type KeyId =
   | "mute"
   | "sound"
   | "lyrics"
+  | "full"
   | "queue"
   | "shuffle"
   | "repeat"
@@ -54,6 +55,7 @@ export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] 
       { id: "mute", caps: ["M"], label: "Без звука" },
       { id: "sound", caps: ["E"], label: "Звук: эквалайзер, громкость, переходы" },
       { id: "lyrics", caps: ["L"], label: "Текст песни" },
+      { id: "full", caps: ["F"], label: "Во весь экран" },
     ],
   },
   {
@@ -110,6 +112,8 @@ export function keyOf(event: KeyboardEvent): KeyId | null {
       return "sound";
     case "KeyL":
       return "lyrics";
+    case "KeyF":
+      return "full";
     case "KeyQ":
       return "queue";
     case "KeyS":
@@ -191,6 +195,9 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
     case "lyrics":
       panels.showLyrics();
       return true;
+    case "full":
+      panels.showFull();
+      return true;
     case "help":
       panels.showKeys();
       return true;
@@ -200,6 +207,10 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
     case "close":
       if (panels.keys) {
         panels.showKeys(false);
+        return true;
+      }
+      if (panels.full && !document.querySelector("[role='menu']")) {
+        panels.showFull(false);
         return true;
       }
       if (panels.desk && !document.querySelector("[role='menu']")) {

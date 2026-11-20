@@ -163,7 +163,7 @@ function Body({ view }: { view: LyricsView }) {
   }
 }
 
-function Source() {
+export function Source() {
   return (
     <p className="mt-6 font-bold text-[12px] text-fg-faint">
       Текст — LRCLIB, открытая база текстов
@@ -172,7 +172,14 @@ function Source() {
 }
 
 /** The lines in time: the sung one bright and in the middle, a press plays from a line. */
-function Synced({ lines }: { lines: readonly { at: number; text: string }[] }) {
+export function Synced({
+  lines,
+  big = false,
+}: {
+  lines: readonly { at: number; text: string }[];
+  /** The full-screen player's size: the sung line at 34 px. */
+  big?: boolean;
+}) {
   const list = useRef<HTMLDivElement>(null);
   const now = usePlayer((s) => lineAt(lines, s.position + 0.15));
   const seek = usePlayer((s) => s.seek);
@@ -214,10 +221,16 @@ function Synced({ lines }: { lines: readonly { at: number; text: string }[] }) {
               title="Слушать отсюда"
               className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-white/[0.05] motion-reduce:transition-none ${
                 sung
-                  ? "text-[21px] text-fg"
+                  ? big
+                    ? "text-[34px] text-white"
+                    : "text-[21px] text-fg"
                   : past
-                    ? "text-[17px] text-fg-faint"
-                    : "text-[17px] text-fg-muted"
+                    ? big
+                      ? "text-[26px] text-white/35"
+                      : "text-[17px] text-fg-faint"
+                    : big
+                      ? "text-[26px] text-white/60"
+                      : "text-[17px] text-fg-muted"
               }`}
             >
               {line.text || "♪"}

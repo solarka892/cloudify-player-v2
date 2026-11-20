@@ -2,6 +2,7 @@ import {
   Heart,
   ListMusic,
   LoaderCircle,
+  Maximize2,
   MicVocal,
   Pause,
   Play,
@@ -117,11 +118,24 @@ export function PlayerBar() {
       className="relative z-30 grid h-[84px] shrink-0 grid-cols-[clamp(180px,24vw,320px)_minmax(0,1fr)_auto] items-center gap-[clamp(16px,2.2vw,30px)] border-line border-t bg-dock pr-7 pl-[18px] max-[1100px]:grid-cols-[180px_minmax(0,1fr)_auto]"
     >
       <div className="flex min-w-0 items-center gap-3.5">
-        <Artwork
-          url={track?.artworkUrl ?? null}
-          size={100}
-          className="size-14 shrink-0 rounded-xl"
-        />
+        <button
+          type="button"
+          disabled={!track}
+          onClick={() => usePanels.getState().showFull(true)}
+          aria-label="Во весь экран"
+          title="Во весь экран (F)"
+          className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default"
+        >
+          <Artwork url={track?.artworkUrl ?? null} size={100} className="size-14 rounded-xl" />
+          {track && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 grid place-content-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              <Maximize2 className="size-5" />
+            </span>
+          )}
+        </button>
         <div className="min-w-0">
           {track ? (
             // The title is the way to the track's own page.

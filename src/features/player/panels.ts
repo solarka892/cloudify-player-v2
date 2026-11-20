@@ -12,6 +12,8 @@ interface Panels {
   desk: boolean;
   sound: boolean;
   lyrics: boolean;
+  /** «Сейчас играет» across the whole window. */
+  full: boolean;
   /** Opens or closes the queue; without an argument, flips it. */
   showQueue: (open?: boolean) => void;
   /** Opens or closes the key help; without an argument, flips it. */
@@ -22,6 +24,8 @@ interface Panels {
   showSound: (open?: boolean) => void;
   /** Opens or closes «Текст»; without an argument, flips it. */
   showLyrics: (open?: boolean) => void;
+  /** Opens or closes «Сейчас играет»; without an argument, flips it. */
+  showFull: (open?: boolean) => void;
 }
 
 export const usePanels = create<Panels>()((set) => ({
@@ -30,6 +34,7 @@ export const usePanels = create<Panels>()((set) => ({
   desk: false,
   sound: false,
   lyrics: false,
+  full: false,
   showQueue: (open) =>
     set((s) => {
       const queue = open ?? !s.queue;
@@ -50,5 +55,10 @@ export const usePanels = create<Panels>()((set) => ({
     set((s) => {
       const lyrics = open ?? !s.lyrics;
       return lyrics ? { lyrics, queue: false, desk: false, sound: false } : { lyrics };
+    }),
+  showFull: (open) =>
+    set((s) => {
+      const full = open ?? !s.full;
+      return full ? { full, queue: false, desk: false, sound: false, lyrics: false } : { full };
     }),
 }));

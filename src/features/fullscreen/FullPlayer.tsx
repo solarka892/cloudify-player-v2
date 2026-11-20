@@ -1,0 +1,468 @@
+import {
+  AudioLines,
+  ChevronDown,
+  Ellipsis,
+  Heart,
+  ListMusic,
+  LoaderCircle,
+  MicVocal,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  SlidersVertical,
+  Sparkles,
+  SquareUserRound,
+} from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { roomForTrafficLights } from "@/app/chrome";
+import { DownloadButton } from "@/features/downloads/DownloadButton";
+import { type FullLight, useFull } from "@/features/fullscreen/settings";
+import { Visualizer } from "@/features/fullscreen/Visualizer";
+import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { useOpener } from "@/features/library/nav";
+import { Source, Synced } from "@/features/lyrics/LyricsSheet";
+import { useLyrics } from "@/features/lyrics/useLyrics";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useNameOf } from "@/features/names/store";
+import { usePanels } from "@/features/player/panels";
+import { from } from "@/features/player/source";
+import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
+import { useLoudness } from "@/features/player/useLoudness";
+import { WaveformSeek } from "@/features/player/WaveformSeek";
+import { liveLevels } from "@/features/sound/live";
+import { useSound } from "@/features/sound/settings";
+import { Artwork } from "@/ui/Artwork";
+import { artworkUrl } from "@/ui/artworkUrl";
+import { formatSeconds } from "@/ui/format";
+import { Ribbon } from "@/ui/Ribbon";
+
+// «Сейчас играет»: the playing track across the whole window. A big cover on
+// its own light — the cover's glow or the cover itself blurred, each with its
+// strength — the lyrics in time or the visualizer beside it, and the player
+// under them; what is used less lives in one «…» menu. Esc or F closes it.
+
+export function FullPlayer() {
+  const open = usePanels((s) => s.full);
+  return open ? <Full /> : null;
+}
+
+const round =
+  "grid size-11 place-content-center rounded-full bg-[rgb(10_10_12/0.45)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md transition-colors duration-150 hover:bg-[rgb(40_40_46/0.6)]";
+const bare =
+  "relative grid size-11 place-content-center rounded-full text-white/75 transition-colors duration-150 hover:text-white disabled:opacity-40";
+const modeOn =
+  "text-glow-1 hover:text-glow-1 after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-glow-1";
+
+function Full() {
+  const box = useRef<HTMLElement>(null);
+  const track = usePlayer(currentTrack);
+  const name = useNameOf(track);
+  const playing = usePlayer((s) => s.playing);
+  const buffering = usePlayer((s) => s.buffering);
+  const position = usePlayer((s) => s.position);
+  const duration = usePlayer((s) => s.duration);
+  const source = usePlayer((s) => s.source);
+  const shuffled = usePlayer((s) => s.original !== null);
+  const repeat = usePlayer((s) => s.repeat);
+  const endless = usePlayer((s) => Boolean(s.options.refill));
+  const canNext = usePlayer(hasNext);
+  const { toggle, next, previous, seek, toggleShuffle, cycleRepeat } = usePlayer.getState();
+  const loudness = useLoudness(track);
+  const light = useFull((s) => s.light);
+  const strength = useFull((s) => s.strength[s.light]);
+  const side = useFull((s) => s.side);
+  const dancing = useSound((s) => s.settings.dancing);
+  const likedIds = useLikedIds();
+  const toggleLike = useToggleLike();
+  const liked = track !== null && likedIds.has(track.id);
+  const lyrics = useLyrics(side === "lyrics" ? track : null);
+  const [menu, setMenu] = useState(false);
+  const close = () => usePanels.getState().showFull(false);
+
+  // It takes the focus, so the window's keys keep working, and gives it back.
+  useEffect(() => {
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    box.current?.focus({ preventScroll: true });
+    return () => before?.focus({ preventScroll: true });
+  }, []);
+
+  const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
+  const cover = track?.artworkUrl ? artworkUrl(track.artworkUrl, 500) : null;
+  const where = from(source);
+
+  return (
+    <section
+      ref={box}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Сейчас играет"
+      tabIndex={-1}
+      className="full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
+    >
+      {/* The light: the cover's glow, or the cover itself, blurred. */}
+      <div aria-hidden="true" className="grain pointer-events-none absolute inset-0">
+        {light === "glow" ? (
+          <div className="absolute inset-0" style={{ opacity: strength }}>
+            <Ribbon
+              playing={playing && track !== null}
+              energy={0.95}
+              pace={0.8}
+              loudness={loudness}
+              live={dancing ? liveLevels : null}
+              className="absolute inset-x-0 top-[12%] h-[70%] w-full scale-y-125"
+            />
+          </div>
+        ) : (
+          cover && (
+            <img
+              key={cover}
+              src={cover}
+              alt=""
+              className="cover-in absolute inset-0 size-full scale-125 object-cover blur-[80px] saturate-150"
+              style={{ opacity: strength }}
+            />
+          )
+        )}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(8_8_10/0.75)_100%)]" />
+      </div>
+
+      <header
+        data-tauri-drag-region
+        className={`relative z-10 flex h-[68px] shrink-0 items-center gap-3 pr-7 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
+      >
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Свернуть"
+          title="Свернуть (Esc)"
+          className={round}
+        >
+          <ChevronDown className="size-5" aria-hidden="true" />
+        </button>
+        <span className="font-bold text-[13px] text-white/60">Сейчас играет</span>
+        <div className="relative ml-auto">
+          <button
+            type="button"
+            onClick={() => setMenu((value) => !value)}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            aria-label="Ещё"
+            title="Ещё"
+            className={round}
+          >
+            <Ellipsis className="size-5" aria-hidden="true" />
+          </button>
+          {menu && <FullMenu onClose={() => setMenu(false)} />}
+        </div>
+      </header>
+
+      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1">
+        <div className="flex min-w-0 flex-col">
+          <Artwork
+            url={track?.artworkUrl ?? null}
+            size={500}
+            eager
+            className="aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)]"
+          />
+          <div className="mt-6 w-[min(52vh,40vw,520px)] min-w-0">
+            <h2
+              title={name?.title}
+              className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_rgb(0_0_0/0.4)]"
+            >
+              {name?.title ?? "Ничего не играет"}
+            </h2>
+            {track && name && (
+              <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-white/70">
+                <ArtistName
+                  track={track}
+                  name={name}
+                  className="min-w-0 truncate rounded text-left underline-offset-4 hover:text-white hover:underline"
+                />
+                {where && <span className="ml-1 min-w-0 truncate text-white/45"> · {where}</span>}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="h-full min-h-0 py-4 max-[1000px]:hidden">
+          {side === "lyrics" ? (
+            <FullLyrics view={lyrics} playing={playing && track !== null} />
+          ) : (
+            <Visualizer playing={playing && track !== null} />
+          )}
+        </div>
+      </div>
+
+      <footer className="relative z-10 shrink-0 px-[clamp(28px,5vw,72px)] pt-2 pb-8">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-white/60 tabular-nums">
+          <span className="min-w-[36px] text-right">{formatSeconds(position)}</span>
+          <WaveformSeek
+            loudness={loudness}
+            position={position}
+            duration={duration}
+            onSeek={seek}
+            disabled={!track}
+            mark={null}
+          />
+          <span className="min-w-[36px]">{formatSeconds(duration)}</span>
+        </div>
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center">
+          <div />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleShuffle}
+              disabled={!track || endless}
+              aria-pressed={shuffled}
+              aria-label="Перемешать"
+              title={endless ? "Подборка и так вперемешку" : "Перемешать (S)"}
+              className={`${bare} ${shuffled ? modeOn : ""}`}
+            >
+              <Shuffle className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={previous}
+              disabled={!track}
+              aria-label="Назад"
+              title="Назад (Shift+←)"
+              className={bare}
+            >
+              <SkipBack className="size-6" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={toggle}
+              disabled={!track}
+              aria-label={playing ? "Пауза" : "Играть"}
+              title={`${playing ? "Пауза" : "Играть"} (пробел)`}
+              className="mx-1 grid size-16 place-content-center rounded-full bg-white text-ink shadow-[0_10px_30px_-10px_rgb(0_0_0/0.8)] transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40"
+            >
+              {playing && buffering ? (
+                <LoaderCircle className="size-7 motion-safe:animate-spin" aria-hidden="true" />
+              ) : playing ? (
+                <Pause className="size-7 fill-current stroke-none" aria-hidden="true" />
+              ) : (
+                <Play
+                  className="size-7 translate-x-0.5 fill-current stroke-none"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => next("skip")}
+              disabled={!track || !canNext}
+              aria-label="Дальше"
+              title="Дальше (Shift+→)"
+              className={bare}
+            >
+              <SkipForward className="size-6" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={cycleRepeat}
+              disabled={!track}
+              aria-label="Повтор"
+              title="Повтор (R)"
+              className={`${bare} ${repeat !== "off" ? modeOn : ""}`}
+            >
+              <RepeatIcon className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={!track}
+              onClick={() => track && toggleLike(track, liked)}
+              aria-pressed={liked}
+              aria-label={liked ? "Убрать из лайков" : "В лайки"}
+              title={liked ? "Убрать из лайков" : "В лайки"}
+              className={bare}
+            >
+              <Heart
+                className={`size-6 ${liked ? "fill-glow-1 text-glow-1" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            {track && <DownloadButton track={track} look="tile" />}
+          </div>
+        </div>
+      </footer>
+    </section>
+  );
+}
+
+function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; playing: boolean }) {
+  switch (view.kind) {
+    case "synced":
+      return (
+        <div className="flex h-full min-h-0 flex-col">
+          <Synced lines={view.lines} big />
+        </div>
+      );
+    case "plain":
+      return (
+        <div className="lyrics-fade h-full overflow-y-auto overscroll-contain pr-4 pb-16">
+          {view.lines
+            .map((line, place) => ({ line, id: `${place}:${line}` }))
+            .map(({ line, id }) => (
+              <p
+                key={id}
+                className={`font-extrabold text-[24px] text-white/80 leading-[1.5] ${line ? "" : "h-5"}`}
+              >
+                {line}
+              </p>
+            ))}
+          <Source />
+        </div>
+      );
+    case "loading":
+      return null;
+    default:
+      // No words here: the sound itself takes the place.
+      return <Visualizer playing={playing} />;
+  }
+}
+
+function FullMenu({ onClose }: { onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const track = usePlayer(currentTrack);
+  const open = useOpener();
+  const side = useFull((s) => s.side);
+  const light = useFull((s) => s.light);
+  const strength = useFull((s) => s.strength[s.light]);
+  const { setSide, setLight, setStrength } = useFull.getState();
+
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) onClose();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey, true);
+    box.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [onClose]);
+
+  const leave = (then: () => void) => () => {
+    onClose();
+    usePanels.getState().showFull(false);
+    then();
+  };
+
+  const item =
+    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg";
+  const lights: [FullLight, string][] = [
+    ["glow", "Свечение"],
+    ["cover", "Обложка"],
+  ];
+  return (
+    <div
+      ref={box}
+      role="menu"
+      aria-label="Ещё"
+      className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+    >
+      <MenuItem
+        className={item}
+        icon={side === "lyrics" ? AudioLines : MicVocal}
+        onClick={() => setSide(side === "lyrics" ? "visualizer" : "lyrics")}
+      >
+        {side === "lyrics" ? "Визуализатор вместо текста" : "Текст песни"}
+      </MenuItem>
+      <div className="px-3 pt-2.5 pb-1 font-extrabold text-[12.5px] text-fg-faint">Свет</div>
+      {/* biome-ignore lint/a11y/useSemanticElements: two options of one menu, not a form */}
+      <div
+        role="group"
+        aria-label="Свет"
+        className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-white/[0.04] p-1"
+      >
+        {lights.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={light === id}
+            onClick={() => setLight(id)}
+            className={`h-8 rounded-lg font-bold text-[13px] transition-colors ${light === id ? "bg-white text-ink" : "text-fg-muted hover:text-fg"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
+        Сила
+        <input
+          type="range"
+          min={20}
+          max={100}
+          step={5}
+          value={Math.round(strength * 100)}
+          onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
+          aria-label="Сила света"
+          className="flex-1 accent-[var(--glow-1)]"
+        />
+      </label>
+      <div className="my-1 h-px bg-line" />
+      <MenuItem
+        className={item}
+        icon={ListMusic}
+        onClick={leave(() => usePanels.getState().showQueue(true))}
+      >
+        Очередь
+      </MenuItem>
+      <MenuItem
+        className={item}
+        icon={SlidersVertical}
+        onClick={leave(() => usePanels.getState().showSound(true))}
+      >
+        Звук
+      </MenuItem>
+      {track && (
+        <MenuItem className={item} icon={Sparkles} onClick={leave(() => open.track(track))}>
+          Открыть трек
+        </MenuItem>
+      )}
+      {track?.user && (
+        <MenuItem
+          className={item}
+          icon={SquareUserRound}
+          onClick={leave(() => track.user && open.artist(track.user))}
+        >
+          Перейти к артисту
+        </MenuItem>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({
+  className,
+  icon: Icon,
+  onClick,
+  children,
+}: {
+  className: string;
+  icon: typeof Heart;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick} className={className}>
+      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+      {children}
+    </button>
+  );
+}

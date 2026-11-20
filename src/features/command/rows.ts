@@ -13,6 +13,7 @@ import {
   Link,
   ListMusic,
   ListX,
+  Maximize2,
   MicVocal,
   Moon,
   Pause,
@@ -303,6 +304,16 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
           },
         );
       }
+      all.push({
+        id: "full",
+        kind: "command",
+        title: "Во весь экран",
+        line: "Большая обложка, текст или визуализатор",
+        aliases: ["во весь экран", "полный экран", "сейчас играет", "fullscreen", "визуализатор"],
+        icon: Maximize2,
+        keys: ["F"],
+        run: () => usePanels.getState().showFull(true),
+      });
       all.push({
         id: "lyrics",
         kind: "command",

@@ -8,6 +8,7 @@ import type { Nav } from "@/features/command/rows";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
 import { startDownloads } from "@/features/downloads/store";
+import { FullPlayer } from "@/features/fullscreen/FullPlayer";
 import { HomePage } from "@/features/home/HomePage";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import { LibraryPage } from "@/features/library/LibraryPage";
@@ -50,6 +51,7 @@ const KEYS: Named = { name: "Справка по клавишам", form: "f" };
 const DESK: Named = { name: "«Настроить подборку»", form: "n" };
 const SOUND: Named = { name: "«Звук»", form: "m" };
 const COMMAND: Named = { name: "Командная строка", form: "f" };
+const FULL: Named = { name: "«Сейчас играет»", form: "n" };
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
@@ -222,6 +224,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </Part>
         <Part name={SOUND} frames={null}>
           <SoundDesk />
+        </Part>
+        <Part name={FULL} frames={null}>
+          <FullPlayer />
         </Part>
         <Part name={COMMAND} frames={null}>
           <CommandLine nav={nav} />

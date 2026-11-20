@@ -96,6 +96,7 @@ const CODES: Record<KeyId, readonly string[]> = {
   mute: ["KeyM"],
   sound: ["KeyE"],
   lyrics: ["KeyL"],
+  full: ["KeyF"],
   queue: ["KeyQ"],
   shuffle: ["KeyS"],
   repeat: ["KeyR"],
