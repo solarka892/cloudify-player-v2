@@ -104,3 +104,17 @@ export function answerMirror(command: string, args: Record<string, unknown>): un
       return undefined;
   }
 }
+
+/** Own files have no stand-in: a browser tab cannot read the disk. `undefined` for other commands. */
+export function answerLocal(command: string): unknown {
+  switch (command) {
+    case "local_files":
+      return [];
+    case "add_local_files":
+      return { added: [], already: 0, unreadable: [] };
+    case "remove_local_files":
+      return 0;
+    default:
+      return undefined;
+  }
+}

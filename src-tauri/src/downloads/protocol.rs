@@ -6,7 +6,9 @@
 //!   as `<audio>` asks for it;
 //! - `…/cover/<id>`: the saved cover.
 //!
-//! Only saved tracks answer; everything else is a 404. The audio is sent
+//! - `…/local/<id>` and `…/local-cover/<id>`: the person's own files.
+//!
+//! Only saved tracks and own files answer; everything else is a 404. The audio is sent
 //! with `Access-Control-Allow-Origin: *` so it can go through Web Audio (the
 //! equaliser), like SoundCloud's own CDN.
 
@@ -17,11 +19,16 @@ use std::path::Path;
 use tauri::http::{Request, Response, StatusCode, header};
 
 use super::DownloadsState;
+use crate::local_files::{LocalFilesState, mime_of};
 
 /// The most one answer carries; the player asks again for the rest.
 const MAX_PIECE: u64 = 2 * 1024 * 1024;
 
-pub fn handle(downloads: &DownloadsState, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+pub fn handle(
+    downloads: &DownloadsState,
+    local: &LocalFilesState,
+    request: &Request<Vec<u8>>,
+) -> Response<Vec<u8>> {
     let path = percent_decode(request.uri().path());
     let mut parts = path.trim_start_matches('/').split('/');
     let (what, id, rest) = (parts.next(), parts.next(), parts.next());
@@ -34,6 +41,12 @@ pub fn handle(downloads: &DownloadsState, request: &Request<Vec<u8>>) -> Respons
     let found = match what {
         Some("track") => downloads.file(id),
         Some("cover") => downloads.cover(id),
+        // The person's own files: where they are on disk, never named in the address.
+        Some("local") => local.path(id).map(|path| {
+            let mime = mime_of(&path);
+            (path, mime)
+        }),
+        Some("local-cover") => local.cover(id),
         _ => None,
     };
     let Some((file, mime)) = found else {

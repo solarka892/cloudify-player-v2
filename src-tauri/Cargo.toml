@@ -27,6 +27,8 @@ stash.workspace = true
 lyrics.workspace = true
 url.workspace = true
 reqwest.workspace = true
+# «Добавить файлы…»: the system's own file picker.
+tauri-plugin-dialog = "2"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

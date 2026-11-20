@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 3;
+const SCHEMA_VERSION: i32 = 4;
 
 /// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
 const SCHEMA_V2: &str = "
@@ -25,6 +25,16 @@ CREATE TABLE mirror (
     key      TEXT PRIMARY KEY,
     json     TEXT NOT NULL,
     saved_at INTEGER NOT NULL
+) STRICT;
+";
+
+/// The person's own files in the library: where each is, and the track it is shown as.
+const SCHEMA_V4: &str = "
+CREATE TABLE locals (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    path     TEXT NOT NULL UNIQUE,
+    track    TEXT NOT NULL,
+    added_at INTEGER NOT NULL
 ) STRICT;
 ";
 
@@ -144,6 +154,12 @@ impl Stash {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V3)?;
             tx.pragma_update(None, "user_version", 3)?;
+            tx.commit()?;
+        }
+        if version < 4 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V4)?;
+            tx.pragma_update(None, "user_version", 4)?;
             tx.commit()?;
         }
         Ok(())
@@ -390,6 +406,66 @@ impl Stash {
         Ok(self.conn.execute("DELETE FROM lyrics", [])? as u64)
     }
 
+    // The person's own files -----------------------------------------------
+
+    /// Takes a file in; `None` when it is in already. The id is the row's own.
+    pub fn add_local(&mut self, path: &str, added_at: i64) -> Result<Option<i64>> {
+        let added = self.conn.execute(
+            "INSERT INTO locals (path, track, added_at) VALUES (?1, '{}', ?2)
+             ON CONFLICT (path) DO NOTHING",
+            params![path, added_at],
+        )?;
+        Ok((added == 1).then(|| self.conn.last_insert_rowid()))
+    }
+
+    /// The track a file is shown as, once its tags are read.
+    pub fn set_local_track(&mut self, id: i64, track: &Value) -> Result<()> {
+        self.conn.execute(
+            "UPDATE locals SET track = ?2 WHERE id = ?1",
+            params![id, track.to_string()],
+        )?;
+        Ok(())
+    }
+
+    /// Every own file, newest first: id, path, track.
+    pub fn locals(&self) -> Result<Vec<(i64, String, Value)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT id, path, track FROM locals ORDER BY added_at DESC, id DESC")?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        rows.map(|row| {
+            let (id, path, track) = row?;
+            Ok((id, path, serde_json::from_str(&track)?))
+        })
+        .collect()
+    }
+
+    pub fn local_path(&self, id: i64) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row("SELECT path FROM locals WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+            .optional()?)
+    }
+
+    /// Lets files go from the library (the files themselves stay where they are).
+    pub fn remove_locals(&mut self, ids: &[i64]) -> Result<u64> {
+        let mut removed = 0;
+        for id in ids {
+            removed += self
+                .conn
+                .execute("DELETE FROM locals WHERE id = ?1", [id])? as u64;
+        }
+        Ok(removed)
+    }
+
     // The library's mirror ------------------------------------------------
 
     /// What was kept under these keys, with when; keys never kept are left out.
@@ -578,6 +654,29 @@ mod tests {
         assert_eq!(stash.lyrics(2).unwrap(), Some((None, 20)));
         assert_eq!(stash.lyrics_count().unwrap(), (2, 1));
         assert_eq!(stash.forget_lyrics().unwrap(), 2);
+    }
+
+    #[test]
+    fn keeps_own_files_once_each() {
+        let mut stash = Stash::in_memory().unwrap();
+        let first = stash.add_local("/music/a.mp3", 1).unwrap().unwrap();
+        assert_eq!(stash.add_local("/music/a.mp3", 2).unwrap(), None);
+        let second = stash.add_local("/music/b.flac", 3).unwrap().unwrap();
+        stash
+            .set_local_track(first, &json!({ "title": "a" }))
+            .unwrap();
+        let all = stash.locals().unwrap();
+        assert_eq!(
+            all.iter().map(|(id, _, _)| *id).collect::<Vec<_>>(),
+            [second, first]
+        );
+        assert_eq!(all[1].2, json!({ "title": "a" }));
+        assert_eq!(
+            stash.local_path(second).unwrap().as_deref(),
+            Some("/music/b.flac")
+        );
+        assert_eq!(stash.remove_locals(&[first, 99]).unwrap(), 1);
+        assert_eq!(stash.locals().unwrap().len(), 1);
     }
 
     #[test]

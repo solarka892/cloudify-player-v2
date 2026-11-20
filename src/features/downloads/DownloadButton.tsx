@@ -1,4 +1,5 @@
 import { ArrowDownToLine, CircleArrowDown, Pause, Trash2, TriangleAlert } from "lucide-react";
+import { isLocal } from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import {
   canRetry,
@@ -16,6 +17,7 @@ import { formatCount } from "@/ui/format";
 
 /** Why a track can never be saved, if it cannot. */
 export function neverSaved(track: Track): string | null {
+  if (isLocal(track)) return "Это твой файл — он уже на компьютере";
   if (track.access.goPlus || track.access.preview) return "Go+ не скачивается";
   if (!canPlay(track)) return "Этот трек здесь не играет — скачать его нельзя";
   return null;

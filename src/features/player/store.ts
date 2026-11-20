@@ -38,7 +38,9 @@ export type QueueSource =
   /** The tracks sent in a conversation; the title is who it is with. */
   | { kind: "messages"; title: string }
   /** The tracks saved on this computer. */
-  | { kind: "downloads" };
+  | { kind: "downloads" }
+  /** The person's own files. */
+  | { kind: "files" };
 
 export type SkipReason = "skip" | "dislike" | "ended" | "unavailable";
 
@@ -201,6 +203,8 @@ function orderOf(source: QueueSource | null): string {
       return "переписки";
     case "downloads":
       return "загрузок";
+    case "files":
+      return "своих файлов";
     default:
       return "списка";
   }

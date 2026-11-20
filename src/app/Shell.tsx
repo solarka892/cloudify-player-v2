@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
@@ -173,7 +174,15 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     return {
       artist: (user) => show({ kind: "artist", user }),
       playlist: (playlist) => show({ kind: "playlist", playlist }),
-      track: (track) => show({ kind: "track", track }),
+      track: (track) => {
+        if (!isLocal(track)) {
+          show({ kind: "track", track });
+          return;
+        }
+        // An own file has no page on SoundCloud: it opens «Свои файлы».
+        useLibraryNav.getState().open({ kind: "section", section: "files" });
+        setTab("library");
+      },
     };
   }, []);
 

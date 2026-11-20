@@ -16,10 +16,12 @@ pub mod error;
 pub mod hls;
 pub mod id3;
 pub mod mp4;
+pub mod read;
 pub mod tags;
 
 pub use analyze::{ANALYSER_VERSION, Meter, SoundProfile, analyse_file, analyse_path};
 pub use error::{Error, Result};
 pub use hls::{MediaPlaylist, Segment, parse_media_playlist};
 pub use mp4::{Remuxer, SampleTable};
+pub use read::{AUDIO_EXTENSIONS, FileTags, read_file};
 pub use tags::{Cover, CoverKind, Tags};

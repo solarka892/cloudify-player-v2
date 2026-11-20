@@ -371,6 +371,7 @@ export interface PlaySource {
     | "notifications"
     | "messages"
     | "downloads"
+    | "files"
     | "other";
   /** A playlist's title, the search query, the artist, who a conversation is with. */
   title: string | null;

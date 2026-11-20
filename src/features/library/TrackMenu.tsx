@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine,
   AudioLines,
   CircleX,
+  FileX2,
   Link,
   ListPlus,
   ListStart,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { isLocal, removeLocalFiles } from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import { neverSaved } from "@/features/downloads/DownloadButton";
 import {
@@ -28,6 +31,7 @@ import {
 } from "@/features/downloads/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
+import { LOCAL_KEY } from "@/features/local/LocalFilesView";
 import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
@@ -86,6 +90,8 @@ export function TrackMenu({
   const download = useDownloadState(track.id);
   const never = neverSaved(track);
   const name = useShownName(track);
+  const own = isLocal(track);
+  const client = useQueryClient();
 
   useEffect(() => {
     if (picking) return;
@@ -137,77 +143,100 @@ export function TrackMenu({
       style={{ ...style, width: WIDTH }}
       className="fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
     >
-      <Item icon={AudioLines} onClick={done(() => open.track(track))}>
-        Открыть трек
-      </Item>
-      <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
-        Играть следующим
-      </Item>
-      <Item icon={ListPlus} onClick={() => setPicking(true)}>
-        Добавить в плейлист…
-      </Item>
-      {download.kind === "saved" ? (
-        <Item icon={Trash2} onClick={done(() => forgetCopies([track]))}>
-          Удалить скачанное
-        </Item>
-      ) : download.kind === "running" || download.kind === "queued" ? (
-        <Item icon={Pause} onClick={done(() => pauseTrack(track.id))}>
-          {download.kind === "running"
-            ? `Пауза · скачано ${Math.round(download.progress * 100)} %`
-            : "Пауза · ждёт очереди"}
-        </Item>
-      ) : download.kind === "paused" ||
-        (download.kind === "failed" && canRetry(download.reason)) ? (
-        <Item icon={ArrowDownToLine} onClick={done(() => resumeTrack(track.id))}>
-          {download.kind === "paused" ? "Продолжить загрузку" : "Скачать снова"}
-        </Item>
+      {own ? (
+        <>
+          <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
+            Играть следующим
+          </Item>
+          <Item
+            icon={FileX2}
+            onClick={done(() => {
+              void removeLocalFiles([track.id]).then(() => {
+                void client.invalidateQueries({ queryKey: LOCAL_KEY });
+                usePlayer
+                  .getState()
+                  .say(`Убрал «${track.title}» из своих файлов — сам файл на месте`);
+              });
+            })}
+          >
+            Убрать из «Своих файлов»
+          </Item>
+        </>
       ) : (
-        <Item
-          icon={ArrowDownToLine}
-          disabled={never !== null || download.kind === "failed"}
-          onClick={done(() => void saveTracks([track]))}
-        >
-          {never ?? "Скачать"}
-        </Item>
+        <>
+          <Item icon={AudioLines} onClick={done(() => open.track(track))}>
+            Открыть трек
+          </Item>
+          <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
+            Играть следующим
+          </Item>
+          <Item icon={ListPlus} onClick={() => setPicking(true)}>
+            Добавить в плейлист…
+          </Item>
+          {download.kind === "saved" ? (
+            <Item icon={Trash2} onClick={done(() => forgetCopies([track]))}>
+              Удалить скачанное
+            </Item>
+          ) : download.kind === "running" || download.kind === "queued" ? (
+            <Item icon={Pause} onClick={done(() => pauseTrack(track.id))}>
+              {download.kind === "running"
+                ? `Пауза · скачано ${Math.round(download.progress * 100)} %`
+                : "Пауза · ждёт очереди"}
+            </Item>
+          ) : download.kind === "paused" ||
+            (download.kind === "failed" && canRetry(download.reason)) ? (
+            <Item icon={ArrowDownToLine} onClick={done(() => resumeTrack(track.id))}>
+              {download.kind === "paused" ? "Продолжить загрузку" : "Скачать снова"}
+            </Item>
+          ) : (
+            <Item
+              icon={ArrowDownToLine}
+              disabled={never !== null || download.kind === "failed"}
+              onClick={done(() => void saveTracks([track]))}
+            >
+              {never ?? "Скачать"}
+            </Item>
+          )}
+          {download.kind !== "none" && download.kind !== "saved" && (
+            <Item icon={CircleX} onClick={done(() => cancelTrack(track.id))}>
+              Отменить загрузку
+            </Item>
+          )}
+          {name.fixable && (
+            <Item
+              icon={name.fixed ? Undo2 : WandSparkles}
+              onClick={done(() => useNames.getState().setUploaded(track.id, name.fixed))}
+            >
+              {name.fixed ? "Как загружено" : "Настоящее имя"}
+            </Item>
+          )}
+          <Item icon={Radio} onClick={done(() => void playRadio(track))}>
+            Радио по треку
+          </Item>
+          <Item
+            icon={UserRound}
+            disabled={!artist}
+            onClick={done(() => {
+              if (artist) open.artist(artist);
+            })}
+          >
+            Перейти к артисту
+          </Item>
+          <Item
+            icon={Link}
+            disabled={!track.permalinkUrl}
+            onClick={done(() => {
+              if (!track.permalinkUrl) return;
+              navigator.clipboard.writeText(track.permalinkUrl).then(
+                () => say("Ссылка на трек скопирована"),
+                () => say("Не получилось скопировать ссылку"),
+              );
+            })}
+          >
+            Скопировать ссылку
+          </Item>
+        </>
       )}
-      {download.kind !== "none" && download.kind !== "saved" && (
-        <Item icon={CircleX} onClick={done(() => cancelTrack(track.id))}>
-          Отменить загрузку
-        </Item>
-      )}
-      {name.fixable && (
-        <Item
-          icon={name.fixed ? Undo2 : WandSparkles}
-          onClick={done(() => useNames.getState().setUploaded(track.id, name.fixed))}
-        >
-          {name.fixed ? "Как загружено" : "Настоящее имя"}
-        </Item>
-      )}
-      <Item icon={Radio} onClick={done(() => void playRadio(track))}>
-        Радио по треку
-      </Item>
-      <Item
-        icon={UserRound}
-        disabled={!artist}
-        onClick={done(() => {
-          if (artist) open.artist(artist);
-        })}
-      >
-        Перейти к артисту
-      </Item>
-      <Item
-        icon={Link}
-        disabled={!track.permalinkUrl}
-        onClick={done(() => {
-          if (!track.permalinkUrl) return;
-          navigator.clipboard.writeText(track.permalinkUrl).then(
-            () => say("Ссылка на трек скопирована"),
-            () => say("Не получилось скопировать ссылку"),
-          );
-        })}
-      >
-        Скопировать ссылку
-      </Item>
     </div>,
     document.body,
   );

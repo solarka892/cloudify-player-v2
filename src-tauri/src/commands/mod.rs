@@ -8,6 +8,7 @@ pub mod home;
 pub mod inbox;
 pub mod library;
 pub mod links;
+pub mod local_files;
 pub mod lyrics;
 pub mod mirror;
 pub mod my_playlists;

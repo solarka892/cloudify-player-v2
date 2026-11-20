@@ -15,6 +15,7 @@ import {
   useAllPlaylists,
   useAllReposts,
 } from "@/features/library/queries";
+import { useLocalFiles } from "@/features/local/LocalFilesView";
 import { formatCount } from "@/ui/format";
 
 const ORDER: SectionId[] = [
@@ -27,6 +28,7 @@ const ORDER: SectionId[] = [
   "stations",
   "history",
   "downloads",
+  "files",
 ];
 
 /** How much each section holds, as each list arrives. Stations and history have no count. */
@@ -39,8 +41,10 @@ export function useSectionCounts(me: Me): Partial<Record<SectionId, number | nul
   const followings = useAllFollowings();
   const likedAlbums = liked.items.filter((playlist) => playlist.isAlbum).length;
   const saved = useSavedTracks().length;
+  const ownFiles = useLocalFiles().data?.length ?? 0;
   return {
     downloads: saved > 0 ? saved : null,
+    files: ownFiles > 0 ? ownFiles : null,
     likes: likes.complete ? likes.items.length : me.user.likesCount,
     playlists:
       own.complete && liked.complete

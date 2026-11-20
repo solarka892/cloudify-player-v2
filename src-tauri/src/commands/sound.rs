@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::downloads::DownloadsState;
 use crate::error::CommandResult;
+use crate::local_files::LocalFilesState;
 use crate::sounds::{KnownSound, SoundsState};
 use crate::state::AppState;
 
@@ -14,10 +15,11 @@ pub async fn sound_profile(
     track_id: u64,
     state: State<'_, AppState>,
     downloads: State<'_, DownloadsState>,
+    local: State<'_, LocalFilesState>,
     sounds: State<'_, SoundsState>,
 ) -> CommandResult<Option<KnownSound>> {
     let client = state.client().await.clone();
-    sounds.measure(&client, &downloads, track_id).await
+    sounds.measure(&client, &downloads, &local, track_id).await
 }
 
 /// What is already known of these tracks' sound, without measuring anything.

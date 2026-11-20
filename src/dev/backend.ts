@@ -30,7 +30,7 @@ import { answerHome, type HomePools, ROW_PLAYLISTS } from "@/dev/home";
 import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
-import { answerMirror, answerSound } from "@/dev/sound";
+import { answerLocal, answerMirror, answerSound } from "@/dev/sound";
 
 const art = (key: string, ext = "jpg") => `https://i1.sndcdn.com/artworks-${key}-large.${ext}`;
 
@@ -832,6 +832,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (measured !== undefined) return measured;
       const mirrored = answerMirror(command, args);
       if (mirrored !== undefined) return mirrored;
+      const own = answerLocal(command);
+      if (own !== undefined) return own;
       const home = answerHome(command, args, homePools);
       if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);

@@ -1,6 +1,7 @@
 import { type InfiniteData, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { likeTrack, unlikeTrack } from "@/api/library";
+import { isLocal } from "@/api/localFiles";
 import type { LikedTrack, Page, Track } from "@/api/types";
 import { noteLiked } from "@/features/diary/record";
 import { useAllLikes } from "@/features/library/queries";
@@ -217,7 +218,14 @@ export function useUnlikesOnExit() {
 export function useToggleLike() {
   const client = useQueryClient();
   return useCallback(
-    (track: Track, liked: boolean) => (liked ? unlike(client, track) : like(client, track)),
+    (track: Track, liked: boolean) => {
+      if (isLocal(track)) {
+        usePlayer.getState().say("Свой файл нельзя лайкнуть: его нет на SoundCloud");
+        return;
+      }
+      if (liked) unlike(client, track);
+      else like(client, track);
+    },
     [client],
   );
 }

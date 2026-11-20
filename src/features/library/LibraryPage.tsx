@@ -16,6 +16,7 @@ import { OverviewView } from "@/features/library/views/OverviewView";
 import { FollowingsView, StationsView } from "@/features/library/views/PeopleViews";
 import { PlaylistView } from "@/features/library/views/PlaylistView";
 import { HistoryView, LikesWallView, RepostsView } from "@/features/library/views/WallViews";
+import { LocalFilesView } from "@/features/local/LocalFilesView";
 import { Part } from "@/features/problems/Part";
 import type { Part as Named } from "@/features/problems/words";
 import { TrackView } from "@/features/track/TrackView";
@@ -94,6 +95,8 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
           return <HistoryView me={me} />;
         case "downloads":
           return <DownloadsView me={me} />;
+        case "files":
+          return <LocalFilesView me={me} />;
       }
   }
 }

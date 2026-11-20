@@ -7,6 +7,7 @@ mod diary_file;
 mod downloads;
 mod error;
 mod keychain;
+mod local_files;
 mod lyrics_cache;
 mod me_file;
 mod resume_file;
@@ -20,6 +21,7 @@ use tauri::{Manager, WindowEvent};
 
 use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
+use crate::local_files::LocalFilesState;
 use crate::lyrics_cache::LyricsState;
 use crate::resume_file::ResumeFiles;
 use crate::sounds::SoundsState;
@@ -33,12 +35,14 @@ pub fn run() {
     tauri::Builder::default()
         .manage(state)
         .manage(WeatherState::new())
+        .plugin(tauri_plugin_dialog::init())
         // Saved tracks and their covers, read by the window as `cloudify://localhost/track/<id>`.
         .register_asynchronous_uri_scheme_protocol("cloudify", |context, request, responder| {
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let downloads = app.state::<DownloadsState>();
-                responder.respond(downloads::protocol::handle(&downloads, &request));
+                let local = app.state::<LocalFilesState>();
+                responder.respond(downloads::protocol::handle(&downloads, &local, &request));
             });
         })
         .setup(|app| {
@@ -65,7 +69,8 @@ pub fn run() {
             app.manage(downloads);
             app.manage(SoundsState::new(stash.clone()));
             app.manage(LyricsState::new(stash.clone()));
-            app.manage(commands::mirror::MirrorState(stash));
+            app.manage(commands::mirror::MirrorState(stash.clone()));
+            app.manage(LocalFilesState::new(stash, data.as_deref().ok()));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
                 Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
@@ -189,6 +194,9 @@ pub fn run() {
             commands::mirror::mirror_read,
             commands::mirror::mirror_keep,
             commands::mirror::mirror_forget,
+            commands::local_files::local_files,
+            commands::local_files::add_local_files,
+            commands::local_files::remove_local_files,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { create } from "zustand";
+import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 
@@ -12,7 +13,8 @@ export type SectionId =
   | "followings"
   | "stations"
   | "history"
-  | "downloads";
+  | "downloads"
+  | "files";
 
 export const SECTION_NAMES: Record<SectionId, string> = {
   all: "Библиотека",
@@ -24,6 +26,7 @@ export const SECTION_NAMES: Record<SectionId, string> = {
   stations: "Станции",
   history: "История",
   downloads: "Загрузки",
+  files: "Свои файлы",
 };
 
 /**
@@ -91,7 +94,9 @@ export function useOpener(): Opener {
         playlist: (playlist) =>
           open({ kind: "playlist", playlist, from: sectionOf(useLibraryNav.getState().view) }),
         track: (track) =>
-          open({ kind: "track", track, from: sectionOf(useLibraryNav.getState().view) }),
+          isLocal(track)
+            ? open({ kind: "section", section: "files" })
+            : open({ kind: "track", track, from: sectionOf(useLibraryNav.getState().view) }),
       },
     [own, open],
   );

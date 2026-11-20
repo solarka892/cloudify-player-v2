@@ -2,6 +2,7 @@ import type Hls from "hls.js";
 import { isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
+import { isLocal, localTrackUrl } from "@/api/localFiles";
 import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
 import { savedCopy } from "@/features/downloads/store";
@@ -293,6 +294,16 @@ export function startAudioEngine(): () => void {
     track: Track,
     copy: boolean,
   ): Promise<{ source: Stream; local: boolean }> => {
+    if (isLocal(track)) {
+      // The person's own file: from where it is, through the app's protocol.
+      const url = localTrackUrl(track.id);
+      if (!url) throw new ApiError("not-available", "own files play only in the app");
+      // Not a «copy»: there is no stream to fall back on, so a failure is a failure.
+      return {
+        source: { url, protocol: "progressive", mimeType: "audio/mpeg", preview: false },
+        local: false,
+      };
+    }
     const saved = copy ? savedCopy(track.id) : null;
     const local = saved ? savedTrackUrl(track.id) : null;
     if (saved && local) {

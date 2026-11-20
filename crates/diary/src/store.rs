@@ -94,6 +94,8 @@ pub enum SourceKind {
     Messages,
     /// The tracks saved on this computer («Загрузки»).
     Downloads,
+    /// The person's own files («Свои файлы»).
+    Files,
     /// A kind this version does not know (written by a newer one).
     #[serde(other)]
     Other,
@@ -116,6 +118,7 @@ impl SourceKind {
             Self::Notifications => "notifications",
             Self::Messages => "messages",
             Self::Downloads => "downloads",
+            Self::Files => "files",
             Self::Other => "other",
         }
     }

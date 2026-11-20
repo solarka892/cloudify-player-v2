@@ -19,6 +19,7 @@ use url::Url;
 
 use crate::downloads::{DownloadsState, Shape, now_ms, shape_of};
 use crate::error::{CommandError, CommandResult};
+use crate::local_files::LocalFilesState;
 use crate::stash_file::SharedStash;
 
 /// Segments measured from a stream (about ten seconds each).
@@ -81,8 +82,11 @@ impl SoundsState {
         &self,
         client: &Client,
         downloads: &DownloadsState,
+        local: &LocalFilesState,
         track_id: u64,
     ) -> CommandResult<Option<KnownSound>> {
+        // An own file is measured whole, from where it is.
+        let own = local.path(track_id);
         if let Some(known) = self.known(&[track_id])?.into_iter().next() {
             // A part measured earlier gives way once the whole track is saved.
             if known.whole || downloads.file(track_id).is_none() {
@@ -100,8 +104,9 @@ impl SoundsState {
         {
             return Ok(Some(known));
         }
-        let (profile, whole) = match downloads.file(track_id) {
-            Some((path, _)) => (blocking(move || analyse_path(&path)).await?, true),
+        let saved = downloads.file(track_id).map(|(path, _)| path).or(own);
+        let (profile, whole) = match saved {
+            Some(path) => (blocking(move || analyse_path(&path)).await?, true),
             None => {
                 let (bytes, extension) = sample(client, track_id).await?;
                 (

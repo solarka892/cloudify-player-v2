@@ -2,6 +2,7 @@ import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tans
 import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { diaryTaste } from "@/api/diary";
+import { isLocal } from "@/api/localFiles";
 import { relatedTracks, trackStation } from "@/api/player";
 import { soundProfilesKnown } from "@/api/sound";
 import type { DiaryTaste, Track } from "@/api/types";
@@ -198,12 +199,12 @@ function seedsOf(
   likes: readonly Track[],
 ): { stations: Seed[]; related: Seed[] } {
   const finished = (taste?.finished ?? [])
-    .filter((f) => canPlay(f.track))
+    .filter((f) => canPlay(f.track) && !isLocal(f.track))
     .slice(0, SEEDS)
     .map((f): Seed => ({ track: f.track, reason: "finished", at: f.at }));
   if (finished.length > 0) return { stations: finished, related: finished };
   // Nothing heard out yet: the radio grows from what played last, as it always did.
-  const played = history.find(canPlay);
+  const played = history.find((track) => canPlay(track) && !isLocal(track));
   if (played) return { stations: [{ track: played, reason: "played", at: null }], related: [] };
   const liked = likes.find(canPlay);
   return { stations: liked ? [{ track: liked, reason: "liked", at: null }] : [], related: [] };

@@ -186,6 +186,7 @@ const BARE_SOURCES = new Set([
   "feed",
   "notifications",
   "downloads",
+  "files",
 ]);
 const TITLED_SOURCES = new Set(["artist", "station", "search", "diary", "messages"]);
 
