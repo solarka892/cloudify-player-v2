@@ -16,9 +16,27 @@
   --color-fg-faint: rgb(244 244 246 / 0.5);
   /* Text on the white pills. */
   --color-ink: #0b0b0d;
+  /* The primary pill and the knobs: white on the dark ground. */
+  --color-pill: #ffffff;
+  /* What a translucent wash is made of: white on dark (the light theme turns it to black). */
+  --color-tint: #ffffff;
   /* The translucent fill of what sits on the light, and its hover: see DESIGN.md «Smoke». */
   --color-smoke: rgb(10 10 12 / 0.62);
+  --color-smoke-deep: rgb(10 10 12 / 0.72);
+  --color-smoke-light: rgb(10 10 12 / 0.45);
   --color-smoke-hover: rgb(40 40 46 / 0.72);
+  /* Smoke that must read over anything (a tooltip over a waveform), and the
+     raised grey glass of the floating rounds and the month handle. */
+  --color-smoke-solid: rgb(10 10 12 / 0.86);
+  --color-glass: rgb(24 24 28 / 0.83);
+  --color-glass-hover: rgb(40 40 46 / 0.91);
+  /* The 1 px inner edge of smoke. */
+  --color-rim: rgb(255 255 255 / 0.16);
+  /* What panels cast, and the haze behind big words over the light. */
+  --color-shadow: rgb(0 0 0 / 0.8);
+  --color-haze: rgb(0 0 0 / 0.38);
+  /* Text and marks on the glow colours: always dark, the glow is bright in both themes. */
+  --color-on-glow: #0b0b0d;
 
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
@@ -44,6 +62,69 @@
   --color-glow-1: var(--glow-1);
   --color-glow-2: var(--glow-2);
   --color-glow-3: var(--glow-3);
+}
+
+/*
+ * The light theme: the same room with the lights on. Chosen in the account
+ * menu («Тема»); «как в системе» is resolved to one of the two by
+ * features/theme/theme.ts. The music still paints: the glow colours are the
+ * cover's either way. A `.dark-room` (the full-screen player, a stage lit by
+ * the cover) stays dark whatever the theme.
+ */
+@layer base {
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --color-ground: #f4f3f0;
+    --color-panel: #ffffff;
+    --color-panel-hover: #ecebe7;
+    --color-dock: #faf9f7;
+    --color-line: rgb(0 0 0 / 0.09);
+    --color-fg: #141416;
+    --color-fg-muted: rgb(20 20 22 / 0.64);
+    --color-fg-faint: rgb(20 20 22 / 0.52);
+    --color-ink: #ffffff;
+    --color-pill: #141416;
+    --color-tint: #000000;
+    --color-smoke: rgb(255 255 255 / 0.62);
+    --color-smoke-deep: rgb(255 255 255 / 0.78);
+    --color-smoke-light: rgb(255 255 255 / 0.5);
+    --color-smoke-hover: rgb(255 255 255 / 0.86);
+    --color-smoke-solid: rgb(255 255 255 / 0.9);
+    --color-glass: rgb(255 255 255 / 0.82);
+    --color-glass-hover: rgb(255 255 255 / 0.95);
+    --color-rim: rgb(0 0 0 / 0.12);
+    --color-shadow: rgb(0 0 0 / 0.22);
+    --color-haze: rgb(255 255 255 / 0.55);
+  }
+  :root[data-theme="light"] .dark-room {
+    color-scheme: dark;
+    color: var(--color-fg);
+    --color-ground: #08080a;
+    --color-panel: #121215;
+    --color-panel-hover: #18181c;
+    --color-dock: #0c0c0f;
+    --color-line: rgb(255 255 255 / 0.08);
+    --color-fg: #f4f4f6;
+    --color-fg-muted: rgb(244 244 246 / 0.62);
+    --color-fg-faint: rgb(244 244 246 / 0.5);
+    --color-ink: #0b0b0d;
+    --color-pill: #ffffff;
+    --color-tint: #ffffff;
+    --color-smoke: rgb(10 10 12 / 0.62);
+    --color-smoke-deep: rgb(10 10 12 / 0.72);
+    --color-smoke-light: rgb(10 10 12 / 0.45);
+    --color-smoke-hover: rgb(40 40 46 / 0.72);
+    --color-smoke-solid: rgb(10 10 12 / 0.86);
+    --color-glass: rgb(24 24 28 / 0.83);
+    --color-glass-hover: rgb(40 40 46 / 0.91);
+    --color-rim: rgb(255 255 255 / 0.16);
+    --color-shadow: rgb(0 0 0 / 0.8);
+    --color-haze: rgb(0 0 0 / 0.38);
+  }
+  /* No network: the light goes grey, and on a light ground it fades rather than darkens. */
+  :root[data-theme="light"] [data-light="out"] .ribbon-fade {
+    filter: grayscale(1) opacity(0.55);
+  }
 }
 
 @layer base {
@@ -87,7 +168,7 @@
 
   ::selection {
     background: var(--glow-1);
-    color: var(--color-ink);
+    color: var(--color-on-glow);
   }
 
   :focus-visible {
@@ -97,7 +178,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+    scrollbar-color: var(--color-rim) transparent;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -109,10 +190,10 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.16) padding-box;
+    background: var(--color-rim) padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(255 255 255 / 0.26);
+    background-color: color-mix(in srgb, var(--color-tint) 26%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -183,7 +264,7 @@
     pointer-events: none;
     background: conic-gradient(
       var(--glow-1) calc(var(--done, 0) * 1turn),
-      rgb(255 255 255 / 0.1) 0
+      color-mix(in srgb, var(--color-tint) 10%, transparent) 0
     );
     -webkit-mask: radial-gradient(
       farthest-side,

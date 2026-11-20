@@ -71,7 +71,7 @@ function FitTitle({ title, className = "" }: { title: string; className?: string
     <h1
       ref={heading}
       style={{ fontSize: `${fit.size}px`, WebkitLineClamp: fit.lines }}
-      className={`font-display font-extrabold leading-[0.92] tracking-[-0.055em] [overflow-wrap:anywhere] [text-shadow:0_10px_50px_rgb(0_0_0/0.35)] ${fit.lines === 1 ? "whitespace-nowrap" : "line-clamp-2 text-balance"} ${className}`}
+      className={`font-display font-extrabold leading-[0.92] tracking-[-0.055em] [overflow-wrap:anywhere] [text-shadow:0_10px_50px_var(--color-haze)] ${fit.lines === 1 ? "whitespace-nowrap" : "line-clamp-2 text-balance"} ${className}`}
     >
       {title}
     </h1>
@@ -104,7 +104,7 @@ export function StageHeader({
           <button
             type="button"
             onClick={back.onClick}
-            className="-ml-1.5 mb-3 flex h-8 items-center gap-1 rounded-full pr-3 pl-1.5 font-bold text-[14px] text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            className="-ml-1.5 mb-3 flex h-8 items-center gap-1 rounded-full pr-3 pl-1.5 font-bold text-[14px] text-tint/75 transition-colors hover:bg-tint/10 hover:text-fg"
           >
             <ChevronLeft className="size-[18px]" aria-hidden="true" />
             {back.label}
@@ -127,7 +127,7 @@ export function StageHeader({
         ) : (
           <FitTitle title={title} />
         )}
-        <p className="mt-[18px] max-w-[60ch] text-[17px] text-white/80 leading-[1.45] [text-shadow:0_2px_16px_rgb(0_0_0/0.4)]">
+        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)]">
           {lead}
         </p>
         {actions && <div className="mt-[26px] flex items-center gap-3">{actions}</div>}
@@ -305,7 +305,7 @@ function JumpButton({ loading }: { loading: Loading | null }) {
       title={title}
       aria-hidden={way ? undefined : true}
       tabIndex={way ? undefined : -1}
-      className={`absolute right-2 bottom-5 grid size-10 place-content-center rounded-full bg-[rgb(26_26_30/0.84)] text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16),0_12px_30px_-12px_rgb(0_0_0/0.85)] backdrop-blur-[20px] backdrop-saturate-[1.4] transition-[opacity,translate,scale,background-color,color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[rgb(48_48_54/0.92)] hover:text-white motion-reduce:translate-y-0 motion-reduce:scale-100 ${way ? "pointer-events-auto opacity-100" : "translate-y-2.5 scale-[0.94] opacity-0"}`}
+      className={`absolute right-2 bottom-5 grid size-10 place-content-center rounded-full bg-[var(--color-glass)] text-tint/85 shadow-[inset_0_0_0_1px_var(--color-rim),0_12px_30px_-12px_var(--color-shadow)] backdrop-blur-[20px] backdrop-saturate-[1.4] transition-[opacity,translate,scale,background-color,color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[var(--color-glass-hover)] hover:text-fg motion-reduce:translate-y-0 motion-reduce:scale-100 ${way ? "pointer-events-auto opacity-100" : "translate-y-2.5 scale-[0.94] opacity-0"}`}
     >
       {arriving && (
         <span
@@ -327,7 +327,7 @@ function JumpButton({ loading }: { loading: Loading | null }) {
 
 /** The opened thing's face beside its name, the size of the home hero's cover. */
 export const asideCover =
-  "w-[clamp(180px,20cqi,240px)] rounded-[26px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)]";
+  "w-[clamp(180px,20cqi,240px)] rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)]";
 
 /** «120 из 1 312» for the filter field, or nothing while it is empty. */
 export function foundLine(filtering: boolean, shown: number, total: number): string | null {
@@ -335,10 +335,10 @@ export function foundLine(filtering: boolean, shown: number, total: number): str
 }
 
 export const primaryButton =
-  "flex h-[54px] shrink-0 items-center gap-2.5 rounded-full bg-white pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100";
+  "flex h-[54px] shrink-0 items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100";
 
 export const roundButton =
-  "grid size-[54px] shrink-0 place-content-center rounded-full bg-[rgb(10_10_12/0.62)] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.72)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[rgb(10_10_12/0.62)]";
+  "grid size-[54px] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
 
 /** The stage's filter. ⌘F / Ctrl+F jumps here; Escape empties it. */
 export function FilterField({
@@ -371,7 +371,7 @@ export function FilterField({
     <label
       // Smoke, not the top bar's veil: the field sits on the light, and a white
       // wash vanishes into its brightest band.
-      className={`flex h-10 min-w-[150px] shrink items-center gap-2.5 rounded-[20px] bg-[rgb(10_10_12/0.62)] pr-1.5 pl-4 text-white/70 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors focus-within:bg-[rgb(40_40_46/0.72)] w-[340px]`}
+      className={`flex h-10 min-w-[150px] shrink items-center gap-2.5 rounded-[20px] bg-[var(--color-smoke)] pr-1.5 pl-4 text-tint/70 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors focus-within:bg-[var(--color-smoke-hover)] w-[340px]`}
     >
       <Search className="size-[18px] shrink-0" aria-hidden="true" />
       <input
@@ -387,10 +387,10 @@ export function FilterField({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-full min-w-0 flex-1 bg-transparent font-semibold text-fg outline-none placeholder:text-white/70 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 bg-transparent font-semibold text-fg outline-none placeholder:text-tint/70 [&::-webkit-search-cancel-button]:hidden"
       />
       {found && (
-        <span className="shrink-0 whitespace-nowrap font-bold text-[12.5px] text-white/65 tabular-nums">
+        <span className="shrink-0 whitespace-nowrap font-bold text-[12.5px] text-tint/65 tabular-nums">
           {found}
         </span>
       )}
@@ -402,7 +402,7 @@ export function FilterField({
             input.current?.focus();
           }}
           aria-label="Очистить"
-          className="grid size-7 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/10 hover:text-fg"
+          className="grid size-7 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
         >
           <X className="size-4" aria-hidden="true" />
         </button>

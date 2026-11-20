@@ -87,7 +87,7 @@ export function Panel({
           ? { left: place.left, top: place.top, maxHeight: place.height, width }
           : { left: -9999, top: 0, width }
       }
-      className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] drop-in"
+      className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)] drop-in"
     >
       {children}
     </div>,
@@ -113,4 +113,4 @@ export function PanelText({ children }: { children: ReactNode }) {
 
 /** A row of a panel's list: an icon, words, pressed or not. */
 export const panelOption =
-  "flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg aria-checked:bg-white/10 aria-checked:text-fg";
+  "flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg focus-visible:bg-tint/[0.06] focus-visible:text-fg aria-checked:bg-tint/10 aria-checked:text-fg";

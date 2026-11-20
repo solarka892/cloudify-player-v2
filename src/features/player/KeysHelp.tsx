@@ -143,7 +143,7 @@ export function Keys({ caps, small = false }: { caps: readonly Cap[]; small?: bo
           <kbd
             key={cap}
             aria-label={arrow?.name}
-            className={`inline-grid place-content-center whitespace-nowrap rounded-[7px] bg-white/[0.07] font-extrabold font-sans text-fg shadow-[inset_0_-1px_0_rgb(255_255_255/0.06)] ${size}`}
+            className={`inline-grid place-content-center whitespace-nowrap rounded-[7px] bg-tint/[0.07] font-extrabold font-sans text-fg shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--color-tint)_6%,transparent)] ${size}`}
           >
             {arrow ? <arrow.icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" /> : cap}
           </kbd>
@@ -224,7 +224,7 @@ function KeysSheet() {
       role="dialog"
       aria-labelledby="keys-title"
       tabIndex={-1}
-      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] grid grid-cols-[auto_minmax(0,1fr)] items-start gap-9 rounded-t-[22px] border border-line border-b-0 bg-panel px-8 py-[22px] shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.8)] outline-none"
+      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] grid grid-cols-[auto_minmax(0,1fr)] items-start gap-9 rounded-t-[22px] border border-line border-b-0 bg-panel px-8 py-[22px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none"
     >
       <div aria-hidden="true" className="grid gap-1" onPointerLeave={() => point([], [])}>
         {ROWS.map((row, r) => (
@@ -275,14 +275,14 @@ function KeysSheet() {
             onClick={close}
             aria-label="Закрыть"
             title="Закрыть (Esc или ?)"
-            className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+            className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
         </header>
         <div
           aria-live="polite"
-          className="mt-3.5 flex min-h-[62px] flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] bg-white/5 px-3.5 py-3"
+          className="mt-3.5 flex min-h-[62px] flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] bg-tint/5 px-3.5 py-3"
         >
           {said.length > 0 ? (
             said.map((id) => {
@@ -314,7 +314,7 @@ function KeysSheet() {
               onPointerEnter={() => point([line.id], CODES[line.id])}
               onPointerLeave={() => point([], [])}
               className={`-mx-1.5 flex min-h-[30px] break-inside-avoid items-center justify-between gap-2.5 rounded-lg px-1.5 text-[13px] transition-colors ${
-                said.includes(line.id) ? "bg-white/[0.06] text-fg" : "text-fg-muted"
+                said.includes(line.id) ? "bg-tint/[0.06] text-fg" : "text-fg-muted"
               }`}
             >
               <span>{line.label}</span>
@@ -350,10 +350,10 @@ function KeyCap({
   onPoint: () => void;
 }) {
   const look = hot
-    ? "bg-glow-1 text-ink"
+    ? "bg-glow-1 text-on-glow"
     : used
-      ? "bg-white/10 text-fg shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--glow-1)_70%,transparent)]"
-      : "bg-white/[0.035] text-white/20";
+      ? "bg-tint/10 text-fg shadow-[inset_0_-2px_0_color-mix(in_srgb,var(--glow-1)_70%,transparent)]"
+      : "bg-tint/[0.035] text-tint/20";
   return (
     <span
       onPointerEnter={used ? onPoint : undefined}

@@ -32,8 +32,8 @@ export function LearnBadge({
       }
       className={`inline-flex h-7 shrink-0 items-center gap-2 rounded-full pr-3 pl-2.5 font-bold text-[12.5px] ${
         onLight
-          ? "bg-[rgb(10_10_12/0.66)] text-white/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-[6px]"
-          : "bg-white/[0.06] text-fg-muted"
+          ? "bg-[var(--color-smoke)] text-tint/85 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px]"
+          : "bg-tint/[0.06] text-fg-muted"
       }`}
     >
       <span aria-hidden="true" className="flex gap-0.5">
@@ -41,7 +41,7 @@ export function LearnBadge({
           <i
             // biome-ignore lint/suspicious/noArrayIndexKey: ten fixed marks
             key={i}
-            className={`h-2.5 w-1 rounded-sm ${i < lit ? "bg-glow-1" : "bg-white/[0.22]"}`}
+            className={`h-2.5 w-1 rounded-sm ${i < lit ? "bg-glow-1" : "bg-tint/[0.22]"}`}
           />
         ))}
       </span>

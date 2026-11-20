@@ -148,7 +148,7 @@ function NewPlaylistButton() {
         type="button"
         onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
         aria-expanded={anchor !== null}
-        className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.07] px-4 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:bg-white/[0.12] hover:text-fg aria-expanded:bg-white/[0.12] aria-expanded:text-fg"
+        className="inline-flex h-9 items-center gap-2 rounded-full bg-tint/[0.07] px-4 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg aria-expanded:bg-tint/[0.12] aria-expanded:text-fg"
       >
         <Plus className="size-4" aria-hidden="true" />
         Новый плейлист

@@ -60,7 +60,7 @@ function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: 
               type="button"
               onClick={() => onPlayFrom((comment.timestampMs ?? 0) / 1000)}
               title={`Слушать с ${moment}`}
-              className="rounded-md bg-white/[0.07] px-1.5 py-0.5 font-bold text-[12.5px] text-glow-1 tabular-nums transition-colors hover:bg-white/[0.12]"
+              className="rounded-md bg-tint/[0.07] px-1.5 py-0.5 font-bold text-[12.5px] text-glow-1 tabular-nums transition-colors hover:bg-tint/[0.12]"
             >
               на {moment}
             </button>

@@ -244,7 +244,7 @@ export function PlayerBar() {
             disabled={!track}
             aria-label={playing ? "Пауза" : "Играть"}
             title={`${playing ? "Пауза" : "Играть"} (пробел)`}
-            className="mx-0.5 grid size-11 place-content-center rounded-full bg-white text-ink transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 disabled:hover:scale-100"
+            className="mx-0.5 grid size-11 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 disabled:hover:scale-100"
           >
             {playing && buffering ? (
               <LoaderCircle className="size-[19px] motion-safe:animate-spin" aria-hidden="true" />
@@ -322,7 +322,7 @@ export function PlayerBar() {
             </button>
             <span
               aria-hidden="true"
-              className="mx-0.5 h-5 w-px bg-white/[0.12] max-[1100px]:hidden"
+              className="mx-0.5 h-5 w-px bg-tint/[0.12] max-[1100px]:hidden"
             />
           </>
         )}
@@ -349,7 +349,7 @@ export function PlayerBar() {
           aria-controls="lyrics-sheet"
           aria-label="Текст песни"
           title="Текст песни (L)"
-          className={`${iconButton} ${lyricsOpen ? "bg-white/10 text-fg" : ""} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
+          className={`${iconButton} ${lyricsOpen ? "bg-tint/10 text-fg" : ""} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
         >
           <MicVocal className="size-5" aria-hidden="true" />
         </button>
@@ -361,7 +361,7 @@ export function PlayerBar() {
           aria-controls="sound-desk"
           aria-label="Звук"
           title="Звук: эквалайзер, громкость, переходы (E)"
-          className={`${iconButton} ${soundOpen ? "bg-white/10 text-fg" : ""}`}
+          className={`${iconButton} ${soundOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <SlidersVertical className="size-5" aria-hidden="true" />
         </button>
@@ -373,7 +373,7 @@ export function PlayerBar() {
           aria-controls="selection-desk"
           aria-label="Настроить подборку"
           title="Настроить подборку"
-          className={`${iconButton} ${deskOpen ? "bg-white/10 text-fg" : ""}`}
+          className={`${iconButton} ${deskOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <SlidersHorizontal className="size-5" aria-hidden="true" />
         </button>
@@ -384,7 +384,7 @@ export function PlayerBar() {
           aria-controls="queue-sheet"
           aria-label="Очередь"
           title="Очередь (Q)"
-          className={`${iconButton} ${queueOpen ? "bg-white/10 text-fg" : ""}`}
+          className={`${iconButton} ${queueOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <ListMusic className="size-5" aria-hidden="true" />
         </button>

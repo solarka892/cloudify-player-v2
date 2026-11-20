@@ -88,7 +88,7 @@ function InboxRound({
         aria-haspopup="dialog"
         aria-label={dot ? `${label}: есть новое` : label}
         title={label}
-        className="relative grid size-[38px] place-content-center rounded-full bg-white/[0.08] text-fg transition-colors duration-150 hover:bg-white/[0.13] aria-expanded:bg-white/[0.16]"
+        className="relative grid size-[38px] place-content-center rounded-full bg-tint/[0.08] text-fg transition-colors duration-150 hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
       >
         <Icon className="size-[18px]" aria-hidden="true" />
         {dot && (

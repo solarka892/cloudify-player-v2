@@ -30,7 +30,7 @@ const ADDED = "hidden w-[104px] shrink-0 text-right @2xl:block";
 const WHEN = "hidden w-[104px] shrink-0 text-right @xl:block";
 
 const round =
-  "pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg";
+  "pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/[0.08] hover:text-fg";
 
 interface RowProps {
   track: Track;
@@ -75,7 +75,7 @@ export function TrackRow({
 
   return (
     <div
-      className={`group/row relative flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-white/5 hover:bg-white/5 ${menu ? "bg-white/5" : ""}`}
+      className={`group/row relative flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/5 hover:bg-tint/5 ${menu ? "bg-tint/5" : ""}`}
     >
       {/* The whole row plays; the buttons on it sit above this one. */}
       <button
@@ -115,7 +115,7 @@ export function TrackRow({
         </b>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           {badge && (
-            <span className="shrink-0 whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+            <span className="shrink-0 whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
               {badge}
             </span>
           )}

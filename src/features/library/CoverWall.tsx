@@ -60,7 +60,7 @@ export function TrackTile({
   const off = !canPlay(track);
   const artist = track.user;
   const round =
-    "grid size-9 place-content-center rounded-full bg-[rgb(10_10_12/0.72)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.9)]";
+    "grid size-9 place-content-center rounded-full bg-[var(--color-smoke-deep)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)]";
   const download = useDownloadState(track.id);
   const name = useShownName(track);
 
@@ -93,7 +93,7 @@ export function TrackTile({
         {!off && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 scale-90 place-content-center rounded-full bg-white text-ink opacity-0 shadow-[0_10px_30px_-10px_rgb(0_0_0/0.8)] transition-[opacity,scale] duration-150 group-focus-within/tile:scale-100 group-focus-within/tile:opacity-100 group-hover/tile:scale-100 group-hover/tile:opacity-100"
+            className="pointer-events-none absolute top-1/2 left-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 scale-90 place-content-center rounded-full bg-pill text-ink opacity-0 shadow-[0_10px_30px_-10px_var(--color-shadow)] transition-[opacity,scale] duration-150 group-focus-within/tile:scale-100 group-focus-within/tile:opacity-100 group-hover/tile:scale-100 group-hover/tile:opacity-100"
           >
             {isNow && playing ? (
               <Pause className="size-6 fill-current stroke-none" />
@@ -114,7 +114,7 @@ export function TrackTile({
             className="pointer-events-none absolute top-2 left-2 grid size-7 place-content-center rounded-full bg-black/60 text-white"
           >
             {download.kind === "saved" ? (
-              <CircleArrowDown className="size-4 fill-glow-1 text-ink" />
+              <CircleArrowDown className="size-4 fill-glow-1 text-on-glow" />
             ) : download.kind === "failed" ? (
               <TriangleAlert className="size-3.5 text-glow-1" />
             ) : (

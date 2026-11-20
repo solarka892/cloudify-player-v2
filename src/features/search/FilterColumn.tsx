@@ -33,7 +33,7 @@ function Choice({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className="flex h-[34px] w-full items-center gap-2 rounded-[10px] px-2.5 text-left font-bold text-[13.5px] text-fg-muted transition-colors duration-150 hover:bg-white/[0.06] hover:text-fg aria-pressed:bg-white/10 aria-pressed:text-fg"
+      className="flex h-[34px] w-full items-center gap-2 rounded-[10px] px-2.5 text-left font-bold text-[13.5px] text-fg-muted transition-colors duration-150 hover:bg-tint/[0.06] hover:text-fg aria-pressed:bg-tint/10 aria-pressed:text-fg"
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {count != null && (
@@ -58,7 +58,7 @@ function Pills<T extends string>({
   onChange: (value: T | null) => void;
 }) {
   const pill =
-    "h-[30px] rounded-full bg-white/[0.06] px-[11px] font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg aria-pressed:bg-white aria-pressed:text-ink";
+    "h-[30px] rounded-full bg-tint/[0.06] px-[11px] font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg aria-pressed:bg-pill aria-pressed:text-ink";
   return (
     <div className="flex flex-wrap gap-1.5 px-1 pb-1">
       <button type="button" aria-pressed={!value} onClick={() => onChange(null)} className={pill}>
@@ -114,7 +114,7 @@ export function FilterColumn({
           </Choice>
           {genres.isPending
             ? ["a", "b", "c", "d"].map((key) => (
-                <span key={key} className="mx-2.5 my-3 block h-2.5 w-2/3 rounded bg-white/[0.06]" />
+                <span key={key} className="mx-2.5 my-3 block h-2.5 w-2/3 rounded bg-tint/[0.06]" />
               ))
             : shown.map(({ genre, count }) => (
                 <Choice
@@ -174,18 +174,18 @@ export function FilterColumn({
         role="switch"
         aria-checked={Boolean(filters.goPlusOnly)}
         onClick={() => set({ goPlusOnly: !filters.goPlusOnly })}
-        className="group mt-3 flex h-10 w-full items-center justify-between rounded-xl px-2.5 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-white/[0.06]"
+        className="group mt-3 flex h-10 w-full items-center justify-between rounded-xl px-2.5 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-tint/[0.06]"
       >
         Только Go+
-        <span className="relative h-[22px] w-9 rounded-full bg-white/[0.16] transition-colors duration-150 group-aria-checked:bg-glow-1">
-          <span className="absolute top-[3px] left-[3px] size-4 rounded-full bg-white transition-transform duration-150 group-aria-checked:translate-x-3.5" />
+        <span className="relative h-[22px] w-9 rounded-full bg-tint/[0.16] transition-colors duration-150 group-aria-checked:bg-glow-1">
+          <span className="absolute top-[3px] left-[3px] size-4 rounded-full bg-pill transition-transform duration-150 group-aria-checked:translate-x-3.5" />
         </span>
       </button>
       {hasFilters(filters) && (
         <button
           type="button"
           onClick={() => onChange({})}
-          className="mx-1 mt-2.5 mb-0.5 h-8 rounded-full bg-white/10 px-3.5 font-bold text-[13px] text-fg transition-colors hover:bg-white/15"
+          className="mx-1 mt-2.5 mb-0.5 h-8 rounded-full bg-tint/10 px-3.5 font-bold text-[13px] text-fg transition-colors hover:bg-tint/15"
         >
           Сбросить фильтры
         </button>

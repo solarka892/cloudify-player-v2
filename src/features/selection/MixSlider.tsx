@@ -78,12 +78,12 @@ export function MixSlider({
       >
         <div
           ref={rail}
-          className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/[0.16]"
+          className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-tint/[0.16]"
         >
           {STOPS.map((stop) => (
             <i
               key={stop}
-              className="absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30"
+              className="absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-tint/30"
               style={{ left: `${(stop / NOVELTY_STEPS) * 100}%` }}
             />
           ))}
@@ -92,7 +92,7 @@ export function MixSlider({
             style={{ width: `${share * 100}%` }}
           />
           <span
-            className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_4px_14px_-4px_rgb(0_0_0/0.7)] transition-transform duration-100 group-active:scale-110"
+            className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pill shadow-[0_4px_14px_-4px_var(--color-shadow)] transition-transform duration-100 group-active:scale-110"
             style={{ left: `${share * 100}%` }}
           />
         </div>

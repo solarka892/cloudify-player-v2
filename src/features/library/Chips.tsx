@@ -73,7 +73,7 @@ export function Chips({ me }: { me: Me }) {
             type="button"
             onClick={() => open({ kind: "section", section: id })}
             aria-current={view.kind === "section" && current === id ? "page" : undefined}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-[rgb(10_10_12/0.66)] px-[15px] font-bold text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-ink aria-[current=page]:shadow-none"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-[current=page]:bg-pill aria-[current=page]:text-ink aria-[current=page]:shadow-none"
           >
             {id === "all" ? "Всё" : SECTION_NAMES[id]}
             {count != null && (

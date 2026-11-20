@@ -57,7 +57,7 @@ function Item({
       role="menuitem"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
+      className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg focus-visible:bg-tint/[0.06] focus-visible:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
     >
       <Icon className="size-[18px] shrink-0" aria-hidden="true" />
       {children}
@@ -141,7 +141,7 @@ export function TrackMenu({
       role="menu"
       aria-label={`Действия с треком ${track.title}`}
       style={{ ...style, width: WIDTH }}
-      className="fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className="fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       {own ? (
         <>

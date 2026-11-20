@@ -51,7 +51,7 @@ function Row({
 }) {
   return (
     <li className="flex items-center gap-3 rounded-xl px-2 py-2.5">
-      <span className="grid size-[34px] shrink-0 place-content-center rounded-[10px] bg-white/[0.07] text-fg-muted">
+      <span className="grid size-[34px] shrink-0 place-content-center rounded-[10px] bg-tint/[0.07] text-fg-muted">
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
@@ -64,7 +64,7 @@ function Row({
 }
 
 const erase =
-  "shrink-0 rounded-full bg-white/[0.08] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted transition-colors hover:bg-white/[0.14] hover:text-fg disabled:opacity-40";
+  "shrink-0 rounded-full bg-tint/[0.08] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted transition-colors hover:bg-tint/[0.14] hover:text-fg disabled:opacity-40";
 
 function Panel() {
   const box = useRef<HTMLElement>(null);
@@ -106,7 +106,7 @@ function Panel() {
       role="dialog"
       aria-label="Хранилище"
       tabIndex={-1}
-      className="drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] outline-none"
+      className="drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-center gap-3 px-2 pb-1">
         <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
@@ -116,7 +116,7 @@ function Panel() {
           type="button"
           onClick={close}
           aria-label="Закрыть"
-          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -128,7 +128,7 @@ function Panel() {
       {summary.isPending ? (
         <div aria-hidden="true" className="space-y-2 p-2">
           {["a", "b", "c", "d"].map((key) => (
-            <span key={key} className="block h-12 rounded-xl bg-white/[0.05]" />
+            <span key={key} className="block h-12 rounded-xl bg-tint/[0.05]" />
           ))}
         </div>
       ) : !s ? (

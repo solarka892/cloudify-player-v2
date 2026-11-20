@@ -114,14 +114,14 @@ export function TrackWave({
           <span
             key={bar.id}
             aria-hidden="true"
-            className={`shrink-0 rounded-[2px] transition-colors duration-150 ${bar.done ? "bg-glow-1" : "bg-white/[0.22]"}`}
+            className={`shrink-0 rounded-[2px] transition-colors duration-150 ${bar.done ? "bg-glow-1" : "bg-tint/[0.22]"}`}
             style={{ width: BAR, height: bar.height }}
           />
         ))}
         {hover != null && seconds > 0 && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1 -translate-x-1/2 -translate-y-full rounded-md bg-[rgb(10_10_12/0.86)] px-1.5 py-0.5 font-bold text-[12px] text-fg tabular-nums"
+            className="pointer-events-none absolute -top-1 -translate-x-1/2 -translate-y-full rounded-md bg-[var(--color-smoke-solid)] px-1.5 py-0.5 font-bold text-[12px] text-fg tabular-nums"
             style={{ left: `${hover * 100}%` }}
           >
             {formatSeconds(hover * seconds)}

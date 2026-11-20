@@ -61,7 +61,7 @@ export function Countdown({ until }: { until: number }) {
 }
 
 const quietButton =
-  "inline-flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-white/10 px-[13px] font-bold text-[13.5px] text-fg transition-colors hover:bg-white/[0.16] [&_svg]:size-4";
+  "inline-flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-tint/10 px-[13px] font-bold text-[13.5px] text-fg transition-colors hover:bg-tint/[0.16] [&_svg]:size-4";
 const otherWay =
   "inline-flex items-center gap-2 font-bold text-[13px] text-fg-faint transition-colors hover:text-fg aria-expanded:text-fg";
 
@@ -87,7 +87,7 @@ function Details({ problem }: { problem: Problem }) {
     ],
   ];
   return (
-    <div className="mt-3 rounded-xl bg-white/[0.04] px-3.5 pt-3 pb-3.5">
+    <div className="mt-3 rounded-xl bg-tint/[0.04] px-3.5 pt-3 pb-3.5">
       <dl className="grid gap-[9px] font-bold text-[13px] leading-[1.45]">
         {rows.map(([name, value]) => (
           <div key={name} className="grid grid-cols-[124px_minmax(0,1fr)] gap-3.5">
@@ -98,13 +98,13 @@ function Details({ problem }: { problem: Problem }) {
         <div className="grid grid-cols-[124px_minmax(0,1fr)] gap-3.5">
           <dt className="text-fg-faint">Текст ответа</dt>
           <dd className="min-w-0">
-            <code className="block max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-white/5 px-[11px] py-[9px] font-mono font-semibold text-[12px] text-fg-muted leading-normal">
+            <code className="block max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-tint/5 px-[11px] py-[9px] font-mono font-semibold text-[12px] text-fg-muted leading-normal">
               {details.message}
             </code>
           </dd>
         </div>
       </dl>
-      <button type="button" onClick={copy} className={`${quietButton} mt-3 bg-white/[0.08]`}>
+      <button type="button" onClick={copy} className={`${quietButton} mt-3 bg-tint/[0.08]`}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Скопировано" : "Скопировать для отчёта"}
       </button>
@@ -133,7 +133,7 @@ function ProblemCard({
       actions.push(
         <span
           key="wait"
-          className="inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full bg-white/[0.06] px-[13px] font-extrabold text-[13px] text-fg-muted [&_svg]:size-[15px]"
+          className="inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full bg-tint/[0.06] px-[13px] font-extrabold text-[13px] text-fg-muted [&_svg]:size-[15px]"
         >
           <Timer aria-hidden="true" />
           Повторю сам через <Countdown until={problem.waitUntil} /> с
@@ -184,7 +184,7 @@ function ProblemCard({
   return (
     <article
       id={`problem-${problem.id}`}
-      className={`rounded-2xl ${past ? "py-2.5" : "py-3.5"} pr-3.5 pl-4 ${hot ? "bg-white/[0.04]" : ""}`}
+      className={`rounded-2xl ${past ? "py-2.5" : "py-3.5"} pr-3.5 pl-4 ${hot ? "bg-tint/[0.04]" : ""}`}
     >
       <b
         className={`block font-extrabold leading-[1.3] ${past ? "text-[14px] text-fg-muted" : "text-[15px]"}`}
@@ -249,7 +249,7 @@ function ProblemsPanel() {
   return (
     <section
       aria-label="Что не так"
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       <header className="flex items-center gap-2.5 pt-2.5 pr-2 pb-1.5 pl-3">
         <h2 className="flex-1 font-bold font-display text-[19px] tracking-[-0.02em]">Что не так</h2>
@@ -257,7 +257,7 @@ function ProblemsPanel() {
           type="button"
           onClick={hide}
           aria-label="Закрыть"
-          className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-[18px]" aria-hidden="true" />
         </button>
@@ -301,7 +301,7 @@ function ExpiredSheet() {
     <section
       role="alertdialog"
       aria-labelledby="expired-title"
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       <h2
         id="expired-title"
@@ -317,7 +317,7 @@ function ExpiredSheet() {
           type="button"
           onClick={() => viaWindow.mutate()}
           disabled={waiting}
-          className="flex h-[46px] items-center gap-2.5 rounded-full bg-white pr-[22px] pl-[18px] font-extrabold text-[15px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
+          className="flex h-[46px] items-center gap-2.5 rounded-full bg-pill pr-[22px] pl-[18px] font-extrabold text-[15px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
         >
           {waiting ? (
             <LoaderCircle className="size-[18px] motion-safe:animate-spin" aria-hidden="true" />
@@ -367,10 +367,8 @@ function ExpiredSheet() {
           Вставить ключ вручную
         </button>
       </div>
-      {other === "browser" && (
-        <BrowserSignIn className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />
-      )}
-      {other === "token" && <TokenForm className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />}
+      {other === "browser" && <BrowserSignIn className="mt-2.5 rounded-2xl bg-tint/[0.04] p-3.5" />}
+      {other === "token" && <TokenForm className="mt-2.5 rounded-2xl bg-tint/[0.04] p-3.5" />}
     </section>
   );
 }
@@ -474,8 +472,8 @@ export function StatusButton() {
           title={words}
           className={`flex h-[38px] max-w-full items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 max-[1100px]:w-[38px] max-[1100px]:justify-center max-[1100px]:px-0 ${
             expired
-              ? "bg-white text-ink"
-              : "bg-white/[0.08] text-fg hover:bg-white/[0.13] aria-expanded:bg-white/[0.16]"
+              ? "bg-pill text-ink"
+              : "bg-tint/[0.08] text-fg hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
           } ${pings > 0 ? "status-ping" : "status-in"}`}
         >
           {label}

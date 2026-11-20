@@ -86,7 +86,7 @@ export function ResumeCard({ className = "" }: { className?: string }) {
           {at > 0 && length > 0 && (
             <span
               aria-hidden="true"
-              className="pointer-events-none relative col-span-2 h-1 rounded-sm bg-white/10"
+              className="pointer-events-none relative col-span-2 h-1 rounded-sm bg-tint/10"
             >
               <span
                 className="absolute inset-y-0 left-0 rounded-sm bg-linear-to-r from-glow-2 to-glow-1"

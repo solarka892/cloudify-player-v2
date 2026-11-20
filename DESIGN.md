@@ -634,6 +634,13 @@ The three hex values in the frontmatter are the registered initial values shown 
 - **Smoke** (`smoke`, `smoke-hover`) with **Rim** (`rim`): the translucent dark fill and 1 px inner rim of everything that sits on the light: secondary round buttons, mood, section and setting chips, the library's and the diary's filter well, the day on screen in the diary's day strip, and the learning badge beside the mood chips. Over a cover (the heart and «…» rounds on a track tile) the smoke deepens to black at 72 %, 90 % on hover, so the rounds hold up on any artwork.
 - **Veil** (`veil`): white at 7 % for wells on ground or panel: the top bar's command well, the command line's icon wells and its «нужна сеть» badge, the token input, the rounds of the browser rows in sign-in, the city field in «Где ты», state badges, the keyboard hint, keycaps.
 
+### Themes
+The room above is the dark theme, and the default. **Тема** in the account menu adds a light one and «Как в системе», which follows macOS or Windows as they change (and looks again when the window comes back into focus). The choice is kept per window and put on `<html>` as `data-theme="dark" | "light"` before the first frame, so the window never flashes the other theme.
+
+The light theme is the same room with the lights on, not a second design: every neutral is a token, and the theme swaps their values. Ground becomes warm paper (`#f4f3f0`), panels white, text near-black; **Pill** (`pill`) turns near-black with white **Ink**, so the primary action stays the strongest thing on screen. **Tint** (`tint`), the colour every translucent wash is made of (veil, hovers, tracks of sliders), turns from white to black. Smoke turns to white frosted glass with a dark rim; **Smoke Solid** (`smoke-solid`, tooltips and notices over anything) and **Glass** (`glass`, `glass-hover`: the month handle and the floating «наверх» round) follow it. **Shadow** (`shadow`) drops from black at 80 % to 22 %, and **Haze** (`haze`), the soft shadow behind the huge words over the light, turns from dark to a white bloom. The music still paints: the glow colours are the cover's in both themes, and the ribbon draws the same bands on paper.
+
+Three things do not change with the theme. **On Glow** (`on-glow`): marks and text on a glow fill (the downloaded arrow, a picked checkbox, a pressed keycap) stay near-black, because the glow is bright in both themes. What sits on a dark scrim over a cover (the play mark on a row's cover, a wall tile's badges) stays white. And the full-screen player is a `.dark-room`: a stage lit by the cover, dark whatever the theme.
+
 ### Named Rules
 **The Music Paints Rule.** No component gets a fixed accent colour. Anything that needs emphasis takes `glow-1`/`glow-2` (or white for actions); everything else stays on the neutral scale.
 
@@ -645,7 +652,7 @@ The three hex values in the frontmatter are the registered initial values shown 
 
 **The Smoke On Light Rule.** Anything placed on the light is smoke with a rim, never veil: a white wash vanishes into the light's brightest band. Veil is for wells on ground.
 
-**The Grey Light Rule.** While there is no network or the sign-in has expired, the light from the cover goes grey (`grayscale(1) brightness(0.5)`) on the shell and on the sign-in and unreachable stages, and the colour comes back the same way when they return, both over 1.6 s (instantly under reduced motion). The ribbon keeps moving; only its colour is taken. Nothing else in the window changes colour for it.
+**The Grey Light Rule.** While there is no network or the sign-in has expired, the light from the cover goes grey (`grayscale(1) brightness(0.5)`; in the light theme `grayscale(1) opacity(0.55)`, so it fades rather than darkens) on the shell and on the sign-in and unreachable stages, and the colour comes back the same way when they return, both over 1.6 s (instantly under reduced motion). The ribbon keeps moving; only its colour is taken. Nothing else in the window changes colour for it.
 
 ## Typography
 

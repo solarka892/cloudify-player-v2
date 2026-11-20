@@ -238,7 +238,7 @@ function FeedPlaylistRow({
   const count = playlist.trackCount;
   const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
   return (
-    <div className="group/row relative flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-white/5 hover:bg-white/5">
+    <div className="group/row relative flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/5 hover:bg-tint/5">
       {/* The whole row opens; the names on it sit above this one. */}
       <button
         type="button"

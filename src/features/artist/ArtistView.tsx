@@ -396,7 +396,7 @@ export function ArtistView({
             url={user.avatarUrl}
             size={500}
             eager
-            className="aspect-square w-[clamp(180px,20cqi,240px)] rounded-full shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)]"
+            className="aspect-square w-[clamp(180px,20cqi,240px)] rounded-full shadow-[0_30px_60px_-24px_var(--color-shadow)]"
           />
         }
       />
@@ -426,7 +426,7 @@ export function ArtistView({
             onClick={follow.toggle}
             disabled={follow.busy}
             aria-pressed={follow.following}
-            className={`flex h-[54px] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 ${follow.following ? "bg-[rgb(10_10_12/0.62)] text-white/90 hover:bg-[rgb(40_40_46/0.72)]" : "bg-[rgb(10_10_12/0.62)] text-white hover:bg-[rgb(40_40_46/0.72)]"}`}
+            className={`flex h-[54px] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 ${follow.following ? "bg-[var(--color-smoke)] text-tint/90 hover:bg-[var(--color-smoke-hover)]" : "bg-[var(--color-smoke)] text-fg hover:bg-[var(--color-smoke-hover)]"}`}
           >
             {follow.following ? (
               <Check className="size-[18px] text-glow-1" aria-hidden="true" />
@@ -465,7 +465,7 @@ export function ArtistView({
             type="button"
             onClick={() => choose(id)}
             aria-current={tab === id ? "page" : undefined}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-[rgb(10_10_12/0.66)] px-[15px] font-bold text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-ink aria-[current=page]:shadow-none"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-[current=page]:bg-pill aria-[current=page]:text-ink aria-[current=page]:shadow-none"
           >
             {name}
             {id === "tracks" && user.trackCount != null && (

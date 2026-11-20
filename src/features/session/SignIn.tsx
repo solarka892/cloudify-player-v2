@@ -72,12 +72,12 @@ export function TokenForm({ className }: { className: string }) {
           autoComplete="off"
           spellCheck={false}
           placeholder="2-123456-…"
-          className="h-11 min-w-0 flex-1 rounded-xl bg-white/[0.07] px-3.5 font-semibold text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-tint/[0.07] px-3.5 font-semibold text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1"
         />
         <button
           type="submit"
           disabled={viaToken.isPending || !token.trim()}
-          className="h-11 rounded-xl bg-white px-4 font-extrabold text-ink transition-opacity disabled:opacity-50"
+          className="h-11 rounded-xl bg-pill px-4 font-extrabold text-ink transition-opacity disabled:opacity-50"
         >
           {viaToken.isPending ? "Проверяю…" : "Войти"}
         </button>
@@ -96,7 +96,7 @@ const windowMeetsCaptcha =
   /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
 const secondary =
-  "flex h-[54px] items-center gap-2 rounded-full bg-[rgb(10_10_12/0.62)] px-5 font-bold text-[15px] text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors hover:bg-[rgb(40_40_46/0.72)] hover:text-white aria-expanded:bg-[rgb(40_40_46/0.72)] aria-expanded:text-white";
+  "flex h-[54px] items-center gap-2 rounded-full bg-[var(--color-smoke)] px-5 font-bold text-[15px] text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg aria-expanded:bg-[var(--color-smoke-hover)] aria-expanded:text-fg";
 
 export function SignIn({ expired }: { expired: boolean }) {
   const viaWindow = useSignInWithWindow();
@@ -108,15 +108,15 @@ export function SignIn({ expired }: { expired: boolean }) {
 
   return (
     <Stage dark={expired}>
-      <h1 className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_rgb(0_0_0/0.35)]">
+      <h1 className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
         Cloudify
       </h1>
-      <p className="mt-[18px] max-w-[46ch] text-[17px] text-white/80 leading-[1.45] [text-shadow:0_2px_16px_rgb(0_0_0/0.4)]">
+      <p className="mt-[18px] max-w-[46ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)]">
         Твои лайки, плейлисты и подборка из того, что ты слушаешь, — в отдельном окне, без вкладок и
         рекламы.
       </p>
       {expired && (
-        <p className="mt-4 inline-flex w-fit max-w-full items-center gap-2.5 rounded-full bg-[rgb(10_10_12/0.72)] px-4 py-2 font-bold text-[14px] text-fg">
+        <p className="mt-4 inline-flex w-fit max-w-full items-center gap-2.5 rounded-full bg-[var(--color-smoke-deep)] px-4 py-2 font-bold text-[14px] text-fg">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-glow-1" />
           Вход устарел: SoundCloud больше не принимает старый ключ. Войди заново.
         </p>
@@ -126,7 +126,7 @@ export function SignIn({ expired }: { expired: boolean }) {
           type="button"
           onClick={() => viaWindow.mutate()}
           disabled={waiting}
-          className="flex h-[54px] items-center gap-2.5 rounded-full bg-white pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
+          className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
         >
           {waiting ? (
             <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />

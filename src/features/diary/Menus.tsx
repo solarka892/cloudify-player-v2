@@ -11,7 +11,7 @@ import { Panel, PanelText, PanelTitle } from "@/ui/Panel";
 // dark are worked out for.
 
 const option =
-  "flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg aria-checked:bg-white/10 aria-checked:text-fg";
+  "flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg focus-visible:bg-tint/[0.06] focus-visible:text-fg aria-checked:bg-tint/10 aria-checked:text-fg";
 
 /** Arrows move between a panel's options, as in a menu. */
 function moveWithArrows(event: React.KeyboardEvent<HTMLElement>) {
@@ -105,14 +105,14 @@ export function KeepMenu({
                 erase.mutate();
                 onClose();
               }}
-              className="h-[34px] rounded-full bg-white px-3.5 font-extrabold text-[13.5px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+              className="h-[34px] rounded-full bg-pill px-3.5 font-extrabold text-[13.5px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
             >
               Стереть
             </button>
             <button
               type="button"
               onClick={() => setAsking(false)}
-              className="h-[34px] rounded-full bg-white/10 px-3.5 font-extrabold text-[13.5px] transition-colors hover:bg-white/[0.16]"
+              className="h-[34px] rounded-full bg-tint/10 px-3.5 font-extrabold text-[13.5px] transition-colors hover:bg-tint/[0.16]"
             >
               Не надо
             </button>
@@ -161,7 +161,7 @@ export function PlaceMenu({
         По городу считается, когда светло и когда темно, — без интернета. Хватает города, точный
         адрес не нужен.
       </PanelText>
-      <label className="mx-1 mb-1.5 flex h-[38px] shrink-0 items-center gap-2 rounded-[19px] bg-white/[0.07] px-3 text-fg-muted focus-within:bg-white/10">
+      <label className="mx-1 mb-1.5 flex h-[38px] shrink-0 items-center gap-2 rounded-[19px] bg-tint/[0.07] px-3 text-fg-muted focus-within:bg-tint/10">
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <input
           // biome-ignore lint/a11y/noAutofocus: the panel opens to choose a city, and typing one is quickest

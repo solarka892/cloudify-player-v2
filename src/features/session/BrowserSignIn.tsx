@@ -167,10 +167,10 @@ function Row({
   const Icon = waiting ? LoaderCircle : STATE_ICON[browser.state];
 
   return (
-    <li className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]">
+    <li className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-tint/[0.04]">
       <span
         aria-hidden="true"
-        className={`grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.07] ${usable ? "text-fg" : "text-fg-faint"}`}
+        className={`grid size-8 shrink-0 place-items-center rounded-full bg-tint/[0.07] ${usable ? "text-fg" : "text-fg-faint"}`}
       >
         <Icon className={`size-4 ${waiting ? "motion-safe:animate-spin" : ""}`} />
       </span>
@@ -191,7 +191,7 @@ function Row({
         <button
           type="button"
           onClick={onStop}
-          className={`${pill} bg-white/10 text-fg hover:bg-white/[0.16]`}
+          className={`${pill} bg-tint/10 text-fg hover:bg-tint/[0.16]`}
         >
           Отмена
         </button>
@@ -201,7 +201,7 @@ function Row({
           onClick={onStart}
           disabled={busy}
           aria-label={`Войти через ${name}`}
-          className={`${pill} bg-white text-ink`}
+          className={`${pill} bg-pill text-ink`}
         >
           Войти
         </button>
@@ -209,7 +209,7 @@ function Row({
         <button
           type="button"
           onClick={() => void openDiskAccessSettings().catch(() => {})}
-          className={`${pill} bg-white/10 text-fg hover:bg-white/[0.16]`}
+          className={`${pill} bg-tint/10 text-fg hover:bg-tint/[0.16]`}
         >
           Открыть настройки
         </button>

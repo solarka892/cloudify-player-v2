@@ -6,7 +6,7 @@ import { usePlayer } from "@/features/player/store";
 import { Artwork } from "@/ui/Artwork";
 
 const round =
-  "pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg";
+  "pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/[0.08] hover:text-fg";
 
 /** How far it got, as a short bar, and how it ended, in words. */
 function EndingCell({ ending, liked, more }: { ending: Ending; liked: boolean; more: boolean }) {
@@ -21,11 +21,11 @@ function EndingCell({ ending, liked, more }: { ending: Ending; liked: boolean; m
             : "text-fg-muted"
       }`}
     >
-      <span aria-hidden="true" className="relative h-1 overflow-hidden rounded-sm bg-white/[0.12]">
+      <span aria-hidden="true" className="relative h-1 overflow-hidden rounded-sm bg-tint/[0.12]">
         <i
           style={{ width: `${(share * 100).toFixed(1)}%` }}
           className={`absolute inset-y-0 left-0 rounded-sm ${
-            ending.tone === "left" ? "bg-white/[0.42]" : "bg-linear-to-r from-glow-1 to-glow-2"
+            ending.tone === "left" ? "bg-tint/[0.42]" : "bg-linear-to-r from-glow-1 to-glow-2"
           }`}
         />
       </span>
@@ -84,7 +84,7 @@ export function PlayRow({
 
   return (
     <div
-      className={`group/row relative grid h-14 grid-cols-[46px_44px_minmax(0,1fr)_176px_32px] items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-white/[0.04] hover:bg-white/[0.04] @4xl:grid-cols-[46px_44px_minmax(0,1fr)_minmax(0,0.62fr)_184px_32px]`}
+      className={`group/row relative grid h-14 grid-cols-[46px_44px_minmax(0,1fr)_176px_32px] items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/[0.04] hover:bg-tint/[0.04] @4xl:grid-cols-[46px_44px_minmax(0,1fr)_minmax(0,0.62fr)_184px_32px]`}
     >
       {/* The whole row plays; the artist and × sit above this one. */}
       <button

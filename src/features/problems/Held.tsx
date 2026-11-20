@@ -80,7 +80,7 @@ function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined;
 }
 
 const pill =
-  "inline-flex h-9 max-w-full items-center gap-2 whitespace-nowrap rounded-full bg-[rgb(10_10_12/0.86)] pr-3.5 pl-3 font-bold text-[13.5px] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-glow-1";
+  "inline-flex h-9 max-w-full items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-smoke-solid)] pr-3.5 pl-3 font-bold text-[13.5px] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-md [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-glow-1";
 
 /**
  * A part SoundCloud did not give, or that broke: it keeps its shape as quiet

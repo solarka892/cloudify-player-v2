@@ -72,7 +72,7 @@ function Desk() {
       role="dialog"
       aria-labelledby="sound-title"
       tabIndex={-1}
-      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.8)] outline-none"
+      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-center gap-3.5">
         <h2
@@ -84,7 +84,7 @@ function Desk() {
         {direct && (
           <span
             title={reason ?? undefined}
-            className="rounded-full bg-white/[0.06] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted"
+            className="rounded-full bg-tint/[0.06] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted"
           >
             Звук идёт напрямую — эквалайзер и переходы отдыхают
           </span>
@@ -94,7 +94,7 @@ function Desk() {
           onClick={close}
           aria-label="Закрыть"
           title="Закрыть (Esc)"
-          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -125,7 +125,7 @@ function Switch({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-white/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-white after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4 motion-reduce:after:transition-none"
+      className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-tint/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-pill after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4 motion-reduce:after:transition-none"
     />
   );
 }
@@ -194,14 +194,14 @@ function Equaliser() {
               type="button"
               aria-pressed={chosen}
               onClick={() => pickPreset(preset.id)}
-              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${chosen ? "bg-white text-ink" : "bg-white/[0.06] text-fg-muted hover:text-fg"}`}
+              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${chosen ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"}`}
             >
               {preset.name}
             </button>
           );
         })}
         {eq.on && eq.preset === null && (
-          <span className="flex h-[30px] items-center rounded-full bg-white px-3 font-bold text-[13px] text-ink">
+          <span className="flex h-[30px] items-center rounded-full bg-pill px-3 font-bold text-[13px] text-ink">
             Своё
           </span>
         )}
@@ -219,7 +219,7 @@ function Equaliser() {
               <stop offset="1" stopColor="var(--glow-2)" />
             </linearGradient>
           </defs>
-          <line x1="0" x2={width} y1={height / 2} y2={height / 2} className="stroke-white/[0.08]" />
+          <line x1="0" x2={width} y1={height / 2} y2={height / 2} className="stroke-tint/[0.08]" />
           <path
             d={path}
             fill="none"
@@ -310,7 +310,7 @@ function BandSlider({
   const at = share * 100;
   return (
     <div
-      className={`flex min-w-0 flex-1 flex-col items-center gap-2 ${divider ? "mr-2 border-white/[0.08] border-r pr-2" : ""}`}
+      className={`flex min-w-0 flex-1 flex-col items-center gap-2 ${divider ? "mr-2 border-tint/[0.08] border-r pr-2" : ""}`}
     >
       <span className="h-4 font-bold text-[11.5px] text-fg-muted tabular-nums">
         {signed(value)}
@@ -332,7 +332,7 @@ function BandSlider({
       >
         <div
           ref={rail}
-          className="absolute inset-x-[12px] inset-y-[6px] rounded-full bg-white/[0.12]"
+          className="absolute inset-x-[12px] inset-y-[6px] rounded-full bg-tint/[0.12]"
         >
           <span
             className="absolute inset-x-0 rounded-full bg-gradient-to-t from-glow-2 to-glow-1"
@@ -342,9 +342,9 @@ function BandSlider({
                 : { top: `${100 - middle}%`, height: `${middle - at}%` }
             }
           />
-          <span className="absolute -inset-x-1 top-1/2 h-px bg-white/25" />
+          <span className="absolute -inset-x-1 top-1/2 h-px bg-tint/25" />
           <span
-            className="absolute left-1/2 size-4 -translate-x-1/2 translate-y-1/2 rounded-full bg-white shadow-[0_4px_14px_-4px_rgb(0_0_0/0.7)] transition-transform duration-150 group-active:scale-110"
+            className="absolute left-1/2 size-4 -translate-x-1/2 translate-y-1/2 rounded-full bg-pill shadow-[0_4px_14px_-4px_var(--color-shadow)] transition-transform duration-150 group-active:scale-110"
             style={{ bottom: `${at}%` }}
           />
         </div>

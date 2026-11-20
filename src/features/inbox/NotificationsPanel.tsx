@@ -160,7 +160,7 @@ function NotificationRow({
   return (
     <li
       className={`group/row relative grid grid-cols-[40px_minmax(0,1fr)_44px] items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-150 ${
-        action && !action.blocked ? "focus-within:bg-white/[0.04] hover:bg-white/[0.04]" : ""
+        action && !action.blocked ? "focus-within:bg-tint/[0.04] hover:bg-tint/[0.04]" : ""
       }`}
     >
       {/* The whole row answers; the face and the name sit above it and open the person. */}
@@ -190,7 +190,7 @@ function NotificationRow({
           {comment && <span className="font-semibold text-fg-muted">:</span>}
         </p>
         {comment && (
-          <p className="mt-1.5 line-clamp-3 w-fit max-w-full whitespace-pre-line break-words rounded-xl bg-white/[0.05] px-3 py-2 font-semibold text-[13.5px] text-fg leading-snug">
+          <p className="mt-1.5 line-clamp-3 w-fit max-w-full whitespace-pre-line break-words rounded-xl bg-tint/[0.05] px-3 py-2 font-semibold text-[13.5px] text-fg leading-snug">
             {comment}
           </p>
         )}
@@ -200,7 +200,7 @@ function NotificationRow({
           )}
           {agoWords(notification.createdAt)}
           {badge && (
-            <span className="whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+            <span className="whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
               {badge}
             </span>
           )}

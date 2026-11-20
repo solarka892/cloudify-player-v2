@@ -73,7 +73,7 @@ export function DayStrip({
             {i > 0 && isMonday(key) && (
               <span
                 aria-hidden="true"
-                className="mx-1 mb-4 h-[30px] w-px shrink-0 bg-white/[0.12]"
+                className="mx-1 mb-4 h-[30px] w-px shrink-0 bg-tint/[0.12]"
               />
             )}
             <button
@@ -84,7 +84,7 @@ export function DayStrip({
               aria-current={lit ? "date" : undefined}
               title={said}
               style={{ width: fit.column - GAP }}
-              className={`group/day grid h-[52px] shrink-0 grid-rows-[1fr_auto] justify-items-center gap-1 rounded-lg pt-0.5 pb-1 font-bold text-[10.5px] tabular-nums leading-none transition-colors disabled:cursor-default ${lit ? "bg-[rgb(10_10_12/0.66)] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]" : isWeekend(key) ? "text-fg-muted" : "text-fg-faint"} enabled:hover:text-fg`}
+              className={`group/day grid h-[52px] shrink-0 grid-rows-[1fr_auto] justify-items-center gap-1 rounded-lg pt-0.5 pb-1 font-bold text-[10.5px] tabular-nums leading-none transition-colors disabled:cursor-default ${lit ? "bg-[var(--color-smoke)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)]" : isWeekend(key) ? "text-fg-muted" : "text-fg-faint"} enabled:hover:text-fg`}
             >
               <i
                 aria-hidden="true"
@@ -93,8 +93,8 @@ export function DayStrip({
                   lit
                     ? "bg-linear-to-b from-glow-1 to-glow-2"
                     : day
-                      ? "bg-white/[0.26] group-hover/day:bg-white/50"
-                      : "bg-white/[0.08]"
+                      ? "bg-tint/[0.26] group-hover/day:bg-tint/50"
+                      : "bg-tint/[0.08]"
                 }`}
               />
               <span>{dayNumber(key)}</span>

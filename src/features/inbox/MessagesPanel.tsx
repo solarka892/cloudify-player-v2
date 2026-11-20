@@ -156,7 +156,7 @@ function ConversationRow({
   return (
     <li
       className={`group/row relative flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-150 ${
-        openable ? "focus-within:bg-white/[0.04] hover:bg-white/[0.04]" : ""
+        openable ? "focus-within:bg-tint/[0.04] hover:bg-tint/[0.04]" : ""
       }`}
     >
       {/* The whole row opens the thread; the face and the name open the person. */}
@@ -331,7 +331,7 @@ function Thread({
           onClick={onBack}
           aria-label="Назад к сообщениям"
           title="Назад к сообщениям"
-          className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
@@ -408,7 +408,7 @@ function Bubble({
     >
       <div
         className={`max-w-[85%] rounded-[18px] px-3.5 pt-2 pb-1.5 ${
-          mine ? "rounded-br-md bg-white/[0.12]" : "rounded-bl-md bg-white/[0.06]"
+          mine ? "rounded-br-md bg-tint/[0.12]" : "rounded-bl-md bg-tint/[0.06]"
         }`}
       >
         {text && (
@@ -454,7 +454,7 @@ function Shared({
     item.kind === "track" ? "Слушать" : `Открыть ${item.isAlbum ? "альбом" : "плейлист"}`;
 
   return (
-    <div className="group/row relative mt-1.5 grid w-[260px] max-w-full grid-cols-[44px_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-black/25 p-1.5 pr-3 transition-colors duration-150 focus-within:bg-black/40 hover:bg-black/40">
+    <div className="group/row relative mt-1.5 grid w-[260px] max-w-full grid-cols-[44px_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-ground/30 p-1.5 pr-3 transition-colors duration-150 focus-within:bg-ground/45 hover:bg-ground/45">
       <button
         type="button"
         onClick={press}
@@ -478,7 +478,7 @@ function Shared({
           {item.title}
         </b>
         {badge ? (
-          <span className="mt-1 inline-block whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+          <span className="mt-1 inline-block whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
             {badge}
           </span>
         ) : (

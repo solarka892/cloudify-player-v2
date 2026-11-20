@@ -54,7 +54,7 @@ export function LikesWallView({ me }: { me: Me }) {
         <button
           type="button"
           onClick={() => open({ kind: "cleanup", from: "likes" })}
-          className="mb-6 flex items-center gap-2 rounded-full bg-white/[0.06] px-4 py-2 font-bold text-[13.5px] text-fg-muted transition-colors hover:bg-white/10 hover:text-fg"
+          className="mb-6 flex items-center gap-2 rounded-full bg-tint/[0.06] px-4 py-2 font-bold text-[13.5px] text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
         >
           <HeartOff className="size-4" aria-hidden="true" />
           Чистка лайков: {formatCount(stale.length)}{" "}

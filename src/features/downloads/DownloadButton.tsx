@@ -91,7 +91,7 @@ export function Ring({
         r={radius}
         fill="none"
         strokeWidth={stroke}
-        className="stroke-white/[0.16]"
+        className="stroke-tint/[0.16]"
       />
       <circle
         cx={size / 2}
@@ -102,7 +102,7 @@ export function Ring({
         strokeLinecap="round"
         strokeDasharray={length}
         strokeDashoffset={length * (1 - Math.max(0.02, Math.min(1, progress)))}
-        className={`transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none ${quiet ? "stroke-white/45" : "stroke-glow-1"}`}
+        className={`transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none ${quiet ? "stroke-tint/45" : "stroke-glow-1"}`}
       />
     </svg>
   );
@@ -149,7 +149,7 @@ function Glyph({ state, icon, ring }: { state: DownloadState; icon: string; ring
       return (
         <>
           <CircleArrowDown
-            className={`${icon} fill-glow-1 text-ink group-hover/dl:hidden group-focus-visible/dl:hidden`}
+            className={`${icon} fill-glow-1 text-on-glow group-hover/dl:hidden group-focus-visible/dl:hidden`}
             aria-hidden="true"
           />
           <Trash2
@@ -170,21 +170,21 @@ const LOOKS = {
   /** In a row, beside the heart: a bare 32 px round. */
   row: {
     button:
-      "pointer-events-auto relative grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent",
+      "pointer-events-auto relative grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/[0.08] hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent",
     icon: "size-[18px]",
     ring: 26,
   },
   /** Over a cover, beside its heart and «…»: deep smoke with the rim. */
   tile: {
     button:
-      "relative grid size-9 place-content-center rounded-full bg-[rgb(10_10_12/0.72)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.9)] disabled:opacity-50",
+      "relative grid size-9 place-content-center rounded-full bg-[var(--color-smoke-deep)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:opacity-50",
     icon: "size-[18px]",
     ring: 28,
   },
   /** Among a page's 54 px rounds on the light. */
   page: {
     button:
-      "relative grid size-[54px] place-content-center rounded-full bg-[rgb(10_10_12/0.62)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-[rgb(40_40_46/0.72)] active:scale-[0.97] disabled:opacity-50",
+      "relative grid size-[54px] place-content-center rounded-full bg-[var(--color-smoke)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-[var(--color-smoke-hover)] active:scale-[0.97] disabled:opacity-50",
     icon: "size-[22px]",
     ring: 38,
   },
@@ -286,7 +286,7 @@ export function ListDownloadButton({
       {all ? (
         <>
           <CircleArrowDown
-            className={`${icon} fill-glow-1 text-ink group-hover/dl:hidden group-focus-visible/dl:hidden`}
+            className={`${icon} fill-glow-1 text-on-glow group-hover/dl:hidden group-focus-visible/dl:hidden`}
             aria-hidden="true"
           />
           <Trash2

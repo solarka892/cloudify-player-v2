@@ -70,7 +70,7 @@ function Switch({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-white/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-white after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4 motion-reduce:after:transition-none"
+      className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-tint/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-pill after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4 motion-reduce:after:transition-none"
     />
   );
 }
@@ -113,7 +113,7 @@ export function MomentBlock() {
   };
 
   return (
-    <div className="mt-8 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 border-white/[0.06] border-t pt-6 max-[1179px]:grid-cols-2">
+    <div className="mt-8 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 border-tint/[0.06] border-t pt-6 max-[1179px]:grid-cols-2">
       <div className="min-w-0">
         <h3 className={columnName}>Настроение сейчас</h3>
         <StepSlider
@@ -164,7 +164,7 @@ export function MomentBlock() {
               type="button"
               aria-pressed={activity === one.id}
               onClick={() => pick(one.id)}
-              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${activity === one.id ? "bg-white text-ink" : "bg-white/[0.06] text-fg-muted hover:text-fg"}`}
+              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${activity === one.id ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"}`}
             >
               {one.name}
             </button>

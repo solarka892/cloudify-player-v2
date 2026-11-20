@@ -19,7 +19,7 @@ const AUDIO = ["mp3", "m4a", "mp4", "aac", "flac", "wav", "ogg"];
 export const LOCAL_KEY = ["local-files"] as const;
 
 const quietPill =
-  "inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-4 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-white/[0.14]";
+  "inline-flex h-9 items-center gap-2 rounded-full bg-tint/[0.08] px-4 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-tint/[0.14]";
 
 /** Every own file, newest first, as the library shows them. */
 export function useLocalFiles() {

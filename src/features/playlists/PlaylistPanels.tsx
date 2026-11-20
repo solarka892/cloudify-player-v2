@@ -18,15 +18,15 @@ import { Panel, PanelText, PanelTitle, panelOption } from "@/ui/Panel";
 const TRACKS = ["трек", "трека", "треков"] as const;
 
 const field =
-  "h-10 w-full rounded-xl bg-white/[0.07] px-3 font-semibold text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1";
+  "h-10 w-full rounded-xl bg-tint/[0.07] px-3 font-semibold text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1";
 const whitePill =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-full bg-white px-4 font-extrabold text-[13.5px] text-ink transition-opacity disabled:opacity-45";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-full bg-pill px-4 font-extrabold text-[13.5px] text-ink transition-opacity disabled:opacity-45";
 const quietPill =
-  "inline-flex h-9 items-center justify-center rounded-full bg-white/10 px-4 font-extrabold text-[13.5px] text-fg transition-colors hover:bg-white/[0.16]";
+  "inline-flex h-9 items-center justify-center rounded-full bg-tint/10 px-4 font-extrabold text-[13.5px] text-fg transition-colors hover:bg-tint/[0.16]";
 
 const playlistText = (playlist: Playlist) => playlist.title;
 /** One of two choices: the chosen one lit like a checked option. */
-const choice = `${panelOption} aria-pressed:bg-white/10 aria-pressed:text-fg`;
+const choice = `${panelOption} aria-pressed:bg-tint/10 aria-pressed:text-fg`;
 
 /** The name and who sees it, then «Создать»: the inside of «Новый плейлист». */
 function NewPlaylistForm({

@@ -289,13 +289,13 @@ export function TimeHandle({
           aria-valuenow={0}
           className="group/thumb absolute top-0 right-0 grid h-[52px] w-[22px] cursor-grab place-items-center justify-items-end rounded-[11px] opacity-0 transition-opacity duration-200 focus-visible:opacity-100 group-data-[awake]/handle:opacity-100 group-data-[grab]/handle:cursor-grabbing motion-reduce:transition-none"
         >
-          <span className="mr-[7px] h-11 w-[5px] rounded-[3px] bg-white/[0.42] shadow-[0_0_0_1px_rgb(8_8_10/0.35)] transition-[width,height,background-color] duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/thumb:h-[52px] group-hover/thumb:w-2 group-hover/thumb:bg-white/90 group-focus-visible/thumb:h-[52px] group-focus-visible/thumb:w-2 group-focus-visible/thumb:bg-white/90 group-data-[grab]/handle:h-[52px] group-data-[grab]/handle:w-2 group-data-[grab]/handle:bg-glow-1" />
+          <span className="mr-[7px] h-11 w-[5px] rounded-[3px] bg-tint/[0.42] shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-ground)_35%,transparent)] transition-[width,height,background-color] duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/thumb:h-[52px] group-hover/thumb:w-2 group-hover/thumb:bg-tint/90 group-focus-visible/thumb:h-[52px] group-focus-visible/thumb:w-2 group-focus-visible/thumb:bg-tint/90 group-data-[grab]/handle:h-[52px] group-data-[grab]/handle:w-2 group-data-[grab]/handle:bg-glow-1" />
         </div>
         <span
           ref={bubble}
           data-grip=""
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-[30px] flex h-[38px] translate-x-1.5 -translate-y-1/2 cursor-grab items-center whitespace-nowrap rounded-[19px] bg-[rgb(22_22_26/0.82)] px-[17px] font-extrabold text-[15px] text-white opacity-0 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16),0_12px_30px_-12px_rgb(0_0_0/0.8)] backdrop-blur-[20px] backdrop-saturate-[1.4] transition-[opacity,translate,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[rgb(34_34_40/0.9)] group-data-[awake]/handle:pointer-events-auto group-data-[awake]/handle:translate-x-0 group-data-[awake]/handle:opacity-100 group-data-[grab]/handle:cursor-grabbing group-data-[grab]/handle:bg-[rgb(34_34_40/0.9)] motion-reduce:translate-x-0 motion-reduce:transition-none"
+          className="pointer-events-none absolute top-0 right-[30px] flex h-[38px] translate-x-1.5 -translate-y-1/2 cursor-grab items-center whitespace-nowrap rounded-[19px] bg-[var(--color-glass)] px-[17px] font-extrabold text-[15px] text-fg opacity-0 shadow-[inset_0_0_0_1px_var(--color-rim),0_12px_30px_-12px_var(--color-shadow)] backdrop-blur-[20px] backdrop-saturate-[1.4] transition-[opacity,translate,background-color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[var(--color-glass-hover)] group-data-[awake]/handle:pointer-events-auto group-data-[awake]/handle:translate-x-0 group-data-[awake]/handle:opacity-100 group-data-[grab]/handle:cursor-grabbing group-data-[grab]/handle:bg-[var(--color-glass-hover)] motion-reduce:translate-x-0 motion-reduce:transition-none"
         />
       </div>
     </div>,

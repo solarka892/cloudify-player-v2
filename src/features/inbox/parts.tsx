@@ -15,7 +15,7 @@ export function DropPanel({ label, children }: { label: string; children: ReactN
     <section
       role="dialog"
       aria-label={label}
-      className="drop-in fixed top-[62px] right-[22px] z-40 flex max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className="drop-in fixed top-[62px] right-[22px] z-40 flex max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       {children}
     </section>
@@ -33,7 +33,7 @@ export function CloseRound() {
         document.querySelector<HTMLElement>(`[data-inbox-round="${open}"]`)?.focus();
       }}
       aria-label="Закрыть"
-      className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+      className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
     >
       <X className="size-[18px]" aria-hidden="true" />
     </button>

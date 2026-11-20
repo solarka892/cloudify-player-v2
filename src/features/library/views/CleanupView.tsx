@@ -72,7 +72,7 @@ export function CleanupView({ back }: { back: { label: string; onClick: () => vo
                   : new Set(stale.map((one) => one.track.id)),
               )
             }
-            className="h-10 rounded-full bg-[rgb(10_10_12/0.62)] px-4 font-bold text-[14px] text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors hover:bg-[rgb(40_40_46/0.72)]"
+            className="h-10 rounded-full bg-[var(--color-smoke)] px-4 font-bold text-[14px] text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)]"
           >
             {chosen.size === stale.length ? "Снять все отметки" : "Отметить все"}
           </button>
@@ -97,11 +97,11 @@ export function CleanupView({ back }: { back: { label: string; onClick: () => vo
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => flip(one.track.id)}
-                    className="flex h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-white/5"
+                    className="flex h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-tint/5"
                   >
                     <span
                       aria-hidden="true"
-                      className={`grid size-[22px] shrink-0 place-content-center rounded-md transition-colors ${on ? "bg-glow-1 text-ink" : "bg-white/[0.08]"}`}
+                      className={`grid size-[22px] shrink-0 place-content-center rounded-md transition-colors ${on ? "bg-glow-1 text-on-glow" : "bg-tint/[0.08]"}`}
                     >
                       {on && <Check className="size-4" strokeWidth={3} />}
                     </span>

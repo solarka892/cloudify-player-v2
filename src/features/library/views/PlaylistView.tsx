@@ -87,7 +87,7 @@ export function PlaylistView({
           <button
             type="button"
             onClick={() => open.artist(author)}
-            className="rounded underline-offset-4 transition-colors hover:text-white hover:underline"
+            className="rounded underline-offset-4 transition-colors hover:text-fg hover:underline"
           >
             {author.username}
           </button>{" "}

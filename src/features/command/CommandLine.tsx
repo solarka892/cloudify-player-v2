@@ -256,7 +256,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
         onMouseDown={(event) => {
           if (event.target !== field.current) event.preventDefault();
         }}
-        className="command-in absolute top-[max(76px,13vh)] left-1/2 flex max-h-[calc(100vh-max(76px,13vh)-104px)] w-[min(640px,calc(100vw-64px))] -translate-x-1/2 flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+        className="command-in absolute top-[max(76px,13vh)] left-1/2 flex max-h-[calc(100vh-max(76px,13vh)-104px)] w-[min(640px,calc(100vw-64px))] -translate-x-1/2 flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)]"
       >
         <div className="flex h-[60px] shrink-0 items-center gap-3.5 border-line border-b pr-4 pl-5 text-fg-muted">
           <Search
@@ -482,7 +482,7 @@ function Lead({ row }: { row: Row }) {
   }
   const Icon: LucideIcon = row.icon ?? CommandIcon;
   return (
-    <span className="grid size-9 shrink-0 place-content-center rounded-[10px] bg-white/[0.07] transition-colors duration-150 group-aria-selected:bg-glow-1/15 group-aria-selected:text-glow-1">
+    <span className="grid size-9 shrink-0 place-content-center rounded-[10px] bg-tint/[0.07] transition-colors duration-150 group-aria-selected:bg-glow-1/15 group-aria-selected:text-glow-1">
       <Icon className="size-[18px]" aria-hidden="true" />
     </span>
   );
@@ -526,7 +526,7 @@ function RowView({
       data-key={row.id}
       onMouseMove={onPoint}
       onClick={(event) => onRun(event.metaKey || event.ctrlKey)}
-      className={`group grid cursor-default grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2.5 text-fg-muted aria-selected:bg-white/[0.06] aria-selected:text-fg ${track ? "h-[52px]" : "h-12"}`}
+      className={`group grid cursor-default grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2.5 text-fg-muted aria-selected:bg-tint/[0.06] aria-selected:text-fg ${track ? "h-[52px]" : "h-12"}`}
     >
       <span className={off ? "opacity-55" : undefined}>
         <Lead row={row} />
@@ -550,14 +550,14 @@ function RowView({
       </span>
       <span className="flex items-center gap-2 font-bold text-[12.5px] text-fg-faint tabular-nums">
         {needsNet ? (
-          <span className="inline-flex h-[22px] items-center gap-1.5 rounded-lg bg-white/[0.07] px-2 font-extrabold text-[11px] text-fg-muted">
+          <span className="inline-flex h-[22px] items-center gap-1.5 rounded-lg bg-tint/[0.07] px-2 font-extrabold text-[11px] text-fg-muted">
             <WifiOff className="size-3" aria-hidden="true" />
             нужна сеть
           </span>
         ) : track ? (
           <>
             {track.access.preview && (
-              <span className="rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted">
+              <span className="rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted">
                 Go+ · 30 с
               </span>
             )}

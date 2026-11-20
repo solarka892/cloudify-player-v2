@@ -57,7 +57,7 @@ function Sheet({ track }: { track: Track | null }) {
       role="dialog"
       aria-label="Текст песни"
       tabIndex={-1}
-      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] outline-none"
+      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ function Sheet({ track }: { track: Track | null }) {
           onClick={close}
           aria-label="Закрыть"
           title="Закрыть (L)"
-          className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -122,7 +122,7 @@ function Body({ view }: { view: LyricsView }) {
         <div aria-hidden="true" className="flex flex-1 flex-col gap-3 px-5 pt-2">
           {["w-3/4", "w-1/2", "w-2/3", "w-3/5", "w-1/2", "w-2/3"].map((width, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: still shapes in a fixed order
-            <span key={i} className={`h-5 rounded-md bg-white/[0.06] ${width}`} />
+            <span key={i} className={`h-5 rounded-md bg-tint/[0.06] ${width}`} />
           ))}
         </div>
       );
@@ -219,17 +219,17 @@ export function Synced({
               data-line={i}
               onClick={() => seek(line.at)}
               title="Слушать отсюда"
-              className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-white/[0.05] motion-reduce:transition-none ${
+              className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-tint/[0.05] motion-reduce:transition-none ${
                 sung
                   ? big
-                    ? "text-[34px] text-white"
+                    ? "text-[34px] text-fg"
                     : "text-[21px] text-fg"
                   : past
                     ? big
-                      ? "text-[26px] text-white/35"
+                      ? "text-[26px] text-tint/35"
                       : "text-[17px] text-fg-faint"
                     : big
-                      ? "text-[26px] text-white/60"
+                      ? "text-[26px] text-tint/60"
                       : "text-[17px] text-fg-muted"
               }`}
             >

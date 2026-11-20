@@ -104,18 +104,18 @@ export class WholeApp extends Component<{ children: ReactNode }, { error: string
         <h1 className="font-display font-extrabold text-[length:min(132px,15vw)] leading-[0.92] tracking-[-0.055em]">
           Сломалось
         </h1>
-        <p className="max-w-[52ch] text-pretty font-semibold text-[17px] text-white/80 leading-[1.45]">
+        <p className="max-w-[52ch] text-pretty font-semibold text-[17px] text-tint/80 leading-[1.45]">
           Что-то в Cloudify сломалось целиком. Перезапусти окно: вход сохранится, а музыка продолжит
           с того же места.
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="h-[54px] w-fit rounded-full bg-white px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+          className="h-[54px] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
         >
           Перезапустить окно
         </button>
-        <code className="block max-h-40 max-w-[760px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-white/5 px-3.5 py-3 font-mono font-semibold text-[12px] text-fg-muted">
+        <code className="block max-h-40 max-w-[760px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-tint/5 px-3.5 py-3 font-mono font-semibold text-[12px] text-fg-muted">
           {this.state.error}
         </code>
       </main>

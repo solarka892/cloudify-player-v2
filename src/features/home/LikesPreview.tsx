@@ -56,7 +56,7 @@ export function LikesPreview({
             return (
               <li
                 key={track.id}
-                className={`relative -mx-2 grid h-[50px] w-[calc(100%+16px)] grid-cols-[44px_minmax(0,1fr)_auto_46px] items-center gap-3.5 rounded-xl px-2 text-left transition-colors duration-150 ${off ? "" : "hover:bg-white/5"}`}
+                className={`relative -mx-2 grid h-[50px] w-[calc(100%+16px)] grid-cols-[44px_minmax(0,1fr)_auto_46px] items-center gap-3.5 rounded-xl px-2 text-left transition-colors duration-150 ${off ? "" : "hover:bg-tint/5"}`}
               >
                 {/* The whole row plays; the artist's name on it opens their page. */}
                 <button
@@ -93,7 +93,7 @@ export function LikesPreview({
                 </span>
                 <span className="pointer-events-none relative">
                   {note && (
-                    <span className="whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+                    <span className="whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
                       {note}
                     </span>
                   )}

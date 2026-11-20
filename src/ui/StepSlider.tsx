@@ -75,7 +75,7 @@ export function StepSlider({
       >
         <div
           ref={rail}
-          className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/[0.16]"
+          className="absolute inset-x-3 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-tint/[0.16]"
         >
           <span
             className="absolute inset-y-0 rounded-full bg-gradient-to-r from-glow-1 to-glow-2"
@@ -89,10 +89,10 @@ export function StepSlider({
             }
           />
           {centred && (
-            <span className="absolute top-1/2 left-1/2 h-3 w-px -translate-y-1/2 bg-white/40" />
+            <span className="absolute top-1/2 left-1/2 h-3 w-px -translate-y-1/2 bg-tint/40" />
           )}
           <span
-            className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_4px_14px_-4px_rgb(0_0_0/0.7)] transition-transform duration-150 group-active:scale-110"
+            className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pill shadow-[0_4px_14px_-4px_var(--color-shadow)] transition-transform duration-150 group-active:scale-110"
             style={{ left: `${share * 100}%` }}
           />
         </div>

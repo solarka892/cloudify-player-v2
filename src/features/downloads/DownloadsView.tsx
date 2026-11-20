@@ -24,7 +24,7 @@ const TRACKS = ["трек", "трека", "треков"] as const;
 const SHOWN_JOBS = 40;
 
 const quietPill =
-  "inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3.5 font-bold text-[13px] text-fg transition-colors duration-150 hover:bg-white/[0.16] disabled:opacity-40";
+  "inline-flex h-8 items-center gap-1.5 rounded-full bg-tint/10 px-3.5 font-bold text-[13px] text-fg transition-colors duration-150 hover:bg-tint/[0.16] disabled:opacity-40";
 
 /** One download on its way: its cover, its name, how far it got or why it stopped. */
 function JobRow({ job }: { job: DownloadJob }) {
@@ -39,7 +39,7 @@ function JobRow({ job }: { job: DownloadJob }) {
           ? `На паузе · ${percent} %`
           : reasonWords(status.reason);
   return (
-    <li className="flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 hover:bg-white/5">
+    <li className="flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 hover:bg-tint/5">
       <Artwork url={track.artworkUrl} size={100} className="size-11 shrink-0 rounded-[9px]" />
       <span className="min-w-0 flex-1">
         <b
@@ -62,7 +62,7 @@ function JobRow({ job }: { job: DownloadJob }) {
         onClick={() => cancelTrack(track.id)}
         aria-label={`Отменить загрузку: ${track.title}`}
         title="Отменить загрузку"
-        className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg"
+        className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/[0.08] hover:text-fg"
       >
         <CircleX className="size-[18px]" aria-hidden="true" />
       </button>

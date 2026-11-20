@@ -103,7 +103,7 @@ export function Visualizer({ playing }: { playing: boolean }) {
         <canvas ref={canvas} className="block h-[min(46vh,420px)] w-full" />
       </div>
       {direct && (
-        <p className="mt-3 font-bold text-[13px] text-white/60">
+        <p className="mt-3 font-bold text-[13px] text-tint/60">
           Звук идёт напрямую, мимо эквалайзера, поэтому полосы стоят.
         </p>
       )}

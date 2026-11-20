@@ -321,7 +321,7 @@ function Sheet() {
           setFocusKey(firstRow);
         }
       }}
-      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] outline-none"
+      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
     >
       <header className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3.5 px-4 pt-4 pb-3.5">
         <button
@@ -384,7 +384,7 @@ function Sheet() {
           onClick={close}
           aria-label="Закрыть очередь"
           title="Закрыть (Q)"
-          className="grid size-8 place-content-center self-start rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="grid size-8 place-content-center self-start rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -476,7 +476,7 @@ function Sheet() {
             type="button"
             onClick={clearAhead}
             disabled={ahead.length === 0}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 font-bold text-[13.5px] transition-colors hover:bg-white/[0.16] disabled:opacity-40 disabled:hover:bg-white/10"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-tint/10 px-3.5 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16] disabled:opacity-40 disabled:hover:bg-tint/10"
           >
             <ListX className="size-4" aria-hidden="true" />
             Очистить дальше
@@ -489,7 +489,7 @@ function Sheet() {
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[60] rounded-xl bg-panel-hover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.85),inset_0_0_0_1px_rgb(255_255_255/0.16)]"
+            className="pointer-events-none fixed z-[60] rounded-xl bg-panel-hover shadow-[0_18px_40px_-12px_var(--color-shadow),inset_0_0_0_1px_var(--color-rim)]"
             style={{
               left: drag.left,
               top: drag.y - drag.grab,
@@ -522,7 +522,7 @@ function Toggle({
       onClick={onClick}
       aria-pressed={on}
       className={`inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 font-bold text-[13px] transition-colors ${
-        on ? "bg-white text-ink" : "bg-white/[0.06] text-fg-muted hover:text-fg"
+        on ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"
       }`}
     >
       {children}
@@ -567,7 +567,7 @@ function QueueRow({
   return (
     <div
       data-row
-      className={`group/row absolute inset-x-0 top-0 h-14 rounded-xl transition-colors duration-150 focus-within:bg-white/5 hover:bg-white/5 ${lifted ? "opacity-0" : ""}`}
+      className={`group/row absolute inset-x-0 top-0 h-14 rounded-xl transition-colors duration-150 focus-within:bg-tint/5 hover:bg-tint/5 ${lifted ? "opacity-0" : ""}`}
       style={{
         transform: `translateY(${top}px)`,
         transition: sliding ? "transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1)" : undefined,
@@ -650,7 +650,7 @@ function RowBody({
         </b>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           {badge && (
-            <span className="shrink-0 whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+            <span className="shrink-0 whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
               {badge}
             </span>
           )}
@@ -679,7 +679,7 @@ function RowBody({
             onClick={onRemove}
             aria-label={`Убрать «${track.title}» из очереди`}
             title="Убрать из очереди"
-            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-white/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100"
           >
             <X className="size-[17px]" aria-hidden="true" />
           </button>

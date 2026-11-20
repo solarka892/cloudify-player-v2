@@ -51,9 +51,9 @@ export function FullPlayer() {
 }
 
 const round =
-  "grid size-11 place-content-center rounded-full bg-[rgb(10_10_12/0.45)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md transition-colors duration-150 hover:bg-[rgb(40_40_46/0.6)]";
+  "grid size-11 place-content-center rounded-full bg-[var(--color-smoke-light)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-md transition-colors duration-150 hover:bg-[var(--color-smoke-hover)]";
 const bare =
-  "relative grid size-11 place-content-center rounded-full text-white/75 transition-colors duration-150 hover:text-white disabled:opacity-40";
+  "relative grid size-11 place-content-center rounded-full text-tint/75 transition-colors duration-150 hover:text-fg disabled:opacity-40";
 const modeOn =
   "text-glow-1 hover:text-glow-1 after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-glow-1";
 
@@ -101,7 +101,7 @@ function Full() {
       aria-modal="true"
       aria-label="Сейчас играет"
       tabIndex={-1}
-      className="full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
+      className="dark-room full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
     >
       {/* The light: the cover's glow, or the cover itself, blurred. */}
       <div aria-hidden="true" className="grain pointer-events-none absolute inset-0">
@@ -127,7 +127,7 @@ function Full() {
             />
           )
         )}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(8_8_10/0.75)_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,color-mix(in_srgb,var(--color-ground)_75%,transparent)_100%)]" />
       </div>
 
       <header
@@ -143,7 +143,7 @@ function Full() {
         >
           <ChevronDown className="size-5" aria-hidden="true" />
         </button>
-        <span className="font-bold text-[13px] text-white/60">Сейчас играет</span>
+        <span className="font-bold text-[13px] text-tint/60">Сейчас играет</span>
         <div className="relative ml-auto">
           <button
             type="button"
@@ -166,23 +166,23 @@ function Full() {
             url={track?.artworkUrl ?? null}
             size={500}
             eager
-            className="aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)]"
+            className="aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)]"
           />
           <div className="mt-6 w-[min(52vh,40vw,520px)] min-w-0">
             <h2
               title={name?.title}
-              className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_rgb(0_0_0/0.4)]"
+              className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_var(--color-haze)]"
             >
               {name?.title ?? "Ничего не играет"}
             </h2>
             {track && name && (
-              <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-white/70">
+              <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-tint/70">
                 <ArtistName
                   track={track}
                   name={name}
-                  className="min-w-0 truncate rounded text-left underline-offset-4 hover:text-white hover:underline"
+                  className="min-w-0 truncate rounded text-left underline-offset-4 hover:text-fg hover:underline"
                 />
-                {where && <span className="ml-1 min-w-0 truncate text-white/45"> · {where}</span>}
+                {where && <span className="ml-1 min-w-0 truncate text-tint/45"> · {where}</span>}
               </p>
             )}
           </div>
@@ -197,7 +197,7 @@ function Full() {
       </div>
 
       <footer className="relative z-10 shrink-0 px-[clamp(28px,5vw,72px)] pt-2 pb-8">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-white/60 tabular-nums">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-tint/60 tabular-nums">
           <span className="min-w-[36px] text-right">{formatSeconds(position)}</span>
           <WaveformSeek
             loudness={loudness}
@@ -239,7 +239,7 @@ function Full() {
               disabled={!track}
               aria-label={playing ? "Пауза" : "Играть"}
               title={`${playing ? "Пауза" : "Играть"} (пробел)`}
-              className="mx-1 grid size-16 place-content-center rounded-full bg-white text-ink shadow-[0_10px_30px_-10px_rgb(0_0_0/0.8)] transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40"
+              className="mx-1 grid size-16 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_30px_-10px_var(--color-shadow)] transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40"
             >
               {playing && buffering ? (
                 <LoaderCircle className="size-7 motion-safe:animate-spin" aria-hidden="true" />
@@ -312,7 +312,7 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
             .map(({ line, id }) => (
               <p
                 key={id}
-                className={`font-extrabold text-[24px] text-white/80 leading-[1.5] ${line ? "" : "h-5"}`}
+                className={`font-extrabold text-[24px] text-tint/80 leading-[1.5] ${line ? "" : "h-5"}`}
               >
                 {line}
               </p>
@@ -363,7 +363,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
   };
 
   const item =
-    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:bg-white/[0.06] focus-visible:text-fg";
+    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg focus-visible:bg-tint/[0.06] focus-visible:text-fg";
   const lights: [FullLight, string][] = [
     ["glow", "Свечение"],
     ["cover", "Обложка"],
@@ -373,7 +373,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       ref={box}
       role="menu"
       aria-label="Ещё"
-      className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       <MenuItem
         className={item}
@@ -387,7 +387,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       <div
         role="group"
         aria-label="Свет"
-        className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-white/[0.04] p-1"
+        className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
       >
         {lights.map(([id, label]) => (
           <button
@@ -396,7 +396,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
             role="menuitemradio"
             aria-checked={light === id}
             onClick={() => setLight(id)}
-            className={`h-8 rounded-lg font-bold text-[13px] transition-colors ${light === id ? "bg-white text-ink" : "text-fg-muted hover:text-fg"}`}
+            className={`h-8 rounded-lg font-bold text-[13px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
           >
             {label}
           </button>

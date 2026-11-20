@@ -44,7 +44,7 @@ const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "�
 const heardWords = (ms: number) => (ms < 60_000 ? "меньше минуты" : formatLength(ms));
 
 const chip =
-  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[rgb(10_10_12/0.66)] px-[15px] font-bold text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-[6px] transition-colors hover:bg-[rgb(40_40_46/0.72)] hover:text-white disabled:opacity-50 aria-expanded:bg-[rgb(40_40_46/0.72)] [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg disabled:opacity-50 aria-expanded:bg-[var(--color-smoke-hover)] [&_svg]:size-4 [&_svg]:shrink-0";
 
 const SKY_ICONS: Record<Sky, typeof Sun> = { light: Sun, dusk: Sunset, dark: Moon };
 
@@ -85,7 +85,7 @@ function PartBlock({
           onClick={() => first && playPart(part, today, first)}
           aria-label={`Включить снова: ${part.name}`}
           title="Включить снова, по порядку"
-          className="grid size-9 shrink-0 place-content-center rounded-full bg-white text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95"
+          className="grid size-9 shrink-0 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95"
         >
           <Play className="size-4 translate-x-px fill-current stroke-none" aria-hidden="true" />
         </button>
@@ -116,7 +116,7 @@ function PartBlock({
         <button
           type="button"
           onClick={onOpen}
-          className="my-1 ml-[66px] flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 font-bold text-[13.5px] transition-colors hover:bg-white/[0.16]"
+          className="my-1 ml-[66px] flex h-8 items-center gap-1.5 rounded-full bg-tint/10 px-3 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16]"
         >
           <ChevronDown className="size-4" aria-hidden="true" />
           Ещё {tracksWord(hidden)}
@@ -365,15 +365,15 @@ export function DiaryPage() {
       <PageLight cover={null} />
       <div className="@container relative z-10 px-14 pb-16">
         {/* On a short window the word gives way by height too and the header tightens, so plays show in the first view. */}
-        <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_rgb(0_0_0/0.35)]">
+        <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
           Дневник
         </h1>
-        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-white/80 leading-[1.45] [text-shadow:0_2px_16px_rgb(0_0_0/0.4)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4]">
+        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4]">
           Что играло в Cloudify — по дням и частям суток, и чем закончился каждый трек. Нажми на
           строчку — заиграет оттуда.
         </p>
         <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5">
-          <span className="inline-flex h-9 items-center gap-2 pr-1 font-bold text-white/80 [text-shadow:0_2px_16px_rgb(0_0_0/0.4)]">
+          <span className="inline-flex h-9 items-center gap-2 pr-1 font-bold text-tint/80 [text-shadow:0_2px_16px_var(--color-haze)]">
             <Laptop className="size-[17px]" aria-hidden="true" />
             Только на этом компьютере
           </span>

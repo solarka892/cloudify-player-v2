@@ -87,7 +87,7 @@ function Desk() {
       role="dialog"
       aria-labelledby="desk-title"
       tabIndex={-1}
-      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_rgb(0_0_0/0.8)] outline-none"
+      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-center gap-3.5">
         <h2
@@ -102,7 +102,7 @@ function Desk() {
           onClick={close}
           aria-label="Закрыть"
           title="Закрыть (Esc)"
-          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
@@ -276,7 +276,7 @@ function Balance({
             return (
               <span
                 key={`${press.kind}:${press.track.id}:${press.at}`}
-                className="inline-flex h-[30px] max-w-full items-center gap-1.5 rounded-full bg-white/[0.07] pr-1.5 pl-3 font-bold text-[12.5px]"
+                className="inline-flex h-[30px] max-w-full items-center gap-1.5 rounded-full bg-tint/[0.07] pr-1.5 pl-3 font-bold text-[12.5px]"
               >
                 <Icon className="size-3.5 shrink-0 text-glow-1" aria-hidden="true" />
                 <span className="truncate">
@@ -286,7 +286,7 @@ function Balance({
                   type="button"
                   onClick={() => takeBack(press)}
                   aria-label={`Убрать: ${words.toLowerCase()} «${press.track.title}»`}
-                  className="grid size-[22px] shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/10 hover:text-fg"
+                  className="grid size-[22px] shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
                 >
                   <X className="size-[13px]" aria-hidden="true" />
                 </button>
@@ -324,10 +324,10 @@ function Sources() {
           return (
             <li
               key={row.id}
-              className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-start gap-x-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-white/[0.04]"
+              className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-start gap-x-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-tint/[0.04]"
             >
               <span
-                className={`grid size-[34px] place-content-center rounded-[10px] ${row.on ? "bg-glow-1/15 text-glow-1" : "bg-white/[0.07] text-fg-muted"}`}
+                className={`grid size-[34px] place-content-center rounded-[10px] ${row.on ? "bg-glow-1/15 text-glow-1" : "bg-tint/[0.07] text-fg-muted"}`}
               >
                 <Icon className="size-[17px]" aria-hidden="true" />
               </span>
@@ -339,7 +339,7 @@ function Sources() {
                   {row.line}
                 </small>
                 {row.on && !row.empty && (
-                  <fieldset className="mt-2 flex h-7 w-max rounded-full bg-white/[0.06] p-0.5">
+                  <fieldset className="mt-2 flex h-7 w-max rounded-full bg-tint/[0.06] p-0.5">
                     <legend className="sr-only">Как часто: {row.name}</legend>
                     {WEIGHTS.map((weight) => (
                       <button
@@ -347,7 +347,7 @@ function Sources() {
                         type="button"
                         aria-pressed={row.weight === weight}
                         onClick={() => setSource(row.id, { weight })}
-                        className="rounded-full px-2.5 font-bold text-[12px] text-fg-muted transition-colors hover:text-fg aria-pressed:bg-white/[0.14] aria-pressed:text-fg"
+                        className="rounded-full px-2.5 font-bold text-[12px] text-fg-muted transition-colors hover:text-fg aria-pressed:bg-tint/[0.14] aria-pressed:text-fg"
                       >
                         {WEIGHT_WORDS[weight]}
                       </button>
@@ -361,7 +361,7 @@ function Sources() {
                 aria-checked={row.on}
                 aria-label={row.name}
                 onClick={() => setSource(row.id, { on: !row.on })}
-                className="relative mt-1.5 h-[22px] w-[38px] shrink-0 rounded-full bg-white/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-white after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4"
+                className="relative mt-1.5 h-[22px] w-[38px] shrink-0 rounded-full bg-tint/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-pill after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4"
               />
             </li>
           );
@@ -459,16 +459,16 @@ function Artists({
           return (
             <li
               key={artist.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-white/5 border-b py-[7px]"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-tint/5 border-b py-[7px]"
             >
               <b className="truncate font-extrabold text-[13.5px]">{artist.name}</b>
               <span className="font-bold text-[12.5px] text-fg-faint tabular-nums">
                 {left ? "бросаешь" : "дослушиваешь"} {left ? artist.early : artist.heardOut} из{" "}
                 {artist.plays}
               </span>
-              <span className="col-span-2 mt-1.5 h-1 overflow-hidden rounded-full bg-white/10">
+              <span className="col-span-2 mt-1.5 h-1 overflow-hidden rounded-full bg-tint/10">
                 <i
-                  className={`block h-full ${left ? "bg-white/40" : "bg-linear-to-r from-glow-1 to-glow-2"}`}
+                  className={`block h-full ${left ? "bg-tint/40" : "bg-linear-to-r from-glow-1 to-glow-2"}`}
                   style={{ width: `${Math.round(share * 100)}%` }}
                 />
               </span>

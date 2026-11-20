@@ -116,7 +116,7 @@ export function WaveformSeek({
         {bars.map((bar) => (
           <i
             key={bar.id}
-            className={`flex-1 rounded-[2px] ${bar.done ? "bg-linear-to-b from-glow-1 to-glow-2" : "bg-white/[0.18]"}`}
+            className={`flex-1 rounded-[2px] ${bar.done ? "bg-linear-to-b from-glow-1 to-glow-2" : "bg-tint/[0.18]"}`}
             style={{ height: `${Math.round(bar.height)}px` }}
           />
         ))}
@@ -126,7 +126,7 @@ export function WaveformSeek({
           role="status"
           data-on={mark ? "" : undefined}
           style={{ left: `${Math.min(1, shownMark.at / duration) * 100}%` }}
-          className="pointer-events-none absolute bottom-[calc(100%+30px)] -translate-x-1/2 whitespace-nowrap rounded-xl bg-panel-hover px-3 py-1.5 font-extrabold text-[12.5px] text-fg leading-tight opacity-0 shadow-[inset_0_0_0_1px_var(--color-line)] transition-[opacity,translate] duration-300 ease-out after:absolute after:top-full after:left-1/2 after:-ml-px after:h-8 after:w-0.5 after:rounded-[1px] after:bg-linear-to-b after:from-white/35 after:to-glow-1 data-on:-translate-y-0.5 data-on:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute bottom-[calc(100%+30px)] -translate-x-1/2 whitespace-nowrap rounded-xl bg-panel-hover px-3 py-1.5 font-extrabold text-[12.5px] text-fg leading-tight opacity-0 shadow-[inset_0_0_0_1px_var(--color-line)] transition-[opacity,translate] duration-300 ease-out after:absolute after:top-full after:left-1/2 after:-ml-px after:h-8 after:w-0.5 after:rounded-[1px] after:bg-linear-to-b after:from-tint/35 after:to-glow-1 data-on:-translate-y-0.5 data-on:opacity-100 motion-reduce:transition-none"
         >
           {shownMark.text}
         </span>

@@ -156,14 +156,14 @@ export function TrackView({
         <ArtistName
           track={track}
           name={name}
-          className="font-bold text-white underline-offset-4 hover:underline"
+          className="font-bold text-fg underline-offset-4 hover:underline"
         />
       ) : (
         "Трек на SoundCloud"
       )}
       {facts.map((fact) => ` · ${fact}`).join("")}
       {name.fixable && (
-        <span className="mt-1.5 block font-bold text-[14px] text-white/60">
+        <span className="mt-1.5 block font-bold text-[14px] text-tint/60">
           {name.fixed ? (
             <>
               Загружено как «{name.uploaded.title}»
@@ -173,7 +173,7 @@ export function TrackView({
                   <button
                     type="button"
                     onClick={() => track.user && open.artist(track.user)}
-                    className="underline-offset-4 hover:text-white hover:underline"
+                    className="underline-offset-4 hover:text-fg hover:underline"
                   >
                     {track.user.username}
                   </button>
@@ -187,7 +187,7 @@ export function TrackView({
           <button
             type="button"
             onClick={() => useNames.getState().setUploaded(track.id, name.fixed)}
-            className="text-white underline underline-offset-4 hover:text-glow-1"
+            className="text-fg underline underline-offset-4 hover:text-glow-1"
           >
             {name.fixed ? "показать как загружено" : "показать настоящее имя"}
           </button>
@@ -295,7 +295,7 @@ export function TrackView({
                     type="button"
                     onClick={() => useSearch.getState().run(tag)}
                     title={`Найти «${tag}»`}
-                    className="h-8 rounded-full bg-white/[0.07] px-3.5 font-bold text-[13px] text-fg-muted transition-colors hover:bg-white/[0.12] hover:text-fg"
+                    className="h-8 rounded-full bg-tint/[0.07] px-3.5 font-bold text-[13px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg"
                   >
                     #{tag}
                   </button>
