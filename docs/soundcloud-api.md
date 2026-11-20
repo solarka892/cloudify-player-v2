@@ -156,6 +156,18 @@ GET <transcoding.url>?client_id=<id>&track_authorization=<track.track_authorizat
 | hls `abr_sq` | — | **404 (`{}`) on resolve. Skip it.** |
 | encrypted hls | `playback.media-streaming.soundcloud.cloud/cbcs/…` | Resolves fine, but it is DRM. Skip it. |
 
+**What HLS AAC looks like (seen 2026-11-19, ~12 tracks, all `aac_160k`):** a
+VOD media playlist (`#EXT-X-VERSION:7`, `#EXT-X-TARGETDURATION:10`,
+`#EXT-X-PLAYLIST-TYPE:VOD`, `#EXT-X-ENDLIST`) whose `#EXT-X-MAP` names
+`…/init.mp4` (761 bytes: `ftyp` + `moov` with empty sample tables, a `trex`
+and an edit list that skips the encoder's 2112 priming samples), then
+`…/data000.m4s`, `data001.m4s`… of about 10 s each (`styp`, `sidx`, `moof`,
+`mdat`; timescale 44 100). Every URL is absolute and signed with
+`expires=…` (some hours out). The playlist, the init and the segments all
+answer `access-control-allow-origin: *`. Saved by concatenating the
+segments' samples behind a rebuilt `moov`, the result reads in `afinfo` as
+an ordinary 160 kbps AAC file of the track's full length.
+
 Order of preference: whole track before preview (`snipped: false` first),
 then progressive mp3, then hls mp3, then hls aac; within one of those, higher
 quality first (`sq` before `lq`, so `aac_160k` before `aac_96k`). **Drop
