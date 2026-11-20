@@ -9,9 +9,11 @@ import { queryClient } from "@/app/queryClient";
 import { preloadResume } from "@/features/player/resumeKeeper";
 import { WholeApp } from "@/features/problems/Part";
 import { startTheme } from "@/features/theme/theme";
+import { startLang } from "@/i18n/lang";
 
-// The chosen theme is on the page before anything is drawn.
+// The chosen theme and language are on the page before anything is drawn.
 startTheme();
+startLang();
 
 // Where the player stopped last time is read while the app still asks who is signed in.
 void preloadResume();

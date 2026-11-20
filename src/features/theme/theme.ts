@@ -10,11 +10,8 @@ export type Theme = "dark" | "light" | "system";
 
 const KEY = "cloudify.theme";
 
-export const THEMES: readonly { id: Theme; name: string }[] = [
-  { id: "dark", name: "Тёмная" },
-  { id: "light", name: "Светлая" },
-  { id: "system", name: "Как в системе" },
-];
+/** In the menu's order; their names are `t.shell.themes`. */
+export const THEMES: readonly Theme[] = ["dark", "light", "system"];
 
 function read(): Theme {
   try {

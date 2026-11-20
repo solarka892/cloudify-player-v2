@@ -1,6 +1,7 @@
 import {
   HardDrive,
   Keyboard,
+  Languages,
   LogOut,
   Monitor,
   Moon,
@@ -20,45 +21,85 @@ import { StatusButton } from "@/features/problems/StatusButton";
 import { useSignOut } from "@/features/session/useSession";
 import { useStorage } from "@/features/storage/StoragePanel";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
+import { useT } from "@/i18n";
+import { LANGS, useLang } from "@/i18n/lang";
 import { Artwork } from "@/ui/Artwork";
 import { Logo } from "@/ui/Mark";
 
 export type Tab = "home" | "library" | "diary";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "home", label: "Главная" },
-  { id: "library", label: "Библиотека" },
-  { id: "diary", label: "Дневник" },
-];
+const TABS: readonly Tab[] = ["home", "library", "diary"];
 
 const THEME_ICONS: Record<Theme, typeof Moon> = { dark: Moon, light: Sun, system: Monitor };
 
+const choice =
+  "grid h-7 min-w-7 place-items-center rounded-full px-1.5 font-extrabold text-[11.5px] text-fg-faint transition-colors hover:text-fg aria-checked:bg-pill aria-checked:text-ink";
+
 /** «Тема»: three small rounds in one row of the account menu. */
 function ThemeRow() {
+  const t = useT();
   const theme = useTheme((s) => s.theme);
   return (
     <div className="flex h-10 items-center gap-2.5 px-3 font-bold text-fg-muted">
       <SunMoon className="size-[18px]" aria-hidden="true" />
-      <span className="flex-1">Тема</span>
+      <span className="flex-1">{t.shell.theme}</span>
       {/* biome-ignore lint/a11y/useSemanticElements: a group of menu radios, not a form fieldset */}
-      <div role="group" aria-label="Тема" className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5">
-        {THEMES.map((one) => {
-          const Icon = THEME_ICONS[one.id];
+      <div
+        role="group"
+        aria-label={t.shell.theme}
+        className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5"
+      >
+        {THEMES.map((id) => {
+          const Icon = THEME_ICONS[id];
           return (
             <button
-              key={one.id}
+              key={id}
               type="button"
               role="menuitemradio"
-              aria-checked={theme === one.id}
-              aria-label={one.name}
-              title={one.name}
-              onClick={() => useTheme.getState().setTheme(one.id)}
-              className="grid size-7 place-items-center rounded-full text-fg-faint transition-colors hover:text-fg aria-checked:bg-pill aria-checked:text-ink"
+              aria-checked={theme === id}
+              aria-label={t.shell.themes[id]}
+              title={t.shell.themes[id]}
+              onClick={() => useTheme.getState().setTheme(id)}
+              className={choice}
             >
               <Icon className="size-[15px]" aria-hidden="true" />
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/** «Язык»: each language by its own name, switched at once. */
+function LanguageRow() {
+  const t = useT();
+  const lang = useLang((s) => s.lang);
+  return (
+    <div className="flex h-10 items-center gap-2.5 px-3 font-bold text-fg-muted">
+      <Languages className="size-[18px]" aria-hidden="true" />
+      <span className="flex-1">{t.shell.language}</span>
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of menu radios, not a form fieldset */}
+      <div
+        role="group"
+        aria-label={t.shell.language}
+        className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5"
+      >
+        {LANGS.map((one) => (
+          <button
+            key={one.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={lang === one.id}
+            aria-label={one.name}
+            lang={one.id}
+            title={one.name}
+            onClick={() => useLang.getState().setLang(one.id)}
+            className={choice}
+          >
+            {one.short}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -73,6 +114,7 @@ const PLANS: Record<Plan, string | null> = {
 };
 
 function AccountMenu({ me }: { me: Me }) {
+  const t = useT();
   const realNames = useNames((s) => s.on);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -105,7 +147,7 @@ function AccountMenu({ me }: { me: Me }) {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Аккаунт ${me.user.username}`}
+        aria-label={t.shell.account(me.user.username)}
         className="block rounded-full"
       >
         <Artwork url={me.user.avatarUrl} size={100} eager className="size-[38px] rounded-full" />
@@ -118,7 +160,7 @@ function AccountMenu({ me }: { me: Me }) {
           <div className="px-3 py-2.5">
             <b className="block truncate font-extrabold text-[14.5px]">{me.user.username}</b>
             <span className="font-bold text-[12.5px] text-fg-faint">
-              {plan ?? "Бесплатный аккаунт"}
+              {plan ?? t.shell.freePlan}
             </span>
           </div>
           <button
@@ -131,7 +173,7 @@ function AccountMenu({ me }: { me: Me }) {
             className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
           >
             <Keyboard className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">Горячие клавиши</span>
+            <span className="flex-1 text-left">{t.shell.keys}</span>
             <Keys caps={["?"]} small />
           </button>
           <button
@@ -144,24 +186,25 @@ function AccountMenu({ me }: { me: Me }) {
             className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
           >
             <HardDrive className="size-[18px]" aria-hidden="true" />
-            Хранилище
+            {t.shell.storage}
           </button>
           <button
             type="button"
             role="menuitemcheckbox"
             aria-checked={realNames}
             onClick={() => useNames.getState().setOn(!realNames)}
-            title="Перезаливы показываются с настоящим артистом и названием, без «ПРЕМЬЕРА» и «[HQ]»; на SoundCloud ничего не меняется"
+            title={t.shell.realNamesHint}
             className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
           >
             <WandSparkles className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">Настоящие имена</span>
+            <span className="flex-1 text-left">{t.shell.realNames}</span>
             <span
               aria-hidden="true"
               className={`relative h-[18px] w-[30px] rounded-full transition-colors ${realNames ? "bg-glow-1" : "bg-tint/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-pill after:transition-transform ${realNames ? "after:translate-x-3" : ""}`}
             />
           </button>
           <ThemeRow />
+          <LanguageRow />
           <button
             type="button"
             role="menuitem"
@@ -170,7 +213,7 @@ function AccountMenu({ me }: { me: Me }) {
             className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
           >
             <LogOut className="size-[18px]" aria-hidden="true" />
-            Выйти из аккаунта
+            {t.shell.signOut}
           </button>
         </div>
       )}
@@ -191,6 +234,7 @@ export function TopBar({
   onTab: (tab: Tab) => void;
   scrolled: boolean;
 }) {
+  const t = useT();
   return (
     // A narrow window tightens the bar's spacing, so the inbox rounds keep their room.
     <header
@@ -200,16 +244,16 @@ export function TopBar({
       } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
       <Logo />
-      <nav aria-label="Разделы" className="ml-[18px] flex gap-1 max-[1100px]:ml-0">
-        {TABS.map((item) => (
+      <nav aria-label={t.shell.sections} className="ml-[18px] flex gap-1 max-[1100px]:ml-0">
+        {TABS.map((id) => (
           <button
-            key={item.id}
+            key={id}
             type="button"
-            onClick={() => onTab(item.id)}
-            aria-current={item.id === tab ? "page" : undefined}
+            onClick={() => onTab(id)}
+            aria-current={id === tab ? "page" : undefined}
             className="h-[38px] rounded-[19px] px-4 font-bold text-[15px] text-fg-muted transition-colors duration-150 hover:text-fg aria-[current=page]:bg-tint/10 aria-[current=page]:text-fg"
           >
-            {item.label}
+            {t.shell.tabs[id]}
           </button>
         ))}
       </nav>

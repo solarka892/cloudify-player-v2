@@ -1,0 +1,94 @@
+import { artist } from "@/i18n/artist";
+import { command } from "@/i18n/command";
+import { common } from "@/i18n/common";
+import { diary } from "@/i18n/diary";
+import { downloads } from "@/i18n/downloads";
+import { fullscreen } from "@/i18n/fullscreen";
+import { home } from "@/i18n/home";
+import { inbox } from "@/i18n/inbox";
+import { type Lang, useLang } from "@/i18n/lang";
+import { library } from "@/i18n/library";
+import { local } from "@/i18n/local";
+import { lyrics } from "@/i18n/lyrics";
+import { names } from "@/i18n/names";
+import { localeOf } from "@/i18n/numbers";
+import { player } from "@/i18n/player";
+import { playlists } from "@/i18n/playlists";
+import { problems } from "@/i18n/problems";
+import { search } from "@/i18n/search";
+import { selection } from "@/i18n/selection";
+import { session } from "@/i18n/session";
+import { shell } from "@/i18n/shell";
+import { social } from "@/i18n/social";
+import { sound } from "@/i18n/sound";
+import { storage } from "@/i18n/storage";
+import { track } from "@/i18n/track";
+import { ui } from "@/i18n/ui";
+
+// The interface's words. Each part of the app has its own area (one file
+// here, every language side by side); `useT()` gives a component the words
+// in the chosen language and draws it again when the language changes;
+// `tr()` gives them to code outside components, as they are at that moment.
+//
+//   const t = useT();
+//   <button aria-label={t.shell.keys}>…
+//   tr().common.tracks(12) // «12 треков» / "12 tracks"
+
+const AREAS = {
+  common,
+  shell,
+  ui,
+  problems,
+  session,
+  storage,
+  social,
+  player,
+  sound,
+  lyrics,
+  fullscreen,
+  downloads,
+  library,
+  local,
+  playlists,
+  names,
+  selection,
+  home,
+  diary,
+  inbox,
+  track,
+  artist,
+  command,
+  search,
+};
+
+type Areas = typeof AREAS;
+export type Words = { [K in keyof Areas]: Areas[K]["ru"] };
+
+const built = new Map<Lang, Words>();
+
+/** Every area's words in one language (built once per language). */
+export function wordsIn(lang: Lang): Words {
+  let words = built.get(lang);
+  if (!words) {
+    words = Object.fromEntries(
+      Object.entries(AREAS).map(([name, area]) => [name, area[lang]]),
+    ) as Words;
+    built.set(lang, words);
+  }
+  return words;
+}
+
+/** The words in the chosen language; the component draws again when it changes. */
+export function useT(): Words {
+  return wordsIn(useLang((s) => s.lang));
+}
+
+/** The words in the chosen language, for code outside components. */
+export function tr(): Words {
+  return wordsIn(useLang.getState().lang);
+}
+
+/** The chosen language's locale, for `Intl` and `toLocale…`: `ru-RU` or `en-US`. */
+export function locale(): string {
+  return localeOf(useLang.getState().lang);
+}

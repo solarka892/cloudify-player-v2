@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -20,6 +21,10 @@ export default defineConfig({
     host: host ?? false,
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**"] },
+  },
+  test: {
+    // Tests read the interface in Russian whatever the machine's language.
+    setupFiles: ["./src/i18n/testSetup.ts"],
   },
   build: {
     // The webviews Tauri ships on: WKWebView (macOS), WebView2 (Windows), WebKitGTK (Linux).
