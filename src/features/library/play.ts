@@ -8,6 +8,7 @@ import { type QueueSource, usePlayer } from "@/features/player/store";
 import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { canPlay } from "@/features/selection/engine";
+import { tr } from "@/i18n";
 
 /** What the filter reads of a track: its title and who uploaded it. */
 export function trackText(track: Track): string {
@@ -29,7 +30,7 @@ export function playInOrder(tracks: readonly Track[], source: QueueSource, start
   const playable = tracks.filter(canPlay);
   const index = start ? playable.findIndex((track) => track.id === start.id) : 0;
   if (playable.length === 0 || index < 0) {
-    usePlayer.getState().say("Здесь нечего включить: ни один трек не играет в этом приложении");
+    usePlayer.getState().say(tr().library.nothingToPlay);
     return false;
   }
   usePlayer.getState().playQueue(playable, index, source);
@@ -43,7 +44,7 @@ export function playInOrder(tracks: readonly Track[], source: QueueSource, start
 export function playShuffled(tracks: readonly Track[], source: QueueSource): boolean {
   const playable = tracks.filter(canPlay);
   if (playable.length === 0) {
-    usePlayer.getState().say("Здесь нечего включить: ни один трек не играет в этом приложении");
+    usePlayer.getState().say(tr().library.nothingToPlay);
     return false;
   }
   const first = Math.floor(Math.random() * playable.length);
@@ -62,15 +63,8 @@ export async function playRadio(track: Track) {
     });
   } catch (error) {
     requestFailed(error);
-    actionFailed(
-      "track-radio",
-      actionWords(
-        "Радио по треку не включилось",
-        `Радио по «${track.title}» не загрузилось.`,
-        error,
-      ),
-      error,
-    );
+    const failed = tr().library.failed.trackRadio;
+    actionFailed("track-radio", actionWords(failed.title, failed.what(track.title), error), error);
   }
 }
 

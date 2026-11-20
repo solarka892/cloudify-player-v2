@@ -2,7 +2,7 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 import { ApiError, isRetryable } from "@/api/invoke";
 import { session } from "@/api/session";
 import { isActive, useConnection, useProblems } from "@/features/problems/store";
-import { EXPIRED, loadWords, partOf, type Words } from "@/features/problems/words";
+import { expiredWords, loadWords, partOf, type Words } from "@/features/problems/words";
 
 // Every request the app makes goes through TanStack Query, so failures are
 // heard in one place: the query cache. A failed query becomes a problem the
@@ -43,7 +43,7 @@ export function sessionExpired(error: unknown) {
   useProblems.getState().add({
     id: "session",
     kind: "session",
-    ...EXPIRED,
+    ...expiredWords(),
     error: ApiError.from(error),
     cause: error,
   });

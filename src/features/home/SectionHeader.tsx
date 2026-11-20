@@ -1,3 +1,5 @@
+import { useT } from "@/i18n";
+
 interface SectionHeaderProps {
   id: string;
   title: string;
@@ -7,6 +9,7 @@ interface SectionHeaderProps {
 }
 
 export function SectionHeader({ id, title, count, onAll }: SectionHeaderProps) {
+  const t = useT();
   return (
     <div className="flex items-baseline gap-2.5">
       <h2 id={id} className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
@@ -23,7 +26,7 @@ export function SectionHeader({ id, title, count, onAll }: SectionHeaderProps) {
           onClick={onAll}
           className="ml-auto rounded-md font-bold text-[13.5px] text-fg-muted leading-none transition-colors hover:text-fg"
         >
-          Все
+          {t.common.all}
         </button>
       )}
     </div>

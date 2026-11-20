@@ -4,6 +4,8 @@ import { type Entry, entry, type Hit, search } from "@/features/command/match";
 import type { Ran } from "@/features/command/store";
 import { fold } from "@/features/library/filter";
 import type { Cap } from "@/features/player/hotkeys";
+import { type Words, wordsIn } from "@/i18n";
+import { LANGS } from "@/i18n/lang";
 
 // What the command line lists for what is typed: the app's commands, places
 // and the person's own tracks, matched here, then SoundCloud's answers last.
@@ -52,21 +54,11 @@ export interface Shown {
   hits: Hit[];
 }
 
+/** A group of the list; its name is said by the view, in the chosen language. */
 export type GroupId = "command" | "track" | "place" | "online" | "recent" | "now" | "searches";
-
-export const GROUP_NAMES: Record<GroupId, string> = {
-  command: "Команды",
-  track: "Твои треки",
-  place: "Перейти",
-  online: "На SoundCloud",
-  recent: "Недавнее",
-  now: "Сейчас",
-  searches: "Недавние поиски",
-};
 
 export interface Group {
   id: GroupId;
-  name: string;
   rows: Shown[];
 }
 
@@ -78,6 +70,15 @@ export interface Lines {
   layout: string | null;
   /** Nothing typed: what was run lately and what fits now. */
   empty: boolean;
+}
+
+/**
+ * A row's name as every language says it, for its `aliases`: the line finds it
+ * by any of them, whichever language is chosen (one may switch and still type
+ * the old words).
+ */
+export function names(pick: (words: Words) => string): string[] {
+  return LANGS.map((lang) => pick(wordsIn(lang.id)));
 }
 
 export const toEntry = (row: Row): Entry<Row> =>
@@ -97,19 +98,21 @@ export type Numbered =
   | { kind: "seek"; seconds: number; clock: string };
 
 /**
- * «громкость 30», «звук 30», «30 %», «30%» set the volume; «1:30», «на 1:30»
- * go to that place in the track.
+ * «громкость 30», «звук 30», "volume 30", «30 %», «30%» set the volume;
+ * «1:30», «на 1:30», "jump to 1:30" go to that place in the track.
  */
 export function numbered(text: string): Numbered | null {
   const raw = text.trim().toLowerCase();
   const volume = raw.match(
-    /^(?:(?:громкость|звук|volume)\s*(?:на\s*)?(\d{1,3})\s*%?|(\d{1,3})\s*%)$/,
+    /^(?:(?:громкость|звук|volume|vol)\s*(?:(?:на|to)\s*)?(\d{1,3})\s*%?|(\d{1,3})\s*%)$/,
   );
   if (volume) {
     const percent = Number(volume[1] ?? volume[2]);
     return { kind: "volume", percent: Math.min(100, percent) };
   }
-  const seek = raw.match(/^(?:(?:на|перемотать на|перемотай на)\s+)?(\d{1,2}):([0-5]\d)$/);
+  const seek = raw.match(
+    /^(?:(?:на|перемотать на|перемотай на|to|go to|jump to|skip to|seek to|seek)\s+)?(\d{1,2}):([0-5]\d)$/,
+  );
   if (seek) {
     const minutes = Number(seek[1]);
     const seconds = Number(seek[2]);
@@ -154,20 +157,19 @@ export function lines({
   if (first.length) {
     groups.set("command", {
       id: "command",
-      name: GROUP_NAMES.command,
       rows: first.map((row) => ({ row, hits: [] })),
       best: Number.POSITIVE_INFINITY,
     });
   }
   for (const found of results) {
     const id = GROUP_OF[found.item.kind];
-    const group = groups.get(id) ?? { id, name: GROUP_NAMES[id], rows: [], best: found.score };
+    const group = groups.get(id) ?? { id, rows: [], best: found.score };
     group.rows.push({ row: found.item, hits: found.hits });
     groups.set(id, group);
   }
   const ordered: Group[] = [...groups.values()]
     .sort((a, b) => b.best - a.best)
-    .map(({ id, name, rows }) => ({ id, name, rows }));
+    .map(({ id, rows }) => ({ id, rows }));
   return { groups: ordered, rows: ordered.flatMap((g) => g.rows), layout, empty: false };
 }
 
@@ -176,7 +178,6 @@ export function withOnline(found: Lines, online: readonly Row[]): Lines {
   if (online.length === 0) return found;
   const group: Group = {
     id: "online",
-    name: GROUP_NAMES.online,
     rows: online.slice(0, CAP.online).map((row) => ({ row, hits: [] })),
   };
   const groups = [...found.groups, group];
@@ -194,8 +195,7 @@ export function emptyLines(parts: {
   const add = (id: GroupId, rows: readonly Row[]) => {
     const fresh = rows.filter((row) => !seen.has(row.id));
     for (const row of fresh) seen.add(row.id);
-    if (fresh.length)
-      groups.push({ id, name: GROUP_NAMES[id], rows: fresh.map((row) => ({ row, hits: [] })) });
+    if (fresh.length) groups.push({ id, rows: fresh.map((row) => ({ row, hits: [] })) });
   };
   add("recent", parts.recent);
   add("now", parts.now);

@@ -17,6 +17,7 @@ import {
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { playExtra } from "@/features/selection/context";
+import { tr } from "@/i18n";
 
 // The listening diary's pen. It watches the player and tells the diary (a file
 // Rust keeps on this computer) about every play: when its sound started and
@@ -77,15 +78,8 @@ function later(job: () => Promise<unknown>, tell = true) {
       if (tell) for (const listener of written) listener();
     },
     (error: unknown) => {
-      actionFailed(
-        "diary",
-        actionWords(
-          "Дневник не записывается",
-          "Прослушивания сейчас не сохраняются, а музыка играет как обычно.",
-          error,
-        ),
-        error,
-      );
+      const words = tr().diary.writeFailed;
+      actionFailed("diary", actionWords(words.title, words.text, error), error);
     },
   );
 }

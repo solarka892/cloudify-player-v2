@@ -1,5 +1,6 @@
 import { LEARNING_PLAYS } from "@/features/selection/engine";
 import type { Learning } from "@/features/selection/useSelection";
+import { useT } from "@/i18n";
 
 // The honest note of how much the selection has learned: ten marks filling up
 // over its first thirty plays, «Правила по умолчанию» before the first one.
@@ -15,21 +16,19 @@ export function LearnBadge({
   /** On the light it is smoke with a rim; on a panel, a quiet well. */
   onLight?: boolean;
 }) {
+  const t = useT();
   if (learning === "learned") return null;
+  const said = t.selection.badge;
   const lit = learning === "learning" ? Math.min(10, Math.round((plays / LEARNING_PLAYS) * 10)) : 0;
   const words =
     learning === "learning"
-      ? `Учусь: ${plays} из ${LEARNING_PLAYS}`
+      ? said.learning(plays, LEARNING_PLAYS)
       : learning === "unreadable"
-        ? "Дневник не читается — по правилам"
-        : "Правила по умолчанию";
+        ? said.unreadable
+        : said.rules;
   return (
     <span
-      title={
-        learning === "learning"
-          ? `Подборка учится на дневнике: после ${LEARNING_PLAYS} прослушиваний выученное станет главнее правил`
-          : "Подборка ещё ничего о тебе не выучила и играет по правилам: два лайка, потом трек со станции"
-      }
+      title={learning === "learning" ? said.learningHint(LEARNING_PLAYS) : said.rulesHint}
       className={`inline-flex h-7 shrink-0 items-center gap-2 rounded-full pr-3 pl-2.5 font-bold text-[12.5px] ${
         onLight
           ? "bg-[var(--color-smoke)] text-tint/85 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px]"

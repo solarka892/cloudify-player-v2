@@ -38,29 +38,14 @@ import { usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
 import { useFollow } from "@/features/social/follows";
+import { tr, useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, plural } from "@/ui/format";
-
-const FOLLOWERS = ["подписчик", "подписчика", "подписчиков"] as const;
-const TRACKS = ["трек", "трека", "треков"] as const;
+import { formatCount } from "@/ui/format";
 
 type Tab = "popular" | "tracks" | "albums" | "playlists" | "reposts";
 
-const TABS: { id: Tab; name: string }[] = [
-  { id: "popular", name: "Популярное" },
-  { id: "tracks", name: "Треки" },
-  { id: "albums", name: "Альбомы" },
-  { id: "playlists", name: "Плейлисты" },
-  { id: "reposts", name: "Репосты" },
-];
-
-const PLACEHOLDERS: Record<Tab, string> = {
-  popular: "Найти в популярном",
-  tracks: "Найти в треках",
-  albums: "Найти в альбомах",
-  playlists: "Найти в плейлистах",
-  reposts: "Найти в репостах",
-};
+/** The tabs in their order; their names are in the dictionary (`artist.tabs`). */
+const TABS: readonly Tab[] = ["popular", "tracks", "albums", "playlists", "reposts"];
 
 const same = <T,>(item: T): T => item;
 const repostedItem = (repost: Repost) => repost.item;
@@ -68,7 +53,7 @@ const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?
 
 export function followersLine(user: User): string {
   const n = user.followersCount;
-  return n == null ? "" : `${formatCount(n)} ${plural(n, FOLLOWERS)}`;
+  return n == null ? "" : tr().common.followers(n);
 }
 
 /** Filters `items` by the page's query; `text` should be stable. */
@@ -146,6 +131,7 @@ function PlaylistTiles({
 }
 
 function PopularTab({ user, query }: { user: User; query: string }) {
+  const t = useT();
   const top = useTopTracks(user.id);
   const list = {
     items: top.data?.items ?? [],
@@ -156,28 +142,30 @@ function PopularTab({ user, query }: { user: User; query: string }) {
     <TrackWall
       list={list}
       query={query}
-      label={`Популярное: ${user.username}`}
+      label={t.artist.wall.popular(user.username)}
       source={{ kind: "artist", title: user.username }}
-      empty="У артиста пока нет треков, которые SoundCloud отдаёт."
+      empty={t.artist.empty.popular}
     />
   );
 }
 
 function TracksTab({ user, query }: { user: User; query: string }) {
+  const t = useT();
   const fetchPage = useMemo(() => artistTracks.bind(null, user.id), [user.id]);
   const list = useWholeList(["artist", user.id, "tracks"], fetchPage, same<Track>);
   return (
     <TrackWall
       list={list}
       query={query}
-      label={`Треки: ${user.username}`}
+      label={t.artist.wall.tracks(user.username)}
       source={{ kind: "artist", title: user.username }}
-      empty="Артист пока ничего не выложил."
+      empty={t.artist.empty.tracks}
     />
   );
 }
 
 function AlbumsTab({ me, user, query }: { me: Me; user: User; query: string }) {
+  const t = useT();
   const fetchPage = useMemo(() => artistAlbums.bind(null, user.id), [user.id]);
   const list = useWholeList(["artist", user.id, "albums"], fetchPage, same<Playlist>);
   return (
@@ -185,13 +173,14 @@ function AlbumsTab({ me, user, query }: { me: Me; user: User; query: string }) {
       me={me}
       list={list}
       query={query}
-      label={`Альбомы: ${user.username}`}
-      empty="Альбомов у артиста нет."
+      label={t.artist.wall.albums(user.username)}
+      empty={t.artist.empty.albums}
     />
   );
 }
 
 function PlaylistsTab({ me, user, query }: { me: Me; user: User; query: string }) {
+  const t = useT();
   const fetchPage = useMemo(() => artistPlaylists.bind(null, user.id), [user.id]);
   const list = useWholeList(["artist", user.id, "playlists"], fetchPage, same<Playlist>);
   return (
@@ -199,13 +188,14 @@ function PlaylistsTab({ me, user, query }: { me: Me; user: User; query: string }
       me={me}
       list={list}
       query={query}
-      label={`Плейлисты: ${user.username}`}
-      empty="Плейлистов у артиста нет."
+      label={t.artist.wall.playlists(user.username)}
+      empty={t.artist.empty.playlists}
     />
   );
 }
 
 function RepostsTab({ me, user, query }: { me: Me; user: User; query: string }) {
+  const t = useT();
   const fetchPage = useMemo(() => artistReposts.bind(null, user.id), [user.id]);
   const list = useWholeList(["artist", user.id, "reposts"], fetchPage, repostedItem);
   const tracks = useMemo(
@@ -225,7 +215,7 @@ function RepostsTab({ me, user, query }: { me: Me; user: User; query: string }) 
             me={me}
             list={{ ...state, items: playlists }}
             query={query}
-            label={`Плейлисты в репостах ${user.username}`}
+            label={t.artist.repostedPlaylists(user.username)}
             empty=""
           />
         </div>
@@ -233,9 +223,9 @@ function RepostsTab({ me, user, query }: { me: Me; user: User; query: string }) 
       <TrackWall
         list={{ ...state, items: tracks }}
         query={query}
-        label={`Репосты: ${user.username}`}
-        source={{ kind: "artist", title: `Репосты ${user.username}` }}
-        empty="Артист ничего не репостил."
+        label={t.artist.wall.reposts(user.username)}
+        source={{ kind: "artist", title: t.artist.repostsOf(user.username) }}
+        empty={t.artist.empty.reposts}
       />
     </>
   );
@@ -243,6 +233,7 @@ function RepostsTab({ me, user, query }: { me: Me; user: User; query: string }) 
 
 /** «Закреплено»: what the artist pinned to the top of their profile. */
 function Spotlight({ me, user }: { me: Me; user: User }) {
+  const t = useT();
   const pinned = useQuery({
     queryKey: ["artist", user.id, "spotlight"],
     queryFn: () => artistSpotlight(user.id),
@@ -256,11 +247,11 @@ function Spotlight({ me, user }: { me: Me; user: User }) {
   const source: QueueSource = { kind: "artist", title: user.username };
   return (
     <section aria-labelledby="artist-pinned" className="mb-10">
-      <SectionTitle id="artist-pinned" title="Закреплено" />
+      <SectionTitle id="artist-pinned" title={t.artist.pinned} />
       {tracks.length > 0 && (
         <CoverRow
           tracks={tracks}
-          label={`Закреплено: ${user.username}`}
+          label={t.artist.pinnedOf(user.username)}
           source={source}
           onPlay={(track) => playInOrder(tracks, source, track)}
         />
@@ -269,7 +260,7 @@ function Spotlight({ me, user }: { me: Me; user: User }) {
         <div className={tracks.length > 0 ? "mt-6" : ""}>
           <TileRow
             items={playlists}
-            label={`Закреплённые плейлисты ${user.username}`}
+            label={t.artist.pinnedPlaylists(user.username)}
             render={(playlist) => (
               <PlaylistTile
                 key={playlist.id}
@@ -289,6 +280,7 @@ function Spotlight({ me, user }: { me: Me; user: User }) {
 
 /** «Похожие артисты»: who the artist's listeners also like. */
 function Related({ user }: { user: User }) {
+  const t = useT();
   const related = useQuery({
     queryKey: ["artist", user.id, "related"],
     queryFn: () => relatedArtists(user.id),
@@ -301,7 +293,7 @@ function Related({ user }: { user: User }) {
   return (
     <TileRow
       items={people}
-      label={`Похожие на ${user.username}`}
+      label={t.artist.relatedTo(user.username)}
       min={150}
       render={(other) => (
         <PersonTile
@@ -334,6 +326,7 @@ export function ArtistView({
   /** The way back to where it was opened from. */
   back: { label: string; onClick: () => void };
 }) {
+  const t = useT();
   const fresh = useQuery({
     queryKey: ["artist", known.id],
     queryFn: () => fetchArtist(known.id),
@@ -368,9 +361,7 @@ export function ArtistView({
 
   const lead = [
     followersLine(user),
-    user.trackCount != null
-      ? `${formatCount(user.trackCount)} ${plural(user.trackCount, TRACKS)}`
-      : null,
+    user.trackCount != null ? t.common.tracks(user.trackCount) : null,
     user.city,
   ]
     .filter(Boolean)
@@ -380,8 +371,8 @@ export function ArtistView({
   const copyLink = () => {
     if (!user.permalinkUrl) return;
     navigator.clipboard.writeText(user.permalinkUrl).then(
-      () => say("Ссылка на артиста скопирована"),
-      () => say("Не получилось скопировать ссылку"),
+      () => say(t.artist.linkCopied),
+      () => say(t.artist.linkFailed),
     );
   };
 
@@ -389,7 +380,7 @@ export function ArtistView({
     <>
       <StageHeader
         title={user.username}
-        lead={lead || "Артист на SoundCloud"}
+        lead={lead || t.artist.onSoundCloud}
         back={back}
         aside={
           <Artwork
@@ -408,14 +399,14 @@ export function ArtistView({
           className={primaryButton}
         >
           <Radio className="size-5" aria-hidden="true" />
-          Радио артиста
+          {t.artist.radio}
         </button>
         <button
           type="button"
           disabled={popular.length === 0}
           onClick={() => playInOrder(popular, { kind: "artist", title: user.username })}
-          aria-label="Слушать популярное"
-          title="Слушать популярное"
+          aria-label={t.artist.playPopular}
+          title={t.artist.playPopular}
           className={roundButton}
         >
           <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
@@ -433,15 +424,15 @@ export function ArtistView({
             ) : (
               <UserPlus className="size-[18px]" aria-hidden="true" />
             )}
-            {follow.following ? "Ты подписан" : "Подписаться"}
+            {follow.following ? t.artist.following : t.artist.follow}
           </button>
         )}
         <button
           type="button"
           onClick={copyLink}
           disabled={!user.permalinkUrl}
-          aria-label="Скопировать ссылку"
-          title="Скопировать ссылку"
+          aria-label={t.artist.copyLink}
+          title={t.artist.copyLink}
           className={roundButton}
         >
           <Link className="size-5" aria-hidden="true" />
@@ -449,17 +440,17 @@ export function ArtistView({
         <FilterField
           value={query}
           onChange={onQuery}
-          placeholder={PLACEHOLDERS[tab]}
+          placeholder={t.artist.find[tab]}
           found={null}
         />
       </StageActions>
 
-      <Part name={{ name: "Закреплённое", form: "n" }} frames={null}>
+      <Part name={{ name: t.artist.pinnedName, form: "n" }} frames={null}>
         <Spotlight me={me} user={user} />
       </Part>
 
-      <nav aria-label="Разделы артиста" className="mb-6 flex flex-wrap gap-2">
-        {TABS.map(({ id, name }) => (
+      <nav aria-label={t.artist.sections} className="mb-6 flex flex-wrap gap-2">
+        {TABS.map((id) => (
           <button
             key={id}
             type="button"
@@ -467,7 +458,7 @@ export function ArtistView({
             aria-current={tab === id ? "page" : undefined}
             className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-[current=page]:bg-pill aria-[current=page]:text-ink aria-[current=page]:shadow-none"
           >
-            {name}
+            {t.artist.tabs[id]}
             {id === "tracks" && user.trackCount != null && (
               <span className="font-bold text-[12.5px] tabular-nums opacity-55">
                 {formatCount(user.trackCount)}
@@ -477,7 +468,7 @@ export function ArtistView({
         ))}
       </nav>
       <div ref={start} />
-      <Part key={tab} name={{ name: "Раздел артиста", form: "m" }} frames={<WallSkeleton />}>
+      <Part key={tab} name={{ name: t.artist.section, form: "m" }} frames={<WallSkeleton />}>
         <Pane>
           {tab === "popular" ? (
             <PopularTab user={user} query={deferred} />
@@ -494,8 +485,8 @@ export function ArtistView({
       </Part>
 
       <section aria-labelledby="artist-related" className="mt-12">
-        <SectionTitle id="artist-related" title="Похожие артисты" />
-        <Part name={{ name: "Похожие артисты", form: "pl" }} frames={<RowSkeleton />}>
+        <SectionTitle id="artist-related" title={t.artist.related} />
+        <Part name={{ name: t.artist.related, form: "pl" }} frames={<RowSkeleton />}>
           <Related user={user} />
         </Part>
       </section>

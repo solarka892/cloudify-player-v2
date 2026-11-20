@@ -2,6 +2,7 @@ import type { Play } from "@/api/types";
 import { type PartGroup, partTitle } from "@/features/diary/days";
 import { usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
+import { tr } from "@/i18n";
 
 /**
  * Plays a part of a day again from one of its plays (its first without one),
@@ -12,7 +13,7 @@ export function playPart(part: PartGroup, today: string, from?: Play) {
   const heard = [...part.plays].reverse().filter((play) => canPlay(play.track));
   const at = from ? heard.findIndex((play) => play.id === from.id) : 0;
   if (at < 0 || heard.length === 0) {
-    usePlayer.getState().say("Этот трек здесь больше не играет");
+    usePlayer.getState().say(tr().diary.gone);
     return;
   }
   usePlayer.getState().playQueue(

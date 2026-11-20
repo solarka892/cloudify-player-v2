@@ -6,13 +6,15 @@ import { isActive, useConnection, useProblems } from "@/features/problems/store"
 import {
   crashWords,
   detailsOf,
-  EXPIRED,
+  expiredWords,
   likeWords,
   loadWords,
   type Part,
   partOf,
   reportOf,
 } from "@/features/problems/words";
+import { useLang } from "@/i18n/lang";
+import { describeError } from "@/ui/errors";
 
 const playlists = { name: "Плейлисты", form: "pl" } as const;
 const history = { name: "История", form: "f" } as const;
@@ -43,7 +45,10 @@ describe("words", () => {
   });
 
   it("turn a refused sign-in into one message", () => {
-    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401))).toBe(EXPIRED);
+    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401))).toEqual(
+      expiredWords(),
+    );
+    expect(expiredWords().title).toBe("Вход устарел");
   });
 
   it("tell the bot filter apart from other refusals of a like", () => {
@@ -92,6 +97,48 @@ describe("words", () => {
     const report = reportOf("Лайк не прошёл", Date.UTC(2026, 10, 4, 12), details);
     expect(report).toContain("Cloudify: Лайк не прошёл");
     expect(report).toContain("Что спрашивали: Лайк (like_track)");
+  });
+});
+
+describe("words in English", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
+  it("never need to agree with what broke", () => {
+    useLang.setState({ lang: "en" });
+    const failed = new ApiError("api", "SoundCloud answered 502: …", 502);
+    // «Подписки» are many in Russian, one list in English: nothing in the sentence minds.
+    const following = partOf(["library", "followings"]) as Part;
+    expect(following.name).toBe("Following");
+    expect(loadWords(following, failed).title).toBe("Following didn't load");
+    expect(loadWords(following, failed, true).title).toBe("Following didn't fully load");
+    expect(crashWords(following).title).toBe("Following crashed");
+    const offline = loadWords(following, new ApiError("network", "dns"));
+    expect(offline.title).toBe("Following couldn't load");
+    expect(offline.short).toBe("No connection");
+    expect(loadWords(following, new ApiError("rate-limited", "slow down", 429, 20)).text).toBe(
+      "Too many requests in a row. Following will load automatically in 20 s.",
+    );
+  });
+
+  it("say what did not happen, why, and what SoundCloud answered", () => {
+    useLang.setState({ lang: "en" });
+    const offline = likeWords("Alma Mater", true, new ApiError("network", "dns"));
+    expect(offline.title).toBe("Like didn't go through");
+    expect(offline.text).toBe("The heart on “Alma Mater” didn't stick. No connection.");
+    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401)).title).toBe(
+      "Sign-in expired",
+    );
+    expect(describeError(new ApiError("not-found", "gone", 404))).toBe(
+      "This is no longer on SoundCloud.",
+    );
+    const filtered = new ApiError("bot-filtered", "DataDome refused", 403);
+    filtered.command = "like_track";
+    const details = detailsOf(filtered);
+    expect(details.answer).toBe("403 Forbidden · DataDome bot protection");
+    expect(details.asked).toBe("Like (like_track)");
+    const report = reportOf("Like didn't go through", Date.UTC(2026, 10, 4, 12), details);
+    expect(report).toContain("Asked for: Like (like_track)");
+    expect(report).toContain("2026");
   });
 });
 

@@ -9,13 +9,11 @@ import {
   useDeletePlaylist,
   useRenamePlaylist,
 } from "@/features/playlists/edits";
-import { formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
 import { Panel, PanelText, PanelTitle, panelOption } from "@/ui/Panel";
 
 // The panels that change your own playlists: make one, add a track to one,
 // rename one, delete one. Each drops from the control that opened it.
-
-const TRACKS = ["трек", "трека", "треков"] as const;
 
 const field =
   "h-10 w-full rounded-xl bg-tint/[0.07] px-3 font-semibold text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1";
@@ -38,6 +36,8 @@ function NewPlaylistForm({
   onDone: () => void;
   onMade?: ((playlist: Playlist) => void) | undefined;
 }) {
+  const t = useT();
+  const words = t.playlists.form;
   const [title, setTitle] = useState("");
   const [isPublic, setPublic] = useState(true);
   const create = useCreatePlaylist(onMade);
@@ -55,12 +55,12 @@ function NewPlaylistForm({
         autoFocus
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Название"
-        aria-label="Название плейлиста"
+        placeholder={words.name}
+        aria-label={words.nameLabel}
         maxLength={100}
         className={field}
       />
-      <fieldset aria-label="Кто видит плейлист" className="flex flex-col">
+      <fieldset aria-label={words.who} className="flex flex-col">
         <button
           type="button"
           aria-pressed={isPublic}
@@ -68,7 +68,7 @@ function NewPlaylistForm({
           className={choice}
         >
           <Users className="size-[18px] shrink-0" aria-hidden="true" />
-          Видят все
+          {words.everyone}
         </button>
         <button
           type="button"
@@ -77,14 +77,14 @@ function NewPlaylistForm({
           className={choice}
         >
           <Lock className="size-[18px] shrink-0" aria-hidden="true" />
-          Только я
+          {words.onlyMe}
         </button>
       </fieldset>
       <button type="submit" disabled={!title.trim() || create.isPending} className={whitePill}>
         {create.isPending && (
           <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
         )}
-        {track ? "Создать и добавить" : "Создать"}
+        {track ? words.createAndAdd : words.create}
       </button>
     </form>
   );
@@ -100,10 +100,11 @@ export function NewPlaylistPanel({
   onClose: () => void;
   onMade?: ((playlist: Playlist) => void) | undefined;
 }) {
+  const words = useT().playlists.newPlaylist;
   return (
-    <Panel anchor={anchor} label="Новый плейлист" onClose={onClose} width={320}>
-      <PanelTitle>Новый плейлист</PanelTitle>
-      <PanelText>Появится на SoundCloud у тебя в профиле и здесь.</PanelText>
+    <Panel anchor={anchor} label={words.title} onClose={onClose} width={320}>
+      <PanelTitle>{words.title}</PanelTitle>
+      <PanelText>{words.text}</PanelText>
       <NewPlaylistForm onDone={onClose} onMade={onMade} />
     </Panel>
   );
@@ -122,6 +123,8 @@ export function AddToPlaylistPanel({
   track: Track;
   onClose: () => void;
 }) {
+  const t = useT();
+  const words = t.playlists.addTo;
   const own = useAllPlaylists();
   const add = useAddToPlaylist();
   const [making, setMaking] = useState(false);
@@ -131,20 +134,20 @@ export function AddToPlaylistPanel({
 
   if (making) {
     return (
-      <Panel anchor={anchor} label="Новый плейлист" onClose={onClose} width={320}>
-        <PanelTitle>Новый плейлист</PanelTitle>
-        <PanelText>С «{track.title}» внутри.</PanelText>
+      <Panel anchor={anchor} label={t.playlists.newPlaylist.title} onClose={onClose} width={320}>
+        <PanelTitle>{t.playlists.newPlaylist.title}</PanelTitle>
+        <PanelText>{t.playlists.newPlaylist.withTrack(track.title)}</PanelText>
         <NewPlaylistForm track={track} onDone={onClose} />
       </Panel>
     );
   }
 
   return (
-    <Panel anchor={anchor} label="Добавить в плейлист" onClose={onClose} width={320}>
-      <PanelTitle>Добавить в плейлист</PanelTitle>
+    <Panel anchor={anchor} label={words.title} onClose={onClose} width={320}>
+      <PanelTitle>{words.title}</PanelTitle>
       <button type="button" onClick={() => setMaking(true)} className={panelOption}>
         <Plus className="size-[18px] shrink-0" aria-hidden="true" />
-        Новый плейлист…
+        {words.newOne}
       </button>
       {own.items.length > 7 && (
         <label className="relative mx-1.5 my-1.5 block shrink-0">
@@ -155,19 +158,17 @@ export function AddToPlaylistPanel({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Найти плейлист"
-            aria-label="Найти плейлист"
+            placeholder={words.find}
+            aria-label={words.find}
             className={`${field} pl-9`}
           />
         </label>
       )}
       <div className="min-h-0 overflow-y-auto">
         {own.pending ? (
-          <p className="px-3 py-2 font-bold text-[13px] text-fg-faint">Загружаю твои плейлисты…</p>
+          <p className="px-3 py-2 font-bold text-[13px] text-fg-faint">{words.loading}</p>
         ) : own.items.length === 0 ? (
-          <p className="px-3 py-2 font-bold text-[13px] text-fg-faint">
-            Своих плейлистов пока нет — создай первый.
-          </p>
+          <p className="px-3 py-2 font-bold text-[13px] text-fg-faint">{words.none}</p>
         ) : (
           shown.map((playlist) => (
             <button
@@ -180,7 +181,7 @@ export function AddToPlaylistPanel({
               <ListMusic className="size-[18px] shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{playlist.title}</span>
               <span className="shrink-0 font-bold text-[12.5px] text-fg-faint tabular-nums">
-                {formatCount(playlist.trackCount)} {plural(playlist.trackCount, TRACKS)}
+                {t.common.tracks(playlist.trackCount)}
               </span>
             </button>
           ))
@@ -200,6 +201,8 @@ export function RenamePanel({
   playlist: Playlist;
   onClose: () => void;
 }) {
+  const t = useT();
+  const words = t.playlists.rename;
   const [title, setTitle] = useState(playlist.title);
   const rename = useRenamePlaylist();
   const changed = title.trim() !== "" && title.trim() !== playlist.title;
@@ -211,8 +214,8 @@ export function RenamePanel({
   };
 
   return (
-    <Panel anchor={anchor} label="Переименовать" onClose={onClose} width={320}>
-      <PanelTitle>Переименовать</PanelTitle>
+    <Panel anchor={anchor} label={words.title} onClose={onClose} width={320}>
+      <PanelTitle>{words.title}</PanelTitle>
       <form onSubmit={submit} className="flex flex-col gap-2 px-1.5 pt-1 pb-1.5">
         <input
           // biome-ignore lint/a11y/noAutofocus: the panel opens to type the name
@@ -220,12 +223,12 @@ export function RenamePanel({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           onFocus={(event) => event.currentTarget.select()}
-          aria-label="Название плейлиста"
+          aria-label={t.playlists.form.nameLabel}
           maxLength={100}
           className={field}
         />
         <button type="submit" disabled={!changed || rename.isPending} className={whitePill}>
-          Сохранить
+          {words.save}
         </button>
       </form>
     </Panel>
@@ -244,14 +247,13 @@ export function DeletePanel({
   onClose: () => void;
   onGone: () => void;
 }) {
+  const t = useT();
+  const words = t.playlists.remove;
   const remove = useDeletePlaylist(onGone);
   return (
-    <Panel anchor={anchor} label="Удалить плейлист" onClose={onClose} width={320}>
-      <PanelTitle>Удалить «{playlist.title}»?</PanelTitle>
-      <PanelText>
-        Он исчезнет и здесь, и на SoundCloud, и вернуть его будет нельзя. Сами треки никуда не
-        денутся.
-      </PanelText>
+    <Panel anchor={anchor} label={words.title} onClose={onClose} width={320}>
+      <PanelTitle>{words.ask(playlist.title)}</PanelTitle>
+      <PanelText>{words.text}</PanelText>
       <div className="flex gap-2 px-1.5 pb-1.5">
         <button
           type="button"
@@ -262,10 +264,10 @@ export function DeletePanel({
           {remove.isPending && (
             <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
           )}
-          Удалить
+          {words.confirm}
         </button>
         <button type="button" onClick={onClose} className={`${quietPill} flex-1`}>
-          Отмена
+          {t.common.cancel}
         </button>
       </div>
     </Panel>

@@ -4,6 +4,7 @@
 mod browser_signin;
 mod commands;
 mod diary_file;
+mod dock_icon;
 mod downloads;
 mod error;
 mod keychain;
@@ -36,6 +37,8 @@ pub fn run() {
         .manage(state)
         .manage(WeatherState::new())
         .plugin(tauri_plugin_dialog::init())
+        // Android's side: the token's safe, sign-in, the lock screen (nothing elsewhere).
+        .plugin(tauri_plugin_cloudify_mobile::init())
         // Saved tracks and their covers, read by the window as `cloudify://localhost/track/<id>`.
         .register_asynchronous_uri_scheme_protocol("cloudify", |context, request, responder| {
             let app = context.app_handle().clone();
@@ -78,6 +81,17 @@ pub fn run() {
                 Err(reason) => ResumeFiles::unavailable(reason),
             };
             app.manage(resume);
+            // Presses on the lock screen and the notification reach the window as events.
+            #[cfg(target_os = "android")]
+            {
+                use tauri::Emitter;
+                let handle = app.handle().clone();
+                if let Err(error) = tauri_plugin_cloudify_mobile::on_media_action(move |action| {
+                    let _ = handle.emit("media-action", action);
+                }) {
+                    eprintln!("cloudify: the lock screen's buttons are not connected: {error}");
+                }
+            }
             // Find the `client_id` now, so the first real request does not wait for it.
             let client = app.state::<AppState>().client_unsigned();
             tauri::async_runtime::spawn(async move {
@@ -98,6 +112,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::set_dock_icon,
+            commands::media::media_update,
+            commands::media::media_stop,
             commands::session::session,
             commands::session::sign_in_with_window,
             commands::session::sign_in_with_token,

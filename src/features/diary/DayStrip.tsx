@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { DaySummary } from "@/api/types";
 import { dayDate, dayNumber, daysUpTo, dayWord, isMonday, isWeekend } from "@/features/diary/days";
+import { useT } from "@/i18n";
 import { formatLength } from "@/ui/format";
 
 /** A day's column with the gap after it, at its widest and its narrowest. */
@@ -29,6 +30,7 @@ export function DayStrip({
   current: string | null;
   onPick: (day: string) => void;
 }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ count: 22, column: COLUMN });
 
@@ -59,15 +61,18 @@ export function DayStrip({
   return (
     <nav
       ref={box}
-      aria-label="Дни"
+      aria-label={t.diary.days}
       className="flex h-[52px] min-w-0 flex-1 items-end justify-end gap-1"
     >
       {keys.map((key, i) => {
         const day = heard.get(key);
         const ms = day?.heardMs ?? 0;
         const lit = key === current;
-        const name = `${dayWord(key, today)}, ${dayDate(key, today)}`;
-        const said = day ? `${name}: ${formatLength(ms)}` : `${name}: ничего не играло`;
+        const said = t.diary.stripDay(
+          dayWord(key, today),
+          dayDate(key, today),
+          day ? formatLength(ms) : null,
+        );
         return (
           <Fragment key={key}>
             {i > 0 && isMonday(key) && (

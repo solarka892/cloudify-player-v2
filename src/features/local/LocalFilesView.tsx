@@ -12,9 +12,9 @@ import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
-import { formatCount, plural } from "@/ui/format";
+import { tr, useT } from "@/i18n";
+import { formatCount } from "@/ui/format";
 
-const TRACKS = ["трек", "трека", "треков"] as const;
 const AUDIO = ["mp3", "m4a", "mp4", "aac", "flac", "wav", "ogg"];
 export const LOCAL_KEY = ["local-files"] as const;
 
@@ -37,6 +37,8 @@ export function useLocalFiles() {
  * the library; letting one go never touches the file.
  */
 export function LocalFilesView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.local;
   const files = useLocalFiles();
   const client = useQueryClient();
   const tracks = files.data ?? [];
@@ -45,24 +47,16 @@ export function LocalFilesView({ me }: { me: Me }) {
   const [dropping, setDropping] = useState(false);
   const source = { kind: "files" } as const;
 
+  // Also what the drop listener (set up once) calls: the words are read when the files come in.
   const take = async (paths: string[]) => {
     if (paths.length === 0) return;
     const say = usePlayer.getState().say;
     try {
       const result = await addLocalFiles(paths);
       await client.invalidateQueries({ queryKey: LOCAL_KEY });
-      const parts = [
-        result.added.length > 0
-          ? `Добавил ${formatCount(result.added.length)} ${plural(result.added.length, TRACKS)}`
-          : null,
-        result.already > 0 ? `${formatCount(result.already)} уже были` : null,
-        result.unreadable.length > 0
-          ? `${formatCount(result.unreadable.length)} не прочитались как музыка`
-          : null,
-      ].filter(Boolean);
-      say(parts.length > 0 ? parts.join(" · ") : "В выбранном не нашлось музыки");
+      say(tr().local.added(result.added.length, result.already, result.unreadable.length));
     } catch {
-      say("Файлы не добавились: папка приложения не открылась");
+      say(tr().local.failed);
     }
   };
 
@@ -71,8 +65,8 @@ export function LocalFilesView({ me }: { me: Me }) {
     const chosen = await open({
       multiple: true,
       directory,
-      title: directory ? "Папка с музыкой" : "Музыка с компьютера",
-      ...(directory ? {} : { filters: [{ name: "Музыка", extensions: AUDIO }] }),
+      title: directory ? words.dialog.folder : words.dialog.files,
+      ...(directory ? {} : { filters: [{ name: words.dialog.filter, extensions: AUDIO }] }),
     });
     if (!chosen) return;
     await take(Array.isArray(chosen) ? chosen : [chosen]);
@@ -108,13 +102,13 @@ export function LocalFilesView({ me }: { me: Me }) {
       <SectionTop
         me={me}
         shuffle={{
-          label: filtering ? "Перемешать найденное" : "Перемешать свои файлы",
+          label: filtering ? t.library.shuffle.found : words.shuffle,
           run: () => playShuffled(shown, source),
           disabled: shown.length === 0,
         }}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в своих файлах"
+        placeholder={words.find}
         found={foundLine(filtering, shown.length, tracks.length)}
       />
       <div ref={start} />
@@ -126,7 +120,7 @@ export function LocalFilesView({ me }: { me: Me }) {
           disabled={!isTauri()}
         >
           <FilePlus2 className="size-4" aria-hidden="true" />
-          Добавить файлы…
+          {words.addFiles}
         </button>
         <button
           type="button"
@@ -135,24 +129,22 @@ export function LocalFilesView({ me }: { me: Me }) {
           disabled={!isTauri()}
         >
           <FolderPlus className="size-4" aria-hidden="true" />
-          Добавить папку…
+          {words.addFolder}
         </button>
-        <span className="font-bold text-[13px] text-fg-faint">
-          или перетащи файлы в окно · mp3, m4a, flac, wav, ogg · никуда не загружаются
-        </span>
+        <span className="font-bold text-[13px] text-fg-faint">{words.hint}</span>
       </div>
       {dropping && (
         <div className="mb-6 grid h-28 place-content-center rounded-[22px] border-2 border-glow-1/70 border-dashed bg-glow-1/10 font-extrabold text-[15px]">
-          Отпусти — и музыка появится здесь
+          {words.drop}
         </div>
       )}
       <section aria-labelledby="files-wall">
         <SectionTitle
           id="files-wall"
-          title="Свои файлы"
+          title={t.library.sections.files}
           count={
             filtering
-              ? `нашлось ${formatCount(shown.length)}`
+              ? t.library.wall.found(shown.length)
               : tracks.length > 0
                 ? formatCount(tracks.length)
                 : null
@@ -163,13 +155,13 @@ export function LocalFilesView({ me }: { me: Me }) {
         ) : files.isPending ? (
           <WallSkeleton />
         ) : tracks.length === 0 ? (
-          <StageNote text="Здесь будет музыка с этого компьютера: добавь файлы или папку — или просто перетащи их в окно. Они играют как обычные треки и никуда не загружаются." />
+          <StageNote text={words.empty} />
         ) : shown.length === 0 ? (
           <NoMatch query={query} />
         ) : (
           <CoverWall
             tracks={shown}
-            label="Свои файлы"
+            label={t.library.sections.files}
             source={source}
             onPlay={(track) => playInOrder(shown, source, track)}
           />

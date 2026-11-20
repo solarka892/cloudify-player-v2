@@ -5,6 +5,7 @@ import { useAllReposts } from "@/features/library/queries";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { tr } from "@/i18n";
 
 // Reposting a track or a playlist from its page. The button answers at once;
 // if SoundCloud does not take it (its bot filter can refuse any write), the
@@ -30,18 +31,16 @@ export function useRepost(thing: Thing) {
     },
     onMutate: (on) => setPressed(on),
     onSuccess: (_, on) => {
-      usePlayer.getState().say(on ? `«${thing.title}» — в твоих репостах` : "Репост убран");
+      const words = tr().social;
+      usePlayer.getState().say(on ? words.repost.done(thing.title) : words.unrepost.done);
       void client.invalidateQueries({ queryKey: ["library", "reposts"] });
     },
     onError: (error, on) => {
       setPressed(!on);
+      const words = on ? tr().social.repost : tr().social.unrepost;
       actionFailed(
         `repost:${thing.kind}:${thing.id}`,
-        actionWords(
-          on ? "Репост не получился" : "Репост не убрался",
-          on ? `«${thing.title}» не попал в репосты.` : `«${thing.title}» остался в репостах.`,
-          error,
-        ),
+        actionWords(words.failed, words.what(thing.title), error),
         error,
       );
     },

@@ -1,109 +1,114 @@
 import type { QueueSource } from "@/features/player/store";
+import type { Words } from "@/i18n";
 
-// How the player names where its queue came from.
+// How the player names where its queue came from. The queue keeps only the
+// kind (and a title); the words are made when drawn, in the language `t` speaks.
 
 /** Under the playing title in the bar: «из лайков», «радио · …». */
-export function from(source: QueueSource | null): string {
+export function from(t: Words, source: QueueSource | null): string {
+  const words = t.player.from;
   switch (source?.kind) {
     case "selection":
-      return "из подборки";
+      return words.selection;
     case "likes":
-      return "из лайков";
+      return words.likes;
     case "playlist":
-      return `из «${source.title}»`;
+      return words.playlist(source.title);
     case "reposts":
-      return "из репостов";
+      return words.reposts;
     case "artist":
-      return `популярное · ${source.title}`;
+      return words.artist(source.title);
     case "station":
-      return `радио · ${source.title}`;
+      return words.station(source.title);
     case "search":
-      return `из поиска «${source.title}»`;
+      return words.search(source.title);
     case "diary":
-      return `из дневника · ${source.title}`;
+      return words.diary(source.title);
     case "feed":
-      return "из ленты";
+      return words.feed;
     case "notifications":
-      return "из уведомлений";
+      return words.notifications;
     case "messages":
-      return `из переписки с ${source.title}`;
+      return words.messages(source.title);
     case "downloads":
-      return "из загрузок";
+      return words.downloads;
     case "files":
-      return "из своих файлов";
+      return words.files;
     default:
       return "";
   }
 }
 
 /** The queue sheet's line about the whole queue: «Из лайков», «Подборка», «Радио · …». */
-export function fromTitle(source: QueueSource | null): string {
+export function fromTitle(t: Words, source: QueueSource | null): string {
+  const words = t.player.fromTitle;
   switch (source?.kind) {
     case "selection":
-      return "Подборка";
+      return words.selection;
     case "likes":
-      return "Из лайков";
+      return words.likes;
     case "playlist":
-      return `Из «${source.title}»`;
+      return words.playlist(source.title);
     case "reposts":
-      return "Из репостов";
+      return words.reposts;
     case "history":
-      return "Из истории";
+      return words.history;
     case "diary":
-      return `Из дневника · ${source.title}`;
+      return words.diary(source.title);
     case "artist":
-      return `Популярное · ${source.title}`;
+      return words.artist(source.title);
     case "station":
-      return `Радио · ${source.title}`;
+      return words.station(source.title);
     case "search":
-      return `Из поиска «${source.title}»`;
+      return words.search(source.title);
     case "feed":
-      return "Из ленты";
+      return words.feed;
     case "notifications":
-      return "Из уведомлений";
+      return words.notifications;
     case "messages":
-      return `Из переписки с ${source.title}`;
+      return words.messages(source.title);
     case "downloads":
-      return "Из загрузок";
+      return words.downloads;
     case "files":
-      return "Из своих файлов";
+      return words.files;
     default:
       return "";
   }
 }
 
 /** The name over the list's own tracks in the queue: «Дальше из лайков». */
-export function aheadFrom(source: QueueSource | null): string {
+export function aheadFrom(t: Words, source: QueueSource | null): string {
+  const words = t.player.nextFrom;
   switch (source?.kind) {
     case "selection":
-      return "Дальше в подборке";
+      return words.selection;
     case "likes":
-      return "Дальше из лайков";
+      return words.likes;
     case "playlist":
-      return `Дальше из «${source.title}»`;
+      return words.playlist(source.title);
     case "reposts":
-      return "Дальше из репостов";
+      return words.reposts;
     case "history":
-      return "Дальше из истории";
+      return words.history;
     case "artist":
-      return `Дальше из популярного · ${source.title}`;
+      return words.artist(source.title);
     case "station":
-      return `Дальше по радио · ${source.title}`;
+      return words.station(source.title);
     case "search":
-      return `Дальше из поиска «${source.title}»`;
+      return words.search(source.title);
     case "diary":
-      return `Дальше из дневника · ${source.title}`;
+      return words.diary(source.title);
     case "feed":
-      return "Дальше из ленты";
+      return words.feed;
     case "notifications":
-      return "Дальше из уведомлений";
+      return words.notifications;
     case "messages":
-      return `Дальше из переписки с ${source.title}`;
+      return words.messages(source.title);
     case "downloads":
-      return "Дальше из загрузок";
+      return words.downloads;
     case "files":
-      return "Дальше из своих файлов";
+      return words.files;
     default:
-      return "Дальше";
+      return words.other;
   }
 }

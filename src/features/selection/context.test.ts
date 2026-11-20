@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { SoundProfile } from "@/api/sound";
 import {
   CHECK_PLAYS,
@@ -13,6 +13,7 @@ import {
   momentTaste,
 } from "@/features/selection/context";
 import { OUTCOME, type PlayRow } from "@/features/selection/taste";
+import { useLang } from "@/i18n/lang";
 
 const DAY = 86_400_000;
 const now = Date.UTC(2026, 10, 20, 12);
@@ -47,6 +48,8 @@ const sound = (patch: Partial<SoundProfile>): SoundProfile => ({
 });
 
 describe("the moment", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
   it("leans towards what was heard out at times like this", () => {
     const night = 0;
     const evening = 3;
@@ -109,5 +112,18 @@ describe("the moment", () => {
     expect(checkWords(better)).toBe("С обстановкой дослушиваешь чаще: 75 % против 50 %.");
     // Plays not from the selection do not count.
     expect(checkResult([row(1, OUTCOME.finished, CTX.contextOn)]).on.plays).toBe(0);
+  });
+
+  it("answers the check in English", () => {
+    const on = CTX.fromSelection | CTX.contextOn;
+    const off = CTX.fromSelection;
+    const many = (ctx: number, finished: number) =>
+      Array.from({ length: CHECK_PLAYS }, (_, i) =>
+        row(i, i < finished ? OUTCOME.finished : OUTCOME.skipped, ctx, 5),
+      );
+    useLang.setState({ lang: "en" });
+    expect(checkWords(checkResult([...many(on, 20), ...many(off, 30)]))).toBe(
+      "Without context you play more to the end: 75% vs 50%. You can turn it off.",
+    );
   });
 });

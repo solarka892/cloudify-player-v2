@@ -16,10 +16,10 @@ import { playInOrder, playShuffled, trackText } from "@/features/library/play";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatBytes, formatCount, plural } from "@/ui/format";
+import { formatBytes } from "@/ui/format";
 
-const TRACKS = ["трек", "трека", "треков"] as const;
 /** The queue shows its head; the rest is counted. */
 const SHOWN_JOBS = 40;
 
@@ -28,15 +28,17 @@ const quietPill =
 
 /** One download on its way: its cover, its name, how far it got or why it stopped. */
 function JobRow({ job }: { job: DownloadJob }) {
+  const t = useT();
+  const words = t.downloads.view;
   const { track, status } = job;
   const percent = Math.round(job.progress * 100);
   const line =
     status.kind === "running"
-      ? `Скачивается · ${percent} %`
+      ? words.running(percent)
       : status.kind === "queued"
-        ? "Ждёт очереди"
+        ? words.queued
         : status.kind === "paused"
-          ? `На паузе · ${percent} %`
+          ? words.paused(percent)
           : reasonWords(status.reason);
   return (
     <li className="flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 hover:bg-tint/5">
@@ -60,8 +62,8 @@ function JobRow({ job }: { job: DownloadJob }) {
       <button
         type="button"
         onClick={() => cancelTrack(track.id)}
-        aria-label={`Отменить загрузку: ${track.title}`}
-        title="Отменить загрузку"
+        aria-label={words.cancelOne(track.title)}
+        title={words.cancel}
         className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/[0.08] hover:text-fg"
       >
         <CircleX className="size-[18px]" aria-hidden="true" />
@@ -75,6 +77,8 @@ function JobRow({ job }: { job: DownloadJob }) {
  * without a network, and they are only on this computer.
  */
 export function DownloadsView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.downloads.view;
   const saved = useSavedTracks();
   const jobs = useDownloadJobs();
   const tracks = useMemo(() => saved.map((one) => one.track), [saved]);
@@ -92,13 +96,13 @@ export function DownloadsView({ me }: { me: Me }) {
       <SectionTop
         me={me}
         shuffle={{
-          label: filtering ? "Перемешать найденное" : "Перемешать загрузки",
+          label: filtering ? words.shuffleFound : words.shuffle,
           run: () => playShuffled(shown, source),
           disabled: shown.length === 0,
         }}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в загрузках"
+        placeholder={words.find}
         found={foundLine(filtering, shown.length, tracks.length)}
       />
       <div ref={start} />
@@ -107,32 +111,32 @@ export function DownloadsView({ me }: { me: Me }) {
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <SectionTitle
               id="downloads-going"
-              title="Скачивается"
-              count={`${formatCount(jobs.length)} ${plural(jobs.length, TRACKS)}`}
+              title={words.going}
+              count={t.common.tracks(jobs.length)}
             />
             <span className="mb-[18px] flex gap-2">
               {going.length > 0 && (
                 <button type="button" onClick={pauseAll} className={quietPill}>
                   <Pause className="size-4" aria-hidden="true" />
-                  Пауза всем
+                  {words.pauseAll}
                 </button>
               )}
               {stopped.length > 0 && (
                 <button type="button" onClick={resumeAll} className={quietPill}>
                   <Play className="size-4" aria-hidden="true" />
-                  Продолжить все
+                  {words.resumeAll}
                 </button>
               )}
             </span>
           </div>
-          <ul aria-label="Скачивается" className="max-w-[860px]">
+          <ul aria-label={words.going} className="max-w-[860px]">
             {jobs.slice(0, SHOWN_JOBS).map((job) => (
               <JobRow key={job.track.id} job={job} />
             ))}
           </ul>
           {jobs.length > SHOWN_JOBS && (
             <p className="mt-2 px-2.5 font-bold text-[13px] text-fg-faint">
-              и ещё {formatCount(jobs.length - SHOWN_JOBS)} в очереди
+              {words.more(jobs.length - SHOWN_JOBS)}
             </p>
           )}
         </section>
@@ -141,12 +145,12 @@ export function DownloadsView({ me }: { me: Me }) {
         <div className="flex flex-wrap items-baseline gap-x-4">
           <SectionTitle
             id="downloads-saved"
-            title="Скачано"
+            title={words.saved}
             count={
               filtering
-                ? `нашлось ${formatCount(shown.length)}`
+                ? words.found(shown.length)
                 : tracks.length > 0
-                  ? `${formatCount(tracks.length)} ${plural(tracks.length, TRACKS)} · ${formatBytes(bytes)} · только на этом компьютере`
+                  ? words.savedCount(tracks.length, formatBytes(bytes))
                   : null
             }
           />
@@ -156,18 +160,18 @@ export function DownloadsView({ me }: { me: Me }) {
               onClick={() => forgetCopies(tracks)}
               className="mb-[18px] font-bold text-[13px] text-fg-muted underline-offset-2 transition-colors hover:text-fg hover:underline"
             >
-              Удалить все копии
+              {words.deleteAll}
             </button>
           )}
         </div>
         {tracks.length === 0 ? (
-          <StageNote text="Здесь будет то, что ты скачаешь: нажми ↓ у трека или «Скачать» у плейлиста — и он будет играть без интернета." />
+          <StageNote text={words.empty} />
         ) : shown.length === 0 ? (
           <NoMatch query={query} />
         ) : (
           <CoverWall
             tracks={shown}
-            label="Загрузки"
+            label={words.wall}
             source={source}
             onPlay={(track) => playInOrder(shown, source, track)}
           />

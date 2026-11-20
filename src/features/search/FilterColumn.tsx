@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { TrackFilters } from "@/api/types";
 import { CREATED, DURATIONS, genreName, hasFilters, LICENSES } from "@/features/search/filters";
 import { useGenres } from "@/features/search/queries";
+import { useT } from "@/i18n";
 import { formatCount } from "@/ui/format";
 
 // The track filters as a column beside the list, like soundcloud.com's, in
@@ -48,11 +49,14 @@ function Choice({
 
 function Pills<T extends string>({
   options,
+  names,
   value,
   any,
   onChange,
 }: {
-  options: readonly (readonly [T, string])[];
+  options: readonly T[];
+  /** Each option's name, by its id. */
+  names: Record<T, string>;
   value: T | null | undefined;
   any: string;
   onChange: (value: T | null) => void;
@@ -64,7 +68,7 @@ function Pills<T extends string>({
       <button type="button" aria-pressed={!value} onClick={() => onChange(null)} className={pill}>
         {any}
       </button>
-      {options.map(([id, label]) => (
+      {options.map((id) => (
         <button
           key={id}
           type="button"
@@ -72,7 +76,7 @@ function Pills<T extends string>({
           onClick={() => onChange(value === id ? null : id)}
           className={pill}
         >
-          {label}
+          {names[id]}
         </button>
       ))}
     </div>
@@ -93,6 +97,8 @@ export function FilterColumn({
   filters: TrackFilters;
   onChange: (filters: TrackFilters) => void;
 }) {
+  const t = useT();
+  const words = t.search.filters;
   const genres = useGenres(query, filters, true);
   const set = (patch: TrackFilters) => onChange({ ...filters, ...patch });
   const chosen = filters.genre ?? null;
@@ -104,13 +110,13 @@ export function FilterColumn({
 
   return (
     <aside
-      aria-label="Фильтры треков"
+      aria-label={words.label}
       className="sticky top-[140px] max-h-[calc(100vh-84px-156px)] overflow-y-auto overscroll-contain rounded-[22px] bg-panel p-3.5"
     >
-      <Group title="Жанр">
+      <Group title={words.genre}>
         <div>
           <Choice on={!chosen} onClick={() => set({ genre: null })}>
-            Любой
+            {words.anyGenre}
           </Choice>
           {genres.isPending
             ? ["a", "b", "c", "d"].map((key) => (
@@ -128,43 +134,45 @@ export function FilterColumn({
               ))}
           {genres.isError && (
             <p className="px-2.5 py-1.5 font-bold text-[12.5px] text-fg-faint">
-              Жанры не загрузились.
+              {words.genresFailed}
             </p>
           )}
         </div>
       </Group>
-      <Group title="Длина">
+      <Group title={words.length}>
         <div>
           <Pills
             options={DURATIONS}
+            names={words.lengths}
             value={filters.duration}
-            any="Любая"
+            any={words.anyLength}
             onChange={(duration) => set({ duration })}
           />
         </div>
       </Group>
-      <Group title="Когда добавлен">
+      <Group title={words.added}>
         <div>
           <Pills
             options={CREATED}
+            names={words.within}
             value={filters.created}
-            any="Когда угодно"
+            any={words.anyTime}
             onChange={(created) => set({ created })}
           />
         </div>
       </Group>
-      <Group title="Лицензия">
+      <Group title={words.license}>
         <div>
           <Choice on={!filters.license} onClick={() => set({ license: null })}>
-            Любая
+            {words.anyLicense}
           </Choice>
-          {LICENSES.map(([id, label]) => (
+          {LICENSES.map((id) => (
             <Choice
               key={id}
               on={filters.license === id}
               onClick={() => set({ license: filters.license === id ? null : id })}
             >
-              {label}
+              {words.licenses[id]}
             </Choice>
           ))}
         </div>
@@ -176,7 +184,7 @@ export function FilterColumn({
         onClick={() => set({ goPlusOnly: !filters.goPlusOnly })}
         className="group mt-3 flex h-10 w-full items-center justify-between rounded-xl px-2.5 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-tint/[0.06]"
       >
-        Только Go+
+        {words.goPlusOnly}
         <span className="relative h-[22px] w-9 rounded-full bg-tint/[0.16] transition-colors duration-150 group-aria-checked:bg-glow-1">
           <span className="absolute top-[3px] left-[3px] size-4 rounded-full bg-pill transition-transform duration-150 group-aria-checked:translate-x-3.5" />
         </span>
@@ -187,7 +195,7 @@ export function FilterColumn({
           onClick={() => onChange({})}
           className="mx-1 mt-2.5 mb-0.5 h-8 rounded-full bg-tint/10 px-3.5 font-bold text-[13px] text-fg transition-colors hover:bg-tint/15"
         >
-          Сбросить фильтры
+          {words.reset}
         </button>
       )}
     </aside>

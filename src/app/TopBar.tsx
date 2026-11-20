@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   HardDrive,
   Keyboard,
   Languages,
@@ -20,6 +21,7 @@ import { usePanels } from "@/features/player/panels";
 import { StatusButton } from "@/features/problems/StatusButton";
 import { useSignOut } from "@/features/session/useSession";
 import { useStorage } from "@/features/storage/StoragePanel";
+import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
 import { LANGS, useLang } from "@/i18n/lang";
@@ -66,6 +68,49 @@ function ThemeRow() {
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/** «Иконка» (macOS only): the Dock's picture, night or day, as two small rounds. */
+function IconRow() {
+  const t = useT();
+  const icon = useDockIcon((s) => s.icon);
+  return (
+    <div
+      className="flex h-10 items-center gap-2.5 px-3 font-bold text-fg-muted"
+      title={t.shell.iconHint}
+    >
+      <AppWindow className="size-[18px]" aria-hidden="true" />
+      <span className="flex-1">{t.shell.icon}</span>
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of menu radios, not a form fieldset */}
+      <div
+        role="group"
+        aria-label={t.shell.icon}
+        className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5"
+      >
+        {DOCK_ICONS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={icon === id}
+            aria-label={t.shell.icons[id]}
+            title={t.shell.icons[id]}
+            onClick={() => useDockIcon.getState().setIcon(id)}
+            className={choice}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-[15px] rounded-[5px] shadow-[inset_0_0_0_1px_var(--color-rim)] ${
+                id === "night"
+                  ? "bg-[linear-gradient(135deg,#14141a,#3a2340_55%,#1b1f3a)]"
+                  : "bg-[linear-gradient(135deg,#fbfaf7,#f6d9e6_55%,#dfe3fb)]"
+              }`}
+            />
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -204,6 +249,7 @@ function AccountMenu({ me }: { me: Me }) {
             />
           </button>
           <ThemeRow />
+          {hasDock && <IconRow />}
           <LanguageRow />
           <button
             type="button"

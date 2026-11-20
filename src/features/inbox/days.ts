@@ -1,5 +1,6 @@
 import type { Message } from "@/api/types";
 import { dayDate, todayKey } from "@/features/diary/days";
+import { tr } from "@/i18n";
 import { shortDate } from "@/ui/format";
 
 // When things in the inbox happened, read on this computer's clock: groups of
@@ -24,29 +25,31 @@ export function localDay(iso: string | null): string | null {
 
 /** «Сегодня», «Вчера», else the date: «4 ноября», with the year once it is not this one. */
 export function dayTitle(key: string, now: Date = new Date()): string {
+  const words = tr().inbox;
   const today = todayKey(now);
-  if (key === today) return "Сегодня";
+  if (key === today) return words.today;
   const yesterday = todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-  if (key === yesterday) return "Вчера";
+  if (key === yesterday) return words.yesterday;
   return dayDate(key, today);
 }
 
+/** Items of one day; it is named at render (`groupTitle`), in the language of that moment. */
 export interface DayGroup<T> {
   /** `2026-11-12`, or `""` for what has no date. */
   key: string;
-  title: string;
   items: T[];
+}
+
+/** A group's title: «Сегодня», «Вчера», «4 ноября», or «Без даты» for what has no date. */
+export function groupTitle(key: string, now: Date = new Date()): string {
+  return key ? dayTitle(key, now) : tr().inbox.undated;
 }
 
 /**
  * Newest first, in groups by day on this computer's clock. What has no date
  * keeps its order and comes last, under «Без даты».
  */
-export function byDay<T>(
-  items: readonly T[],
-  at: (item: T) => string | null,
-  now: Date = new Date(),
-): DayGroup<T>[] {
+export function byDay<T>(items: readonly T[], at: (item: T) => string | null): DayGroup<T>[] {
   const dated = items
     .map((item, order) => ({ item, order, time: timeOf(at(item)) }))
     .sort((a, b) => {
@@ -60,7 +63,7 @@ export function byDay<T>(
     const key = time === null ? "" : todayKey(new Date(time));
     let group = groups[groups.length - 1];
     if (!group || group.key !== key) {
-      group = { key, title: key ? dayTitle(key, now) : "Без даты", items: [] };
+      group = { key, items: [] };
       groups.push(group);
     }
     group.items.push(item);
@@ -70,19 +73,16 @@ export function byDay<T>(
 
 /**
  * Items already in reading order, cut where the day changes: a conversation's
- * day separators. What has no date stays with the run before it.
+ * day separators. What has no date stays with the run before it (a run of
+ * them at the very start has no day, and no title over it).
  */
-export function runsByDay<T>(
-  items: readonly T[],
-  at: (item: T) => string | null,
-  now: Date = new Date(),
-): DayGroup<T>[] {
+export function runsByDay<T>(items: readonly T[], at: (item: T) => string | null): DayGroup<T>[] {
   const runs: DayGroup<T>[] = [];
   for (const item of items) {
     const key = localDay(at(item));
     let run = runs[runs.length - 1];
     if (!run || (key !== null && run.key !== key)) {
-      run = { key: key ?? "", title: key ? dayTitle(key, now) : "", items: [] };
+      run = { key: key ?? "", items: [] };
       runs.push(run);
     }
     run.items.push(item);
@@ -102,10 +102,11 @@ export function clock(iso: string | null): string {
 
 /** Within the last day, how long ago: «только что», «5 мин назад», «3 ч назад»; else `null`. */
 function lately(at: number, now: number): string | null {
+  const words = tr().common;
   const since = now - at;
-  if (since < MINUTE) return "только что";
-  if (since < HOUR) return `${Math.floor(since / MINUTE)} мин назад`;
-  if (since < DAY) return `${Math.floor(since / HOUR)} ч назад`;
+  if (since < MINUTE) return words.justNow;
+  if (since < HOUR) return words.minutesAgo(Math.floor(since / MINUTE));
+  if (since < DAY) return words.hoursAgo(Math.floor(since / HOUR));
   return null;
 }
 

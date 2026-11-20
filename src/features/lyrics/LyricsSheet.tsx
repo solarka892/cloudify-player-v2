@@ -7,6 +7,7 @@ import { type LyricsView, useLyrics } from "@/features/lyrics/useLyrics";
 import { useShownName } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
+import { useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
 
 // «Текст»: the playing song's words, rising out of the lyrics round like the
@@ -21,6 +22,7 @@ export function LyricsSheet() {
 }
 
 function Sheet({ track }: { track: Track | null }) {
+  const t = useT();
   const box = useRef<HTMLElement>(null);
   const close = () => usePanels.getState().showLyrics(false);
   const view = useLyrics(track);
@@ -55,29 +57,29 @@ function Sheet({ track }: { track: Track | null }) {
       ref={box}
       id="lyrics-sheet"
       role="dialog"
-      aria-label="Текст песни"
+      aria-label={t.lyrics.name}
       tabIndex={-1}
       className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
-            Текст
+            {t.lyrics.title}
           </h2>
           {track && <Heading track={track} view={view} />}
         </div>
         <button
           type="button"
           onClick={close}
-          aria-label="Закрыть"
-          title="Закрыть (L)"
+          aria-label={t.common.close}
+          title={t.lyrics.closeHint}
           className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
       {!track ? (
-        <Quiet title="Ничего не играет" text="Включи песню — её текст появится здесь." />
+        <Quiet title={t.player.controls.nothing} text={t.lyrics.nothingHint} />
       ) : (
         <Body view={view} />
       )}
@@ -86,14 +88,15 @@ function Sheet({ track }: { track: Track | null }) {
 }
 
 function Heading({ track, view }: { track: Track; view: LyricsView }) {
+  const t = useT();
   const name = useShownName(track);
   const kind =
     view.kind === "synced"
-      ? "в такт песне"
+      ? t.lyrics.synced
       : view.kind === "plain"
         ? view.offTime
-          ? "без подсветки: эта версия другой длины"
-          : "без подсветки: LRCLIB знает только слова"
+          ? t.lyrics.plainOffTime
+          : t.lyrics.plainOnly
         : null;
   return (
     <p className="mt-1.5 truncate font-bold text-[12.5px] text-fg-faint" title={name.title}>
@@ -116,6 +119,7 @@ function Quiet({ title, text }: { title: string; text: string }) {
 }
 
 function Body({ view }: { view: LyricsView }) {
+  const t = useT();
   switch (view.kind) {
     case "loading":
       return (
@@ -127,19 +131,16 @@ function Body({ view }: { view: LyricsView }) {
         </div>
       );
     case "none":
-      return (
-        <Quiet
-          title="Текста нет"
-          text={`В LRCLIB нет слов этой песни. Искал «${view.asked}» — по настоящему имени, без «премьер» и «[HQ]».`}
-        />
-      );
+      return <Quiet title={t.lyrics.none} text={t.lyrics.noneHint(view.asked)} />;
     case "instrumental":
-      return <Quiet title="Это инструментал" text="У этой песни нет слов — только музыка." />;
+      return <Quiet title={t.lyrics.instrumental} text={t.lyrics.instrumentalHint} />;
     case "error":
       return (
         <Quiet
-          title={ApiError.from(view.error).kind === "network" ? "Нет сети" : "LRCLIB не ответил"}
-          text={`${describeError(view.error)} Текст поищется снова, когда откроешь его в следующий раз.`}
+          title={
+            ApiError.from(view.error).kind === "network" ? t.lyrics.offline : t.lyrics.noAnswer
+          }
+          text={t.lyrics.retryLater(describeError(view.error))}
         />
       );
     case "plain":
@@ -164,11 +165,8 @@ function Body({ view }: { view: LyricsView }) {
 }
 
 export function Source() {
-  return (
-    <p className="mt-6 font-bold text-[12px] text-fg-faint">
-      Текст — LRCLIB, открытая база текстов
-    </p>
-  );
+  const t = useT();
+  return <p className="mt-6 font-bold text-[12px] text-fg-faint">{t.lyrics.source}</p>;
 }
 
 /** The lines in time: the sung one bright and in the middle, a press plays from a line. */
@@ -180,6 +178,7 @@ export function Synced({
   /** The full-screen player's size: the sung line at 34 px. */
   big?: boolean;
 }) {
+  const t = useT();
   const list = useRef<HTMLDivElement>(null);
   const now = usePlayer((s) => lineAt(lines, s.position + 0.15));
   const seek = usePlayer((s) => s.seek);
@@ -218,7 +217,7 @@ export function Synced({
               type="button"
               data-line={i}
               onClick={() => seek(line.at)}
-              title="Слушать отсюда"
+              title={t.lyrics.playFrom}
               className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-tint/[0.05] motion-reduce:transition-none ${
                 sung
                   ? big

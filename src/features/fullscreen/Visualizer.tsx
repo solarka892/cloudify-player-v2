@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { existingGraph, useRouting } from "@/features/sound/graph";
+import { useT } from "@/i18n";
 
 // The big visualizer: the sound as it plays, in bars from the bass on the
 // left to the highs on the right, filled with the cover's colours. Drawn at
@@ -11,6 +12,7 @@ const LOW = 35;
 const HIGH = 16_000;
 
 export function Visualizer({ playing }: { playing: boolean }) {
+  const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef(playing);
   live.current = playing;
@@ -103,9 +105,7 @@ export function Visualizer({ playing }: { playing: boolean }) {
         <canvas ref={canvas} className="block h-[min(46vh,420px)] w-full" />
       </div>
       {direct && (
-        <p className="mt-3 font-bold text-[13px] text-tint/60">
-          Звук идёт напрямую, мимо эквалайзера, поэтому полосы стоят.
-        </p>
+        <p className="mt-3 font-bold text-[13px] text-tint/60">{t.fullscreen.directNote}</p>
       )}
     </div>
   );

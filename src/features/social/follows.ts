@@ -6,6 +6,7 @@ import { useAllFollowings } from "@/features/library/queries";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { tr } from "@/i18n";
 
 /**
  * Following someone from their page. The button answers at once; if SoundCloud
@@ -25,22 +26,16 @@ export function useFollow(user: User) {
     mutationFn: (on: boolean) => (on ? followUser(user.id) : unfollowUser(user.id)),
     onMutate: (on) => setPressed(on),
     onSuccess: (_, on) => {
-      usePlayer
-        .getState()
-        .say(on ? `Ты подписан на ${user.username}` : `Ты отписался от ${user.username}`);
+      const words = on ? tr().social.follow : tr().social.unfollow;
+      usePlayer.getState().say(words.done(user.username));
       void client.invalidateQueries({ queryKey: ["library", "followings"] });
     },
     onError: (error, on) => {
       setPressed(!on);
+      const words = on ? tr().social.follow : tr().social.unfollow;
       actionFailed(
         `follow:${user.id}`,
-        actionWords(
-          on ? "Подписка не получилась" : "Отписка не получилась",
-          on
-            ? `На ${user.username} подписаться не вышло.`
-            : `От ${user.username} отписаться не вышло.`,
-          error,
-        ),
+        actionWords(words.failed, words.what(user.username), error),
         error,
       );
     },

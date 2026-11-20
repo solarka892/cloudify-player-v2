@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { tr } from "@/i18n";
 
 // How the sound is set: the equaliser, the balance, levelling, the night
 // mode, the crossfade and whether the light dances to the music. Kept in the
@@ -13,24 +14,46 @@ export const EQ_RANGE = 12;
 /** The longest crossfade, in seconds. */
 export const MAX_CROSSFADE = 12;
 
+/** A preset's id, kept in the settings; its name is in the dictionary (`t.sound.presets`). */
+export type PresetId =
+  | "flat"
+  | "bass"
+  | "less-bass"
+  | "vocal"
+  | "bright"
+  | "electronic"
+  | "rock"
+  | "hiphop"
+  | "acoustic"
+  | "quiet";
+
 export interface Preset {
-  id: string;
-  name: string;
+  id: PresetId;
+  /** The name in the chosen language, read at the moment it is asked for. */
+  readonly name: string;
   gains: readonly number[];
 }
 
+const preset = (id: PresetId, gains: readonly number[]): Preset => ({
+  id,
+  get name() {
+    return tr().sound.presets[id];
+  },
+  gains,
+});
+
 /** Starting points; moving any band makes it «Своё». */
 export const PRESETS: readonly Preset[] = [
-  { id: "flat", name: "Ровно", gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-  { id: "bass", name: "Больше баса", gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
-  { id: "less-bass", name: "Меньше баса", gains: [-6, -5, -3, -1, 0, 0, 0, 0, 0, 0] },
-  { id: "vocal", name: "Голос", gains: [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1] },
-  { id: "bright", name: "Ярче", gains: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6] },
-  { id: "electronic", name: "Электроника", gains: [5, 4, 1, 0, -2, 1, 0, 2, 4, 5] },
-  { id: "rock", name: "Рок", gains: [4, 3, 2, 0, -1, -1, 1, 3, 4, 4] },
-  { id: "hiphop", name: "Хип-хоп", gains: [5, 5, 2, 3, -1, -1, 1, 0, 2, 3] },
-  { id: "acoustic", name: "Акустика", gains: [3, 3, 2, 1, 1, 1, 2, 2, 2, 1] },
-  { id: "quiet", name: "Тихо и мягко", gains: [2, 1, 0, 0, 0, -1, -2, -3, -3, -4] },
+  preset("flat", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  preset("bass", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+  preset("less-bass", [-6, -5, -3, -1, 0, 0, 0, 0, 0, 0]),
+  preset("vocal", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
+  preset("bright", [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
+  preset("electronic", [5, 4, 1, 0, -2, 1, 0, 2, 4, 5]),
+  preset("rock", [4, 3, 2, 0, -1, -1, 1, 3, 4, 4]),
+  preset("hiphop", [5, 5, 2, 3, -1, -1, 1, 0, 2, 3]),
+  preset("acoustic", [3, 3, 2, 1, 1, 1, 2, 2, 2, 1]),
+  preset("quiet", [2, 1, 0, 0, 0, -1, -2, -3, -3, -4]),
 ];
 
 export interface Equaliser {
@@ -156,9 +179,4 @@ export const useSound = create<SoundStore>()((set, get) => {
 /** Whether the equaliser changes anything at all. */
 export function isFlat(eq: Equaliser): boolean {
   return !eq.on || (eq.preamp === 0 && eq.gains.every((gain) => gain === 0));
-}
-
-/** How a band is named under its slider: «31», «1к», «16к». */
-export function bandName(hz: number): string {
-  return hz >= 1000 ? `${hz / 1000}к` : String(hz);
 }

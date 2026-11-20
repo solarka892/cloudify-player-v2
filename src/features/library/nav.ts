@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import { tr } from "@/i18n";
 
 export type SectionId =
   | "all"
@@ -16,18 +17,30 @@ export type SectionId =
   | "downloads"
   | "files";
 
-export const SECTION_NAMES: Record<SectionId, string> = {
-  all: "Библиотека",
-  likes: "Лайки",
-  playlists: "Плейлисты",
-  albums: "Альбомы",
-  reposts: "Репосты",
-  followings: "Подписки",
-  stations: "Станции",
-  history: "История",
-  downloads: "Загрузки",
-  files: "Свои файлы",
-};
+/** Every section, in the order its chip stands in. */
+export const SECTION_IDS: readonly SectionId[] = [
+  "all",
+  "likes",
+  "playlists",
+  "albums",
+  "reposts",
+  "followings",
+  "stations",
+  "history",
+  "downloads",
+  "files",
+];
+
+/**
+ * Each section's name in the chosen language, read the moment it is asked
+ * for, for code outside components; a component reads `t.library.sections`.
+ */
+export const SECTION_NAMES: Readonly<Record<SectionId, string>> = Object.defineProperties(
+  {} as Record<SectionId, string>,
+  Object.fromEntries(
+    SECTION_IDS.map((id) => [id, { enumerable: true, get: () => tr().library.sections[id] }]),
+  ),
+);
 
 /**
  * What the library shows: one of its sections, or one thing opened from it.

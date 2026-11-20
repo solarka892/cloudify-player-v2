@@ -35,6 +35,7 @@ import { useLoudness } from "@/features/player/useLoudness";
 import { WaveformSeek } from "@/features/player/WaveformSeek";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { artworkUrl } from "@/ui/artworkUrl";
 import { formatSeconds } from "@/ui/format";
@@ -57,7 +58,12 @@ const bare =
 const modeOn =
   "text-glow-1 hover:text-glow-1 after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-glow-1";
 
+/** The two lights the «…» menu offers. */
+const LIGHTS: readonly FullLight[] = ["glow", "cover"];
+
 function Full() {
+  const t = useT();
+  const words = t.player.controls;
   const box = useRef<HTMLElement>(null);
   const track = usePlayer(currentTrack);
   const name = useNameOf(track);
@@ -92,14 +98,14 @@ function Full() {
 
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const cover = track?.artworkUrl ? artworkUrl(track.artworkUrl, 500) : null;
-  const where = from(source);
+  const where = from(t, source);
 
   return (
     <section
       ref={box}
       role="dialog"
       aria-modal="true"
-      aria-label="Сейчас играет"
+      aria-label={t.fullscreen.title}
       tabIndex={-1}
       className="dark-room full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
     >
@@ -137,21 +143,21 @@ function Full() {
         <button
           type="button"
           onClick={close}
-          aria-label="Свернуть"
-          title="Свернуть (Esc)"
+          aria-label={t.fullscreen.collapse}
+          title={t.fullscreen.collapseHint}
           className={round}
         >
           <ChevronDown className="size-5" aria-hidden="true" />
         </button>
-        <span className="font-bold text-[13px] text-tint/60">Сейчас играет</span>
+        <span className="font-bold text-[13px] text-tint/60">{t.fullscreen.title}</span>
         <div className="relative ml-auto">
           <button
             type="button"
             onClick={() => setMenu((value) => !value)}
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label="Ещё"
-            title="Ещё"
+            aria-label={t.fullscreen.more}
+            title={t.fullscreen.more}
             className={round}
           >
             <Ellipsis className="size-5" aria-hidden="true" />
@@ -173,7 +179,7 @@ function Full() {
               title={name?.title}
               className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_var(--color-haze)]"
             >
-              {name?.title ?? "Ничего не играет"}
+              {name?.title ?? words.nothing}
             </h2>
             {track && name && (
               <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-tint/70">
@@ -217,8 +223,8 @@ function Full() {
               onClick={toggleShuffle}
               disabled={!track || endless}
               aria-pressed={shuffled}
-              aria-label="Перемешать"
-              title={endless ? "Подборка и так вперемешку" : "Перемешать (S)"}
+              aria-label={words.shuffle}
+              title={endless ? words.mixShuffled : `${words.shuffle} (S)`}
               className={`${bare} ${shuffled ? modeOn : ""}`}
             >
               <Shuffle className="size-5" aria-hidden="true" />
@@ -227,8 +233,8 @@ function Full() {
               type="button"
               onClick={previous}
               disabled={!track}
-              aria-label="Назад"
-              title="Назад (Shift+←)"
+              aria-label={words.previous}
+              title={`${words.previous} (Shift+←)`}
               className={bare}
             >
               <SkipBack className="size-6" aria-hidden="true" />
@@ -237,8 +243,8 @@ function Full() {
               type="button"
               onClick={toggle}
               disabled={!track}
-              aria-label={playing ? "Пауза" : "Играть"}
-              title={`${playing ? "Пауза" : "Играть"} (пробел)`}
+              aria-label={playing ? words.pause : words.play}
+              title={playing ? words.pauseTitle : words.playTitle}
               className="mx-1 grid size-16 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_30px_-10px_var(--color-shadow)] transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40"
             >
               {playing && buffering ? (
@@ -256,8 +262,8 @@ function Full() {
               type="button"
               onClick={() => next("skip")}
               disabled={!track || !canNext}
-              aria-label="Дальше"
-              title="Дальше (Shift+→)"
+              aria-label={words.next}
+              title={`${words.next} (Shift+→)`}
               className={bare}
             >
               <SkipForward className="size-6" aria-hidden="true" />
@@ -266,8 +272,8 @@ function Full() {
               type="button"
               onClick={cycleRepeat}
               disabled={!track}
-              aria-label="Повтор"
-              title="Повтор (R)"
+              aria-label={words.repeat}
+              title={`${words.repeat} (R)`}
               className={`${bare} ${repeat !== "off" ? modeOn : ""}`}
             >
               <RepeatIcon className="size-5" aria-hidden="true" />
@@ -279,8 +285,8 @@ function Full() {
               disabled={!track}
               onClick={() => track && toggleLike(track, liked)}
               aria-pressed={liked}
-              aria-label={liked ? "Убрать из лайков" : "В лайки"}
-              title={liked ? "Убрать из лайков" : "В лайки"}
+              aria-label={liked ? words.unlike : words.like}
+              title={liked ? words.unlike : words.like}
               className={bare}
             >
               <Heart
@@ -329,6 +335,7 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
 }
 
 function FullMenu({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const track = usePlayer(currentTrack);
   const open = useOpener();
@@ -364,15 +371,12 @@ function FullMenu({ onClose }: { onClose: () => void }) {
 
   const item =
     "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg focus-visible:bg-tint/[0.06] focus-visible:text-fg";
-  const lights: [FullLight, string][] = [
-    ["glow", "Свечение"],
-    ["cover", "Обложка"],
-  ];
+  const words = t.fullscreen;
   return (
     <div
       ref={box}
       role="menu"
-      aria-label="Ещё"
+      aria-label={words.more}
       className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       <MenuItem
@@ -380,16 +384,18 @@ function FullMenu({ onClose }: { onClose: () => void }) {
         icon={side === "lyrics" ? AudioLines : MicVocal}
         onClick={() => setSide(side === "lyrics" ? "visualizer" : "lyrics")}
       >
-        {side === "lyrics" ? "Визуализатор вместо текста" : "Текст песни"}
+        {side === "lyrics" ? words.visualizerInstead : t.lyrics.name}
       </MenuItem>
-      <div className="px-3 pt-2.5 pb-1 font-extrabold text-[12.5px] text-fg-faint">Свет</div>
+      <div className="px-3 pt-2.5 pb-1 font-extrabold text-[12.5px] text-fg-faint">
+        {words.light}
+      </div>
       {/* biome-ignore lint/a11y/useSemanticElements: two options of one menu, not a form */}
       <div
         role="group"
-        aria-label="Свет"
+        aria-label={words.light}
         className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
       >
-        {lights.map(([id, label]) => (
+        {LIGHTS.map((id) => (
           <button
             key={id}
             type="button"
@@ -398,12 +404,12 @@ function FullMenu({ onClose }: { onClose: () => void }) {
             onClick={() => setLight(id)}
             className={`h-8 rounded-lg font-bold text-[13px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
           >
-            {label}
+            {words.lights[id]}
           </button>
         ))}
       </div>
       <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
-        Сила
+        {words.strength}
         <input
           type="range"
           min={20}
@@ -411,7 +417,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
           step={5}
           value={Math.round(strength * 100)}
           onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
-          aria-label="Сила света"
+          aria-label={words.strengthLabel}
           className="flex-1 accent-[var(--glow-1)]"
         />
       </label>
@@ -421,18 +427,18 @@ function FullMenu({ onClose }: { onClose: () => void }) {
         icon={ListMusic}
         onClick={leave(() => usePanels.getState().showQueue(true))}
       >
-        Очередь
+        {t.player.bar.queue}
       </MenuItem>
       <MenuItem
         className={item}
         icon={SlidersVertical}
         onClick={leave(() => usePanels.getState().showSound(true))}
       >
-        Звук
+        {t.player.bar.sound}
       </MenuItem>
       {track && (
         <MenuItem className={item} icon={Sparkles} onClick={leave(() => open.track(track))}>
-          Открыть трек
+          {words.openTrack}
         </MenuItem>
       )}
       {track?.user && (
@@ -441,7 +447,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
           icon={SquareUserRound}
           onClick={leave(() => track.user && open.artist(track.user))}
         >
-          Перейти к артисту
+          {words.goToArtist}
         </MenuItem>
       )}
     </div>

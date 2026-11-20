@@ -13,33 +13,35 @@ import {
   useDownloads,
 } from "@/features/downloads/store";
 import { canPlay } from "@/features/selection/engine";
-import { formatCount } from "@/ui/format";
+import { tr, useT, type Words } from "@/i18n";
 
-/** Why a track can never be saved, if it cannot. */
+/** Why a track can never be saved, if it cannot, in the chosen language. */
 export function neverSaved(track: Track): string | null {
-  if (isLocal(track)) return "Это твой файл — он уже на компьютере";
-  if (track.access.goPlus || track.access.preview) return "Go+ не скачивается";
-  if (!canPlay(track)) return "Этот трек здесь не играет — скачать его нельзя";
+  const never = tr().downloads.never;
+  if (isLocal(track)) return never.local;
+  if (track.access.goPlus || track.access.preview) return never.goPlus;
+  if (!canPlay(track)) return never.unplayable;
   return null;
 }
 
 /** What a press does, said in the button's title. */
-function titleOf(state: DownloadState): string {
+function titleOf(t: Words, state: DownloadState): string {
+  const words = t.downloads.button;
   switch (state.kind) {
     case "none":
-      return "Скачать — будет играть без интернета";
+      return words.none;
     case "queued":
-      return "Ждёт своей очереди — нажми, чтобы поставить на паузу";
+      return words.queued;
     case "running":
-      return `Скачивается · ${Math.round(state.progress * 100)} % — нажми, чтобы поставить на паузу`;
+      return words.running(Math.round(state.progress * 100));
     case "paused":
-      return `На паузе · ${Math.round(state.progress * 100)} % — нажми, чтобы продолжить`;
+      return words.paused(Math.round(state.progress * 100));
     case "failed":
       return canRetry(state.reason)
-        ? `${reasonWords(state.reason)}. Нажми, чтобы попробовать снова`
+        ? words.retry(reasonWords(state.reason))
         : reasonWords(state.reason);
     case "saved":
-      return "Скачано — играет без интернета. Нажми, чтобы удалить копию";
+      return words.saved;
   }
 }
 
@@ -200,10 +202,11 @@ export function DownloadButton({
   look: keyof typeof LOOKS;
   className?: string;
 }) {
+  const t = useT();
   const state = useDownloadState(track.id);
   const never = neverSaved(track);
   const { button, icon, ring } = LOOKS[look];
-  const title = never && state.kind === "none" ? never : titleOf(state);
+  const title = never && state.kind === "none" ? never : titleOf(t, state);
   const stuck = state.kind === "failed" && !canRetry(state.reason);
   return (
     <button
@@ -235,6 +238,7 @@ export function ListDownloadButton({
   /** Every track of the list is in (a playlist pages in the background). */
   ready: boolean;
 }) {
+  const t = useT();
   const saved = useDownloads((s) => s.saved);
   const jobs = useDownloads((s) => s.jobs);
   const leaving = useDownloads((s) => s.leaving);
@@ -258,17 +262,18 @@ export function ListDownloadButton({
   const all = savable.length > 0 && have === savable.length;
   const progress = savable.length > 0 ? (have + coming) / savable.length : 0;
   const { button, icon, ring } = LOOKS.page;
+  const words = t.downloads.list;
   const title = !ready
-    ? "Список ещё загружается"
+    ? words.loading
     : savable.length === 0
-      ? "Здесь нечего скачать: только Go+ или то, что здесь не играет"
+      ? words.nothing
       : all
-        ? "Всё скачано — играет без интернета. Нажми, чтобы удалить копии"
+        ? words.all
         : going > 0
-          ? `Скачивается · ${Math.round(progress * 100)} % — нажми, чтобы поставить на паузу`
+          ? t.downloads.button.running(Math.round(progress * 100))
           : have > 0
-            ? `Скачано ${formatCount(have)} из ${formatCount(savable.length)} — скачать остальное`
-            : "Скачать — будет играть без интернета";
+            ? words.some(have, savable.length)
+            : t.downloads.button.none;
   const press = () => {
     if (all) forgetCopies(savable.filter((track) => saved.has(track.id)));
     else if (going > 0) for (const id of active) pauseTrack(id);

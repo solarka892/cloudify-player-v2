@@ -1,5 +1,6 @@
 import type { Track } from "@/api/types";
 import type { Evidence, Taste } from "@/features/selection/taste";
+import { tr } from "@/i18n";
 
 // The likes' cleanup: what you liked once but now leave again and again, as
 // the diary saw it. The app only finds them and says why; taking a like off
@@ -41,24 +42,5 @@ export function staleLikes(likes: readonly Track[], taste: Taste | null): StaleL
 
 /** Why it is offered, in plain words: «пропускал в первые секунды 4 раза из 5». */
 export function staleWords(stale: StaleLike): string {
-  const parts: string[] = [];
-  if (stale.early > 0) {
-    parts.push(`пропускал в первые секунды ${stale.early} ${times(stale.early)} из ${stale.plays}`);
-  }
-  if (stale.rejected > 0) {
-    parts.push(
-      stale.rejected === 1
-        ? "нажимал «не то»"
-        : `«не то» ${stale.rejected} ${times(stale.rejected)}`,
-    );
-  }
-  parts.push("ни разу не дослушал");
-  return parts.join(", ");
-}
-
-function times(n: number): string {
-  const tens = n % 100;
-  const units = n % 10;
-  if (tens >= 12 && tens <= 14) return "раз";
-  return units >= 2 && units <= 4 ? "раза" : "раз";
+  return tr().library.cleanup.why(stale.plays, stale.early, stale.rejected);
 }

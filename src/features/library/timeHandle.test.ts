@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Track } from "@/api/types";
 import { wayOf } from "@/features/library/Stage";
-import { monthAt, monthLabel, monthsOf, stepTo } from "@/features/library/TimeHandle";
+import { type Month, monthAt, monthLabel, monthsOf, stepTo } from "@/features/library/TimeHandle";
 import { keyOf, onEdges } from "@/features/player/hotkeys";
+import { useLang } from "@/i18n/lang";
 
 const tracks = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1 }) as Track);
 
@@ -19,27 +20,32 @@ const dates: Record<number, string | null> = {
 };
 const list = tracks(7);
 const months = monthsOf(list, (track) => dates[track.id] ?? null);
+const label = (month: Month | null) => (month ? monthLabel(month) : null);
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 describe("the months of a list", () => {
-  it("name a month the way the handle shows it", () => {
-    expect(monthLabel(new Date(2024, 2, 15))).toBe("Март 2024");
-    expect(monthLabel(new Date(2026, 10, 1))).toBe("Ноябрь 2026");
+  it("name a month the way the handle shows it, in the chosen language", () => {
+    expect(monthLabel({ year: 2024, month: 2 })).toBe("Март 2024");
+    expect(monthLabel({ year: 2026, month: 10 })).toBe("Ноябрь 2026");
+    useLang.setState({ lang: "en" });
+    expect(monthLabel({ year: 2024, month: 2 })).toBe("March 2024");
   });
 
   it("begin where the list first reaches them", () => {
     expect(months).toEqual([
-      { index: 0, year: 2026, label: "Ноябрь 2026" },
-      { index: 2, year: 2026, label: "Октябрь 2026" },
-      { index: 4, year: 2025, label: "Январь 2025" },
-      { index: 6, year: 2024, label: "Декабрь 2024" },
+      { index: 0, year: 2026, month: 10 },
+      { index: 2, year: 2026, month: 9 },
+      { index: 4, year: 2025, month: 0 },
+      { index: 6, year: 2024, month: 11 },
     ]);
   });
 
   it("say which month a track is in; an undated one keeps the month before it", () => {
-    expect(monthAt(months, 0)?.label).toBe("Ноябрь 2026");
-    expect(monthAt(months, 1)?.label).toBe("Ноябрь 2026");
-    expect(monthAt(months, 3)?.label).toBe("Октябрь 2026");
-    expect(monthAt(months, 6)?.label).toBe("Декабрь 2024");
+    expect(label(monthAt(months, 0))).toBe("Ноябрь 2026");
+    expect(label(monthAt(months, 1))).toBe("Ноябрь 2026");
+    expect(label(monthAt(months, 3))).toBe("Октябрь 2026");
+    expect(label(monthAt(months, 6))).toBe("Декабрь 2024");
     expect(monthAt([], 3)).toBeNull();
   });
 });

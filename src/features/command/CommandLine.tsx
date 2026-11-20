@@ -19,7 +19,6 @@ import {
 import { createPortal } from "react-dom";
 import {
   emptyLines,
-  GROUP_NAMES,
   type Lines,
   lines,
   numbered,
@@ -41,10 +40,12 @@ import {
   useTrackRows,
 } from "@/features/command/rows";
 import { useCommand } from "@/features/command/store";
+import { uploaderName } from "@/features/names/store";
 import { Keys } from "@/features/player/KeysHelp";
 import { usePlayer } from "@/features/player/store";
 import { useConnection } from "@/features/problems/store";
 import { useSearch } from "@/features/search/store";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatDuration } from "@/ui/format";
 
@@ -76,21 +77,16 @@ export function CommandLine({ nav }: { nav: Nav }) {
   return open ? createPortal(<CommandSheet nav={nav} />, document.body) : null;
 }
 
-const VERB: Record<Row["kind"], string> = {
-  command: "сделать",
-  place: "открыть",
-  track: "включить",
-  online: "искать",
-};
-
-function verbOf(row: Row): string {
-  if (row.track) return "включить";
+/** Which verb the foot gives Enter: a row that plays music says «включить», as a track does. */
+function verbOf(row: Row): Row["kind"] {
+  if (row.track) return "track";
   if (row.id.startsWith("again:") || row.id === "selection" || row.id.startsWith("mood-"))
-    return "включить";
-  return VERB[row.kind];
+    return "track";
+  return row.kind;
 }
 
 function CommandSheet({ nav }: { nav: Nav }) {
+  const t = useT();
   const listId = useId();
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -119,8 +115,8 @@ function CommandSheet({ nav }: { nav: Nav }) {
   // Typing never waits for thousands of likes: the list follows a moment later.
   const typed = useDeferredValue(text).trim();
   const first = useMemo(
-    () => numberRow(numbered(typed), duration, volume),
-    [typed, duration, volume],
+    () => numberRow(numbered(typed), duration, volume, t),
+    [typed, duration, volume, t],
   );
   const local = useMemo(() => {
     if (!typed) return null;
@@ -153,7 +149,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
     if (linkRow) {
       const rows = [{ row: linkRow, hits: [] }];
       return {
-        groups: [{ id: "online", name: GROUP_NAMES.online, rows }],
+        groups: [{ id: "online", rows }],
         rows,
         layout: null,
         empty: false,
@@ -166,9 +162,9 @@ function CommandSheet({ nav }: { nav: Nav }) {
     return emptyLines({
       recent: ran.flatMap((r) => known.get(r.id) ?? []).slice(0, 4),
       now: commands.now,
-      searches: searchRows(recentSearches),
+      searches: searchRows(recentSearches, t),
     });
-  }, [linkRow, local, onlineRows, commands, tracks.rows, ran, recentSearches]);
+  }, [linkRow, local, onlineRows, commands, tracks.rows, ran, recentSearches, t]);
 
   // The field takes the focus; what it opened with is selected, so typing replaces it.
   useEffect(() => {
@@ -235,7 +231,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
   };
 
   const count = shown.rows.length;
-  const scope = offline ? "Без сети — ищу у тебя на компьютере" : "У тебя и на SoundCloud";
+  const scope = offline ? t.command.scope.offline : t.command.scope.online;
   // The rows can change under the pointer (a command's name follows the player): stay inside them.
   const current = Math.min(active, Math.max(0, count - 1));
   const activeRow = shown.rows[current]?.row ?? null;
@@ -251,7 +247,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Командная строка"
+        aria-label={t.command.name}
         // The field keeps the focus: nothing in the line takes it away.
         onMouseDown={(event) => {
           if (event.target !== field.current) event.preventDefault();
@@ -270,7 +266,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={count ? `${listId}-${current}` : undefined}
-            aria-label="Командная строка"
+            aria-label={t.command.name}
             value={text}
             onChange={(event) => {
               // A new answer starts at its top.
@@ -298,7 +294,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
                 event.preventDefault();
               }
             }}
-            placeholder="Что сделать или включить?"
+            placeholder={t.command.placeholder}
             spellCheck={false}
             autoComplete="off"
             className="h-full min-w-0 flex-1 bg-transparent font-bold text-[17px] text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
@@ -310,29 +306,29 @@ function CommandSheet({ nav }: { nav: Nav }) {
           ref={list}
           id={listId}
           role="listbox"
-          aria-label="Что нашлось"
+          aria-label={t.command.results}
           className="relative min-h-0 flex-1 scroll-py-2 overflow-y-auto px-1.5 pt-1 pb-1.5"
         >
           {shown.layout && (
             <p className="flex items-center gap-2 px-3 pt-2.5 pb-1 font-bold text-[12.5px] text-fg-muted">
               <Keyboard className="size-[15px] shrink-0 text-glow-1" aria-hidden="true" />
               <span>
-                Похоже на другую раскладку — ищу «
-                <b className="font-extrabold text-fg">{shown.layout}</b>»
+                {t.command.layout.before}
+                <b className="font-extrabold text-fg">{shown.layout}</b>
+                {t.command.layout.after}
               </span>
             </p>
           )}
           {count === 0 ? (
             <p className="px-3.5 py-5 text-[13.5px] text-fg-muted">
-              <b className="mb-1 block font-extrabold text-[15px] text-fg">Ничего не нашлось</b>
-              Ни среди команд, ни в лайках, истории и дневнике. Попробуй часть слова — опечатки и
-              другая раскладка не мешают.
+              <b className="mb-1 block font-extrabold text-[15px] text-fg">{t.command.nothing}</b>
+              {t.command.nothingHint}
             </p>
           ) : (
             <>
               {shown.groups.every((g) => g.id === "online") && !shown.empty && (
                 <p className="px-3 pt-3 pb-0.5 font-bold text-[13px] text-fg-muted">
-                  У тебя такого нет — ни среди команд, ни в лайках, истории и дневнике.
+                  {t.command.notYours}
                 </p>
               )}
               <Groups
@@ -373,12 +369,12 @@ function CommandSheet({ nav }: { nav: Nav }) {
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
                 {/* The arrows speak for themselves; the room goes to where the line looks. */}
-                <span title="Выбрать стрелками">
+                <span title={t.command.arrows}>
                   <Keys caps={["up", "down"]} small />
                 </span>
-                {activeRow && <Hint caps={["Enter"]} label={verbOf(activeRow)} />}
-                {activeRow?.track && <Hint caps={[MOD, "Enter"]} label="следующим" />}
-                <Hint caps={["Esc"]} label="закрыть" />
+                {activeRow && <Hint caps={["Enter"]} label={t.command.verbs[verbOf(activeRow)]} />}
+                {activeRow?.track && <Hint caps={[MOD, "Enter"]} label={t.command.playNext} />}
+                <Hint caps={["Esc"]} label={t.command.close} />
               </span>
             </>
           )}
@@ -412,6 +408,7 @@ function Groups({
   onPoint: (index: number) => void;
   onRun: (index: number, next: boolean) => void;
 }) {
+  const t = useT();
   let index = 0;
   return shown.groups.map((group) => (
     // biome-ignore lint/a11y/useSemanticElements: a listbox's groups are not form fields, so not a fieldset
@@ -420,7 +417,7 @@ function Groups({
         id={`${listId}-${group.id}`}
         className="px-3 pt-3 pb-1.5 font-extrabold text-[12.5px] text-fg-faint"
       >
-        {group.name}
+        {t.command.groups[group.id]}
       </div>
       {group.rows.map((item) => {
         const i = index++;
@@ -503,13 +500,14 @@ function RowView({
   onPoint: () => void;
   onRun: (next: boolean) => void;
 }) {
+  const t = useT();
   const { row, hits } = item;
   const needsNet = offline && row.net !== undefined;
   const off = needsNet || row.blocked !== undefined;
   const track = row.track;
   const line = track ? (
     <>
-      <Marked text={track.user?.username ?? ""} hits={hits} field="artist" />
+      <Marked text={uploaderName(track.user)} hits={hits} field="artist" />
       {row.line ? ` · ${row.line}` : ""}
     </>
   ) : (
@@ -552,13 +550,13 @@ function RowView({
         {needsNet ? (
           <span className="inline-flex h-[22px] items-center gap-1.5 rounded-lg bg-tint/[0.07] px-2 font-extrabold text-[11px] text-fg-muted">
             <WifiOff className="size-3" aria-hidden="true" />
-            нужна сеть
+            {t.command.needsNet}
           </span>
         ) : track ? (
           <>
             {track.access.preview && (
               <span className="rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted">
-                Go+ · 30 с
+                {t.command.preview}
               </span>
             )}
             {formatDuration(track.durationMs)}

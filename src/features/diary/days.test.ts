@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Play, PlaySetting } from "@/api/types";
 import {
   clockOf,
@@ -16,6 +16,9 @@ import {
   skyOf,
   sourceWords,
 } from "@/features/diary/days";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 const MOSCOW = 180;
 const setting = (sun: number | null = -20): PlaySetting => ({
@@ -104,7 +107,7 @@ describe("days of the diary", () => {
     ];
     const days = groupDays(plays);
     expect(days.map((d) => d.key)).toEqual(["2026-11-04", "2026-11-03"]);
-    expect(days[0]?.parts.map((p) => p.name)).toEqual(["Ночь на 4-е"]);
+    expect(days[0]?.parts.map((p) => partName(p.part, p.day))).toEqual(["Ночь на 4-е"]);
     expect(days[1]?.parts.map((p) => p.part)).toEqual(["evening", "day", "morning"]);
     const night = days[0]?.parts[0];
     expect(night?.span).toBe("00:22–03:40");
@@ -171,5 +174,52 @@ describe("how a play ended", () => {
     );
     expect(sourceWords({ kind: "feed", title: null, id: null })).toBe("из ленты");
     expect(sourceWords({ kind: "other", title: null, id: null })).toBe("");
+  });
+});
+
+describe("the diary in English", () => {
+  it("names days and parts the English way", () => {
+    useLang.setState({ lang: "en" });
+    const today = "2026-11-04";
+    expect([
+      dayWord(today, today),
+      dayWord("2026-11-03", today),
+      dayWord("2026-11-02", today),
+    ]).toEqual(["Today", "Yesterday", "Monday"]);
+    expect(dayDate("2026-11-02", today)).toBe("November 2");
+    expect(dayDate("2025-12-31", today)).toBe("December 31, 2025");
+    expect(
+      ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-11", "2026-11-22", "2026-10-14"].map(
+        (key) => partName("night", key),
+      ),
+    ).toEqual([
+      "Night into the 1st",
+      "Night into the 2nd",
+      "Night into the 3rd",
+      "Night into the 11th",
+      "Night into the 22nd",
+      "Night into the 14th",
+    ]);
+    expect(partName("day", "2026-10-14")).toBe("Afternoon");
+    expect(partTitle("evening", "2026-11-03", today)).toBe("evening of November 3");
+    expect(partTitle("night", "2026-10-14", today)).toBe("night into the 14th");
+    expect(lightLength(462, 1004)).toBe("9 h 2 min");
+  });
+
+  it("says how a play ended and where it came from", () => {
+    useLang.setState({ lang: "en" });
+    const at = (patch: Partial<Play>) => endingOf(play("2026-11-04T03:40", patch)).text;
+    expect(at({ outcome: "finished" })).toBe("played to the end");
+    expect(at({ outcome: "skipped", positionMs: 17_000 })).toBe("skipped at 0:17");
+    expect(at({ outcome: "stopped", positionMs: 158_000 })).toBe("stopped at 2:38");
+    const open = play("2026-11-04T03:40", { outcome: null, positionMs: 30_000 });
+    expect(endingOf(open, { position: 47, playing: false }).text).toBe("paused · 0:47");
+    expect(sourceWords({ kind: "likes", title: null, id: null })).toBe("from likes");
+    expect(sourceWords({ kind: "search", title: "deep house", id: null })).toBe(
+      "search “deep house”",
+    );
+    expect(sourceWords({ kind: "messages", title: "lena.wav", id: null })).toBe(
+      "from a chat with lena.wav",
+    );
   });
 });

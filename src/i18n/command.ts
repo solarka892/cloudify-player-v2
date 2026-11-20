@@ -1,8 +1,339 @@
 import { area } from "@/i18n/area";
+import { common } from "@/i18n/common";
+import { enPlural, ruPlural } from "@/i18n/plural";
 
-// The words of src/features/command (filled in as the part is translated).
+// The words of src/features/command: the command line's rows, groups and foot,
+// and the top bar's field that opens it. The other words a row answers to
+// (synonyms, Latin spellings) are matching data and stay with the rows.
+
+const ru = common.ru;
+const en = common.en;
 
 export const command = area({
-  ru: {},
-  en: {},
+  ru: {
+    name: "Командная строка",
+    /** The top bar's field while it shows what was searched. */
+    nameWith: (text: string) => `Командная строка: ${text}`,
+    well: "Команда, трек, раздел",
+    placeholder: "Что сделать или включить?",
+    results: "Что нашлось",
+    groups: {
+      command: "Команды",
+      track: "Твои треки",
+      place: "Перейти",
+      online: "На SoundCloud",
+      recent: "Недавнее",
+      now: "Сейчас",
+      searches: "Недавние поиски",
+    },
+    /** Around the words read in the other keyboard layout, shown bold between them. */
+    layout: { before: "Похоже на другую раскладку — ищу «", after: "»" },
+    nothing: "Ничего не нашлось",
+    nothingHint:
+      "Ни среди команд, ни в лайках, истории и дневнике. Попробуй часть слова — опечатки и другая раскладка не мешают.",
+    notYours: "У тебя такого нет — ни среди команд, ни в лайках, истории и дневнике.",
+    scope: {
+      offline: "Без сети — ищу у тебя на компьютере",
+      online: "У тебя и на SoundCloud",
+    },
+    arrows: "Выбрать стрелками",
+    /** What Enter does to the chosen row, by its kind. */
+    verbs: { command: "сделать", place: "открыть", track: "включить", online: "искать" },
+    playNext: "следующим",
+    close: "закрыть",
+    needsNet: "нужна сеть",
+    preview: "Go+ · 30 с",
+    /** Why a row needs the network, said instead of running it when there is none. */
+    offline: {
+      play: "Без сети не включится: треки играют с SoundCloud, а скачанных пока нет",
+      like: "Без сети лайк не поставить: его ставит SoundCloud",
+      radio: "Без сети радио не соберётся: его подбирает SoundCloud",
+      search: "Поиск SoundCloud без сети не работает. Своё ищется и так",
+      link: "Без сети ссылку не открыть: что за ней, знает SoundCloud",
+    },
+    /** The chosen one of several (a preset, a mood). */
+    current: "сейчас",
+    percent: (n: number) => `${n} %`,
+    player: {
+      play: "Играть",
+      pause: "Пауза",
+      next: "Следующий трек",
+      previous: "Предыдущий трек",
+      shuffle: "Перемешать очередь",
+      unshuffle: "Вернуть порядок",
+      shuffledNow: "сейчас вперемешку",
+      inOrderNow: "сейчас по порядку",
+      repeat: { one: "Повтор: один трек", all: "Повтор: вся очередь", off: "Повтор: выключить" },
+      repeatNow: { off: "сейчас выключен", all: "сейчас вся очередь", one: "сейчас один трек" },
+      mute: "Без звука",
+      unmute: "Вернуть звук",
+      louder: "Громче",
+      quieter: "Тише",
+      like: (title: string) => `Лайкнуть «${title}»`,
+      unlike: (title: string) => `Убрать из лайков «${title}»`,
+      radio: (title: string) => `Радио по треку «${title}»`,
+      more: "Больше такого",
+      notThis: "Не то",
+      full: "Во весь экран",
+      fullLine: "Большая обложка, текст или визуализатор",
+      lyrics: "Текст песни",
+      queue: "Открыть очередь",
+      clearAhead: "Очистить очередь дальше",
+      copyLink: "Скопировать ссылку на трек",
+      linkCopied: "Ссылка на трек скопирована",
+      linkNotCopied: "Не получилось скопировать ссылку",
+      artistNow: "Артист того, что играет",
+    },
+    sound: {
+      desk: "Звук: эквалайзер и переходы",
+      eqOn: "Включить эквалайзер",
+      eqOff: "Выключить эквалайзер",
+      eqTurnedOn: "Эквалайзер включён",
+      eqTurnedOff: "Эквалайзер выключен",
+      on: "включён",
+      off: "выключен",
+      night: "Ночной режим",
+      nightOff: "Выключить ночной режим",
+      nightLine: "Тихое громче, громкое тише",
+      nightTurnedOn: "Ночной режим: тихое громче, громкое тише",
+      nightTurnedOff: "Ночной режим выключен",
+      level: "Одинаковая громкость",
+      levelOff: "Выключить одинаковую громкость",
+      levelIsOn: "включена",
+      levelTurnedOn: "Каждый трек — одинаково громко",
+      levelTurnedOff: "Треки звучат как есть",
+      crossfade: "Плавный переход",
+      crossfadeOff: "Выключить плавный переход",
+      crossfadeLine: "Треки перетекают друг в друга",
+      crossfadeNow: (seconds: number) => `Сейчас ${seconds} с`,
+      seconds: (seconds: number) => `${seconds} с`,
+      crossfadeTurnedOn: (seconds: number) =>
+        `Плавный переход: ${seconds} ${ruPlural(seconds, ["секунда", "секунды", "секунд"])}`,
+      crossfadeTurnedOff: "Плавный переход выключен",
+      /** `name` is the preset's, from the sound desk's words. */
+      preset: (name: string) => `Эквалайзер: ${name}`,
+    },
+    mix: {
+      play: "Слушать подборку",
+      playLine: "Бесконечно, из лайков и того, что ты слушаешь",
+      /** `name` is the mood's, from the selection's words. */
+      mood: (name: string) => `Подборка: ${name}`,
+      tune: "Настроить подборку",
+    },
+    likes: {
+      shuffle: "Перемешать лайки",
+      /** `null` while not every like is in yet. */
+      shuffleLine: (count: number | null) =>
+        count === null
+          ? "Все, а не последние двадцать"
+          : `Все ${ru.tracks(count)}, а не последние двадцать`,
+      inOrder: "Слушать лайки по порядку",
+      inOrderLine: "С последнего лайка",
+      cleanup: "Чистка лайков",
+      cleanupLine: "Лайки, которые ты почти всегда пропускаешь",
+    },
+    /** A part of a day from the diary, played again: `title` is the diary's «вечер 3 ноября». */
+    again: (title: string) => `Включить снова: ${title}`,
+    againLine: (tracks: number, span: string) => `Из дневника · ${ru.tracks(tracks)} · ${span}`,
+    places: {
+      section: "Раздел",
+      /** `section` is the section's name, from the library's words. */
+      library: (section: string) => `Библиотека: ${section}`,
+      playlist: (album: boolean, user: string | null, tracks: number) =>
+        `${album ? "Альбом" : "Плейлист"}${user === null ? "" : ` · ${user}`} · ${ru.tracks(tracks)}`,
+      artist: (followers: number | null) =>
+        followers === null ? "Артист" : `Артист · ${ru.followers(followers)}`,
+      keys: "Горячие клавиши",
+      keysLine: "Что делает каждая клавиша",
+    },
+    /** How a track is the person's, under its title: «дослушал 5 из 6 · из лайков». */
+    yours: {
+      finished: (finished: number, plays: number) => `дослушал ${finished} из ${plays}`,
+      inDiary: "в дневнике",
+      inDiaryFinished: "в дневнике · дослушал",
+      fromLikes: "из лайков",
+      fromHistory: "из истории",
+      blocked: "Этот трек не играет в этом приложении",
+      /** The queue's source for a track played from the diary; recorded as said. */
+      diary: "дневник",
+    },
+    online: {
+      track: (artist: string) => `Трек · ${artist}`,
+      search: (text: string) => `Искать «${text}» на SoundCloud`,
+    },
+    searches: {
+      forget: "Забыть недавние поиски",
+      forgetLine: "Они хранятся только на этом компьютере",
+    },
+    numbers: {
+      volume: (percent: number) => `Громкость ${percent} %`,
+      volumeNow: (percent: number) => `сейчас ${percent} %`,
+      seek: (clock: string) => `Перемотать на ${clock}`,
+      length: (length: string) => `трек идёт ${length}`,
+      shorter: (length: string) => `Трек короче: он идёт ${length}`,
+    },
+    link: {
+      open: "Открыть ссылку",
+      opening: "Открываю ссылку…",
+      failed: "Ссылка не открылась",
+      failedWhy: "SoundCloud не открыл эту ссылку.",
+    },
+  },
+  en: {
+    name: "Command line",
+    nameWith: (text: string) => `Command line: ${text}`,
+    well: "Command, track, section",
+    placeholder: "What to do or play?",
+    results: "Results",
+    groups: {
+      command: "Commands",
+      track: "Your tracks",
+      place: "Go to",
+      online: "On SoundCloud",
+      recent: "Recent",
+      now: "Right now",
+      searches: "Recent searches",
+    },
+    layout: { before: "Looks like the other keyboard layout — searching for “", after: "”" },
+    nothing: "Nothing found",
+    nothingHint:
+      "Not in commands, likes, history or the diary. Try part of a word — typos and the other keyboard layout are fine.",
+    notYours: "You don't have this — not in commands, likes, history or the diary.",
+    scope: {
+      offline: "Offline — searching your computer",
+      online: "Your computer and SoundCloud",
+    },
+    arrows: "Choose with the arrows",
+    verbs: { command: "run", place: "open", track: "play", online: "search" },
+    playNext: "play next",
+    close: "close",
+    needsNet: "online only",
+    preview: "Go+ · 30 s",
+    offline: {
+      play: "Won't play offline: tracks play from SoundCloud, and none are downloaded yet",
+      like: "Can't like offline: likes are kept by SoundCloud",
+      radio: "No radio offline: SoundCloud picks its tracks",
+      search: "SoundCloud search doesn't work offline. Your own things are found anyway",
+      link: "Can't open a link offline: only SoundCloud knows what's behind it",
+    },
+    current: "current",
+    percent: (n: number) => `${n}%`,
+    player: {
+      play: "Play",
+      pause: "Pause",
+      next: "Next track",
+      previous: "Previous track",
+      shuffle: "Shuffle the queue",
+      unshuffle: "Restore order",
+      shuffledNow: "now shuffled",
+      inOrderNow: "now in order",
+      repeat: { one: "Repeat: one track", all: "Repeat: whole queue", off: "Repeat: off" },
+      repeatNow: { off: "now off", all: "now the whole queue", one: "now one track" },
+      mute: "Mute",
+      unmute: "Unmute",
+      louder: "Louder",
+      quieter: "Quieter",
+      like: (title: string) => `Like “${title}”`,
+      unlike: (title: string) => `Unlike “${title}”`,
+      radio: (title: string) => `Track radio: “${title}”`,
+      more: "More like this",
+      notThis: "Not this",
+      full: "Full screen",
+      fullLine: "Big cover, lyrics or visualizer",
+      lyrics: "Lyrics",
+      queue: "Open the queue",
+      clearAhead: "Clear what's up next",
+      copyLink: "Copy track link",
+      linkCopied: "Track link copied",
+      linkNotCopied: "Couldn't copy the link",
+      artistNow: "Artist of what's playing",
+    },
+    sound: {
+      desk: "Sound: equalizer and crossfade",
+      eqOn: "Turn on the equalizer",
+      eqOff: "Turn off the equalizer",
+      eqTurnedOn: "Equalizer on",
+      eqTurnedOff: "Equalizer off",
+      on: "on",
+      off: "off",
+      night: "Night mode",
+      nightOff: "Turn off night mode",
+      nightLine: "Quiet parts louder, loud parts quieter",
+      nightTurnedOn: "Night mode: quiet parts louder, loud parts quieter",
+      nightTurnedOff: "Night mode off",
+      level: "Even volume",
+      levelOff: "Turn off even volume",
+      levelIsOn: "on",
+      levelTurnedOn: "Every track equally loud",
+      levelTurnedOff: "Tracks play as they are",
+      crossfade: "Crossfade",
+      crossfadeOff: "Turn off crossfade",
+      crossfadeLine: "Tracks flow into each other",
+      crossfadeNow: (seconds: number) => `Now ${seconds} s`,
+      seconds: (seconds: number) => `${seconds} s`,
+      crossfadeTurnedOn: (seconds: number) =>
+        `Crossfade: ${seconds} ${enPlural(seconds, ["second", "seconds"])}`,
+      crossfadeTurnedOff: "Crossfade off",
+      preset: (name: string) => `Equalizer: ${name}`,
+    },
+    mix: {
+      play: "Play the mix",
+      playLine: "Endless, from your likes and what you listen to",
+      mood: (name: string) => `Mix: ${name}`,
+      tune: "Tune the mix",
+    },
+    likes: {
+      shuffle: "Shuffle likes",
+      shuffleLine: (count: number | null) =>
+        count === null
+          ? "All of them, not just the last twenty"
+          : `All ${en.tracks(count)}, not just the last twenty`,
+      inOrder: "Play likes in order",
+      inOrderLine: "From the latest like",
+      cleanup: "Likes cleanup",
+      cleanupLine: "Likes you almost always skip",
+    },
+    again: (title: string) => `Play again: ${title}`,
+    againLine: (tracks: number, span: string) => `From the diary · ${en.tracks(tracks)} · ${span}`,
+    places: {
+      section: "Section",
+      library: (section: string) => `Library: ${section}`,
+      playlist: (album: boolean, user: string | null, tracks: number) =>
+        `${album ? "Album" : "Playlist"}${user === null ? "" : ` · ${user}`} · ${en.tracks(tracks)}`,
+      artist: (followers: number | null) =>
+        followers === null ? "Artist" : `Artist · ${en.followers(followers)}`,
+      keys: "Keyboard shortcuts",
+      keysLine: "What each key does",
+    },
+    yours: {
+      finished: (finished: number, plays: number) => `${finished} of ${plays} played to the end`,
+      inDiary: "in the diary",
+      inDiaryFinished: "in the diary · played to the end",
+      fromLikes: "from likes",
+      fromHistory: "from history",
+      blocked: "This track doesn't play in this app",
+      diary: "diary",
+    },
+    online: {
+      track: (artist: string) => `Track · ${artist}`,
+      search: (text: string) => `Search SoundCloud for “${text}”`,
+    },
+    searches: {
+      forget: "Forget recent searches",
+      forgetLine: "They're kept only on this computer",
+    },
+    numbers: {
+      volume: (percent: number) => `Volume ${percent}%`,
+      volumeNow: (percent: number) => `now ${percent}%`,
+      seek: (clock: string) => `Jump to ${clock}`,
+      length: (length: string) => `track lasts ${length}`,
+      shorter: (length: string) => `The track is shorter: it lasts ${length}`,
+    },
+    link: {
+      open: "Open link",
+      opening: "Opening the link…",
+      failed: "The link didn't open",
+      failedWhy: "SoundCloud couldn't open this link.",
+    },
+  },
 });

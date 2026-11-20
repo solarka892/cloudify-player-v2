@@ -43,32 +43,20 @@ import {
 } from "@/features/search/TrackRows";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { TrackView } from "@/features/track/TrackView";
+import { tr, useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, plural } from "@/ui/format";
+import { formatCount } from "@/ui/format";
 
-const TRACKS = ["трек", "трека", "треков"] as const;
-const PEOPLE = ["человек", "человека", "человек"] as const;
-const SETS = ["плейлист", "плейлиста", "плейлистов"] as const;
-const FOLLOWERS = ["подписчик", "подписчика", "подписчиков"] as const;
-
-const CATEGORIES: readonly (readonly [Category, string])[] = [
-  ["all", "Всё"],
-  ["tracks", "Треки"],
-  ["users", "Люди"],
-  ["playlists", "Плейлисты"],
-  ["albums", "Альбомы"],
-];
+/** The chips over the results, in order; their names are `search.categories`. */
+const CATEGORIES: readonly Category[] = ["all", "tracks", "users", "playlists", "albums"];
 
 /** The top bar and the stuck chips (what covers the top of the page), plus a breath. */
 const COVERED = 68 + 60 + 8;
 /** How many found tracks «Всё» shows before «Треки» opens them all. */
 const BEST_TRACKS = 10;
 
-const counted = (n: number, words: readonly [string, string, string]) =>
-  `${formatCount(n)} ${plural(n, words)}`;
-
-function followersLine(user: User): string {
-  return user.followersCount != null ? counted(user.followersCount, FOLLOWERS) : "";
+function followersLine(t: Words, user: User): string {
+  return user.followersCount != null ? t.common.followers(user.followersCount) : "";
 }
 
 /** Plays an artist's most played tracks, fetched the moment it is asked; one at a time. */
@@ -81,16 +69,14 @@ function usePlayTop() {
         queryFn: () => artistTopTracks(user.id, { limit: 50 }),
       }),
     onSuccess: (page, user) => playInOrder(page.items, { kind: "artist", title: user.username }),
-    onError: (error, user) =>
+    onError: (error, user) => {
+      const words = tr().search;
       actionFailed(
         "artist-top",
-        actionWords(
-          "Популярное не включилось",
-          `Популярное ${user.username} не загрузилось.`,
-          error,
-        ),
+        actionWords(words.topFailed, words.topFailedWhy(user.username), error),
         error,
-      ),
+      );
+    },
   });
   return {
     play: (user: User) => play.mutate(user),
@@ -105,6 +91,7 @@ function usePlayTop() {
  * full come with a column of filters.
  */
 export function SearchPage({ me }: { me: Me }) {
+  const t = useT();
   const query = useSearch((s) => s.query) ?? "";
   const opened = useSearch((s) => s.opened);
   const users = useUserResults(query);
@@ -130,13 +117,13 @@ export function SearchPage({ me }: { me: Me }) {
 
   const back = useMemo(
     () => ({
-      label: "Поиск",
+      label: t.search.back,
       onClick: () => {
         comingBack.current = true;
         useSearch.getState().back();
       },
     }),
-    [],
+    [t],
   );
 
   // A new search opens at its top; coming back lands where the results were left.
@@ -194,6 +181,7 @@ function Results({
   best: User | null;
   users: SearchList<User>;
 }) {
+  const t = useT();
   const category = useSearch((s) => s.category);
   const tracks = useTrackResults(query);
   const albums = useAlbumResults(query);
@@ -226,7 +214,7 @@ function Results({
       ) : (
         <StageHeader
           title={query}
-          lead={foundLine(tracks, users, playlists)}
+          lead={foundLine(t, tracks, users, playlists)}
           actions={
             <button
               type="button"
@@ -235,14 +223,14 @@ function Results({
               className={primaryButton}
             >
               <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
-              Слушать треки
+              {t.search.playTracks}
             </button>
           }
         />
       )}
       <StageActions>
-        <nav aria-label="Что показать" className="flex flex-wrap gap-2">
-          {CATEGORIES.map(([id, name]) => {
+        <nav aria-label={t.search.show} className="flex flex-wrap gap-2">
+          {CATEGORIES.map((id) => {
             const count = counts[id];
             return (
               <button
@@ -252,7 +240,7 @@ function Results({
                 aria-current={category === id ? "page" : undefined}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors duration-150 hover:text-fg aria-[current=page]:bg-pill aria-[current=page]:text-ink aria-[current=page]:shadow-none"
               >
-                {name}
+                {t.search.categories[id]}
                 {count != null && (
                   <span className="font-bold text-[12.5px] tabular-nums opacity-55">
                     {formatCount(count)}
@@ -292,29 +280,24 @@ function Results({
 
 /** «2 265 треков, 44 человека и 1 206 плейлистов» — SoundCloud's own estimates. */
 function foundLine(
+  t: Words,
   tracks: SearchList<Track>,
   users: SearchList<User>,
   playlists: SearchList<Playlist>,
 ): string {
-  if (tracks.pending || users.pending || playlists.pending) return "Ищу на SoundCloud…";
-  const parts = [
-    tracks.total ? counted(tracks.total, TRACKS) : null,
-    users.total ? counted(users.total, PEOPLE) : null,
-    playlists.total ? counted(playlists.total, SETS) : null,
-  ].filter(Boolean);
-  if (parts.length === 0) return "На SoundCloud ничего не нашлось.";
-  const last = parts.pop();
-  return `На SoundCloud ${parts.length ? `${parts.join(", ")} и ${last}` : last}.`;
+  if (tracks.pending || users.pending || playlists.pending) return t.search.searching;
+  return t.search.found(tracks.total, users.total, playlists.total);
 }
 
 /** The artist the query names, as the page's hero: their name, face and radio. */
 function ArtistHeader({ user }: { user: User }) {
+  const t = useT();
   const radio = useArtistRadio();
   const top = usePlayTop();
   const open = useOpener();
   const lead = [
-    followersLine(user),
-    user.trackCount != null ? counted(user.trackCount, TRACKS) : null,
+    followersLine(t, user),
+    user.trackCount != null ? t.common.tracks(user.trackCount) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -324,13 +307,13 @@ function ArtistHeader({ user }: { user: User }) {
   return (
     <StageHeader
       title={user.username}
-      open={{ label: `Открыть ${user.username}`, run: () => open.artist(user) }}
+      open={{ label: t.search.open(user.username), run: () => open.artist(user) }}
       lead={
         <>
           <span className="inline-flex items-center gap-1.5 align-[-3px]">
-            Артист
+            {t.search.artist}
             {user.verified && (
-              <BadgeCheck className="size-[18px] text-glow-1" aria-label="подтверждённый" />
+              <BadgeCheck className="size-[18px] text-glow-1" aria-label={t.search.verified} />
             )}
           </span>
           {lead ? ` · ${lead}` : ""}
@@ -353,14 +336,14 @@ function ArtistHeader({ user }: { user: User }) {
             className={primaryButton}
           >
             {busy(radio.busyId === user.id, <Radio className="size-5" aria-hidden="true" />)}
-            Радио артиста
+            {t.search.artistRadio}
           </button>
           <button
             type="button"
             onClick={() => top.play(user)}
             aria-busy={top.busyId === user.id}
-            aria-label="Слушать популярное"
-            title="Слушать популярное"
+            aria-label={t.search.playTop}
+            title={t.search.playTop}
             className={roundButton}
           >
             {busy(
@@ -394,6 +377,7 @@ function Everything({
   playlists: SearchList<Playlist>;
   onShow: (category: Category) => void;
 }) {
+  const t = useT();
   const { play: playPlaylist, busyId } = usePlayPlaylist();
   const open = useOpener();
   const source = { kind: "search", title: query } as const;
@@ -419,9 +403,7 @@ function Everything({
     return failed ? (
       <Held error={failed} frames={<RowsSkeleton count={BEST_TRACKS} columns={2} />} />
     ) : (
-      <StageNote
-        text={`По «${query}» на SoundCloud ничего нет. Проверь, как написано, или попробуй короче.`}
-      />
+      <StageNote text={t.search.nothing(query)} />
     );
   }
 
@@ -441,7 +423,7 @@ function Everything({
       {(tracks.pending || shown.length > 0 || tracks.error) && (
         <Shelf
           id="found-tracks"
-          title="Треки"
+          title={t.search.categories.tracks}
           count={count(tracks)}
           onOpen={() => onShow("tracks")}
         >
@@ -452,7 +434,7 @@ function Everything({
           ) : (
             <TrackRowColumns
               tracks={shown}
-              label="Лучшие треки"
+              label={t.search.bestTracks}
               source={source}
               onPlay={(track) => playInOrder(tracks.items, source, track)}
             />
@@ -461,7 +443,7 @@ function Everything({
       )}
       <ShelfOf
         id="found-albums"
-        title="Альбомы"
+        title={t.search.categories.albums}
         list={albums}
         items={albumList}
         onOpen={() => onShow("albums")}
@@ -469,7 +451,7 @@ function Everything({
       />
       <ShelfOf
         id="found-playlists"
-        title="Плейлисты"
+        title={t.search.categories.playlists}
         list={playlists}
         items={setList}
         onOpen={() => onShow("playlists")}
@@ -477,7 +459,7 @@ function Everything({
       />
       <ShelfOf
         id="found-people"
-        title="Люди"
+        title={t.search.categories.users}
         list={users}
         items={users.items}
         min={150}
@@ -486,7 +468,7 @@ function Everything({
           <PersonTile
             key={user.id}
             user={user}
-            line={followersLine(user)}
+            line={followersLine(t, user)}
             onOpen={() => open.artist(user)}
           />
         )}
@@ -552,6 +534,7 @@ function ListEnd({ list, skeleton }: { list: SearchList<unknown>; skeleton: Reac
 
 /** «Треки»: every track found, filters at the left, paged in as you scroll. */
 function AllTracks({ query }: { query: string }) {
+  const t = useT();
   const filters = useSearch((s) => s.filters);
   const tracks = useTrackResults(query, filters);
   const filtering = hasFilters(filters);
@@ -568,13 +551,9 @@ function AllTracks({ query }: { query: string }) {
       <div className="@container min-w-0">
         <SectionTitle
           id="all-tracks"
-          title="Треки"
+          title={t.search.categories.tracks}
           count={
-            total != null
-              ? filtering
-                ? `нашлось ${formatCount(total)}`
-                : formatCount(total)
-              : null
+            total != null ? (filtering ? t.search.foundCount(total) : formatCount(total)) : null
           }
         />
         {tracks.pending ? (
@@ -583,20 +562,14 @@ function AllTracks({ query }: { query: string }) {
           tracks.error ? (
             <Held error={tracks.error} frames={<RowsSkeleton count={10} />} />
           ) : (
-            <StageNote
-              text={
-                filtering
-                  ? "С такими фильтрами ничего нет. Убери один из них слева."
-                  : `Треков по «${query}» нет.`
-              }
-            />
+            <StageNote text={filtering ? t.search.noneFiltered : t.search.noTracks(query)} />
           )
         ) : (
           <>
             <TrackListHead />
             <TrackRowList
               tracks={tracks.items}
-              label="Треки"
+              label={t.search.categories.tracks}
               source={source}
               onPlay={(track) => playInOrder(tracks.items, source, track)}
             />
@@ -610,23 +583,24 @@ function AllTracks({ query }: { query: string }) {
 
 /** «Люди»: everyone found, as faces. */
 function AllPeople({ users }: { users: SearchList<User> }) {
+  const t = useT();
   const open = useOpener();
   if (users.pending) return <TileSkeleton round />;
   if (users.items.length === 0) {
     return users.error ? (
       <Held error={users.error} frames={<TileSkeleton round />} />
     ) : (
-      <StageNote text="Людей с таким именем нет." />
+      <StageNote text={t.search.noPeople} />
     );
   }
   return (
     <>
-      <TileGrid label="Люди">
+      <TileGrid label={t.search.categories.users}>
         {users.items.map((user) => (
           <PersonTile
             key={user.id}
             user={user}
-            line={followersLine(user)}
+            line={followersLine(t, user)}
             onOpen={() => open.artist(user)}
           />
         ))}
@@ -646,6 +620,7 @@ function AllCollections({
   list: SearchList<Playlist>;
   albums: boolean;
 }) {
+  const t = useT();
   const { play, busyId } = usePlayPlaylist();
   const open = useOpener();
   if (list.pending) return <TileSkeleton />;
@@ -653,12 +628,12 @@ function AllCollections({
     return list.error ? (
       <Held error={list.error} frames={<TileSkeleton />} />
     ) : (
-      <StageNote text={albums ? "Альбомов не нашлось." : "Плейлистов не нашлось."} />
+      <StageNote text={albums ? t.search.noAlbums : t.search.noPlaylists} />
     );
   }
   return (
     <>
-      <TileGrid label={albums ? "Альбомы" : "Плейлисты"}>
+      <TileGrid label={albums ? t.search.categories.albums : t.search.categories.playlists}>
         {list.items.map((playlist) => (
           <PlaylistTile
             key={playlist.id}

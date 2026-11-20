@@ -4,7 +4,6 @@ import { DownloadsView } from "@/features/downloads/DownloadsView";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import {
   type LibraryView,
-  SECTION_NAMES,
   type SectionId,
   useLibraryNav,
   useOpenView,
@@ -20,6 +19,7 @@ import { LocalFilesView } from "@/features/local/LocalFilesView";
 import { Part } from "@/features/problems/Part";
 import type { Part as Named } from "@/features/problems/words";
 import { TrackView } from "@/features/track/TrackView";
+import { useT, type Words } from "@/i18n";
 
 /** The cover an opened playlist or person lends the light; sections keep the room's. */
 function openedCover(view: LibraryView): string | null {
@@ -42,21 +42,26 @@ function keyOf(view: LibraryView): string {
 const viewKey = keyOf;
 
 /** What a view is called when it breaks: «Лайки сломались», «Плейлист сломался». */
-function partName(view: LibraryView): Named {
-  if (view.kind === "playlist")
-    return { name: view.playlist.isAlbum ? "Альбом" : "Плейлист", form: "m" };
-  if (view.kind === "artist") return { name: "Страница артиста", form: "f" };
-  if (view.kind === "track") return { name: "Страница трека", form: "f" };
-  if (view.kind === "cleanup") return { name: "Чистка лайков", form: "f" };
-  if (view.section === "all") return { name: "Библиотека", form: "f" };
-  if (view.section === "history") return { name: "История", form: "f" };
-  return { name: SECTION_NAMES[view.section], form: "pl" };
+function partName(view: LibraryView, words: Words["library"]): Named {
+  if (view.kind === "playlist") {
+    return {
+      name: view.playlist.isAlbum ? words.playlist.album : words.playlist.playlist,
+      form: "m",
+    };
+  }
+  if (view.kind === "artist") return { name: words.parts.artist, form: "f" };
+  if (view.kind === "track") return { name: words.parts.track, form: "f" };
+  if (view.kind === "cleanup") return { name: words.cleanup.title, form: "f" };
+  // «Библиотека» and «История» are one thing each; every other section is many.
+  const one = view.section === "all" || view.section === "history";
+  return { name: words.sections[view.section], form: one ? "f" : "pl" };
 }
 
 function View({ view, me }: { view: LibraryView; me: Me }) {
+  const t = useT();
   const open = useOpenView();
   const back = (from: SectionId) => ({
-    label: SECTION_NAMES[from],
+    label: t.library.sections[from],
     onClick: () => open({ kind: "section", section: from }),
   });
   switch (view.kind) {
@@ -107,6 +112,7 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
  * section in full as a wall of its covers.
  */
 export function LibraryPage({ me }: { me: Me }) {
+  const t = useT();
   const view = useLibraryNav((s) => s.view);
   return (
     // The ground behind the light is what its grain blends into; without it the grain shows as haze.
@@ -115,10 +121,10 @@ export function LibraryPage({ me }: { me: Me }) {
       <div className="@container relative z-10 px-14 pb-12">
         {view.kind === "section" && (
           <h1 className="whitespace-nowrap pt-[clamp(88px,13vh,104px)] pb-6 font-display font-extrabold text-[length:min(108px,12.5cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
-            Библиотека
+            {t.library.sections.all}
           </h1>
         )}
-        <Part key={viewKey(view)} name={partName(view)} frames={<WallSkeleton />}>
+        <Part key={viewKey(view)} name={partName(view, t.library)} frames={<WallSkeleton />}>
           <View view={view} me={me} />
         </Part>
       </div>

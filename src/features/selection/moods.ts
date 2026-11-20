@@ -1,48 +1,33 @@
 import type { Track } from "@/api/types";
+import { tr } from "@/i18n";
 
 export type MoodId = "usual" | "fav" | "new" | "up" | "calm";
 
+// Each mood's name and the line under «Подборка» live in the dictionary
+// (`t.selection.moods[id]`, `t.selection.moodLine(id, likes)`).
+
 export interface Mood {
   id: MoodId;
-  label: string;
-  /** The line under «Подборка»: what this mood plays, truthfully. */
-  line: (likesCount: string | null) => string;
+  /** Its name in the chosen language, read when it is asked for. */
+  readonly label: string;
   /** How the light moves: height of the swell, speed, and a turn of the cover's hues. */
   light: { energy: number; pace: number; hueShift: number };
 }
 
+const moodOf = (id: MoodId, light: Mood["light"]): Mood => ({
+  id,
+  get label() {
+    return tr().selection.moods[id];
+  },
+  light,
+});
+
 export const MOODS: readonly Mood[] = [
-  {
-    id: "usual",
-    label: "Как обычно",
-    line: (likes) =>
-      `Бесконечно, из твоих ${likes ? `${likes} ` : ""}лайков и того, что ты слушаешь. Скипнутое сюда не вернётся.`,
-    light: { energy: 1, pace: 1, hueShift: 0 },
-  },
-  {
-    id: "fav",
-    label: "Любимое",
-    line: () => "Только твои лайки, вперемешку.",
-    light: { energy: 0.85, pace: 0.8, hueShift: 0 },
-  },
-  {
-    id: "new",
-    label: "Незнакомое",
-    line: () => "Похожее на то, что ты слушаешь, — от артистов, которых нет в твоих лайках.",
-    light: { energy: 1.1, pace: 1.2, hueShift: 140 },
-  },
-  {
-    id: "up",
-    label: "Бодрее",
-    line: () => "Быстрее и громче: под дорогу, зал или уборку.",
-    light: { energy: 1.45, pace: 2.1, hueShift: -25 },
-  },
-  {
-    id: "calm",
-    label: "Спокойнее",
-    line: () => "Тише и медленнее: на ночь или чтобы сосредоточиться.",
-    light: { energy: 0.55, pace: 0.45, hueShift: 60 },
-  },
+  moodOf("usual", { energy: 1, pace: 1, hueShift: 0 }),
+  moodOf("fav", { energy: 0.85, pace: 0.8, hueShift: 0 }),
+  moodOf("new", { energy: 1.1, pace: 1.2, hueShift: 140 }),
+  moodOf("up", { energy: 1.45, pace: 2.1, hueShift: -25 }),
+  moodOf("calm", { energy: 0.55, pace: 0.45, hueShift: 60 }),
 ];
 
 export function moodById(id: MoodId): Mood {

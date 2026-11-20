@@ -10,6 +10,7 @@ import { usePlayer } from "@/features/player/store";
 import { useConnection } from "@/features/problems/store";
 import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { likeWords } from "@/features/problems/words";
+import { tr } from "@/i18n";
 
 const ALL_LIKES = ["library", "likes", "all"] as const;
 /** The latest two hundred: the home screen's list and the player's heart. */
@@ -79,8 +80,9 @@ export function unlike(client: QueryClient, track: Track) {
     void ask(client, track);
   }, UNDO_MS);
   waiting.set(track.id, { track, timer });
-  usePlayer.getState().say(`Убрал из лайков: ${track.title}`, {
-    label: "Вернуть",
+  const words = tr().library.likes;
+  usePlayer.getState().say(words.removed(track.title), {
+    label: words.undo,
     // Pressed in the very moment SoundCloud was asked: the like is simply made again.
     run: () => {
       if (!takeBack(track.id)) like(client, track);
@@ -114,15 +116,9 @@ export function unlikeMany(client: QueryClient, tracks: readonly Track[]) {
     waiting.set(track.id, { track, timer });
   }
   if (offline) return;
-  const count = fresh.length;
-  const word =
-    count % 10 === 1 && count % 100 !== 11
-      ? "трек"
-      : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)
-        ? "трека"
-        : "треков";
-  usePlayer.getState().say(`Убрал из лайков ${count} ${word}`, {
-    label: "Вернуть",
+  const words = tr().library.likes;
+  usePlayer.getState().say(words.removedMany(fresh.length), {
+    label: words.undo,
     run: () => {
       for (const track of fresh) if (!takeBack(track.id)) like(client, track);
     },
@@ -184,7 +180,7 @@ export function like(client: QueryClient, track: Track) {
       requestSucceeded();
       // Liked (or not) while it plays: the diary keeps that with the play.
       noteLiked(track.id, true);
-      usePlayer.getState().say(`В лайках: ${track.title}`);
+      usePlayer.getState().say(tr().library.likes.added(track.title));
     },
     (error: unknown) => {
       requestFailed(error);
@@ -220,7 +216,7 @@ export function useToggleLike() {
   return useCallback(
     (track: Track, liked: boolean) => {
       if (isLocal(track)) {
-        usePlayer.getState().say("Свой файл нельзя лайкнуть: его нет на SoundCloud");
+        usePlayer.getState().say(tr().library.likes.ownFile);
         return;
       }
       if (liked) unlike(client, track);

@@ -1,9 +1,16 @@
 import { Check, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { DiaryCity, DiarySettings } from "@/api/types";
-import { citiesMatching, zoneCityName } from "@/features/diary/cities";
+import type { DiarySettings } from "@/api/types";
+import {
+  type City,
+  citiesMatching,
+  cityName,
+  cityOf,
+  keepCity,
+  zoneCityName,
+} from "@/features/diary/cities";
 import { useChooseCity, useEraseDiary, useKeepDays } from "@/features/diary/queries";
-import { formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
 import { Panel, PanelText, PanelTitle } from "@/ui/Panel";
 
 // The diary's two settings, each in a small panel that drops from its chip:
@@ -24,19 +31,8 @@ function moveWithArrows(event: React.KeyboardEvent<HTMLElement>) {
   items[(next + items.length) % items.length]?.focus();
 }
 
-const KEEP: readonly [number | null, string][] = [
-  [30, "30 дней"],
-  [180, "180 дней"],
-  [365, "Год"],
-  [null, "Всегда"],
-];
-
-/** «всегда», «год», «180 дней»: how long, as the chip says it. */
-export function keepWords(days: number | null): string {
-  if (days === null) return "всегда";
-  if (days === 365) return "год";
-  return `${formatCount(days)} ${plural(days, ["день", "дня", "дней"])}`;
-}
+/** How long plays can be kept, in days; `null` keeps them always. */
+const KEEP: readonly (number | null)[] = [30, 180, 365, null];
 
 /** How long plays are kept; and, under a line, erasing them, asked once in place. */
 export function KeepMenu({
@@ -48,6 +44,7 @@ export function KeepMenu({
   settings: DiarySettings;
   onClose: () => void;
 }) {
+  const t = useT();
   const keep = useKeepDays();
   const erase = useEraseDiary();
   const [asking, setAsking] = useState(false);
@@ -61,20 +58,16 @@ export function KeepMenu({
     if (asking) yes.current?.focus();
   }, [asking]);
 
-  const count = `${formatCount(settings.plays)} ${plural(settings.plays, ["запись", "записи", "записей"])}`;
   return (
-    <Panel anchor={anchor} label="Сколько хранить дневник" onClose={onClose}>
-      <PanelTitle>Сколько хранить</PanelTitle>
-      <PanelText>
-        Дневник лежит только на этом компьютере и никуда не отправляется. Что старше срока,
-        стирается само.
-      </PanelText>
-      <div ref={list} role="menu" aria-label="Срок" onKeyDown={moveWithArrows}>
-        {KEEP.map(([days, name]) => {
+    <Panel anchor={anchor} label={t.diary.keepPanel} onClose={onClose}>
+      <PanelTitle>{t.diary.keepTitle}</PanelTitle>
+      <PanelText>{t.diary.keepText}</PanelText>
+      <div ref={list} role="menu" aria-label={t.diary.keepList} onKeyDown={moveWithArrows}>
+        {KEEP.map((days) => {
           const on = settings.keepDays === days;
           return (
             <button
-              key={name}
+              key={days ?? "always"}
               type="button"
               role="menuitemradio"
               data-option
@@ -85,7 +78,7 @@ export function KeepMenu({
               }}
               className={option}
             >
-              <span className="flex-1">{name}</span>
+              <span className="flex-1">{t.diary.keepOption(days)}</span>
               {on && <Check className="size-[17px] text-glow-1" aria-hidden="true" />}
             </button>
           );
@@ -95,7 +88,7 @@ export function KeepMenu({
       {asking ? (
         <div className="shrink-0 px-2.5 pt-1 pb-1.5">
           <p className="text-[13px] text-fg-muted leading-[1.45]">
-            Сотру {count}. Вернуть их будет нельзя.
+            {t.diary.eraseAsk(settings.plays)}
           </p>
           <div className="mt-2.5 flex gap-2">
             <button
@@ -107,14 +100,14 @@ export function KeepMenu({
               }}
               className="h-[34px] rounded-full bg-pill px-3.5 font-extrabold text-[13.5px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
             >
-              Стереть
+              {t.diary.erase}
             </button>
             <button
               type="button"
               onClick={() => setAsking(false)}
               className="h-[34px] rounded-full bg-tint/10 px-3.5 font-extrabold text-[13.5px] transition-colors hover:bg-tint/[0.16]"
             >
-              Не надо
+              {t.diary.dontErase}
             </button>
           </div>
         </div>
@@ -125,8 +118,10 @@ export function KeepMenu({
           onClick={() => setAsking(true)}
           className={`${option} disabled:opacity-40 disabled:hover:bg-transparent`}
         >
-          <span className="flex-1">Стереть дневник</span>
-          <small className="font-bold text-[12.5px] text-fg-faint tabular-nums">{count}</small>
+          <span className="flex-1">{t.diary.eraseAll}</span>
+          <small className="font-bold text-[12.5px] text-fg-faint tabular-nums">
+            {t.diary.records(settings.plays)}
+          </small>
         </button>
       )}
     </Panel>
@@ -143,24 +138,24 @@ export function PlaceMenu({
   settings: DiarySettings;
   onClose: () => void;
 }) {
+  const t = useT();
   const choose = useChooseCity();
   const [query, setQuery] = useState("");
   const listId = useId();
   const found = citiesMatching(query);
-  const pick = (city: DiaryCity | null) => {
-    const same = city ? settings.city?.name === city.name : settings.city === null;
-    if (!same) choose.mutate(city);
+  // Kept with its name as it was shown then: known again in any language.
+  const kept = settings.city ? cityOf(settings.city) : null;
+  const pick = (city: City | null) => {
+    const same = city ? kept === city : settings.city === null;
+    if (!same) choose.mutate(city ? keepCity(city) : null);
     onClose();
   };
   const zone = settings.zone ? zoneCityName(settings.zone.zone) : null;
 
   return (
-    <Panel anchor={anchor} label="Где ты" onClose={onClose}>
-      <PanelTitle>Где ты</PanelTitle>
-      <PanelText>
-        По городу считается, когда светло и когда темно, — без интернета. Хватает города, точный
-        адрес не нужен.
-      </PanelText>
+    <Panel anchor={anchor} label={t.diary.where} onClose={onClose}>
+      <PanelTitle>{t.diary.where}</PanelTitle>
+      <PanelText>{t.diary.whereText}</PanelText>
       <label className="mx-1 mb-1.5 flex h-[38px] shrink-0 items-center gap-2 rounded-[19px] bg-tint/[0.07] px-3 text-fg-muted focus-within:bg-tint/10">
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <input
@@ -175,8 +170,8 @@ export function PlaceMenu({
             }
             if (event.key === "Enter" && found[0]) pick(found[0]);
           }}
-          placeholder="Город"
-          aria-label="Найти город"
+          placeholder={t.diary.city}
+          aria-label={t.diary.findCity}
           aria-controls={listId}
           className="h-full min-w-0 flex-1 bg-transparent font-semibold text-fg outline-none placeholder:text-fg-muted"
         />
@@ -184,7 +179,7 @@ export function PlaceMenu({
       <div
         id={listId}
         role="menu"
-        aria-label="Город"
+        aria-label={t.diary.city}
         onKeyDown={moveWithArrows}
         className="min-h-20 flex-1 overflow-y-auto"
       >
@@ -197,7 +192,7 @@ export function PlaceMenu({
             onClick={() => pick(null)}
             className={option}
           >
-            <span className="flex-1">По часовому поясу</span>
+            <span className="flex-1">{t.diary.byZone}</span>
             {zone && <small className="font-bold text-[12.5px] text-fg-faint">{zone}</small>}
             {settings.city === null && (
               <Check className="size-[17px] text-glow-1" aria-hidden="true" />
@@ -205,10 +200,10 @@ export function PlaceMenu({
           </button>
         )}
         {found.map((city) => {
-          const on = settings.city?.name === city.name;
+          const on = kept === city;
           return (
             <button
-              key={city.name}
+              key={city.name.en}
               type="button"
               role="menuitemradio"
               data-option
@@ -216,17 +211,15 @@ export function PlaceMenu({
               onClick={() => pick(city)}
               className={option}
             >
-              <span className="flex-1 truncate">{city.name}</span>
+              <span className="flex-1 truncate">{cityName(city)}</span>
               {on && <Check className="size-[17px] text-glow-1" aria-hidden="true" />}
             </button>
           );
         })}
-        {found.length === 0 && (
-          <PanelText>Такого города нет в списке — выбери ближайший большой.</PanelText>
-        )}
+        {found.length === 0 && <PanelText>{t.diary.noCity}</PanelText>}
       </div>
       <p className="shrink-0 px-2.5 pt-2 pb-1.5 font-bold text-[12px] text-fg-faint leading-[1.45]">
-        Город влияет на новые записи; уже записанные остаются как были.
+        {t.diary.cityNote}
       </p>
     </Panel>
   );

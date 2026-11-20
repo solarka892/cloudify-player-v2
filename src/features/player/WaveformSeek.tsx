@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
 
 interface WaveformSeekProps {
@@ -27,6 +28,7 @@ export function WaveformSeek({
   disabled = false,
   mark = null,
 }: WaveformSeekProps) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(90);
   const [dragging, setDragging] = useState<number | null>(null);
@@ -100,12 +102,15 @@ export function WaveformSeek({
         ref={box}
         role="slider"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Перемотка"
+        aria-label={t.player.bar.seek}
         aria-disabled={disabled}
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(played * duration)}
-        aria-valuetext={`${formatSeconds(played * duration)} из ${formatSeconds(duration)}`}
+        aria-valuetext={t.player.bar.seekAt(
+          formatSeconds(played * duration),
+          formatSeconds(duration),
+        )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

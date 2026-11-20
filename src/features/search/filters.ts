@@ -1,26 +1,22 @@
 import type { CreatedWithin, DurationFilter, LicenseFilter, TrackFilters } from "@/api/types";
 
-// The track filters as the filter column offers them, in plain words.
+// The track filters as the filter column offers them, in order; their names
+// are in the dictionary (`search.filters`), in plain words.
 
-export const DURATIONS: readonly (readonly [DurationFilter, string])[] = [
-  ["short", "до 2 мин"],
-  ["medium", "2–10 мин"],
-  ["long", "10–30 мин"],
-  ["epic", "30+ мин"],
+export const DURATIONS: readonly DurationFilter[] = ["short", "medium", "long", "epic"];
+
+export const CREATED: readonly CreatedWithin[] = [
+  "last-hour",
+  "last-day",
+  "last-week",
+  "last-month",
+  "last-year",
 ];
 
-export const CREATED: readonly (readonly [CreatedWithin, string])[] = [
-  ["last-hour", "за час"],
-  ["last-day", "за день"],
-  ["last-week", "за неделю"],
-  ["last-month", "за месяц"],
-  ["last-year", "за год"],
-];
-
-export const LICENSES: readonly (readonly [LicenseFilter, string])[] = [
-  ["to-share", "Можно делиться"],
-  ["to-use-commercially", "Можно в платных проектах"],
-  ["to-modify-commercially", "Можно переделывать для платных"],
+export const LICENSES: readonly LicenseFilter[] = [
+  "to-share",
+  "to-use-commercially",
+  "to-modify-commercially",
 ];
 
 /** The filters with nothing unset left in, so equal choices make equal cache keys. */

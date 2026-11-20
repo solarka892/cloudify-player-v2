@@ -35,11 +35,9 @@ import {
 } from "@/features/track/queries";
 import { TrackWave } from "@/features/track/TrackWave";
 import { statsOf, yearOf } from "@/features/track/text";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, plural } from "@/ui/format";
 import { stateBadge } from "@/ui/trackState";
-
-const FOLLOWERS = ["подписчик", "подписчика", "подписчиков"] as const;
 
 /** A shelf of the track page: a heading, then one row that fits; it keeps its shape if it breaks. */
 function PageShelf({
@@ -66,6 +64,7 @@ function PageShelf({
 
 /** The description as the artist wrote it; a long one folds after a few lines. */
 function Description({ text }: { text: string }) {
+  const t = useT();
   const [whole, setWhole] = useState(false);
   const long = text.length > 420 || text.split("\n").length > 7;
   return (
@@ -81,7 +80,7 @@ function Description({ text }: { text: string }) {
           onClick={() => setWhole((open) => !open)}
           className="mt-2 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:text-fg"
         >
-          {whole ? "Свернуть" : "Показать всё"}
+          {whole ? t.track.showLess : t.track.showAll}
         </button>
       )}
     </div>
@@ -104,6 +103,7 @@ export function TrackView({
   /** The way back to where it was opened from. */
   back: { label: string; onClick: () => void };
 }) {
+  const t = useT();
   const details = useTrackDetails(known);
   const track = details.data ?? known;
   const open = useOpener();
@@ -121,7 +121,7 @@ export function TrackView({
   const say = usePlayer((s) => s.say);
 
   const alike = (related.data ?? []).filter((other) => other.id !== track.id);
-  const source: QueueSource = { kind: "station", title: `«${track.title}» и похожие` };
+  const source: QueueSource = { kind: "station", title: t.track.station(track.title) };
   const badge = stateBadge(track);
 
   /** Plays the track from `seconds` (then tracks like it), or moves there while it plays. */
@@ -133,7 +133,7 @@ export function TrackView({
       return;
     }
     if (!canPlay(track)) {
-      say(`«${track.title}» здесь не играет${badge ? `: ${badge}` : ""}`);
+      say(t.track.cantPlay(track.title, badge));
       return;
     }
     player.playQueue([track, ...alike.filter(canPlay)], 0, source, { startAt: seconds });
@@ -142,8 +142,8 @@ export function TrackView({
   const copyLink = () => {
     if (!track.permalinkUrl) return;
     navigator.clipboard.writeText(track.permalinkUrl).then(
-      () => say("Ссылка на трек скопирована"),
-      () => say("Не получилось скопировать ссылку"),
+      () => say(t.track.linkCopied),
+      () => say(t.track.linkFailed),
     );
   };
 
@@ -159,14 +159,14 @@ export function TrackView({
           className="font-bold text-fg underline-offset-4 hover:underline"
         />
       ) : (
-        "Трек на SoundCloud"
+        t.track.onSoundCloud
       )}
       {facts.map((fact) => ` · ${fact}`).join("")}
       {name.fixable && (
         <span className="mt-1.5 block font-bold text-[14px] text-tint/60">
           {name.fixed ? (
             <>
-              Загружено как «{name.uploaded.title}»
+              {t.track.uploadedAs(name.uploaded.title)}
               {track.user && (
                 <>
                   {" · "}
@@ -182,14 +182,14 @@ export function TrackView({
               {" · "}
             </>
           ) : (
-            "Показано как загружено · "
+            `${t.track.shownAsUploaded} · `
           )}
           <button
             type="button"
             onClick={() => useNames.getState().setUploaded(track.id, name.fixed)}
             className="text-fg underline underline-offset-4 hover:text-glow-1"
           >
-            {name.fixed ? "показать как загружено" : "показать настоящее имя"}
+            {name.fixed ? t.track.showUploaded : t.track.showReal}
           </button>
         </span>
       )}
@@ -223,14 +223,14 @@ export function TrackView({
           ) : (
             <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
           )}
-          {isNow && playing ? "Пауза" : "Слушать"}
+          {isNow && playing ? t.track.pause : t.track.play}
         </button>
         <button
           type="button"
           onClick={() => toggleLike(track, liked)}
           aria-pressed={liked}
-          aria-label={liked ? "Убрать из лайков" : "В лайки"}
-          title={liked ? "Убрать из лайков" : "В лайки"}
+          aria-label={liked ? t.track.unlike : t.track.like}
+          title={liked ? t.track.unlike : t.track.like}
           className={roundButton}
         >
           <Heart
@@ -243,8 +243,8 @@ export function TrackView({
           onClick={repost.toggle}
           disabled={repost.busy}
           aria-pressed={repost.reposted}
-          aria-label={repost.reposted ? "Убрать репост" : "Репостнуть"}
-          title={repost.reposted ? "Убрать репост" : "Репостнуть"}
+          aria-label={repost.reposted ? t.track.unrepost : t.track.repost}
+          title={repost.reposted ? t.track.unrepost : t.track.repost}
           className={roundButton}
         >
           <Repeat2
@@ -255,8 +255,8 @@ export function TrackView({
         <button
           type="button"
           onClick={() => void playRadio(track)}
-          aria-label="Радио по треку"
-          title="Радио по треку"
+          aria-label={t.track.radio}
+          title={t.track.radio}
           className={roundButton}
         >
           <Radio className="size-5" aria-hidden="true" />
@@ -266,8 +266,8 @@ export function TrackView({
           type="button"
           onClick={copyLink}
           disabled={!track.permalinkUrl}
-          aria-label="Скопировать ссылку"
-          title="Скопировать ссылку"
+          aria-label={t.track.copyLink}
+          title={t.track.copyLink}
           className={roundButton}
         >
           <Link className="size-5" aria-hidden="true" />
@@ -279,22 +279,22 @@ export function TrackView({
         )}
       </StageActions>
 
-      <Part name={{ name: "Волна", form: "f" }} frames={<div className="h-[136px]" />}>
+      <Part name={{ name: t.track.wave, form: "f" }} frames={<div className="h-[136px]" />}>
         <TrackWave track={track} comments={firstComments} onPlayFrom={playFrom} />
       </Part>
 
       {(track.description || track.tags.length > 0) && (
         <section aria-labelledby="track-about" className="mt-10">
-          <SectionTitle id="track-about" title="О треке" />
+          <SectionTitle id="track-about" title={t.track.about} />
           {track.description && <Description text={track.description} />}
           {track.tags.length > 0 && (
-            <ul aria-label="Теги" className="mt-4 flex flex-wrap gap-2">
+            <ul aria-label={t.track.tags} className="mt-4 flex flex-wrap gap-2">
               {track.tags.map((tag) => (
                 <li key={tag}>
                   <button
                     type="button"
                     onClick={() => useSearch.getState().run(tag)}
-                    title={`Найти «${tag}»`}
+                    title={t.track.findTag(tag)}
                     className="h-8 rounded-full bg-tint/[0.07] px-3.5 font-bold text-[13px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg"
                   >
                     #{tag}
@@ -306,17 +306,17 @@ export function TrackView({
         </section>
       )}
 
-      <PageShelf id="track-related" title="Похожие" name="Похожие">
+      <PageShelf id="track-related" title={t.track.related} name={t.track.relatedName}>
         {related.isError ? (
           <Held error={related.error} frames={<RowSkeleton />} />
         ) : related.isPending ? (
           <RowSkeleton />
         ) : alike.length === 0 ? (
-          <p className="font-bold text-[13.5px] text-fg-faint">SoundCloud не нашёл похожих.</p>
+          <p className="font-bold text-[13.5px] text-fg-faint">{t.track.noRelated}</p>
         ) : (
           <CoverRow
             tracks={alike}
-            label={`Похожие на «${track.title}»`}
+            label={t.track.relatedTo(track.title)}
             source={source}
             onPlay={(other) => {
               const playable = alike.filter(canPlay);
@@ -328,10 +328,10 @@ export function TrackView({
       </PageShelf>
 
       {(playlists.data?.items.length ?? 0) > 0 && (
-        <PageShelf id="track-playlists" title="В плейлистах" name="Плейлисты">
+        <PageShelf id="track-playlists" title={t.track.inPlaylists} name={t.track.playlistsName}>
           <TileRow
             items={playlists.data?.items ?? []}
-            label={`Плейлисты с «${track.title}»`}
+            label={t.track.playlistsWith(track.title)}
             render={(playlist) => (
               <PlaylistTile
                 key={playlist.id}
@@ -347,20 +347,16 @@ export function TrackView({
       )}
 
       {(likers.data?.items.length ?? 0) > 0 && (
-        <PageShelf id="track-likers" title="Лайкнули" name="Лайкнувшие">
+        <PageShelf id="track-likers" title={t.track.likedBy} name={t.track.likersName}>
           <TileRow
             items={likers.data?.items ?? []}
-            label={`Кто лайкнул «${track.title}»`}
+            label={t.track.whoLiked(track.title)}
             min={150}
             render={(user) => (
               <PersonTile
                 key={user.id}
                 user={user}
-                line={
-                  user.followersCount != null
-                    ? `${formatCount(user.followersCount)} ${plural(user.followersCount, FOLLOWERS)}`
-                    : ""
-                }
+                line={user.followersCount != null ? t.common.followers(user.followersCount) : ""}
                 onOpen={() => open.artist(user)}
               />
             )}
@@ -369,20 +365,16 @@ export function TrackView({
       )}
 
       {(reposters.data?.items.length ?? 0) > 0 && (
-        <PageShelf id="track-reposters" title="Репостнули" name="Репостнувшие">
+        <PageShelf id="track-reposters" title={t.track.repostedBy} name={t.track.repostersName}>
           <TileRow
             items={reposters.data?.items ?? []}
-            label={`Кто репостнул «${track.title}»`}
+            label={t.track.whoReposted(track.title)}
             min={150}
             render={(user) => (
               <PersonTile
                 key={user.id}
                 user={user}
-                line={
-                  user.followersCount != null
-                    ? `${formatCount(user.followersCount)} ${plural(user.followersCount, FOLLOWERS)}`
-                    : ""
-                }
+                line={user.followersCount != null ? t.common.followers(user.followersCount) : ""}
                 onOpen={() => open.artist(user)}
               />
             )}
@@ -390,7 +382,7 @@ export function TrackView({
         </PageShelf>
       )}
 
-      <Part name={{ name: "Комментарии", form: "pl" }} frames={<div className="h-40" />}>
+      <Part name={{ name: t.track.comments, form: "pl" }} frames={<div className="h-40" />}>
         <Comments trackId={track.id} total={track.commentCount} onPlayFrom={playFrom} />
       </Part>
     </>

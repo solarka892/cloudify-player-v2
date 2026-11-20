@@ -1,17 +1,19 @@
 import type { Comment, Track } from "@/api/types";
-import { formatSeconds, plural } from "@/ui/format";
+import { locale, tr } from "@/i18n";
+import { formatSeconds } from "@/ui/format";
 
-// How a track's own page reads its numbers and moments.
+// How a track's own page reads its numbers and moments, in the chosen language.
 
-const compact = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
+const compacts = new Map<string, Intl.NumberFormat>();
 
-const PLAYS = ["прослушивание", "прослушивания", "прослушиваний"] as const;
-const LIKES = ["лайк", "лайка", "лайков"] as const;
-const REPOSTS = ["репост", "репоста", "репостов"] as const;
-const COMMENTS = ["комментарий", "комментария", "комментариев"] as const;
-
-/** `1234567` → «1,2 млн», `34012` → «34 тыс.», small numbers as they are. */
+/** `1234567` → «1,2 млн» / "1.2M", `34012` → «34 тыс.» / "34K", small numbers as they are. */
 export function compactCount(value: number): string {
+  const at = locale();
+  let compact = compacts.get(at);
+  if (!compact) {
+    compact = new Intl.NumberFormat(at, { notation: "compact", maximumFractionDigits: 1 });
+    compacts.set(at, compact);
+  }
   return compact.format(value);
 }
 
@@ -20,18 +22,15 @@ export function compactCount(value: number): string {
  * «34 тыс. лайков»… A count SoundCloud did not send is left out; a zero is said.
  */
 export function statsOf(track: Track): string[] {
-  const lines: [number | null, readonly [string, string, string]][] = [
-    [track.playbackCount, PLAYS],
-    [track.likesCount, LIKES],
-    [track.repostsCount, REPOSTS],
-    [track.commentCount, COMMENTS],
+  const words = tr().track.stats;
+  const lines: [number | null, (n: number, shown: string) => string][] = [
+    [track.playbackCount, words.plays],
+    [track.likesCount, words.likes],
+    [track.repostsCount, words.reposts],
+    [track.commentCount, words.comments],
   ];
-  return lines.flatMap(([count, words]) =>
-    count == null
-      ? []
-      : // After «тыс.» and «млн» the word is always in its «many» form: «1,1 тыс. репостов».
-        [`${compactCount(count)} ${count >= 1000 ? words[2] : plural(count, words)}`],
-  );
+  // The word agrees with the count as it is shown: «1,1 тыс. репостов».
+  return lines.flatMap(([count, say]) => (count == null ? [] : [say(count, compactCount(count))]));
 }
 
 /** The year the track went up on SoundCloud, if it says. */

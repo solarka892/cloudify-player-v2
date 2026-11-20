@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Archive, ChevronDown, Laptop, MapPin, Moon, Play, Sun, Sunset } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useScrollRoot } from "@/app/scrollRoot";
-import { zoneCityName } from "@/features/diary/cities";
+import { keptCityName, zoneCityName } from "@/features/diary/cities";
 import { DayStrip } from "@/features/diary/DayStrip";
 import {
   type DayGroup,
@@ -12,11 +12,11 @@ import {
   lightLength,
   minuteClock,
   type PartGroup,
-  SKY_WORDS,
+  partName,
   type Sky,
   todayKey,
 } from "@/features/diary/days";
-import { KeepMenu, keepWords, PlaceMenu } from "@/features/diary/Menus";
+import { KeepMenu, PlaceMenu } from "@/features/diary/Menus";
 import { PlayRow } from "@/features/diary/PlayRow";
 import {
   forgetPlay,
@@ -32,16 +32,16 @@ import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { useSelection } from "@/features/selection/useSelection";
-import { formatCount, formatLength, plural } from "@/ui/format";
+import { useT, type Words } from "@/i18n";
+import { formatLength } from "@/ui/format";
 
 /** Rows a part shows before «Ещё N треков». */
 const PART_ROWS = 7;
 /** Under the top bar and the stuck row: where a day counts as the one on screen. */
 const READ_LINE = 220;
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
 /** «2 ч 10 мин», or «меньше минуты» for a part just begun. */
-const heardWords = (ms: number) => (ms < 60_000 ? "меньше минуты" : formatLength(ms));
+const heardWords = (ms: number, t: Words) => (ms < 60_000 ? t.diary.underMinute : formatLength(ms));
 
 const chip =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg disabled:opacity-50 aria-expanded:bg-[var(--color-smoke-hover)] [&_svg]:size-4 [&_svg]:shrink-0";
@@ -71,11 +71,13 @@ function PartBlock({
   /** The track sounding (or paused) in the player. */
   nowId: number | null;
 }) {
+  const t = useT();
   const client = useQueryClient();
   const shown = open ? part.plays : part.plays.slice(0, PART_ROWS);
   const hidden = part.plays.length - shown.length;
   const first = part.plays.at(-1);
   const SkyIcon = part.sky ? SKY_ICONS[part.sky] : null;
+  const name = partName(part.part, part.day);
   return (
     <div className="rounded-[22px] bg-panel p-1.5 [&+&]:mt-3">
       <div className="flex h-[52px] items-center gap-3 pr-3 pl-2.5">
@@ -83,20 +85,20 @@ function PartBlock({
           type="button"
           disabled={!first}
           onClick={() => first && playPart(part, today, first)}
-          aria-label={`Включить снова: ${part.name}`}
-          title="Включить снова, по порядку"
+          aria-label={t.diary.playAgain(name)}
+          title={t.diary.playAgainHint}
           className="grid size-9 shrink-0 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95"
         >
           <Play className="size-4 translate-x-px fill-current stroke-none" aria-hidden="true" />
         </button>
-        <h3 className="font-extrabold text-[15.5px]">{part.name}</h3>
+        <h3 className="font-extrabold text-[15.5px]">{name}</h3>
         <span className="font-bold text-[13px] text-fg-faint tabular-nums">
-          {part.span} · {tracksWord(part.plays.length)} · {heardWords(part.heardMs)}
+          {part.span} · {t.common.tracks(part.plays.length)} · {heardWords(part.heardMs, t)}
         </span>
         {part.sky && SkyIcon && (
           <span className="ml-auto inline-flex items-center gap-1.5 font-bold text-[12.5px] text-fg-faint">
             <SkyIcon className="size-[15px]" aria-hidden="true" />
-            {SKY_WORDS[part.sky]}
+            {t.diary.sky[part.sky]}
           </span>
         )}
       </div>
@@ -119,7 +121,7 @@ function PartBlock({
           className="my-1 ml-[66px] flex h-8 items-center gap-1.5 rounded-full bg-tint/10 px-3 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16]"
         >
           <ChevronDown className="size-4" aria-hidden="true" />
-          Ещё {tracksWord(hidden)}
+          {t.diary.moreTracks(hidden)}
         </button>
       )}
     </div>
@@ -141,6 +143,7 @@ function DaySection({
   showAll: boolean;
   nowId: number | null;
 }) {
+  const t = useT();
   const heading = `day-${day.key}-title`;
   return (
     <section
@@ -158,12 +161,13 @@ function DaySection({
           <span className="text-fg-muted">, {dayDate(day.key, today)}</span>
         </h2>
         <span className="font-bold text-[13px] text-fg-faint tabular-nums">
-          {heardWords(day.heardMs)} музыки · {tracksWord(day.count)}
+          {t.diary.ofMusic(heardWords(day.heardMs, t))} · {t.common.tracks(day.count)}
         </span>
         {day.rise !== null && day.set !== null && (
           <span className="ml-auto inline-flex items-center gap-1.5 font-bold text-[13px] text-fg-faint tabular-nums">
             <Sun className="size-[15px]" aria-hidden="true" />
-            {minuteClock(day.rise)}–{minuteClock(day.set)} · светло {lightLength(day.rise, day.set)}
+            {minuteClock(day.rise)}–{minuteClock(day.set)} ·{" "}
+            {t.diary.daylight(lightLength(day.rise, day.set))}
           </span>
         )}
       </header>
@@ -203,13 +207,13 @@ function DaySkeleton() {
 
 /** A diary with nothing in it yet says what it will hold, and starts the music. */
 function EmptyDiary() {
+  const t = useT();
   const selection = useSelection();
   return (
     <div className="mt-8 max-w-[640px] rounded-[22px] bg-panel px-7 py-[26px]">
-      <h2 className="font-extrabold text-[17px]">Пока здесь пусто</h2>
+      <h2 className="font-extrabold text-[17px]">{t.diary.empty.title}</h2>
       <p className="mt-2 text-pretty text-[14.5px] text-fg-muted leading-[1.5]">
-        Дневник пишется сам с первого звука: каждая строчка — час, трек, откуда он и чем закончился.
-        Ночь, утро, день и вечер соберутся сами. Всё лежит только на этом компьютере.
+        {t.diary.empty.text}
       </p>
       <button
         type="button"
@@ -218,7 +222,7 @@ function EmptyDiary() {
         className={`mt-5 ${primaryButton}`}
       >
         <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
-        Включить подборку
+        {t.diary.empty.start}
       </button>
     </div>
   );
@@ -263,6 +267,7 @@ function SettingChip({
  * on this computer for as long as the person says.
  */
 export function DiaryPage() {
+  const t = useT();
   const today = todayKey();
   const [query, setQuery] = useState("");
   const find = useDebounced(query.trim(), 200);
@@ -322,7 +327,12 @@ export function DiaryPage() {
   }, [target, groups, plays]);
 
   const data = settings.data;
-  const place = data?.city?.name ?? (data?.zone ? zoneCityName(data.zone.zone) : null);
+  const place = data?.city
+    ? keptCityName(data.city)
+    : data?.zone
+      ? zoneCityName(data.zone.zone)
+      : null;
+  const keepFor = data ? t.diary.keepFor(data.keepDays) : null;
   const guessed = data ? data.city === null && data.zone !== null : false;
   const toggleMenu = (kind: "keep" | "place") => (anchor: HTMLElement) =>
     setMenu((open) => (open?.kind === kind ? null : { kind, anchor }));
@@ -334,7 +344,7 @@ export function DiaryPage() {
   else if (plays.items.length === 0)
     body = find ? (
       <div className="mt-6">
-        <StageNote text={`В дневнике нет «${find}». Ищется по названию трека и артисту.`} />
+        <StageNote text={t.diary.notFound(find)} />
       </div>
     ) : (
       <EmptyDiary />
@@ -366,40 +376,39 @@ export function DiaryPage() {
       <div className="@container relative z-10 px-14 pb-16">
         {/* On a short window the word gives way by height too and the header tightens, so plays show in the first view. */}
         <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
-          Дневник
+          {t.diary.title}
         </h1>
         <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4]">
-          Что играло в Cloudify — по дням и частям суток, и чем закончился каждый трек. Нажми на
-          строчку — заиграет оттуда.
+          {t.diary.lead}
         </p>
         <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5">
           <span className="inline-flex h-9 items-center gap-2 pr-1 font-bold text-tint/80 [text-shadow:0_2px_16px_var(--color-haze)]">
             <Laptop className="size-[17px]" aria-hidden="true" />
-            Только на этом компьютере
+            {t.diary.onlyHere}
           </span>
           <SettingChip
             icon={<Archive aria-hidden="true" />}
-            label={`Хранить ${data ? keepWords(data.keepDays) : ""}: сколько хранить дневник`}
+            label={t.diary.keepLabel(keepFor)}
             open={menu?.kind === "keep"}
             disabled={!data}
             onOpen={toggleMenu("keep")}
           >
-            Хранить {data ? keepWords(data.keepDays) : "…"}
+            {t.diary.keepChip(keepFor ?? "…")}
           </SettingChip>
           <SettingChip
             icon={<MapPin aria-hidden="true" />}
-            label={`Свет и темнота: ${place ?? "город не выбран"}. Где ты`}
+            label={t.diary.lightLabel(place)}
             open={menu?.kind === "place"}
             disabled={!data}
             onOpen={toggleMenu("place")}
           >
-            Свет и темнота: {place ?? "город не выбран"}
-            {guessed && <span className="font-bold opacity-60">· по часовому поясу</span>}
+            {t.diary.light(place)}
+            {guessed && <span className="font-bold opacity-60">· {t.diary.zoneNote}</span>}
           </SettingChip>
         </div>
         <div className="h-3.5 [@media(max-height:700px)]:h-1.5" />
         <StageActions jump={false}>
-          <FilterField value={query} onChange={setQuery} placeholder="Найти в дневнике" />
+          <FilterField value={query} onChange={setQuery} placeholder={t.diary.find} />
           <DayStrip days={days.data ?? []} today={today} current={current} onPick={setTarget} />
         </StageActions>
         {body}

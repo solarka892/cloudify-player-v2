@@ -1,6 +1,7 @@
 import { LoaderCircle, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Playlist, User } from "@/api/types";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { Mosaic } from "@/ui/Mosaic";
 
@@ -35,12 +36,13 @@ export function PlaylistTile({
   onPlay: () => void;
   busy?: boolean;
 }) {
+  const t = useT();
   return (
     <li className="group relative min-w-0 rounded-[18px] bg-panel p-2.5 transition-colors duration-150 hover:bg-panel-hover">
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Открыть «${playlist.title}»`}
+        aria-label={t.library.tiles.open(playlist.title)}
         className="absolute inset-0 rounded-[18px]"
       />
       {/* Clicks fall through to the tile's own button, except on the play round. */}
@@ -49,7 +51,7 @@ export function PlaylistTile({
         <button
           type="button"
           onClick={onPlay}
-          aria-label={`Слушать «${playlist.title}»`}
+          aria-label={t.library.tiles.play(playlist.title)}
           aria-busy={busy}
           className={`${playRound} pointer-events-auto ${busy ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
         >
@@ -107,13 +109,14 @@ export function StationTile({
   onPlay: () => void;
   busy: boolean;
 }) {
+  const t = useT();
   return (
     <li className="min-w-0">
       <button
         type="button"
         onClick={onPlay}
         aria-busy={busy}
-        aria-label={`Включить радио ${user.username}`}
+        aria-label={t.library.tiles.radio(user.username)}
         className="group relative block w-full rounded-[18px] bg-panel p-2.5 text-left transition-colors duration-150 hover:bg-panel-hover"
       >
         <span className="relative block">

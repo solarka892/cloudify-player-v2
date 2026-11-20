@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Track } from "@/api/types";
 import type { Fact } from "@/features/selection/engine";
 import { when, whyLine, whyParts } from "@/features/selection/why";
+import { useLang } from "@/i18n/lang";
 
 // Local clock times, so the words do not depend on the machine's time zone.
 // Figures are held together with no-break spaces; `nb` writes them readably here.
@@ -104,5 +105,36 @@ describe("the «почему» line", () => {
       { kind: "finished", times: 1, of: 1 },
     ];
     expect(whyLine(facts, NOW)).toBe("Похож на «Кинолента» — ты дослушал его сегодня утром");
+  });
+});
+
+describe("the «почему» line in English", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
+  it("says when and why in English word order", () => {
+    useLang.setState({ lang: "en" });
+    expect(when(at(10, 4, 8), NOW)).toBe("this morning");
+    expect(when(at(10, 3, 21), NOW)).toBe("yesterday evening");
+    expect(when(at(9, 31, 13), NOW)).toBe("on Saturday");
+    expect(when(at(11, 30, 13, 2025), NOW)).toBe("on December 30, 2025");
+    const station: Fact = {
+      kind: "station",
+      seed: { track: titled("Цветами радуги"), reason: "finished", at: at(10, 3, 22) },
+    };
+    expect(whyLine([station, { kind: "stranger" }], NOW)).toBe(
+      "Similar to “Цветами радуги” — you played it to the end yesterday evening · an artist new to you",
+    );
+    expect(whyParts([{ kind: "liked" }, { kind: "finished", times: 5, of: 6 }], NOW)).toEqual([
+      nb("Played to the end 5~of~6 times"),
+      "from your likes",
+    ]);
+    // Heard out once, and the radio's line already says so: said once in English too.
+    const related: Fact = {
+      kind: "related",
+      seed: { track: titled("Кинолента"), reason: "finished", at: at(10, 4, 9) },
+    };
+    expect(whyLine([related, { kind: "finished", times: 1, of: 1 }], NOW)).toBe(
+      "Similar to “Кинолента” — you played it to the end this morning",
+    );
   });
 });

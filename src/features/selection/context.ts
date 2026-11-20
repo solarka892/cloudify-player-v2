@@ -4,6 +4,7 @@ import type { Track } from "@/api/types";
 import type { Weather } from "@/api/weather";
 import { isCalm, isUpbeat } from "@/features/selection/moods";
 import { type Evidence, OUTCOME, type PlayRow } from "@/features/selection/taste";
+import { tr } from "@/i18n";
 
 // The selection's sense of the moment. Not presets: more terms in the same
 // score. The part of the day leans towards what you heard out at this time
@@ -25,13 +26,8 @@ export const CTX = {
 
 export type Part = 0 | 1 | 2 | 3;
 export type Activity = "work" | "reading" | "running" | "road" | "sleep";
-export const ACTIVITIES: readonly { id: Activity; name: string; line: string }[] = [
-  { id: "work", name: "Работа", line: "ровно и не мешает думать" },
-  { id: "reading", name: "Чтение", line: "тише и мягче" },
-  { id: "running", name: "Бег", line: "только 150–190 ударов в минуту, бодро" },
-  { id: "road", name: "Дорога", line: "чуть бодрее обычного" },
-  { id: "sleep", name: "Засыпаю", line: "только тихое и медленное" },
-];
+/** In the order the chips show them; their names are `t.selection.moment.activities[id]`. */
+export const ACTIVITIES: readonly Activity[] = ["work", "reading", "running", "road", "sleep"];
 const ACTIVITY_CODE: Readonly<Record<Activity, number>> = {
   work: 1,
   reading: 2,
@@ -321,19 +317,14 @@ export function checkResult(rows: readonly PlayRow[]): CheckResult {
 
 /** The check's answer in plain words, never claiming more than the plays show. */
 export function checkWords(result: CheckResult): string {
+  const words = tr().selection.check;
   const percent = (side: CheckSide) =>
     side.plays > 0 ? Math.round((100 * side.finished) / side.plays) : 0;
-  if (!result.enough) {
-    return `Пока мало прослушиваний: с обстановкой ${result.on.plays}, без — ${result.off.plays}; нужно хотя бы по ${CHECK_PLAYS}.`;
-  }
+  if (!result.enough) return words.few(result.on.plays, result.off.plays, CHECK_PLAYS);
   const on = percent(result.on);
   const off = percent(result.off);
-  if (Math.abs(result.difference) < CHECK_POINTS) {
-    return `Разницы нет: дослушиваешь ${on} % с обстановкой и ${off} % без. Обстановка не помогает — так и есть.`;
-  }
-  return result.difference > 0
-    ? `С обстановкой дослушиваешь чаще: ${on} % против ${off} %.`
-    : `Без обстановки дослушиваешь чаще: ${off} % против ${on} %. Её можно выключить.`;
+  if (Math.abs(result.difference) < CHECK_POINTS) return words.same(on, off);
+  return result.difference > 0 ? words.better(on, off) : words.worse(on, off);
 }
 
 export type { Evidence };

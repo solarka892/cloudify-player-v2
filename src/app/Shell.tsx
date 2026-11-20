@@ -29,6 +29,7 @@ import { useCoverGlow } from "@/features/player/coverGlow";
 import { startAudioEngine } from "@/features/player/engine";
 import { useHotkeys } from "@/features/player/hotkeys";
 import { KeysHelp } from "@/features/player/KeysHelp";
+import { startLockScreen } from "@/features/player/lockScreen";
 import { PlayerBar } from "@/features/player/PlayerBar";
 import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
@@ -45,17 +46,25 @@ import { useSelection, useSelectionFeed } from "@/features/selection/useSelectio
 import { sessionKey } from "@/features/session/useSession";
 import { SoundDesk } from "@/features/sound/SoundDesk";
 import { StoragePanel } from "@/features/storage/StoragePanel";
+import { useT } from "@/i18n";
 
-const PAGE: Named = { name: "Страница", form: "f" };
-const PLAYER: Named = { name: "Плеер", form: "m" };
-const QUEUE: Named = { name: "Очередь", form: "f" };
-const LYRICS: Named = { name: "Текст песни", form: "m" };
-const KEYS: Named = { name: "Справка по клавишам", form: "f" };
-const DESK: Named = { name: "«Настроить подборку»", form: "n" };
-const SOUND: Named = { name: "«Звук»", form: "m" };
-const COMMAND: Named = { name: "Командная строка", form: "f" };
-const FULL: Named = { name: "«Сейчас играет»", form: "n" };
-const STORAGE: Named = { name: "«Хранилище»", form: "n" };
+/**
+ * The window's parts that may break on their own, each with the form its
+ * Russian name takes in a sentence («Очередь сломалась»); the names are in
+ * `shell.parts`.
+ */
+const FORMS = {
+  page: "f",
+  player: "m",
+  queue: "f",
+  lyrics: "m",
+  keys: "f",
+  desk: "n",
+  sound: "m",
+  command: "f",
+  full: "n",
+  storage: "n",
+} as const satisfies Record<string, Named["form"]>;
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
@@ -68,6 +77,8 @@ function PageFrames() {
 
 /** The signed-in window: the page under the floating top bar, the player at the bottom. */
 export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
+  const t = useT();
+  const part = (id: keyof typeof FORMS): Named => ({ name: t.shell.parts[id], form: FORMS[id] });
   // Opened without SoundCloud: straight to what plays without it.
   const [tab, setTab] = useState<Tab>(offline ? "library" : "home");
   // Only the way the window opened decides this: a later change of `offline` opens nothing.
@@ -91,6 +102,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   }, []);
 
   useEffect(() => startAudioEngine(), []);
+  // Android's lock screen and notification (nothing happens elsewhere).
+  useEffect(() => startLockScreen(), []);
   // Saved tracks and the download queue: the picture once, then every change.
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.
@@ -201,7 +214,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
             <ScrollRoot value={scroller}>
               <PageOverlay value={overlay}>
                 {/* A page that breaks is only that page: another tab opens it afresh. */}
-                <Part key={searching ? "search" : tab} name={PAGE} frames={<PageFrames />}>
+                <Part key={searching ? "search" : tab} name={part("page")} frames={<PageFrames />}>
                   {searching ? (
                     <SearchPage me={me} />
                   ) : tab === "home" ? (
@@ -219,33 +232,33 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           <div ref={layer} className="pointer-events-none absolute inset-0 z-[21]" />
         </div>
         <Part
-          name={PLAYER}
+          name={part("player")}
           frames={<div className="h-[84px] shrink-0 border-line border-t bg-dock" />}
         >
           <PlayerBar />
         </Part>
-        <Part name={QUEUE} frames={null}>
+        <Part name={part("queue")} frames={null}>
           <QueueSheet />
         </Part>
-        <Part name={LYRICS} frames={null}>
+        <Part name={part("lyrics")} frames={null}>
           <LyricsSheet />
         </Part>
-        <Part name={KEYS} frames={null}>
+        <Part name={part("keys")} frames={null}>
           <KeysHelp />
         </Part>
-        <Part name={DESK} frames={null}>
+        <Part name={part("desk")} frames={null}>
           <SelectionDesk />
         </Part>
-        <Part name={SOUND} frames={null}>
+        <Part name={part("sound")} frames={null}>
           <SoundDesk />
         </Part>
-        <Part name={FULL} frames={null}>
+        <Part name={part("full")} frames={null}>
           <FullPlayer />
         </Part>
-        <Part name={STORAGE} frames={null}>
+        <Part name={part("storage")} frames={null}>
           <StoragePanel />
         </Part>
-        <Part name={COMMAND} frames={null}>
+        <Part name={part("command")} frames={null}>
           <CommandLine nav={nav} />
         </Part>
       </div>

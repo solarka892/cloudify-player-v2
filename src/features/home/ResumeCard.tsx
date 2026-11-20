@@ -3,6 +3,7 @@ import { useHistory } from "@/features/library/queries";
 import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { useResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds, relativeDay } from "@/ui/format";
 
@@ -12,6 +13,8 @@ import { formatSeconds, relativeDay } from "@/ui/format";
  * the player, the last thing SoundCloud says you played (it knows only the day).
  */
 export function ResumeCard({ className = "" }: { className?: string }) {
+  const t = useT();
+  const words = t.home.resume;
   const history = useHistory();
   const loaded = usePlayer(currentTrack);
   const playing = usePlayer((s) => s.playing);
@@ -26,14 +29,14 @@ export function ResumeCard({ className = "" }: { className?: string }) {
 
   let when = "";
   if (loaded && playing) {
-    when = `Сейчас играет · ${formatSeconds(at)}`;
+    when = words.nowPlaying(formatSeconds(at));
   } else if (loaded && at >= 1) {
     // The track the restart brought back stopped on its own day; anything since, today.
     const day =
       stopped?.trackId === loaded.id ? relativeDay(new Date(stopped.savedAt).toISOString()) : "";
-    when = `Остановился ${day || "сегодня"} на ${formatSeconds(at)}`;
+    when = words.stopped(day || t.common.today, formatSeconds(at));
   } else if (!loaded && last?.playedAt) {
-    when = `Слушал ${relativeDay(last.playedAt)}`;
+    when = words.played(relativeDay(last.playedAt));
   }
 
   const resume = () => {
@@ -45,14 +48,14 @@ export function ResumeCard({ className = "" }: { className?: string }) {
 
   return (
     <section aria-labelledby="resume-title" className={className}>
-      <SectionHeader id="resume-title" title="Продолжить" />
+      <SectionHeader id="resume-title" title={words.title} />
       {track ? (
         <div className="relative mt-[18px] grid w-full grid-cols-[104px_minmax(0,1fr)] items-center gap-4 rounded-[22px] bg-panel p-4 text-left transition-colors duration-150 hover:bg-panel-hover">
           {/* The whole card resumes; the artist's name on it opens their page. */}
           <button
             type="button"
             onClick={resume}
-            aria-label={`${isLoaded && playing ? "Пауза" : "Продолжить"}: ${track.title}`}
+            aria-label={isLoaded && playing ? words.pause(track.title) : words.resume(track.title)}
             className="absolute inset-0 rounded-[22px]"
           />
           <Artwork
@@ -97,7 +100,7 @@ export function ResumeCard({ className = "" }: { className?: string }) {
         </div>
       ) : (
         <div className="mt-[18px] grid min-h-[136px] place-content-center rounded-[22px] bg-panel p-6 text-center text-[13.5px] text-fg-muted">
-          {history.isPending ? "" : "Здесь будет трек, на котором ты остановился."}
+          {history.isPending ? "" : words.empty}
         </div>
       )}
     </section>

@@ -1,7 +1,7 @@
 import { AudioLines, Pause, Play } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import type { Notification, Playlist, Track } from "@/api/types";
-import { agoWords, byDay } from "@/features/inbox/days";
+import { agoWords, byDay, groupTitle } from "@/features/inbox/days";
 import {
   DropPanel,
   EmptyNote,
@@ -21,6 +21,7 @@ import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { canPlay } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { stateBadge } from "@/ui/trackState";
 
@@ -44,6 +45,7 @@ function tracksOf(notifications: readonly Notification[]): Track[] {
 }
 
 export function NotificationsPanel() {
+  const t = useT();
   const list = useNotifications();
   const seenBefore = useInbox((s) => s.seenBefore);
   const scroller = useRef<HTMLDivElement>(null);
@@ -66,16 +68,13 @@ export function NotificationsPanel() {
     // A page that read as nothing, with more after it: those come in now.
     body = <RowShapes />;
   } else if (list.items.length === 0) {
-    body = (
-      <EmptyNote title="Пока тихо">
-        Тут появятся лайки, репосты и комментарии к твоим трекам, новые подписчики и новые треки
-        тех, на кого ты подписан.
-      </EmptyNote>
-    );
+    body = <EmptyNote title={t.inbox.quiet}>{t.inbox.quietText}</EmptyNote>;
   } else {
     body = groups.map((group) => (
-      <section key={group.key || "undated"} aria-label={group.title}>
-        <h3 className="px-2.5 pt-3 pb-1 font-bold text-[12.5px] text-fg-faint">{group.title}</h3>
+      <section key={group.key || "undated"} aria-label={groupTitle(group.key)}>
+        <h3 className="px-2.5 pt-3 pb-1 font-bold text-[12.5px] text-fg-faint">
+          {groupTitle(group.key)}
+        </h3>
         <ul>
           {group.items.map((notification) => (
             <NotificationRow
@@ -92,8 +91,8 @@ export function NotificationsPanel() {
   }
 
   return (
-    <DropPanel label="Уведомления">
-      <PanelHead title="Уведомления" />
+    <DropPanel label={t.inbox.notifications}>
+      <PanelHead title={t.inbox.notifications} />
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {body}
         {list.items.length > 0 && list.error ? <Held error={list.error} rest /> : null}
@@ -123,6 +122,7 @@ function NotificationRow({
   fresh: boolean;
   tracks: readonly Track[];
 }) {
+  const t = useT();
   const { user, item } = notification;
   const { did, title, comment } = said(notification);
   const opener = useOpener();
@@ -137,24 +137,24 @@ function NotificationRow({
   let action: RowAction | null = null;
   if (track) {
     action = {
-      verb: isCurrent && playing ? "пауза" : "слушать",
+      verb: isCurrent && playing ? t.inbox.act.pause : t.inbox.act.play,
       run: () => {
         if (isCurrent) usePlayer.getState().toggle();
         else playInOrder(tracks, SOURCE, track);
       },
-      blocked: playable ? undefined : (badge ?? "не играет здесь"),
+      blocked: playable ? undefined : (badge ?? t.inbox.act.cantPlay),
     };
   } else if (playlist) {
     const opened: Playlist = playlist;
     action = {
-      verb: `открыть ${opened.isAlbum ? "альбом" : "плейлист"}`,
+      verb: t.inbox.act.open(opened.isAlbum),
       run: () => {
         useInbox.getState().hide();
         opener.playlist(opened);
       },
     };
   } else if (user) {
-    action = { verb: "открыть страницу", run: () => openPerson(user) };
+    action = { verb: t.inbox.act.openPage, run: () => openPerson(user) };
   }
 
   return (
@@ -169,7 +169,7 @@ function NotificationRow({
           type="button"
           onClick={action.run}
           disabled={action.blocked !== undefined}
-          aria-label={`${sentence(notification)} — ${action.blocked ?? action.verb}`}
+          aria-label={t.inbox.actLabel(sentence(notification), action.blocked ?? action.verb)}
           title={action.blocked}
           className="absolute inset-0 rounded-xl outline-offset-[-2px] disabled:cursor-default"
         />
@@ -183,7 +183,7 @@ function NotificationRow({
             <>
               {" "}
               <span className={`font-bold ${isCurrent ? "text-glow-1" : "text-fg"}`}>
-                «{title}»
+                {t.inbox.quote(title)}
               </span>
             </>
           )}
@@ -196,7 +196,11 @@ function NotificationRow({
         )}
         <span className="mt-1 flex items-center gap-1.5 font-bold text-[12.5px] text-fg-faint tabular-nums">
           {fresh && (
-            <i role="img" aria-label="новое" className="size-1.5 shrink-0 rounded-full bg-glow-1" />
+            <i
+              role="img"
+              aria-label={t.inbox.fresh}
+              className="size-1.5 shrink-0 rounded-full bg-glow-1"
+            />
           )}
           {agoWords(notification.createdAt)}
           {badge && (

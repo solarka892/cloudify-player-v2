@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { isSystemPlaylist } from "@/api/home";
 import type { FeedItem, Playlist, Track, TrackOrPlaylist, User } from "@/api/types";
 import { feedRows, feedTracks, repostNames } from "@/features/home/feedRows";
 import { rowTitle, shelfLine } from "@/features/home/selections";
+import { useLang } from "@/i18n/lang";
 
 function user(id: number, username = `user ${id}`): User {
   return {
@@ -96,6 +97,8 @@ const reposted = (item: TrackOrPlaylist, by: User, createdAt: string): FeedItem 
 });
 
 describe("SoundCloud's rows on the home page", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
   it("are named in Russian when they are known", () => {
     expect(
       rowTitle({ id: "soundcloud:selections:buzzing", title: "Artists to watch out for" }),
@@ -140,6 +143,18 @@ describe("SoundCloud's rows on the home page", () => {
     expect(shelfLine(playlist(1, { trackCount: 149 }))).toBe("149 треков");
     expect(shelfLine(playlist(1))).toBe("SoundCloud");
     expect(shelfLine(playlist(1, { user: null }))).toBe("");
+  });
+
+  it("are named in English too, and still keep an unknown title", () => {
+    useLang.setState({ lang: "en" });
+    expect(rowTitle({ id: "x", title: "Made for solarka" })).toBe("Made for you");
+    expect(rowTitle({ id: "soundcloud:selections:buzzing", title: "Buzzing" })).toBe(
+      "Artists to watch out for",
+    );
+    expect(rowTitle({ id: "x", title: "Fresh Pressings" })).toBe("Fresh Pressings");
+    expect(rowTitle({ id: "x", title: "" })).toBe("From SoundCloud");
+    expect(shelfLine(playlist(1, { trackCount: 1 }))).toBe("1 track");
+    expect(shelfLine(playlist(1, { trackCount: 1500 }))).toBe("1,500 tracks");
   });
 
   it("tell SoundCloud's own playlists by their URN", () => {

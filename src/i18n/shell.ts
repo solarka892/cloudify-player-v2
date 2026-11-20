@@ -1,6 +1,7 @@
 import { area } from "@/i18n/area";
 
-// The window's frame: the top bar, its tabs, the account menu.
+// The window's frame: the top bar, its tabs, the account menu, and the parts
+// of the window that may break on their own.
 
 export const shell = area({
   ru: {
@@ -16,7 +17,23 @@ export const shell = area({
     theme: "Тема",
     themes: { dark: "Тёмная", light: "Светлая", system: "Как в системе" },
     language: "Язык",
+    icon: "Иконка",
+    icons: { night: "Ночь", day: "День" },
+    iconHint: "Картинка в Доке; Finder и Launchpad показывают основную",
     signOut: "Выйти из аккаунта",
+    /** The window's parts, as «Что не так» names one that broke («Очередь сломалась»). */
+    parts: {
+      page: "Страница",
+      player: "Плеер",
+      queue: "Очередь",
+      lyrics: "Текст песни",
+      keys: "Справка по клавишам",
+      desk: "«Настроить подборку»",
+      sound: "«Звук»",
+      command: "Командная строка",
+      full: "«Сейчас играет»",
+      storage: "«Хранилище»",
+    },
   },
   en: {
     tabs: { home: "Home", library: "Library", diary: "Diary" },
@@ -31,6 +48,21 @@ export const shell = area({
     theme: "Theme",
     themes: { dark: "Dark", light: "Light", system: "System" },
     language: "Language",
+    icon: "Icon",
+    icons: { night: "Night", day: "Day" },
+    iconHint: "The picture in the Dock; the Finder and Launchpad show the main one",
     signOut: "Sign out",
+    parts: {
+      page: "Page",
+      player: "Player",
+      queue: "Queue",
+      lyrics: "Lyrics",
+      keys: "Keyboard shortcuts",
+      desk: "“Tune the mix”",
+      sound: "“Sound”",
+      command: "Command line",
+      full: "“Now playing”",
+      storage: "“Storage”",
+    },
   },
 });

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { useT } from "@/i18n";
 
 interface VolumeSliderProps {
   value: number;
@@ -6,6 +7,7 @@ interface VolumeSliderProps {
 }
 
 export function VolumeSlider({ value, onChange }: VolumeSliderProps) {
+  const t = useT();
   const [dragging, setDragging] = useState(false);
 
   const valueAt = (event: PointerEvent<HTMLDivElement>) => {
@@ -32,7 +34,7 @@ export function VolumeSlider({ value, onChange }: VolumeSliderProps) {
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Громкость"
+      aria-label={t.player.bar.volume}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}

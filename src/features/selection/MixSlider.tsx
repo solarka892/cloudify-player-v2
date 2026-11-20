@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 import { NOVELTY_STEPS } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 
 // «Знакомое ↔ новое»: thirteen stops, from only what you know to only what is
 // new. A real slider: drag it, click a place, or use the arrows, Home and End.
@@ -17,6 +18,7 @@ export function MixSlider({
   label: string;
   onChange: (value: number) => void;
 }) {
+  const t = useT();
   const rail = useRef<HTMLDivElement>(null);
   const share = value / NOVELTY_STEPS;
 
@@ -61,12 +63,12 @@ export function MixSlider({
       <span
         className={`font-bold text-[13.5px] ${value * 3 <= NOVELTY_STEPS ? "text-fg" : "text-fg-muted"}`}
       >
-        Знакомое
+        {t.selection.slider.familiar}
       </span>
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Знакомое или новое"
+        aria-label={t.selection.slider.name}
         aria-valuemin={0}
         aria-valuemax={NOVELTY_STEPS}
         aria-valuenow={value}
@@ -100,7 +102,7 @@ export function MixSlider({
       <span
         className={`font-bold text-[13.5px] ${value * 3 >= NOVELTY_STEPS * 2 ? "text-fg" : "text-fg-muted"}`}
       >
-        Новое
+        {t.selection.slider.new}
       </span>
     </div>
   );

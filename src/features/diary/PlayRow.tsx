@@ -2,7 +2,9 @@ import { AudioLines, Heart, Pause, Play as PlayIcon, Repeat, ThumbsUp, X } from 
 import type { Play } from "@/api/types";
 import { clockOf, type Ending, endingOf, sourceWords } from "@/features/diary/days";
 import { useOpener } from "@/features/library/nav";
+import { uploaderName } from "@/features/names/store";
 import { usePlayer } from "@/features/player/store";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 
 const round =
@@ -10,6 +12,7 @@ const round =
 
 /** How far it got, as a short bar, and how it ended, in words. */
 function EndingCell({ ending, liked, more }: { ending: Ending; liked: boolean; more: boolean }) {
+  const t = useT();
   const share = Math.max(0.04, Math.min(1, ending.share));
   return (
     <span
@@ -31,15 +34,15 @@ function EndingCell({ ending, liked, more }: { ending: Ending; liked: boolean; m
       </span>
       <span className="flex min-w-0 items-center gap-1">
         <span className="truncate">{ending.text}</span>
-        {ending.again && <Repeat className="size-[13px] shrink-0" aria-label="и включил ещё раз" />}
+        {ending.again && <Repeat className="size-[13px] shrink-0" aria-label={t.diary.again} />}
         {liked && (
-          <Heart className="size-[13px] shrink-0 fill-glow-1 text-glow-1" aria-label="лайкнул" />
+          <Heart
+            className="size-[13px] shrink-0 fill-glow-1 text-glow-1"
+            aria-label={t.diary.liked}
+          />
         )}
         {more && (
-          <ThumbsUp
-            className="size-[13px] shrink-0 text-glow-1"
-            aria-label="попросил больше такого"
-          />
+          <ThumbsUp className="size-[13px] shrink-0 text-glow-1" aria-label={t.diary.more} />
         )}
       </span>
     </span>
@@ -75,12 +78,14 @@ export function PlayRow({
   onPlay: () => void;
   onForget: () => void;
 }) {
+  const t = useT();
   const open = useOpener();
   const playing = usePlayer((s) => s.playing);
   const artist = play.track.user;
   const left = play.outcome === "skipped" || play.outcome === "rejected";
   const source = sourceWords(play.source);
   const sounding = now && playing;
+  const press = sounding ? t.diary.row.pause : now ? t.diary.row.resume : t.diary.row.playFrom;
 
   return (
     <div
@@ -90,7 +95,7 @@ export function PlayRow({
       <button
         type="button"
         onClick={onPlay}
-        aria-label={`${sounding ? "Пауза" : now ? "Играть" : "Слушать отсюда"}: ${play.track.title}`}
+        aria-label={press(play.track.title)}
         className="absolute inset-0 rounded-xl"
       />
       <span className="pointer-events-none relative text-right font-bold text-[12.5px] text-fg-faint tabular-nums">
@@ -129,7 +134,7 @@ export function PlayRow({
             onClick={() => open.artist(artist)}
             className="pointer-events-auto mt-0.5 block max-w-full truncate rounded text-left font-semibold text-[13px] text-fg-muted transition-colors hover:text-fg"
           >
-            {artist.username}
+            {uploaderName(artist)}
           </button>
         )}
       </span>
@@ -138,7 +143,7 @@ export function PlayRow({
         {play.added && (
           <>
             {source ? " · " : ""}
-            <span className="text-glow-1">ты добавил</span>
+            <span className="text-glow-1">{t.diary.added}</span>
           </>
         )}
       </span>
@@ -152,8 +157,8 @@ export function PlayRow({
       <button
         type="button"
         onClick={onForget}
-        aria-label={`Убрать из дневника: ${play.track.title}`}
-        title="Убрать из дневника"
+        aria-label={t.diary.row.forget(play.track.title)}
+        title={t.diary.row.forgetHint}
         className={`${round} relative opacity-0 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100`}
       >
         <X className="size-[17px]" aria-hidden="true" />

@@ -23,6 +23,7 @@ import { ArtistName } from "@/features/names/ArtistName";
 import { useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { stateBadge } from "@/ui/trackState";
 
@@ -54,6 +55,7 @@ export function TrackTile({
   onPoint: () => void;
   onLike: () => void;
 }) {
+  const t = useT();
   const more = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const badge = stateBadge(track);
@@ -76,7 +78,7 @@ export function TrackTile({
           onClick={onPlay}
           onMouseEnter={onPoint}
           onFocus={onPoint}
-          aria-label={`${isNow && playing ? "Пауза" : "Слушать"}: ${track.title}${badge ? `, ${badge}` : ""}`}
+          aria-label={t.library.tile.play(track.title, isNow && playing, badge)}
           className="absolute inset-0 rounded-xl"
         >
           <Artwork
@@ -104,7 +106,7 @@ export function TrackTile({
         )}
         {track.access.preview && !off && (
           <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-black/65 px-1.5 py-1 font-extrabold text-[10.5px] text-white/90 leading-none">
-            Go+ · 30 с
+            {t.library.tile.preview}
           </span>
         )}
         {/* Saved or on its way: a small mark in the corner, always in sight (Go+, which owns that corner, is never saved). */}
@@ -138,8 +140,12 @@ export function TrackTile({
               onLike();
             }}
             aria-pressed={liked}
-            aria-label={liked ? `Убрать из лайков: ${track.title}` : `В лайки: ${track.title}`}
-            title={liked ? "Убрать из лайков" : "В лайки"}
+            aria-label={
+              liked
+                ? t.library.tile.unlikeTrack(track.title)
+                : t.library.tile.likeTrack(track.title)
+            }
+            title={liked ? t.library.tile.unlike : t.library.tile.like}
             className={round}
           >
             <Heart
@@ -153,8 +159,8 @@ export function TrackTile({
             onClick={() => setMenu((value) => !value)}
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={`Ещё: ${track.title}`}
-            title="Ещё"
+            aria-label={t.library.tile.moreFor(track.title)}
+            title={t.library.tile.more}
             className={round}
           >
             <Ellipsis className="size-[18px]" aria-hidden="true" />
@@ -163,7 +169,9 @@ export function TrackTile({
       </div>
       <div className={`pt-2.5 leading-tight ${off ? "opacity-45" : ""}`}>
         <b
-          title={name.fixed ? `${name.title} · загружено как «${name.uploaded.title}»` : name.title}
+          title={
+            name.fixed ? t.library.tile.uploadedAs(name.title, name.uploaded.title) : name.title
+          }
           className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
         >
           {name.title}

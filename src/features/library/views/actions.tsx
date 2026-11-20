@@ -4,7 +4,7 @@ import { Chips } from "@/features/library/Chips";
 import { shuffleLikes } from "@/features/library/play";
 import { useAllLikes } from "@/features/library/queries";
 import { FilterField, type Loading, primaryButton, StageActions } from "@/features/library/Stage";
-import { formatCount } from "@/ui/format";
+import { useT } from "@/i18n";
 
 /**
  * What every section starts with: the white «Перемешать» pill and the filter,
@@ -50,11 +50,12 @@ export function SectionTop({
 
 /** The library's own big button: every like, really all of them, in a fresh order. */
 export function useShuffleAllLikes(me: Me) {
+  const t = useT();
   const likes = useAllLikes();
   const tracks = likes.items.map((like) => like.track);
   const count = likes.complete ? tracks.length : me.user.likesCount;
   return {
-    label: count ? `Перемешать все ${formatCount(count)}` : "Перемешать все",
+    label: t.library.shuffle.all(count),
     run: () => shuffleLikes(tracks, "", likes.complete),
     disabled: tracks.length === 0,
   };

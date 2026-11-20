@@ -4,6 +4,7 @@ import type { Playlist, Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { tr } from "@/i18n";
 
 // Your own playlists changed from the app. Each says what happened in the
 // player's notice line; a refusal (SoundCloud's bot filter can refuse any
@@ -27,19 +28,20 @@ export function useCreatePlaylist(onMade?: ((playlist: Playlist) => void) | unde
       createPlaylist(input.title, input.isPublic, input.track ? [input.track.id] : []),
     onSuccess: (playlist, input) => {
       refresh();
+      const done = tr().playlists.done;
       say(
-        input.track
-          ? `Плейлист «${playlist.title}» готов, «${input.track.title}» в нём`
-          : `Плейлист «${playlist.title}» готов`,
+        input.track ? done.madeWith(playlist.title, input.track.title) : done.made(playlist.title),
       );
       onMade?.(playlist);
     },
-    onError: (error, input) =>
+    onError: (error, input) => {
+      const failed = tr().playlists.failed.create;
       actionFailed(
         "playlist-create",
-        actionWords("Плейлист не создался", `«${input.title.trim()}» не появился.`, error),
+        actionWords(failed.title, failed.what(input.title.trim()), error),
         error,
-      ),
+      );
+    },
   });
 }
 
@@ -50,18 +52,19 @@ export function useAddToPlaylist() {
       addToPlaylist(input.playlist.id, input.track.id),
     onSuccess: (added, { playlist, track }) => {
       refresh(playlist.id);
+      const done = tr().playlists.done;
       say(
-        added
-          ? `«${track.title}» — в «${playlist.title}»`
-          : `«${track.title}» уже есть в «${playlist.title}»`,
+        added ? done.added(track.title, playlist.title) : done.already(track.title, playlist.title),
       );
     },
-    onError: (error, { playlist, track }) =>
+    onError: (error, { playlist, track }) => {
+      const failed = tr().playlists.failed.add;
       actionFailed(
         `playlist-add:${playlist.id}`,
-        actionWords("Трек не добавился", `«${track.title}» не попал в «${playlist.title}».`, error),
+        actionWords(failed.title, failed.what(track.title, playlist.title), error),
         error,
-      ),
+      );
+    },
   });
 }
 
@@ -72,14 +75,16 @@ export function useRenamePlaylist() {
       renamePlaylist(input.playlist.id, input.title),
     onSuccess: (_, { playlist, title }) => {
       refresh(playlist.id);
-      say(`Теперь он называется «${title.trim()}»`);
+      say(tr().playlists.done.renamed(title.trim()));
     },
-    onError: (error, { playlist }) =>
+    onError: (error, { playlist }) => {
+      const failed = tr().playlists.failed.rename;
       actionFailed(
         `playlist-rename:${playlist.id}`,
-        actionWords("Название не поменялось", `«${playlist.title}» остался как был.`, error),
+        actionWords(failed.title, failed.what(playlist.title), error),
         error,
-      ),
+      );
+    },
   });
 }
 
@@ -89,14 +94,16 @@ export function useDeletePlaylist(onGone?: () => void) {
     mutationFn: (playlist: Playlist) => deletePlaylist(playlist.id),
     onSuccess: (_, playlist) => {
       refresh(playlist.id);
-      say(`«${playlist.title}» удалён`);
+      say(tr().playlists.done.deleted(playlist.title));
       onGone?.();
     },
-    onError: (error, playlist) =>
+    onError: (error, playlist) => {
+      const failed = tr().playlists.failed.remove;
       actionFailed(
         `playlist-delete:${playlist.id}`,
-        actionWords("Плейлист не удалился", `«${playlist.title}» остался на месте.`, error),
+        actionWords(failed.title, failed.what(playlist.title), error),
         error,
-      ),
+      );
+    },
   });
 }

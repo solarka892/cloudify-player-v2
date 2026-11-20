@@ -10,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
 import { onEdges, onMac } from "@/features/player/hotkeys";
-import { formatCount } from "@/ui/format";
+import { tr, useT } from "@/i18n";
 
 // The library's parts that every section shares: the opened name on the
 // light, a row of actions that sticks under the top bar, the filter, and the
@@ -222,6 +222,7 @@ export function wayOf(scrollTop: number, scrollHeight: number, clientHeight: num
  * list is still arriving, it stays at the end until the rest is in.
  */
 function JumpButton({ loading }: { loading: Loading | null }) {
+  const t = useT();
   const scroller = useScrollRoot();
   const overlay = usePageOverlay();
   const arrow = useRef<HTMLSpanElement>(null);
@@ -291,11 +292,11 @@ function JumpButton({ loading }: { loading: Loading | null }) {
   }, [way]);
 
   if (!overlay) return null;
-  const label = way === "up" ? "В начало списка" : "В конец списка";
+  const label = way === "up" ? t.library.stage.toStart : t.library.stage.toEnd;
   const key = way === "up" ? (onMac ? "fn ←" : "Home") : onMac ? "fn →" : "End";
   const title =
     arriving && way === "down" && loading
-      ? `${label} — загружено ${formatCount(loading.done)} из ${formatCount(loading.total)}`
+      ? t.library.stage.toEndLoading(loading.done, loading.total)
       : `${label} (${key})`;
   return createPortal(
     <button
@@ -331,7 +332,7 @@ export const asideCover =
 
 /** «120 из 1 312» for the filter field, or nothing while it is empty. */
 export function foundLine(filtering: boolean, shown: number, total: number): string | null {
-  return filtering ? `${formatCount(shown)} из ${formatCount(total)}` : null;
+  return filtering ? tr().library.stage.found(shown, total) : null;
 }
 
 export const primaryButton =
@@ -353,6 +354,7 @@ export function FilterField({
   /** How much matched, said inside the field: «120 из 1 312». */
   found?: string | null;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -401,7 +403,7 @@ export function FilterField({
             onChange("");
             input.current?.focus();
           }}
-          aria-label="Очистить"
+          aria-label={t.library.stage.clear}
           className="grid size-7 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
         >
           <X className="size-4" aria-hidden="true" />
@@ -425,5 +427,6 @@ export function StageNote({ text }: { text: string }) {
 
 /** Nothing matched the filter. */
 export function NoMatch({ query }: { query: string }) {
-  return <StageNote text={`Ничего не нашлось по «${query.trim()}». Попробуй часть слова.`} />;
+  const t = useT();
+  return <StageNote text={t.library.stage.noMatch(query.trim())} />;
 }

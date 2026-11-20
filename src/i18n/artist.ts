@@ -1,8 +1,106 @@
 import { area } from "@/i18n/area";
 
-// The words of src/features/artist (filled in as the part is translated).
+// An artist's own page: its buttons, its tabs, what they pinned, and the
+// artists their listeners also like.
 
 export const artist = area({
-  ru: {},
-  en: {},
+  ru: {
+    onSoundCloud: "Артист на SoundCloud",
+    radio: "Радио артиста",
+    playPopular: "Слушать популярное",
+    follow: "Подписаться",
+    following: "Ты подписан",
+    copyLink: "Скопировать ссылку",
+    linkCopied: "Ссылка на артиста скопирована",
+    linkFailed: "Не получилось скопировать ссылку",
+    sections: "Разделы артиста",
+    section: "Раздел артиста",
+    tabs: {
+      popular: "Популярное",
+      tracks: "Треки",
+      albums: "Альбомы",
+      playlists: "Плейлисты",
+      reposts: "Репосты",
+    },
+    find: {
+      popular: "Найти в популярном",
+      tracks: "Найти в треках",
+      albums: "Найти в альбомах",
+      playlists: "Найти в плейлистах",
+      reposts: "Найти в репостах",
+    },
+    /** A tab's wall, named for a label read aloud: «Треки: lena.wav». */
+    wall: {
+      popular: (name: string) => `Популярное: ${name}`,
+      tracks: (name: string) => `Треки: ${name}`,
+      albums: (name: string) => `Альбомы: ${name}`,
+      playlists: (name: string) => `Плейлисты: ${name}`,
+      reposts: (name: string) => `Репосты: ${name}`,
+    },
+    /** What a tab says when the artist has nothing there. */
+    empty: {
+      popular: "У артиста пока нет треков, которые SoundCloud отдаёт.",
+      tracks: "Артист пока ничего не выложил.",
+      albums: "Альбомов у артиста нет.",
+      playlists: "Плейлистов у артиста нет.",
+      reposts: "Артист ничего не репостил.",
+    },
+    repostedPlaylists: (name: string) => `Плейлисты в репостах ${name}`,
+    /** The queue the reposts tab plays. */
+    repostsOf: (name: string) => `Репосты ${name}`,
+    pinned: "Закреплено",
+    pinnedName: "Закреплённое",
+    pinnedOf: (name: string) => `Закреплено: ${name}`,
+    pinnedPlaylists: (name: string) => `Закреплённые плейлисты ${name}`,
+    related: "Похожие артисты",
+    relatedTo: (name: string) => `Похожие на ${name}`,
+  },
+  en: {
+    onSoundCloud: "An artist on SoundCloud",
+    radio: "Artist radio",
+    playPopular: "Play popular tracks",
+    follow: "Follow",
+    following: "Following",
+    copyLink: "Copy link",
+    linkCopied: "Artist link copied",
+    linkFailed: "Couldn't copy the link",
+    sections: "Artist sections",
+    section: "Artist section",
+    tabs: {
+      popular: "Popular",
+      tracks: "Tracks",
+      albums: "Albums",
+      playlists: "Playlists",
+      reposts: "Reposts",
+    },
+    find: {
+      popular: "Find in popular",
+      tracks: "Find in tracks",
+      albums: "Find in albums",
+      playlists: "Find in playlists",
+      reposts: "Find in reposts",
+    },
+    wall: {
+      popular: (name: string) => `Popular: ${name}`,
+      tracks: (name: string) => `Tracks: ${name}`,
+      albums: (name: string) => `Albums: ${name}`,
+      playlists: (name: string) => `Playlists: ${name}`,
+      reposts: (name: string) => `Reposts: ${name}`,
+    },
+    empty: {
+      popular: "SoundCloud has no tracks from this artist to show yet.",
+      tracks: "The artist hasn't posted anything yet.",
+      albums: "The artist has no albums.",
+      playlists: "The artist has no playlists.",
+      reposts: "The artist hasn't reposted anything.",
+    },
+    repostedPlaylists: (name: string) => `Playlists reposted by ${name}`,
+    repostsOf: (name: string) => `Reposts by ${name}`,
+    pinned: "Pinned",
+    pinnedName: "Pinned items",
+    pinnedOf: (name: string) => `Pinned: ${name}`,
+    pinnedPlaylists: (name: string) => `Pinned playlists: ${name}`,
+    related: "Related artists",
+    relatedTo: (name: string) => `Similar to ${name}`,
+  },
 });

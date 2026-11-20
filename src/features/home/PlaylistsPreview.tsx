@@ -8,7 +8,8 @@ import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { canPlay } from "@/features/selection/engine";
-import { formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
+import { formatCount } from "@/ui/format";
 import { Mosaic } from "@/ui/Mosaic";
 
 const SHOWN = 2;
@@ -23,19 +24,21 @@ export function PlaylistsPreview({
   onAll: () => void;
   className?: string;
 }) {
+  const t = useT();
+  const words = t.home.playlists;
   const playlists = usePlaylists();
   const say = usePlayer((s) => s.say);
   const open = useMutation({
     mutationFn: (item: Playlist) => fetchPlaylist(item.id),
     onSuccess: (full) => {
       const tracks = (full.tracks ?? []).filter(canPlay);
-      if (tracks.length === 0) say(`В «${full.title}» нет треков, которые здесь играют`);
+      if (tracks.length === 0) say(words.nothingPlays(full.title));
       else usePlayer.getState().playQueue(tracks, 0, { kind: "playlist", title: full.title });
     },
     onError: (error, item) =>
       actionFailed(
         "play-playlist",
-        actionWords("Плейлист не включился", `«${item.title}» не загрузился.`, error),
+        actionWords(words.didNotStart, words.didNotLoad(item.title), error),
         error,
       ),
   });
@@ -45,7 +48,7 @@ export function PlaylistsPreview({
     <section aria-labelledby="playlists-title" className={className}>
       <SectionHeader
         id="playlists-title"
-        title="Плейлисты"
+        title={words.title}
         count={count !== null ? formatCount(count) : null}
         onAll={onAll}
       />
@@ -54,7 +57,7 @@ export function PlaylistsPreview({
       ) : playlists.isPending ? (
         <PlaylistsSkeleton />
       ) : items.length === 0 ? (
-        <SectionProblem text="Своих плейлистов пока нет. Собери первый на SoundCloud — он появится здесь." />
+        <SectionProblem text={words.empty} />
       ) : (
         <div className="mt-[18px] grid grid-cols-2 gap-3.5">
           {items.slice(0, SHOWN).map((item) => {
@@ -70,7 +73,7 @@ export function PlaylistsPreview({
                 <Mosaic playlist={item} className="w-full rounded-xl" />
                 <b className="mt-2 block truncate font-extrabold text-[14px]">{item.title}</b>
                 <span className="font-bold text-[12.5px] text-fg-faint">
-                  {item.trackCount} {plural(item.trackCount, ["трек", "трека", "треков"])}
+                  {t.common.tracks(item.trackCount)}
                 </span>
               </button>
             );

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Message } from "@/api/types";
 import {
   agoWords,
@@ -6,9 +6,13 @@ import {
   chatOrder,
   clock,
   dayTitle,
+  groupTitle,
   runsByDay,
   whenWords,
 } from "@/features/inbox/days";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 /** An ISO time at a moment on this computer's clock (November is month 10). */
 const at = (day: number, hour: number, minute = 0, month = 10, year = 2026) =>
@@ -29,6 +33,14 @@ describe("days of the inbox", () => {
     expect(dayTitle("2026-10-31", new Date(2026, 10, 1, 9))).toBe("Вчера");
   });
 
+  it("are named in English too", () => {
+    useLang.setState({ lang: "en" });
+    expect(dayTitle("2026-11-12", NOW)).toBe("Today");
+    expect(dayTitle("2026-11-04", NOW)).toBe("November 4");
+    expect(groupTitle("", NOW)).toBe("No date");
+    expect(agoWords(at(12, 14, 55), NOW)).toBe("5 min ago");
+  });
+
   it("group newest first, with what has no date last", () => {
     const items = [
       { id: "old", at: at(4, 12) },
@@ -38,8 +50,8 @@ describe("days of the inbox", () => {
       { id: "morning", at: at(12, 8) },
       { id: "garbled", at: "not a time" },
     ];
-    const groups = byDay(items, (item) => item.at, NOW);
-    expect(groups.map((g) => [g.title, g.items.map((i) => i.id)])).toEqual([
+    const groups = byDay(items, (item) => item.at);
+    expect(groups.map((g) => [groupTitle(g.key, NOW), g.items.map((i) => i.id)])).toEqual([
       ["Сегодня", ["now", "morning"]],
       ["Вчера", ["night"]],
       ["4 ноября", ["old"]],
@@ -92,8 +104,8 @@ describe("a conversation", () => {
       message("b?", null),
       message("c", at(12, 14)),
     ];
-    const runs = runsByDay(ordered, (m) => m.sentAt, NOW);
-    expect(runs.map((r) => [r.title, r.items.map((m) => m.id)])).toEqual([
+    const runs = runsByDay(ordered, (m) => m.sentAt);
+    expect(runs.map((r) => [dayTitle(r.key, NOW), r.items.map((m) => m.id)])).toEqual([
       ["10 ноября", ["a", "b", "b?"]],
       ["Сегодня", ["c"]],
     ]);

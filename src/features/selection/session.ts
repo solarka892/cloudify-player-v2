@@ -28,6 +28,7 @@ import {
   rememberSkip,
   skippedTracks,
 } from "@/features/selection/skipped";
+import { tr } from "@/i18n";
 
 // «Подборка» while it plays: the mood, the order's seed, what was pressed this
 // session («больше такого», «не то», early skips) and why each queued track was
@@ -182,12 +183,13 @@ function options(): QueueOptions {
         steer({ kind: "less", track, from: fromOf(track), at: Date.now() });
         rememberSkip(track.id);
         useSelectionSession.setState((s) => ({ skips: s.skips + 1 }));
+        const said = tr().selection.said;
         usePlayer
           .getState()
           .say(
-            `«${track.title}» — больше не предложу, и похожего меньше`,
-            { label: "Вернуть", run: () => takeBackNotThis(track) },
-            "Не то — убрал",
+            said.notThis(track.title),
+            { label: said.undo, run: () => takeBackNotThis(track) },
+            said.notThisShort,
           );
       } else if (reason === "skip" && position < EARLY_SKIP_SECONDS) {
         steer({ kind: "skip", track, from: fromOf(track), at: Date.now() });
@@ -328,17 +330,18 @@ export function moreLikeThis() {
   const track = player.queue[player.index]?.track;
   if (!track) return;
   const s = useSelectionSession.getState();
+  const said = tr().selection.said;
   if (s.steers.some((press) => press.kind === "more" && press.track.id === track.id)) {
-    player.say(`Уже ищу больше такого, как «${track.title}»`);
+    player.say(said.alreadyMore(track.title));
     return;
   }
   steer({ kind: "more", track, from: fromOf(track), at: Date.now() });
   noteMore(track.id, true);
   rebuild();
   player.say(
-    `Дальше — больше похожего на «${track.title}»`,
-    { label: "Вернуть", run: () => takeBackMore(track) },
-    "Больше такого",
+    said.more(track.title),
+    { label: said.undo, run: () => takeBackMore(track) },
+    said.moreShort,
   );
   // Its own radio and related tracks join as soon as SoundCloud answers.
   void fetchMore(track).then((pools) => {

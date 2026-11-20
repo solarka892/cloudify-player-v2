@@ -24,10 +24,9 @@ import { DeletePanel, RenamePanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { usePlaylistLike } from "@/features/social/playlistLikes";
 import { useRepost } from "@/features/social/reposts";
-import { formatCount, formatLength, plural } from "@/ui/format";
+import { useT } from "@/i18n";
+import { formatLength } from "@/ui/format";
 import { Mosaic } from "@/ui/Mosaic";
-
-const TRACKS = ["трек", "трека", "треков"] as const;
 
 /** One playlist or album, opened: every track as a wall of covers, on its own cover's light. */
 export function PlaylistView({
@@ -40,6 +39,8 @@ export function PlaylistView({
   /** The way back to where it was opened from. */
   back: { label: string; onClick: () => void };
 }) {
+  const t = useT();
+  const words = t.library.playlist;
   const full = usePlaylist(known);
   const playlist = full.data ?? known;
   const tracks = useMemo(() => full.data?.tracks ?? [], [full.data]);
@@ -51,7 +52,7 @@ export function PlaylistView({
   const say = usePlayer((s) => s.say);
   const heart = usePlaylistLike(playlist);
   const repost = useRepost({ kind: "playlist", id: playlist.id, title: playlist.title });
-  const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
+  const kind = playlist.isAlbum ? words.album : words.playlist;
   const mine = playlist.user?.id === me.user.id;
   // SoundCloud's own playlists have no id to like or repost them by.
   const system = isSystemPlaylist(playlist);
@@ -65,16 +66,15 @@ export function PlaylistView({
   const copyLink = () => {
     if (!playlist.permalinkUrl) return;
     navigator.clipboard.writeText(playlist.permalinkUrl).then(
-      () =>
-        say(playlist.isAlbum ? "Ссылка на альбом скопирована" : "Ссылка на плейлист скопирована"),
-      () => say("Не получилось скопировать ссылку"),
+      () => say(playlist.isAlbum ? words.albumLinkCopied : words.playlistLinkCopied),
+      () => say(t.library.copyFailed),
     );
   };
   // Someone else's playlist names its author, who opens; your own needs no name.
   const author = playlist.user && playlist.user.id !== me.user.id ? playlist.user : null;
   const count = playlist.trackCount;
   const size = [
-    `${formatCount(count)} ${plural(count, TRACKS)}`,
+    t.common.tracks(count),
     playlist.durationMs > 0 ? formatLength(playlist.durationMs) : null,
   ]
     .filter(Boolean)
@@ -114,21 +114,21 @@ export function PlaylistView({
           className={primaryButton}
         >
           <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
-          Слушать
+          {words.play}
         </button>
         <button
           type="button"
           disabled={shown.length === 0}
           onClick={() => playShuffled(shown, source)}
-          aria-label="Перемешать"
-          title="Перемешать"
+          aria-label={words.shuffle}
+          title={words.shuffle}
           className={roundButton}
         >
           <Shuffle className="size-5" aria-hidden="true" />
         </button>
         <ListDownloadButton
           tracks={tracks}
-          what={`из «${playlist.title}»`}
+          what={words.from(playlist.title)}
           ready={full.data !== undefined}
         />
         {/* Your own playlist is yours already: a heart and a repost are for someone else's. */}
@@ -139,8 +139,8 @@ export function PlaylistView({
               onClick={heart.toggle}
               disabled={heart.busy}
               aria-pressed={heart.liked}
-              aria-label={heart.liked ? "Убрать из библиотеки" : "В библиотеку"}
-              title={heart.liked ? "Убрать из библиотеки" : "В библиотеку"}
+              aria-label={heart.liked ? words.unlike : words.like}
+              title={heart.liked ? words.unlike : words.like}
               className={roundButton}
             >
               <Heart
@@ -153,8 +153,8 @@ export function PlaylistView({
               onClick={repost.toggle}
               disabled={repost.busy}
               aria-pressed={repost.reposted}
-              aria-label={repost.reposted ? "Убрать репост" : "Репостнуть"}
-              title={repost.reposted ? "Убрать репост" : "Репостнуть"}
+              aria-label={repost.reposted ? words.unrepost : words.repost}
+              title={repost.reposted ? words.unrepost : words.repost}
               className={roundButton}
             >
               <Repeat2
@@ -168,8 +168,8 @@ export function PlaylistView({
           type="button"
           onClick={copyLink}
           disabled={!playlist.permalinkUrl}
-          aria-label="Скопировать ссылку"
-          title="Скопировать ссылку"
+          aria-label={t.library.copyLink}
+          title={t.library.copyLink}
           className={roundButton}
         >
           <Link className="size-5" aria-hidden="true" />
@@ -180,8 +180,8 @@ export function PlaylistView({
               type="button"
               onClick={(event) => toggle("rename", event.currentTarget)}
               aria-expanded={panel?.kind === "rename"}
-              aria-label="Переименовать"
-              title="Переименовать"
+              aria-label={t.playlists.rename.title}
+              title={t.playlists.rename.title}
               className={roundButton}
             >
               <Pencil className="size-5" aria-hidden="true" />
@@ -190,8 +190,8 @@ export function PlaylistView({
               type="button"
               onClick={(event) => toggle("delete", event.currentTarget)}
               aria-expanded={panel?.kind === "delete"}
-              aria-label="Удалить плейлист"
-              title="Удалить плейлист"
+              aria-label={t.playlists.remove.title}
+              title={t.playlists.remove.title}
               className={roundButton}
             >
               <Trash2 className="size-5" aria-hidden="true" />
@@ -212,7 +212,7 @@ export function PlaylistView({
         <FilterField
           value={query}
           onChange={onQuery}
-          placeholder={playlist.isAlbum ? "Найти в альбоме" : "Найти в плейлисте"}
+          placeholder={playlist.isAlbum ? words.findInAlbum : words.findInPlaylist}
           found={foundLine(filtering, shown.length, tracks.length)}
         />
       </StageActions>
@@ -225,7 +225,7 @@ export function PlaylistView({
       ) : full.isPending ? (
         <WallSkeleton count={Math.min(Math.max(count, 6), 24)} />
       ) : tracks.length === 0 ? (
-        <StageNote text={`В «${playlist.title}» пока нет треков, которые SoundCloud отдаёт.`} />
+        <StageNote text={words.empty(playlist.title)} />
       ) : shown.length === 0 ? (
         <NoMatch query={query} />
       ) : (

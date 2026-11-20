@@ -22,14 +22,14 @@ import { Held } from "@/features/problems/Held";
 import { RowsSkeleton, TrackRow } from "@/features/search/TrackRows";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { canPlay } from "@/features/selection/engine";
-import { formatAgo, formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
+import { formatAgo } from "@/ui/format";
 import { Mosaic } from "@/ui/Mosaic";
 
 // «Лента»: what the people you follow posted and reposted, as rows to read
 // (The Read First Rule). A track plays the feed from itself; a playlist opens.
 
 const ROW = 56;
-const TRACKS = ["трек", "трека", "треков"] as const;
 const cell = "font-bold text-[12.5px] text-fg-faint tabular-nums";
 /** The «when» column, as the found rows' date column. */
 const WHEN = "hidden w-[104px] shrink-0 text-right @xl:block";
@@ -53,6 +53,7 @@ function playFeed(tracks: readonly Track[], track: Track) {
 
 /** «Лента» on the home page: the newest first, paged in as the page scrolls. */
 export function Feed() {
+  const t = useT();
   const feed = useFeed();
   const end = useRef<HTMLDivElement>(null);
   useLoadMore(end, feed);
@@ -71,7 +72,7 @@ export function Feed() {
   const failed = feed.error && feed.rows.length === 0;
   return (
     <section aria-labelledby="feed-title" className="@container">
-      <SectionHeader id="feed-title" title="Лента" />
+      <SectionHeader id="feed-title" title={t.home.feed.title} />
       {feed.pending ? (
         <div className="mt-3">
           <RowsSkeleton count={8} />
@@ -79,7 +80,7 @@ export function Feed() {
       ) : failed ? (
         <Held error={feed.error} frames={<RowsSkeleton count={8} />} className="mt-3" />
       ) : feed.rows.length === 0 ? (
-        <SectionProblem text="Лента пока пустая. Подпишись на кого-нибудь на SoundCloud — и здесь появятся их новые треки и репосты." />
+        <SectionProblem text={t.home.feed.empty} />
       ) : (
         <FeedList rows={feed.rows} tracks={tracks} />
       )}
@@ -95,6 +96,7 @@ export function Feed() {
  * so a feed scrolled hundreds deep stays as light as its first page.
  */
 function FeedList({ rows, tracks }: { rows: readonly FeedRow[]; tracks: readonly Track[] }) {
+  const t = useT();
   const scroller = useScrollRoot();
   const list = useRef<HTMLUListElement>(null);
   const [offset, setOffset] = useState(0);
@@ -136,7 +138,7 @@ function FeedList({ rows, tracks }: { rows: readonly FeedRow[]; tracks: readonly
   return (
     <ul
       ref={list}
-      aria-label="Лента"
+      aria-label={t.home.feed.title}
       className="relative -mx-2.5 mt-3"
       style={{ height: virtual.getTotalSize() }}
     >
@@ -192,6 +194,7 @@ function FeedList({ rows, tracks }: { rows: readonly FeedRow[]; tracks: readonly
 
 /** «репост от Маши», «репост от Маши и Пети», «репост от Маши и ещё 2»: each name opens them. */
 function Reposted({ reposters }: { reposters: readonly User[] }) {
+  const words = useT().home.feed;
   const open = useOpener();
   const said = repostNames(reposters);
   if (!said) return null;
@@ -199,10 +202,10 @@ function Reposted({ reposters }: { reposters: readonly User[] }) {
     <span className="flex min-w-0 items-center gap-1 font-bold text-[13px] text-fg-faint">
       <span aria-hidden="true">·</span>
       <Repeat2 className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="shrink-0 whitespace-nowrap">репост от</span>
+      <span className="shrink-0 whitespace-nowrap">{words.repostedBy}</span>
       {said.shown.map((user, i) => (
         <Fragment key={user.id}>
-          {i > 0 && <span className="shrink-0">и</span>}
+          {i > 0 && <span className="shrink-0">{words.and}</span>}
           <button
             type="button"
             onClick={() => open.artist(user)}
@@ -212,7 +215,9 @@ function Reposted({ reposters }: { reposters: readonly User[] }) {
           </button>
         </Fragment>
       ))}
-      {said.more > 0 && <span className="shrink-0 whitespace-nowrap">и ещё {said.more}</span>}
+      {said.more > 0 && (
+        <span className="shrink-0 whitespace-nowrap">{words.andMore(said.more)}</span>
+      )}
     </span>
   );
 }
@@ -233,17 +238,21 @@ function FeedPlaylistRow({
   when: string | null;
   onOpen: () => void;
 }) {
+  const t = useT();
+  const words = t.home.feed;
   const open = useOpener();
   const owner = playlist.user;
   const count = playlist.trackCount;
-  const kind = playlist.isAlbum ? "Альбом" : "Плейлист";
+  const kind = playlist.isAlbum ? words.album : words.playlist;
   return (
     <div className="group/row relative flex h-14 items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/5 hover:bg-tint/5">
       {/* The whole row opens; the names on it sit above this one. */}
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Открыть ${kind.toLowerCase()} «${playlist.title}»`}
+        aria-label={
+          playlist.isAlbum ? words.openAlbum(playlist.title) : words.openPlaylist(playlist.title)
+        }
         className="absolute inset-0 rounded-xl"
       />
       <Mosaic
@@ -277,7 +286,7 @@ function FeedPlaylistRow({
       </span>
       <span className={`pointer-events-none relative ${WHEN} ${cell}`}>{when}</span>
       <span className={`pointer-events-none relative w-[110px] shrink-0 text-right ${cell}`}>
-        {count > 0 ? `${formatCount(count)} ${plural(count, TRACKS)}` : ""}
+        {count > 0 ? t.common.tracks(count) : ""}
       </span>
     </div>
   );

@@ -15,7 +15,7 @@ import {
   startOrder,
   without,
 } from "@/features/player/queue";
-import { formatCount, plural } from "@/ui/format";
+import { tr } from "@/i18n";
 
 export type { QueueEntry } from "@/features/player/queue";
 
@@ -174,39 +174,38 @@ function savedRepeat(): Repeat {
   }
 }
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
-
-/** «Вернул порядок …»: whose order came back. */
+/** «Вернул порядок …»: whose order came back, in the chosen language. */
 function orderOf(source: QueueSource | null): string {
+  const of = tr().player.orderOf;
   switch (source?.kind) {
     case "likes":
-      return "лайков";
+      return of.likes;
     case "playlist":
-      return `«${source.title}»`;
+      return of.playlist(source.title);
     case "reposts":
-      return "репостов";
+      return of.reposts;
     case "history":
-      return "истории";
+      return of.history;
     case "artist":
-      return "популярного";
+      return of.artist;
     case "station":
-      return "радио";
+      return of.station;
     case "search":
-      return "поиска";
+      return of.search;
     case "diary":
-      return "дневника";
+      return of.diary;
     case "feed":
-      return "ленты";
+      return of.feed;
     case "notifications":
-      return "уведомлений";
+      return of.notifications;
     case "messages":
-      return "переписки";
+      return of.messages;
     case "downloads":
-      return "загрузок";
+      return of.downloads;
     case "files":
-      return "своих файлов";
+      return of.files;
     default:
-      return "списка";
+      return of.list;
   }
 }
 
@@ -348,7 +347,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         position: 0,
         startAt: 0,
         ...(reason === "ended"
-          ? { notice: "Очередь доиграла", noticeAction: null, noticeShort: null }
+          ? { notice: tr().player.says.ended, noticeAction: null, noticeShort: null }
           : {}),
       });
     },
@@ -386,8 +385,9 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const beforeKey = s.queue[at + 1]?.key ?? null;
       const originalThen = s.original;
       set(without(s, new Set([key])));
-      get().say(`Убрал «${gone.track.title}»`, {
-        label: "Вернуть",
+      const says = tr().player.says;
+      get().say(says.removed(gone.track.title), {
+        label: says.undo,
         run: () => set((now) => putBack(now, [gone], beforeKey, originalThen)),
       });
     },
@@ -398,12 +398,11 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       if (s.index < 0 || lost.length === 0) return;
       const originalThen = s.original;
       set(without(s, new Set(lost.map((e) => e.key))));
-      get().say(
-        s.options.refill
-          ? `Убрал ${tracksWord(lost.length)} — подборка подберёт новые`
-          : `Очередь очищена: убрал ${tracksWord(lost.length)}`,
-        { label: "Вернуть", run: () => set((now) => putBack(now, lost, null, originalThen)) },
-      );
+      const says = tr().player.says;
+      get().say(s.options.refill ? says.clearedMix(lost.length) : says.cleared(lost.length), {
+        label: says.undo,
+        run: () => set((now) => putBack(now, lost, null, originalThen)),
+      });
     },
 
     move: (key, beforeKey) => set((s) => moveBefore(s, key, beforeKey)),
@@ -418,26 +417,23 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const s = get();
       const now = s.queue[s.index];
       if (!now) return;
+      const t = tr().player;
       if (s.options.refill) {
-        get().say("Подборка и так вперемешку");
+        get().say(t.controls.mixShuffled);
         return;
       }
       if (s.original) {
         set(shuffleOff(s));
-        get().say(`Вернул порядок ${orderOf(s.source)}`);
+        get().say(t.says.orderBack(orderOf(s.source)));
         return;
       }
       const left = s.queue.filter((e) => e.key !== now.key && !e.added && !s.heard.has(e.key));
       if (left.length === 0) {
-        get().say(
-          s.queue.length <= 1
-            ? "Перемешивать нечего: в очереди один трек"
-            : "Перемешивать нечего: всё в очереди уже играло",
-        );
+        get().say(s.queue.length <= 1 ? t.says.shuffleOne : t.says.shufflePlayed);
         return;
       }
       set(shuffleOn(s, s.heard));
-      get().say(`Перемешал всё, что ещё не играло: ${tracksWord(left.length)}`);
+      get().say(t.says.shuffled(left.length));
     },
 
     cycleRepeat: () => {
@@ -455,13 +451,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       } catch {
         // Private storage unavailable: the mode just won't survive a restart.
       }
-      get().say(
-        next === "all"
-          ? "Повтор очереди: после последнего трека — снова первый"
-          : next === "one"
-            ? "Повтор трека: этот трек по кругу"
-            : "Повтор выключен",
-      );
+      get().say(tr().player.says.repeat[next]);
     },
 
     seek: (seconds) => {
@@ -498,7 +488,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         return;
       }
       set((s) => insertNext(s, track));
-      get().say(`Дальше: ${track.title}`);
+      get().say(tr().player.says.playNext(track.title));
     },
 
     say: (notice, action, short) =>

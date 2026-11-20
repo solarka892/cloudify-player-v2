@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { keptCityName } from "@/features/diary/cities";
 import { useDiarySettings } from "@/features/diary/queries";
 import {
   ACTIVITIES,
   type Activity,
   checkWords,
   faded,
-  type Part,
   partOf,
   type Slider,
   strictActivity,
@@ -13,6 +13,7 @@ import {
 } from "@/features/selection/context";
 import { momentChanged } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
+import { useT, type Words } from "@/i18n";
 import { StepSlider } from "@/ui/StepSlider";
 
 // «Сейчас» in «Настроить подборку»: the moment the selection leans on. The
@@ -20,38 +21,27 @@ import { StepSlider } from "@/ui/StepSlider";
 // guessed), the part of the day, the weather (only when turned on), and the
 // check of whether any of it helps.
 
-const PARTS: Readonly<Record<Part, [string, string]>> = {
-  0: ["ночь", "по ночам"],
-  1: ["утро", "по утрам"],
-  2: ["день", "днём"],
-  3: ["вечер", "по вечерам"],
-};
-
-const WEATHER_WORDS: Readonly<Record<string, string>> = {
-  clear: "ясно",
-  clouds: "облачно",
-  rain: "дождь",
-  snow: "снег",
-  fog: "туман",
-  storm: "гроза",
-};
+type MomentWords = Words["selection"]["moment"];
+type Shift = keyof MomentWords["shifts"];
 
 const columnName = "mb-3 font-extrabold text-[13px] text-fg-faint";
 const note = "font-bold text-[12.5px] text-fg-faint leading-snug";
 
-/** Minutes until a slider is back where it was, said plainly. */
-function fadeWords(slider: Slider | null, now: number): string | null {
+/** Minutes until a slider is back where it was; `null` when it already is. */
+function fadeMinutes(slider: Slider | null, now: number): number | null {
   const left = faded(slider, now);
   if (left === 0) return null;
-  const minutes = Math.ceil(30 * Math.log(Math.abs(left) / 0.04));
-  return `вернётся к обычному примерно через ${minutes} мин`;
+  return Math.ceil(30 * Math.log(Math.abs(left) / 0.04));
 }
 
 /** A slider's sentence: «как обычно», «жёстче», «чуть спокойнее». */
-function sliderWords(value: number, less: string, more: string): string {
-  if (value === 0) return "как обычно";
-  const how = Math.abs(value) < 0.4 ? "чуть " : Math.abs(value) > 0.75 ? "намного " : "";
-  return `${how}${value < 0 ? less : more}`;
+function sliderWords(words: MomentWords, value: number, less: Shift, more: Shift): string {
+  if (value === 0) return words.usual;
+  const size = Math.abs(value);
+  return words.degree(
+    words.shifts[value < 0 ? less : more],
+    size < 0.4 ? "slight" : size > 0.75 ? "much" : "plain",
+  );
 }
 
 function Switch({
@@ -76,6 +66,8 @@ function Switch({
 }
 
 export function MomentBlock() {
+  const t = useT();
+  const words = t.selection.moment;
   const hard = useMoment((s) => s.hard);
   const dark = useMoment((s) => s.dark);
   const activity = useMoment((s) => s.activity);
@@ -106,7 +98,8 @@ export function MomentBlock() {
 
   const hardNow = Math.round(faded(hard, now) * 10) / 10;
   const darkNow = Math.round(faded(dark, now) * 10) / 10;
-  const part = PARTS[partOf(now)];
+  const hardWords = sliderWords(words, hardNow, "calmer", "harder");
+  const darkWords = sliderWords(words, darkNow, "lighter", "darker");
   const pick = (id: Activity) => {
     setActivity(activity === id ? null : id);
     momentChanged();
@@ -115,30 +108,30 @@ export function MomentBlock() {
   return (
     <div className="mt-8 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 border-tint/[0.06] border-t pt-6 max-[1179px]:grid-cols-2">
       <div className="min-w-0">
-        <h3 className={columnName}>Настроение сейчас</h3>
+        <h3 className={columnName}>{words.mood}</h3>
         <StepSlider
-          name="Спокойнее или жёстче"
+          name={words.hardName}
           value={hardNow}
           min={-1}
           max={1}
           step={0.1}
-          text={sliderWords(hardNow, "спокойнее", "жёстче")}
-          left="Спокойнее"
-          right="Жёстче"
+          text={hardWords}
+          left={words.calmer}
+          right={words.harder}
           onChange={(value) => {
             setHard(value);
             later();
           }}
         />
         <StepSlider
-          name="Светлее или темнее"
+          name={words.darkName}
           value={darkNow}
           min={-1}
           max={1}
           step={0.1}
-          text={sliderWords(darkNow, "светлее", "темнее")}
-          left="Светлее"
-          right="Темнее"
+          text={darkWords}
+          left={words.lighter}
+          right={words.darker}
           onChange={(value) => {
             setDark(value);
             later();
@@ -146,74 +139,61 @@ export function MomentBlock() {
         />
         <p className={note}>
           {hardNow === 0 && darkNow === 0
-            ? "Сдвинь — и подборка подстроится по самому звуку: энергии и яркости. Сами ползунки за час-полтора вернутся к обычному."
-            : [
-                `Сейчас: ${sliderWords(hardNow, "спокойнее", "жёстче")}, ${sliderWords(darkNow, "светлее", "темнее")}`,
-                fadeWords(Math.abs(hardNow) >= Math.abs(darkNow) ? hard : dark, now),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+            ? words.moodHint
+            : words.moodNow(
+                hardWords,
+                darkWords,
+                fadeMinutes(Math.abs(hardNow) >= Math.abs(darkNow) ? hard : dark, now),
+              )}
         </p>
       </div>
       <div className="min-w-0">
-        <h3 className={columnName}>Чем занят</h3>
+        <h3 className={columnName}>{words.doing}</h3>
         <div className="flex flex-wrap gap-1.5">
-          {ACTIVITIES.map((one) => (
+          {ACTIVITIES.map((id) => (
             <button
-              key={one.id}
+              key={id}
               type="button"
-              aria-pressed={activity === one.id}
-              onClick={() => pick(one.id)}
-              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${activity === one.id ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"}`}
+              aria-pressed={activity === id}
+              onClick={() => pick(id)}
+              className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${activity === id ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"}`}
             >
-              {one.name}
+              {words.activities[id]}
             </button>
           ))}
         </div>
         <p className={`mt-2.5 ${note}`}>
-          {activity
-            ? `${ACTIVITIES.find((one) => one.id === activity)?.line ?? ""}${
-                strictActivity(activity)
-                  ? ". Строго: только то, у чего приложение уже измерило темп и громкость"
-                  : ""
-              }. Приложение само не угадывает — нажми ещё раз, чтобы снять.`
-            : "Скажи, чем занят, — подборка подстроится и запомнит, что ты дослушиваешь за этим."}
+          {activity ? words.activityNote(activity, strictActivity(activity)) : words.noActivity}
         </p>
-        <p className={`mt-3 ${note}`}>
-          Сейчас {part[0]}: подборка тянется к тому, что ты дослушиваешь {part[1]}
-          {selection.momentPlays > 0
-            ? ` (в дневнике таких прослушиваний ${selection.momentPlays})`
-            : " — как только такие прослушивания появятся в дневнике"}
-          .
-        </p>
+        <p className={`mt-3 ${note}`}>{words.partNow(partOf(now), selection.momentPlays)}</p>
       </div>
       <div className="min-w-0">
-        <h3 className={columnName}>Погода и проверка</h3>
+        <h3 className={columnName}>{words.weatherAndCheck}</h3>
         <div className="flex items-start gap-3 py-1">
           <div className="min-w-0 flex-1">
-            <b className="block font-extrabold text-[14px]">Погода</b>
+            <b className="block font-extrabold text-[14px]">{words.weather}</b>
             <span className={note}>
               {!weatherOn
-                ? "Выключена: приложение погоду не спрашивает."
+                ? words.weatherOff
                 : !city
-                  ? "Назови свой город в «Дневнике» — погода спрашивается только для него, без точного места."
+                  ? words.weatherNoCity
                   : weather
-                    ? `${city.name}: ${WEATHER_WORDS[weather.kind] ?? weather.kind}, ${weather.temp > 0 ? "+" : ""}${Math.round(weather.temp)}° — от Open-Meteo, раз в полчаса.`
-                    : "Спрашиваю погоду… Без сети подборка просто обходится без неё."}
+                    ? words.weatherNow(keptCityName(city), weather.kind, weather.temp)
+                    : words.weatherAsking}
             </span>
           </div>
-          <Switch on={weatherOn} label="Погода" onChange={setWeatherOn} />
+          <Switch on={weatherOn} label={words.weather} onChange={setWeatherOn} />
         </div>
         <div className="mt-3 flex items-start gap-3 py-1">
           <div className="min-w-0 flex-1">
-            <b className="block font-extrabold text-[14px]">Проверить, помогает ли</b>
+            <b className="block font-extrabold text-[14px]">{words.checkTitle}</b>
             <span className={note}>
               {checking
-                ? `Неделю подборка учитывает обстановку, неделю нет. ${selection.check ? checkWords(selection.check) : ""}`
-                : "Неделя с обстановкой, неделя без — и честное сравнение, сколько дослушиваешь."}
+                ? words.checking(selection.check ? checkWords(selection.check) : null)
+                : words.checkOff}
             </span>
           </div>
-          <Switch on={checking} label="Проверить, помогает ли обстановка" onChange={setChecking} />
+          <Switch on={checking} label={words.checkName} onChange={setChecking} />
         </div>
       </div>
     </div>

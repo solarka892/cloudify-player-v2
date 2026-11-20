@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { User } from "@/api/types";
 import { useInbox } from "@/features/inbox/store";
 import { useOpener } from "@/features/library/nav";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 
 // What the two inbox panels share: the panel itself, in «Что не так»'s
@@ -24,6 +25,7 @@ export function DropPanel({ label, children }: { label: string; children: ReactN
 
 /** Closes the panel; the keyboard goes back to the round it came from. */
 export function CloseRound() {
+  const t = useT();
   return (
     <button
       type="button"
@@ -32,7 +34,7 @@ export function CloseRound() {
         hide();
         document.querySelector<HTMLElement>(`[data-inbox-round="${open}"]`)?.focus();
       }}
-      aria-label="Закрыть"
+      aria-label={t.common.close}
       className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
     >
       <X className="size-[18px]" aria-hidden="true" />
@@ -66,6 +68,7 @@ export function useOpenPerson(): (user: User) => void {
  * without anyone to open it is a quiet round.
  */
 export function Face({ user, size }: { user: User | null; size: 32 | 40 }) {
+  const t = useT();
   const openPerson = useOpenPerson();
   const box = size === 40 ? "size-10" : "size-8";
   if (!user) return <Artwork url={null} size={100} className={`${box} shrink-0 rounded-full`} />;
@@ -74,7 +77,7 @@ export function Face({ user, size }: { user: User | null; size: 32 | 40 }) {
       type="button"
       tabIndex={-1}
       onClick={() => openPerson(user)}
-      aria-label={`Открыть страницу ${user.username}`}
+      aria-label={t.inbox.openPage(user.username)}
       className={`pointer-events-auto relative shrink-0 rounded-full transition-transform duration-150 hover:scale-[1.04] ${box}`}
     >
       <Artwork url={user.avatarUrl} size={100} className={`${box} rounded-full`} />
@@ -84,8 +87,9 @@ export function Face({ user, size }: { user: User | null; size: 32 | 40 }) {
 
 /** A person's name that opens their page; «Кто-то» when the entry names nobody. */
 export function Name({ user, className = "" }: { user: User | null; className?: string }) {
+  const t = useT();
   const openPerson = useOpenPerson();
-  if (!user) return <span className={className}>Кто-то</span>;
+  if (!user) return <span className={className}>{t.inbox.someone}</span>;
   return (
     <button
       type="button"

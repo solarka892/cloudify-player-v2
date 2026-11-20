@@ -1,7 +1,7 @@
 import { ChevronLeft, LoaderCircle } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Conversation, Message, Track, TrackOrPlaylist } from "@/api/types";
-import { chatOrder, clock, runsByDay, timeOf, whenWords } from "@/features/inbox/days";
+import { chatOrder, clock, dayTitle, runsByDay, timeOf, whenWords } from "@/features/inbox/days";
 import { Cover } from "@/features/inbox/NotificationsPanel";
 import {
   CloseRound,
@@ -15,12 +15,14 @@ import {
 import { useConversations, useThread } from "@/features/inbox/queries";
 import { isUnread } from "@/features/inbox/seen";
 import { useInbox } from "@/features/inbox/store";
+import { thingOf } from "@/features/inbox/words";
 import { useOpener } from "@/features/library/nav";
 import { playInOrder } from "@/features/library/play";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { canPlay } from "@/features/selection/engine";
+import { useT, type Words } from "@/i18n";
 import { stateBadge } from "@/ui/trackState";
 
 // «Сообщения», read only: the conversations, and one of them as a thread in
@@ -28,17 +30,17 @@ import { stateBadge } from "@/ui/trackState";
 // SoundCloud does not let other apps send messages, so a thread ends with one
 // quiet line saying where to answer instead.
 
-export const NO_REPLY =
-  "Ответить можно только на soundcloud.com — SoundCloud не даёт сторонним приложениям отправлять сообщения.";
-
 export function MessagesPanel() {
+  const t = useT();
   const [thread, setThread] = useState<Conversation | null>(null);
   /** The conversation the thread was opened from, to hand the focus back to. */
   const back = useRef<string | null>(null);
   const otherId = thread?.userId ?? null;
   // One panel for both: switching between the list and a thread does not drop it in again.
   return (
-    <DropPanel label={thread ? `Переписка с ${thread.user?.username ?? "Кто-то"}` : "Сообщения"}>
+    <DropPanel
+      label={thread ? t.inbox.chatWith(thread.user?.username ?? t.inbox.someone) : t.inbox.messages}
+    >
       {thread && otherId !== null ? (
         <Thread
           conversation={thread}
@@ -62,18 +64,15 @@ export function MessagesPanel() {
 }
 
 /** What a conversation's last message says, in one line: «Ты: …», or the track it carries. */
-function previewOf(message: Message | null): string {
+function previewOf(message: Message | null, t: Words): string {
   if (!message) return "";
   const line = message.text
     .split("\n")
     .find((part) => part.trim())
     ?.trim();
   const said =
-    line ??
-    (message.item
-      ? `${message.item.kind === "track" ? "Трек" : message.item.isAlbum ? "Альбом" : "Плейлист"} «${message.item.title}»`
-      : "");
-  return message.mine && said ? `Ты: ${said}` : said;
+    line ?? (message.item ? t.inbox.shared(thingOf(message.item), message.item.title) : "");
+  return message.mine && said ? t.inbox.mine(said) : said;
 }
 
 function Inbox({
@@ -83,6 +82,7 @@ function Inbox({
   focusOn: string | null;
   onOpen: (conversation: Conversation) => void;
 }) {
+  const t = useT();
   const list = useConversations();
   const readHere = useInbox((s) => s.readHere);
   const scroller = useRef<HTMLDivElement>(null);
@@ -106,12 +106,7 @@ function Inbox({
     // A page that read as nothing, with more after it: those come in now.
     body = <RowShapes />;
   } else if (list.items.length === 0) {
-    body = (
-      <EmptyNote title="Сообщений нет">
-        Когда тебе напишут на SoundCloud, переписка появится здесь. Ответить можно только на
-        soundcloud.com.
-      </EmptyNote>
-    );
+    body = <EmptyNote title={t.inbox.noMessages}>{t.inbox.noMessagesText}</EmptyNote>;
   } else {
     body = (
       <ul className="pt-1">
@@ -129,7 +124,7 @@ function Inbox({
 
   return (
     <>
-      <PanelHead title="Сообщения" />
+      <PanelHead title={t.inbox.messages} />
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {body}
         {list.items.length > 0 && list.error ? <Held error={list.error} rest /> : null}
@@ -149,9 +144,10 @@ function ConversationRow({
   unread: boolean;
   onOpen: () => void;
 }) {
+  const t = useT();
   const { user, userId, lastMessage } = conversation;
-  const name = user?.username ?? "Кто-то";
-  const preview = previewOf(lastMessage);
+  const name = user?.username ?? t.inbox.someone;
+  const preview = previewOf(lastMessage, t);
   const openable = userId !== null;
   return (
     <li
@@ -165,8 +161,8 @@ function ConversationRow({
         data-conversation={conversation.id}
         onClick={onOpen}
         disabled={!openable}
-        aria-label={`Переписка с ${name}${unread ? ", не прочитано" : ""}${preview ? `: ${preview}` : ""}`}
-        title={openable ? undefined : "SoundCloud не сказал, с кем эта переписка: её не открыть"}
+        aria-label={t.inbox.chatLabel(name, unread, preview)}
+        title={openable ? undefined : t.inbox.nobody}
         className="absolute inset-0 rounded-xl outline-offset-[-2px] disabled:cursor-default"
       />
       <Face user={user} size={40} />
@@ -190,12 +186,12 @@ function ConversationRow({
                   : "font-semibold text-fg-muted"
             }`}
           >
-            {preview || "Открой, чтобы прочитать"}
+            {preview || t.inbox.openToRead}
           </span>
           {unread && (
             <i
               role="img"
-              aria-label="не прочитано"
+              aria-label={t.inbox.unread}
               className="ml-auto size-2 shrink-0 rounded-full bg-glow-1"
             />
           )}
@@ -227,11 +223,12 @@ function Thread({
   userId: number;
   onBack: () => void;
 }) {
+  const t = useT();
   const thread = useThread(userId);
   // The person: as the inbox named them, else as the thread's own messages do.
   const sender = thread.items.find((m) => !m.mine && m.sender)?.sender ?? null;
   const user = conversation.user ?? sender;
-  const name = user?.username ?? "Кто-то";
+  const name = user?.username ?? t.inbox.someone;
   const ordered = useMemo(() => chatOrder(thread.items), [thread.items]);
   const runs = useMemo(() => runsByDay(ordered, (m) => m.sentAt), [ordered]);
   const tracks = useMemo(() => tracksOf(ordered), [ordered]);
@@ -295,18 +292,14 @@ function Thread({
   } else if (empty && hasMore) {
     body = <BubbleShapes />;
   } else if (empty) {
-    body = (
-      <EmptyNote title="Здесь пусто">
-        SoundCloud не отдал ни одного сообщения из этой переписки.
-      </EmptyNote>
-    );
+    body = <EmptyNote title={t.inbox.emptyChat}>{t.inbox.emptyChatText}</EmptyNote>;
   } else {
     body = runs.map((run) => (
       // Keyed by its day alone: older messages of the same day join it without rebuilding it.
-      <section key={run.key || "undated"} aria-label={run.title || undefined}>
-        {run.title && (
+      <section key={run.key || "undated"} aria-label={run.key ? dayTitle(run.key) : undefined}>
+        {run.key && (
           <h3 className="pt-3 pb-1.5 text-center font-bold text-[12.5px] text-fg-faint">
-            {run.title}
+            {dayTitle(run.key)}
           </h3>
         )}
         {run.items.map((message, i) => (
@@ -329,8 +322,8 @@ function Thread({
           ref={backButton}
           type="button"
           onClick={onBack}
-          aria-label="Назад к сообщениям"
-          title="Назад к сообщениям"
+          aria-label={t.inbox.back}
+          title={t.inbox.back}
           className="grid size-8 shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
@@ -355,11 +348,11 @@ function Thread({
             {loadingMore ? (
               <LoaderCircle
                 className="size-4 motion-safe:animate-spin"
-                aria-label="Загружаю раньше"
+                aria-label={t.inbox.loadingEarlier}
               />
             ) : (
               !hasMore &&
-              !thread.error && <span className="font-bold text-[12px]">Начало переписки</span>
+              !thread.error && <span className="font-bold text-[12px]">{t.inbox.chatStart}</span>
             )}
           </div>
         )}
@@ -367,7 +360,7 @@ function Thread({
         {body}
       </div>
       <p className="shrink-0 border-line border-t px-5 py-3 text-center font-bold text-[12.5px] text-fg-faint leading-snug">
-        {NO_REPLY}
+        {t.inbox.noReply}
       </p>
     </>
   );
@@ -435,6 +428,7 @@ function Shared({
   tracks: readonly Track[];
   source: { readonly kind: "messages"; readonly title: string };
 }) {
+  const t = useT();
   const opener = useOpener();
   const track = item.kind === "track" ? item : null;
   const isCurrent = usePlayer((s) => track !== null && currentTrack(s)?.id === track.id);
@@ -451,7 +445,11 @@ function Shared({
     else playInOrder(tracks, source, item);
   };
   const what =
-    item.kind === "track" ? "Слушать" : `Открыть ${item.isAlbum ? "альбом" : "плейлист"}`;
+    isCurrent && playing
+      ? t.inbox.item.pause
+      : item.kind === "track"
+        ? t.inbox.item.play
+        : t.inbox.item.open(item.isAlbum);
 
   return (
     <div className="group/row relative mt-1.5 grid w-[260px] max-w-full grid-cols-[44px_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-ground/30 p-1.5 pr-3 transition-colors duration-150 focus-within:bg-ground/45 hover:bg-ground/45">
@@ -459,7 +457,7 @@ function Shared({
         type="button"
         onClick={press}
         disabled={!playable}
-        aria-label={`${isCurrent && playing ? "Пауза" : what}: ${item.title}${badge ? ` — ${badge}` : ""}`}
+        aria-label={t.inbox.itemLabel(what, item.title, badge)}
         title={playable ? undefined : (badge ?? undefined)}
         className="absolute inset-0 rounded-xl outline-offset-[-2px] disabled:cursor-default"
       />

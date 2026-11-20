@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ApiError } from "@/api/invoke";
 import { Countdown } from "@/features/problems/StatusButton";
 import { isActive, type Problem, useConnection, useProblems } from "@/features/problems/store";
+import { useT } from "@/i18n";
 
 /** The problem a part of the page had: by the error its query threw, or by its own id. */
 function useProblem(error: unknown, id: string | undefined): Problem | null {
@@ -21,6 +22,7 @@ const linkButton =
  * не так». `rest`: the part shows what loaded, and the line is about the rest.
  */
 function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined; rest: boolean }) {
+  const words = useT().problems.held;
   const problem = useProblem(error, id);
   const show = useProblems((s) => s.show);
   const ask = useConnection((s) => s.ask);
@@ -29,7 +31,7 @@ function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined;
     <>
       {" · "}
       <button type="button" onClick={() => show(problem.id)} className={linkButton}>
-        что случилось
+        {words.whatHappened}
       </button>
     </>
   );
@@ -38,7 +40,8 @@ function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined;
     return (
       <>
         <TriangleAlert aria-hidden="true" />
-        Сломалось{whatHappened}
+        {words.crashed}
+        {whatHappened}
       </>
     );
   }
@@ -46,9 +49,9 @@ function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined;
     return (
       <>
         <LogIn aria-hidden="true" />
-        {rest ? "Остальное загрузится" : "Загрузится"} после входа ·{" "}
+        {words.afterSignIn(rest)} ·{" "}
         <button type="button" onClick={() => ask(true)} className={linkButton}>
-          войти снова
+          {words.signInAgain}
         </button>
       </>
     );
@@ -57,23 +60,23 @@ function HeldLine({ error, id, rest }: { error: unknown; id: string | undefined;
     return (
       <>
         <WifiOff aria-hidden="true" />
-        {rest ? "Остальное догрузится" : "Догрузится"}, когда появится сеть
+        {words.whenOnline(rest)}
       </>
     );
   }
   if (problem?.waitUntil !== undefined) {
+    const wait = words.loadsIn(rest);
     return (
       <>
         <Timer aria-hidden="true" />
-        {rest ? "Остальное догрузится" : "Догрузится"} через <Countdown until={problem.waitUntil} />{" "}
-        с
+        {wait.before} <Countdown until={problem.waitUntil} /> {wait.after}
       </>
     );
   }
   return (
     <>
       <TriangleAlert aria-hidden="true" />
-      {rest ? "Загрузилось не всё" : "Не загрузилось"}
+      {words.failed(rest)}
       {whatHappened}
     </>
   );

@@ -1,43 +1,15 @@
 import type { PartOfDay, Play, PlaySource } from "@/api/types";
+import { tr } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
 
 // The diary read the way people remember: by days, and inside a day by its
 // night, morning, day and evening, newest first. A play is placed by the clock
 // where it was played (its own offset), so the evenings of a trip stay evenings.
+// Every word is read from the dictionary when it is asked for.
 
 const MINUTE = 60_000;
-const MONTHS = [
-  "января",
-  "февраля",
-  "марта",
-  "апреля",
-  "мая",
-  "июня",
-  "июля",
-  "августа",
-  "сентября",
-  "октября",
-  "ноября",
-  "декабря",
-];
-const WEEKDAYS = [
-  "воскресенье",
-  "понедельник",
-  "вторник",
-  "среда",
-  "четверг",
-  "пятница",
-  "суббота",
-];
-const PART_NAMES: Record<PartOfDay, string> = {
-  night: "Ночь",
-  morning: "Утро",
-  day: "День",
-  evening: "Вечер",
-};
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The wall clock a play started at, read with the UTC getters. */
 const wall = (play: Play) => new Date(play.startedAt + play.utcOffset * MINUTE);
@@ -79,16 +51,17 @@ function shiftKey(key: string, days: number): string {
 
 /** «Сегодня», «Вчера», else the weekday: «Понедельник». */
 export function dayWord(key: string, today: string): string {
-  if (key === today) return "Сегодня";
-  if (key === shiftKey(today, -1)) return "Вчера";
-  return capital(WEEKDAYS[dateOfKey(key).getUTCDay()] ?? "");
+  const words = tr().diary;
+  if (key === today) return words.today;
+  if (key === shiftKey(today, -1)) return words.yesterday;
+  return words.weekdays[dateOfKey(key).getUTCDay()] ?? "";
 }
 
 /** «4 ноября», with the year once it is not this one: «4 ноября 2025». */
 export function dayDate(key: string, today: string): string {
   const at = dateOfKey(key);
-  const date = `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
-  return key.slice(0, 4) === today.slice(0, 4) ? date : `${date} ${key.slice(0, 4)}`;
+  const year = key.slice(0, 4) === today.slice(0, 4) ? null : at.getUTCFullYear();
+  return tr().diary.date(at.getUTCDate(), at.getUTCMonth(), year);
 }
 
 /** The day of the month alone, for the strip of days. */
@@ -113,14 +86,12 @@ export function daysUpTo(last: string, count: number): string[] {
 
 /** «Ночь на 4-е» (a night belongs to the day it ends in), «Утро», «День», «Вечер». */
 export function partName(part: PartOfDay, key: string): string {
-  return part === "night" ? `Ночь на ${dayNumber(key)}-е` : PART_NAMES[part];
+  return tr().diary.partName(part, dayNumber(key));
 }
 
 /** What the player names a part played again: «ночь на 4-е», «вечер 3 ноября». */
 export function partTitle(part: PartOfDay, key: string, today: string): string {
-  return part === "night"
-    ? partName(part, key).toLowerCase()
-    : `${PART_NAMES[part].toLowerCase()} ${dayDate(key, today)}`;
+  return tr().diary.partTitle(part, dayNumber(key), dayDate(key, today));
 }
 
 /** Light, dusk (the sun under the horizon by up to 6°) or dark, by the sun's height. */
@@ -131,8 +102,6 @@ export function skyOf(sun: number | null): Sky | null {
   return sun > 0 ? "light" : sun > -6 ? "dusk" : "dark";
 }
 
-export const SKY_WORDS: Record<Sky, string> = { light: "светло", dusk: "сумерки", dark: "темно" };
-
 /** A minute of the day as a clock: 462 → «7:42». */
 export function minuteClock(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`;
@@ -141,15 +110,15 @@ export function minuteClock(minutes: number): string {
 /** «9 ч 02 мин»: how long the light lasted. */
 export function lightLength(rise: number, set: number): string {
   const minutes = (set - rise + 1440) % 1440;
-  return `${Math.floor(minutes / 60)} ч ${pad(minutes % 60)} мин`;
+  return tr().diary.lightLength(Math.floor(minutes / 60), minutes % 60);
 }
 
+/** A part of a day; it is named at render (`partName`), in the language of that moment. */
 export interface PartGroup {
   /** `2026-11-04:night`. */
   key: string;
   day: string;
   part: PartOfDay;
-  name: string;
   /** Newest first. */
   plays: Play[];
   /** «00:22–03:41». */
@@ -200,7 +169,6 @@ export function groupDays(plays: readonly Play[]): DayGroup[] {
         key: partKey,
         day: key,
         part,
-        name: partName(part, key),
         plays: [],
         span: "",
         heardMs: 0,
@@ -247,40 +215,42 @@ export interface Ending {
  * stopped, which is how it will be closed.
  */
 export function endingOf(play: Play, live?: { position: number; playing: boolean }): Ending {
+  const words = tr().diary.ending;
   const length = Math.max(1, play.durationMs);
   const at = (ms: number) => formatSeconds(ms / 1000);
   switch (play.outcome) {
     case null: {
       if (!live) return endingOf({ ...play, outcome: "stopped" });
+      const where = at(live.position * 1000);
       return {
         tone: "live",
-        text: `${live.playing ? "играет" : "на паузе"} · ${at(live.position * 1000)}`,
+        text: live.playing ? words.playing(where) : words.paused(where),
         share: (live.position * 1000) / length,
         again: false,
       };
     }
     case "finished":
-      return { tone: "done", text: "дослушал", share: 1, again: false };
+      return { tone: "done", text: words.finished, share: 1, again: false };
     case "again":
-      return { tone: "done", text: "дослушал", share: 1, again: true };
+      return { tone: "done", text: words.finished, share: 1, again: true };
     case "skipped":
       return {
         tone: "left",
-        text: `пропустил на ${at(play.positionMs)}`,
+        text: words.skipped(at(play.positionMs)),
         share: play.positionMs / length,
         again: false,
       };
     case "rejected":
       return {
         tone: "left",
-        text: `«не то» на ${at(play.positionMs)}`,
+        text: words.rejected(at(play.positionMs)),
         share: play.positionMs / length,
         again: false,
       };
     case "stopped":
       return {
         tone: "left",
-        text: `остановил на ${at(play.positionMs)}`,
+        text: words.stopped(at(play.positionMs)),
         share: play.positionMs / length,
         again: false,
       };
@@ -289,38 +259,5 @@ export function endingOf(play: Play, live?: { position: number; playing: boolean
 
 /** Where a play came from, as a row says it: «из лайков», ««ночь на 14-е»». */
 export function sourceWords(source: PlaySource): string {
-  switch (source.kind) {
-    case "selection":
-      return "подборка";
-    case "likes":
-      return "из лайков";
-    case "playlist":
-      return source.title ? `«${source.title}»` : "из плейлиста";
-    case "history":
-      return "из истории";
-    case "reposts":
-      return "из репостов";
-    case "artist":
-      return source.title ? `популярное · ${source.title}` : "популярное артиста";
-    case "station":
-      return source.title ? `радио · ${source.title}` : "радио";
-    case "search":
-      return source.title ? `поиск «${source.title}»` : "из поиска";
-    case "resume":
-      return "с прошлого раза";
-    case "diary":
-      return source.title ? `из дневника · ${source.title}` : "из дневника";
-    case "feed":
-      return "из ленты";
-    case "notifications":
-      return "из уведомлений";
-    case "messages":
-      return source.title ? `из переписки с ${source.title}` : "из сообщений";
-    case "downloads":
-      return "из загрузок";
-    case "files":
-      return "из своих файлов";
-    case "other":
-      return "";
-  }
+  return tr().diary.source[source.kind](source.title);
 }

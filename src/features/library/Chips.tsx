@@ -1,7 +1,7 @@
 import type { Me } from "@/api/types";
 import { useSavedTracks } from "@/features/downloads/store";
 import {
-  SECTION_NAMES,
+  SECTION_IDS,
   type SectionId,
   sectionOf,
   useLibraryNav,
@@ -16,20 +16,8 @@ import {
   useAllReposts,
 } from "@/features/library/queries";
 import { useLocalFiles } from "@/features/local/LocalFilesView";
+import { useT } from "@/i18n";
 import { formatCount } from "@/ui/format";
-
-const ORDER: SectionId[] = [
-  "all",
-  "likes",
-  "playlists",
-  "albums",
-  "reposts",
-  "followings",
-  "stations",
-  "history",
-  "downloads",
-  "files",
-];
 
 /** How much each section holds, as each list arrives. Stations and history have no count. */
 export function useSectionCounts(me: Me): Partial<Record<SectionId, number | null>> {
@@ -58,14 +46,18 @@ export function useSectionCounts(me: Me): Partial<Record<SectionId, number | nul
 
 /** The library's sections as chips, in the home's mood-chip material; the current one is white. */
 export function Chips({ me }: { me: Me }) {
+  const t = useT();
   const view = useLibraryNav((s) => s.view);
   const open = useOpenView();
   const counts = useSectionCounts(me);
   const current = sectionOf(view);
 
   return (
-    <nav aria-label="Разделы библиотеки" className="relative z-10 mt-1 mb-8 flex flex-wrap gap-2">
-      {ORDER.map((id) => {
+    <nav
+      aria-label={t.library.chips.label}
+      className="relative z-10 mt-1 mb-8 flex flex-wrap gap-2"
+    >
+      {SECTION_IDS.map((id) => {
         const count = counts[id];
         return (
           <button
@@ -75,7 +67,7 @@ export function Chips({ me }: { me: Me }) {
             aria-current={view.kind === "section" && current === id ? "page" : undefined}
             className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-[current=page]:bg-pill aria-[current=page]:text-ink aria-[current=page]:shadow-none"
           >
-            {id === "all" ? "Всё" : SECTION_NAMES[id]}
+            {id === "all" ? t.library.chips.all : t.library.sections[id]}
             {count != null && (
               <span className="font-bold text-[12.5px] tabular-nums opacity-55">
                 {formatCount(count)}

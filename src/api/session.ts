@@ -7,11 +7,12 @@ export function session(): Promise<SessionState> {
 }
 
 /**
- * Opens SoundCloud's own sign-in page in a separate window and waits.
- * `null` when the person closed the window without signing in.
+ * Opens SoundCloud's own sign-in page in a separate window, titled `title`
+ * (in the interface's language), and waits. `null` when the person closed the
+ * window without signing in.
  */
-export function signInWithWindow(): Promise<Me | null> {
-  return call<Me | null>("sign_in_with_window");
+export function signInWithWindow(title: string): Promise<Me | null> {
+  return call<Me | null>("sign_in_with_window", { title });
 }
 
 /** The fallback: an `oauth_token` copied from soundcloud.com by hand. */

@@ -7,6 +7,7 @@ import { RowSkeleton, Shelf, TileRow } from "@/features/library/Rows";
 import { PlaylistTile } from "@/features/library/Tiles";
 import { usePlayPlaylist } from "@/features/library/views/CollectionViews";
 import { Held } from "@/features/problems/Held";
+import { useT } from "@/i18n";
 import { formatCount } from "@/ui/format";
 
 /**
@@ -50,15 +51,16 @@ function SoundCloudShelf({
   unfolded: boolean;
   onFold: () => void;
 }) {
+  const t = useT();
   const open = useOpener();
   const { play, busyUrn } = usePlayPlaylist();
-  const title = rowTitle(row);
+  const title = rowTitle(row, t);
   const tile = (playlist: Playlist) => (
     <PlaylistTile
       // SoundCloud's own playlists have no id: the URN tells every tile apart.
       key={playlist.urn}
       playlist={playlist}
-      line={shelfLine(playlist)}
+      line={shelfLine(playlist, t)}
       busy={busyUrn === playlist.urn}
       onOpen={() => open.playlist(playlist)}
       onPlay={() => play(playlist)}

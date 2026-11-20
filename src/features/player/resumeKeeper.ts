@@ -13,6 +13,7 @@ import { useProblems } from "@/features/problems/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { resumeSelection, saveSelection } from "@/features/selection/session";
+import { tr } from "@/i18n";
 
 // «Продолжить с места»: after a restart the queue the last run left is back,
 // paused where it stopped, with where it came from, and nothing plays until
@@ -72,21 +73,8 @@ function blank() {
 function failed(error: unknown, reading: boolean) {
   if (failing) return;
   failing = true;
-  actionFailed(
-    PROBLEM,
-    reading
-      ? actionWords(
-          "Очередь с прошлого раза не открылась",
-          "Плеер начал с пустого места, а музыка играет как обычно.",
-          error,
-        )
-      : actionWords(
-          "Место в очереди не запоминается",
-          "После перезапуска плеер не вспомнит очередь и где ты остановился. Музыка играет как обычно.",
-          error,
-        ),
-    error,
-  );
+  const words = reading ? tr().player.problems.resumeRead : tr().player.problems.resumeWrite;
+  actionFailed(PROBLEM, actionWords(words.title, words.text, error), error);
 }
 
 /** Runs `job` after everything asked before it. */

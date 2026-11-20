@@ -14,3 +14,11 @@ export function appInfo(): Promise<AppInfo> {
 export function isTauri(): boolean {
   return "__TAURI_INTERNALS__" in window;
 }
+
+/** The Dock's two pictures. Mirrors `dock_icon::DockIcon`. */
+export type DockIcon = "night" | "day";
+
+/** Shows the chosen picture in the Dock (macOS; elsewhere nothing happens). */
+export function setDockIcon(icon: DockIcon): Promise<void> {
+  return invoke<void>("set_dock_icon", { icon });
+}

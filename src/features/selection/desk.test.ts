@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Track } from "@/api/types";
 import { sayMix, sourceRows, whatItKnows } from "@/features/selection/desk";
 import { DEFAULT_SETTINGS, type SourceCount, type SourceId } from "@/features/selection/engine";
 import { learn, OUTCOME, type PlayRow } from "@/features/selection/taste";
+import { useLang } from "@/i18n/lang";
 import { formatCount } from "@/ui/format";
 
 const NOW = new Date(2026, 10, 4, 19, 30).getTime();
@@ -87,6 +88,39 @@ describe("sources on the desk", () => {
     expect(line("stations")).toBe("По «Альма-матер», «Кинолента» — их ты дослушал недавно");
     expect(line("winter")).toBe("12 треков, которые ты дослушивал прошлой зимой");
     expect(line("yearAgo")).toBe("Пусто: в эту неделю год назад ты здесь ничего не дослушал");
+  });
+});
+
+describe("the desk in English", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
+  it("says the balance and the sources in English", () => {
+    useLang.setState({ lang: "en" });
+    expect(sayMix(4)).toBe("Every third track is new");
+    expect(sayMix(8)).toBe("Every third track is familiar, the rest are new");
+    const rows = sourceRows({
+      likes: 1312,
+      counts: counts({ likes: 1300 }),
+      settings: DEFAULT_SETTINGS.sources,
+      stations: [seed("Альма-матер", "finished"), seed("Кинолента", "finished")],
+      related: [],
+      plays: 0,
+      since: null,
+      windows: {
+        winter: { from: new Date(2025, 11, 1).getTime(), to: new Date(2026, 2, 1).getTime() },
+        yearAgo: { from: new Date(2025, 10, 1).getTime(), to: new Date(2025, 10, 8).getTime() },
+      },
+      now: NOW,
+    });
+    const row = (id: SourceId) => rows.find((r) => r.id === id);
+    expect(row("likes")?.name).toBe("Likes");
+    expect(row("likes")?.line).toBe("1,312 tracks · recently played ones go last");
+    expect(row("stations")?.line).toBe(
+      "Based on “Альма-матер”, “Кинолента” — you played them to the end recently",
+    );
+    expect(row("winter")?.line).toBe(
+      "Empty: arrives in March 2027 — after your first winter with the diary",
+    );
   });
 });
 

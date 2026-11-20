@@ -6,6 +6,7 @@ import { type Opener, useOpener } from "@/features/library/nav";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { tr, useT } from "@/i18n";
 
 // A soundcloud.com link pasted into the command line opens right here: a
 // track's page, a person's page or a playlist, as if pressed in the app.
@@ -19,7 +20,7 @@ export function looksLikeLink(text: string): boolean {
 
 async function open(link: string, opener: Opener) {
   const say = usePlayer.getState().say;
-  say("Открываю ссылку…");
+  say(tr().command.link.opening);
   try {
     const found = await openLink(link);
     say(null);
@@ -28,16 +29,14 @@ async function open(link: string, opener: Opener) {
     else opener.playlist(found);
   } catch (error) {
     say(null);
-    actionFailed(
-      "open-link",
-      actionWords("Ссылка не открылась", "SoundCloud не открыл эту ссылку.", error),
-      error,
-    );
+    const words = tr().command.link;
+    actionFailed("open-link", actionWords(words.failed, words.failedWhy, error), error);
   }
 }
 
 /** The one row for a pasted link: «Открыть ссылку». `null` for anything else. */
 export function useLinkRow(text: string): Row | null {
+  const t = useT();
   const opener = useOpener();
   return useMemo(() => {
     const link = text.trim();
@@ -45,11 +44,11 @@ export function useLinkRow(text: string): Row | null {
     return {
       id: "open-link",
       kind: "online",
-      title: "Открыть ссылку",
+      title: t.command.link.open,
       line: link,
       icon: Link2,
-      net: "Без сети ссылку не открыть: что за ней, знает SoundCloud",
+      net: t.command.offline.link,
       run: () => void open(link, opener),
     };
-  }, [text, opener]);
+  }, [text, opener, t]);
 }

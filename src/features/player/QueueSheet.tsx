@@ -13,13 +13,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ArtistName } from "@/features/names/ArtistName";
-import { useNameOf, useShownName } from "@/features/names/store";
+import { uploaderName, useNameOf, useShownName } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { type QueueEntry, split } from "@/features/player/queue";
 import { aheadFrom, fromTitle } from "@/features/player/source";
 import { type Repeat, usePlayer } from "@/features/player/store";
+import { useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, formatDuration, formatLength, plural } from "@/ui/format";
+import { formatCount, formatDuration, formatLength } from "@/ui/format";
 import { stateBadge } from "@/ui/trackState";
 
 // «Дальше»: the queue rises out of the player's queue button over whatever is
@@ -41,16 +42,13 @@ type Item =
 const heightOf = (item: Item | undefined) =>
   item?.kind === "row" ? ROW : item?.kind === "head" ? HEAD : END;
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
-
 /** How the queue will really end, said where it ends. */
-function endNote(repeat: Repeat, endless: boolean, anything: boolean): string {
-  if (endless) return "Подборка не кончится: ближе к концу она добавит ещё похожих.";
-  if (repeat === "one") return "Сейчас повтор трека: он играет по кругу, пока не выключишь (R).";
-  if (repeat === "all") return "Потом снова с первого трека: включён повтор очереди.";
-  return anything
-    ? "Потом тишина. R включает повтор, чтобы очередь шла по кругу."
-    : "Дальше ничего нет: когда этот трек кончится, музыка остановится.";
+function endNote(t: Words, repeat: Repeat, endless: boolean, anything: boolean): string {
+  const end = t.player.queue.end;
+  if (endless) return end.endless;
+  if (repeat === "one") return end.one;
+  if (repeat === "all") return end.all;
+  return anything ? end.silence : end.nothing;
 }
 
 interface Drag {
@@ -72,6 +70,7 @@ export function QueueSheet() {
 }
 
 function Sheet() {
+  const t = useT();
   const box = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const queue = usePlayer((s) => s.queue);
@@ -104,12 +103,16 @@ function Sheet() {
     const rows = (list: readonly QueueEntry[]) =>
       list.map((entry): Item => ({ kind: "row", key: entry.key, entry, drag: true }));
     if (parts.mine.length > 0)
-      out.push({ kind: "head", key: "mine", label: "Ты добавил" }, ...rows(parts.mine));
+      out.push({ kind: "head", key: "mine", label: t.player.queue.addedHead }, ...rows(parts.mine));
     if (parts.rest.length > 0)
-      out.push({ kind: "head", key: "rest", label: aheadFrom(source) }, ...rows(parts.rest));
-    out.push({ kind: "end", key: "end", text: endNote(repeat, endless, parts.ahead.length > 0) });
+      out.push({ kind: "head", key: "rest", label: aheadFrom(t, source) }, ...rows(parts.rest));
+    out.push({
+      kind: "end",
+      key: "end",
+      text: endNote(t, repeat, endless, parts.ahead.length > 0),
+    });
     return out;
-  }, [parts, shown, source, repeat, endless]);
+  }, [parts, shown, source, repeat, endless, t]);
 
   /** Where each item starts: rows and names have fixed heights, so the list is known without measuring. */
   const starts = useMemo(() => {
@@ -306,13 +309,15 @@ function Sheet() {
   const tabbable =
     activeKey !== null && items.some((x) => x.key === activeKey) ? activeKey : firstRow;
   const dragged = drag ? movable[drag.from]?.item : null;
+  const words = t.player.queue;
+  const fromLine = fromTitle(t, source);
 
   return (
     <section
       ref={box}
       id="queue-sheet"
       role="dialog"
-      aria-label="Очередь"
+      aria-label={words.title}
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -328,7 +333,7 @@ function Sheet() {
           type="button"
           onClick={toggle}
           disabled={!track}
-          aria-label={playing ? "Пауза" : "Играть"}
+          aria-label={playing ? t.player.controls.pause : t.player.controls.play}
           className="relative size-[72px] rounded-xl"
         >
           <Artwork url={track?.artworkUrl ?? null} size={300} className="size-[72px] rounded-xl" />
@@ -350,7 +355,7 @@ function Sheet() {
             title={nowName?.title}
             className={`block truncate font-extrabold text-[15.5px] leading-tight ${track ? "text-glow-1" : ""}`}
           >
-            {nowName ? nowName.title : "Ничего не играет"}
+            {nowName ? nowName.title : t.player.controls.nothing}
           </b>
           {track?.user && nowName && (
             <ArtistName
@@ -362,17 +367,17 @@ function Sheet() {
           {track && (
             <p className="mt-1.5 font-bold text-[12.5px] text-fg-faint leading-snug">
               {source?.kind === "selection" ? (
-                "Подборка — подбирается сама, пока слушаешь"
+                words.mixLine
               ) : (
                 <>
-                  {fromTitle(source) && `${fromTitle(source)} · `}
-                  {tracksWord(queue.length)} {original ? "вперемешку" : "по порядку"} ·{" "}
+                  {fromLine && `${fromLine} · `}
+                  {words.summary(queue.length, original !== null)} ·{" "}
                   <button
                     type="button"
                     onClick={toggleShuffle}
                     className="rounded font-extrabold text-glow-1 underline-offset-2 hover:underline"
                   >
-                    {original ? "вернуть порядок" : "перемешать"}
+                    {original ? words.unshuffle : words.shuffle}
                   </button>
                 </>
               )}
@@ -382,8 +387,8 @@ function Sheet() {
         <button
           type="button"
           onClick={close}
-          aria-label="Закрыть очередь"
-          title="Закрыть (Q)"
+          aria-label={words.close}
+          title={`${t.common.close} (Q)`}
           className="grid size-8 place-content-center self-start rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
@@ -392,9 +397,9 @@ function Sheet() {
 
       {now && (
         // biome-ignore lint/a11y/useSemanticElements: a group of two toggle buttons, not a form field set
-        <div role="group" aria-label="Что показать" className="flex gap-1.5 px-4 pb-2">
+        <div role="group" aria-label={words.show} className="flex gap-1.5 px-4 pb-2">
           <Toggle on={shown === "ahead"} onClick={() => setTab("ahead")} count={ahead.length}>
-            Дальше
+            {words.upNext}
           </Toggle>
           {parts.before.length > 0 && (
             <Toggle
@@ -402,7 +407,7 @@ function Sheet() {
               onClick={() => setTab("before")}
               count={parts.before.length}
             >
-              {allHeard ? "Уже играло" : "Выше в списке"}
+              {allHeard ? words.played : words.earlier}
             </Toggle>
           )}
         </div>
@@ -460,9 +465,8 @@ function Sheet() {
           </div>
         ) : (
           <div className="px-3 py-7 text-fg-muted leading-normal">
-            <b className="mb-1.5 block font-extrabold text-[15px] text-fg">Очередь пуста</b>
-            Включи что-нибудь — лайки, плейлист или подборку, и здесь будет видно, что играет
-            дальше.
+            <b className="mb-1.5 block font-extrabold text-[15px] text-fg">{words.empty}</b>
+            {words.emptyHint}
           </div>
         )}
       </div>
@@ -470,7 +474,7 @@ function Sheet() {
       {now && (
         <footer className="flex items-center gap-2.5 px-4 pt-2 pb-3">
           <span className="min-w-0 flex-1 truncate font-bold text-[12.5px] text-fg-faint tabular-nums">
-            {ahead.length > 0 && `Впереди ${tracksWord(ahead.length)} · ${formatLength(left)}`}
+            {ahead.length > 0 && words.ahead(ahead.length, formatLength(left))}
           </span>
           <button
             type="button"
@@ -479,7 +483,7 @@ function Sheet() {
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-tint/10 px-3.5 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16] disabled:opacity-40 disabled:hover:bg-tint/10"
           >
             <ListX className="size-4" aria-hidden="true" />
-            Очистить дальше
+            {words.clear}
           </button>
         </footer>
       )}
@@ -581,7 +585,7 @@ function QueueRow({
         onClick={onPlay}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
-        aria-label={`${track.title}${track.user ? ` — ${track.user.username}` : ""}`}
+        aria-label={`${track.title}${track.user ? ` — ${uploaderName(track.user)}` : ""}`}
         aria-keyshortcuts={drag ? "Enter Delete Alt+ArrowUp Alt+ArrowDown" : "Enter"}
         className="absolute inset-0 rounded-xl outline-offset-[-2px]"
       />
@@ -612,6 +616,7 @@ function RowBody({
   onGrip?: ((event: PointerEvent) => void) | undefined;
   onRemove?: (() => void) | undefined;
 }) {
+  const t = useT();
   const track = entry.track;
   const name = useShownName(track);
   const badge = stateBadge(track);
@@ -630,7 +635,7 @@ function RowBody({
       <span
         aria-hidden="true"
         onPointerDown={grip ? onGrip : undefined}
-        title={grip && onGrip ? "Потяни, чтобы переставить" : undefined}
+        title={grip && onGrip ? t.player.queue.drag : undefined}
         className={`grid h-full touch-none place-content-center text-fg-faint transition-opacity duration-150 ${gripLook}`}
       >
         {grip && <GripVertical className="size-4" />}
@@ -656,7 +661,7 @@ function RowBody({
           )}
           {tagMine && (
             <span className="shrink-0 whitespace-nowrap rounded-lg bg-glow-1/15 px-2 py-1 font-extrabold text-[11px] text-glow-1 leading-none">
-              ты добавил
+              {t.player.queue.addedTag}
             </span>
           )}
           {artist && (
@@ -677,8 +682,8 @@ function RowBody({
             type="button"
             tabIndex={-1}
             onClick={onRemove}
-            aria-label={`Убрать «${track.title}» из очереди`}
-            title="Убрать из очереди"
+            aria-label={t.player.queue.remove(track.title)}
+            title={t.player.queue.removeHint}
             className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100"
           >
             <X className="size-[17px]" aria-hidden="true" />

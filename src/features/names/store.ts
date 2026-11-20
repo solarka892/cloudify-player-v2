@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import type { Track } from "@/api/types";
 import { type CleanName, cleanName, skeleton } from "@/features/names/clean";
+import { tr, useT } from "@/i18n";
 
 // Which name a track is shown by: its real one (on by default), or the one
 // it was uploaded with — for every track (the switch) or for one track
@@ -91,10 +92,29 @@ export interface ShownName {
   uploaded: { title: string; artist: string };
 }
 
+/** Who every own file is listed under (`local_files::local_track` in Rust). */
+const OWN_FILES = "local:artist";
+/**
+ * What an own file without an artist tag was stored with before the app spoke
+ * more than one language; one added since is stored with no name at all.
+ */
+const STORED_UNNAMED = "Свой файл";
+
+/**
+ * Who uploaded a track, as shown. An own file whose tags name no artist has
+ * no name of its own: it is shown as `ownFile` («Свой файл» / "My file"), in
+ * the language chosen now.
+ */
+export function uploaderName(user: Track["user"], ownFile: string = tr().local.ownFile): string {
+  if (!user) return "";
+  const unnamed =
+    user.urn === OWN_FILES && (user.username.trim() === "" || user.username === STORED_UNNAMED);
+  return unnamed ? ownFile : user.username;
+}
+
 const cleaned = new Map<string, CleanName>();
 
-function cleanOf(track: Track, known: ReadonlyMap<string, string>): CleanName {
-  const uploader = track.user?.username ?? "";
+function cleanOf(track: Track, uploader: string, known: ReadonlyMap<string, string>): CleanName {
   const key = `${track.id}|${track.title}|${uploader}|${known.size}`;
   let name = cleaned.get(key);
   if (!name) {
@@ -108,7 +128,7 @@ function cleanOf(track: Track, known: ReadonlyMap<string, string>): CleanName {
 /** The name to show, read from the store as it is now (for code outside React). */
 export function shownName(track: Track): ShownName {
   const { on, asUploaded, known } = useNames.getState();
-  return nameWith(track, on, asUploaded, known);
+  return nameWith(track, on, asUploaded, known, tr().local.ownFile);
 }
 
 function nameWith(
@@ -116,9 +136,11 @@ function nameWith(
   on: boolean,
   asUploaded: ReadonlySet<number>,
   known: ReadonlyMap<string, string>,
+  ownFile: string,
 ): ShownName {
-  const uploaded = { title: track.title, artist: track.user?.username ?? "" };
-  const clean = cleanOf(track, known);
+  const uploader = uploaderName(track.user, ownFile);
+  const uploaded = { title: track.title, artist: uploader };
+  const clean = cleanOf(track, uploader, known);
   const fixed = on && clean.changed && !asUploaded.has(track.id);
   return {
     title: fixed ? clean.title : uploaded.title,
@@ -134,9 +156,10 @@ export function useShownName(track: Track): ShownName {
   const on = useNames((s) => s.on);
   const own = useNames((s) => s.asUploaded.has(track.id));
   const known = useNames((s) => s.known);
+  const ownFile = useT().local.ownFile;
   return useMemo(
-    () => nameWith(track, on, own ? new Set([track.id]) : new Set(), known),
-    [track, on, own, known],
+    () => nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile),
+    [track, on, own, known, ownFile],
   );
 }
 
@@ -145,8 +168,10 @@ export function useNameOf(track: Track | null): ShownName | null {
   const on = useNames((s) => s.on);
   const own = useNames((s) => (track ? s.asUploaded.has(track.id) : false));
   const known = useNames((s) => s.known);
+  const ownFile = useT().local.ownFile;
   return useMemo(
-    () => (track ? nameWith(track, on, own ? new Set([track.id]) : new Set(), known) : null),
-    [track, on, own, known],
+    () =>
+      track ? nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile) : null,
+    [track, on, own, known, ownFile],
   );
 }

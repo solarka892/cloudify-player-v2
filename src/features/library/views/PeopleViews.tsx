@@ -12,16 +12,14 @@ import { SectionTitle, SectionTop, useShuffleAllLikes } from "@/features/library
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
-import { formatCount, plural } from "@/ui/format";
+import { tr, useT } from "@/i18n";
 
-const FOLLOWERS = ["подписчик", "подписчика", "подписчиков"] as const;
-const TRACKS = ["трек", "трека", "треков"] as const;
 const userText = (user: User) => `${user.username} ${user.fullName ?? ""}`;
 const artistText = (entry: { user: User }) => entry.user.username;
 
 function followersLine(user: User): string {
   const n = user.followersCount;
-  return n == null ? "" : `${formatCount(n)} ${plural(n, FOLLOWERS)}`;
+  return n == null ? "" : tr().common.followers(n);
 }
 
 /** Plays an artist's radio; one at a time, with the reason when SoundCloud says no. */
@@ -29,12 +27,14 @@ export function useArtistRadio() {
   const radio = useMutation({
     mutationFn: (user: User) => artistStation(user.id),
     onSuccess: (tracks, user) => playInOrder(tracks, { kind: "station", title: user.username }),
-    onError: (error, user) =>
+    onError: (error, user) => {
+      const failed = tr().library.failed.artistRadio;
       actionFailed(
         "artist-radio",
-        actionWords("Радио артиста не включилось", `Радио ${user.username} не загрузилось.`, error),
+        actionWords(failed.title, failed.what(user.username), error),
         error,
-      ),
+      );
+    },
   });
   return {
     play: (user: User) => radio.mutate(user),
@@ -44,6 +44,7 @@ export function useArtistRadio() {
 
 /** «Подписки»: the people you follow; each opens their popular tracks and radio. */
 export function FollowingsView({ me }: { me: Me }) {
+  const t = useT();
   const followings = useAllFollowings();
   const open = useOpenView();
   const shuffle = useShuffleAllLikes(me);
@@ -58,7 +59,7 @@ export function FollowingsView({ me }: { me: Me }) {
         shuffle={shuffle}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в подписках"
+        placeholder={t.library.followings.find}
         found={foundLine(filtering, shown.length, total)}
       />
       <div ref={start} />
@@ -67,11 +68,11 @@ export function FollowingsView({ me }: { me: Me }) {
       ) : followings.pending ? (
         <TileSkeleton round />
       ) : total === 0 ? (
-        <StageNote text="Ты пока ни на кого не подписан." />
+        <StageNote text={t.library.followings.empty} />
       ) : shown.length === 0 ? (
         <NoMatch query={query} />
       ) : (
-        <TileGrid label="Подписки">
+        <TileGrid label={t.library.sections.followings}>
           {shown.map((user) => (
             <PersonTile
               key={user.id}
@@ -106,6 +107,8 @@ export function topArtists(
 
 /** «Станции»: radio from the artists that fill your likes the most. Pressing one plays it. */
 export function StationsView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.library.stations;
   const likes = useAllLikes();
   const radio = useArtistRadio();
   const shuffle = useShuffleAllLikes(me);
@@ -127,29 +130,26 @@ export function StationsView({ me }: { me: Me }) {
         shuffle={shuffle}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти станцию"
+        placeholder={words.find}
         found={foundLine(filtering, shown.length, artists.length)}
       />
       <div ref={start} />
-      <SectionTitle
-        id="stations-title"
-        title={likes.complete ? "Радио твоих артистов" : "Собираю станции из лайков…"}
-      />
+      <SectionTitle id="stations-title" title={likes.complete ? words.title : words.gathering} />
       {likes.error && likes.items.length === 0 ? (
         <Held error={likes.error} frames={<TileSkeleton />} />
       ) : likes.pending ? (
         <TileSkeleton />
       ) : artists.length === 0 ? (
-        <StageNote text="Станции появятся, когда в лайках будет хотя бы два трека одного артиста." />
+        <StageNote text={words.empty} />
       ) : shown.length === 0 ? (
         <NoMatch query={query} />
       ) : (
-        <TileGrid label="Станции">
+        <TileGrid label={t.library.sections.stations}>
           {shown.map(({ user, count }) => (
             <StationTile
               key={user.id}
               user={user}
-              line={`${formatCount(count)} ${plural(count, TRACKS)} в лайках`}
+              line={words.line(count)}
               busy={radio.busyId === user.id}
               onPlay={() => radio.play(user)}
             />

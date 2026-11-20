@@ -14,6 +14,7 @@ import { forgetResume } from "@/features/player/resumeKeeper";
 import { usePlayer } from "@/features/player/store";
 import { useConnection, useProblems } from "@/features/problems/store";
 import { askAgain } from "@/features/problems/watch";
+import { tr } from "@/i18n";
 
 export const sessionKey = ["session"] as const;
 
@@ -54,7 +55,11 @@ function useSignedIn() {
 
 export function useSignInWithWindow() {
   const signedIn = useSignedIn();
-  return useMutation({ mutationFn: signInWithWindow, onSuccess: signedIn });
+  return useMutation({
+    // The window's title is the one word Rust shows: it goes in the interface's language.
+    mutationFn: () => signInWithWindow(tr().session.window.title),
+    onSuccess: signedIn,
+  });
 }
 
 export function useSignInWithToken() {

@@ -8,12 +8,14 @@ import {
   takeBack,
   UNDO_MS,
   unlike,
+  unlikeMany,
   withFirst,
   withoutTrack,
 } from "@/features/library/likes";
 import { useUnliked, withoutUnliked } from "@/features/library/unliked";
 import { usePlayer } from "@/features/player/store";
 import { useConnection, useProblems } from "@/features/problems/store";
+import { useLang } from "@/i18n/lang";
 
 // SoundCloud's like and unlike are stood in for: what they were asked, and
 // when, is the test's answer. Its refusals are set per test.
@@ -114,6 +116,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  useLang.setState({ lang: "ru" });
 });
 
 describe("taking a like off", () => {
@@ -197,6 +200,19 @@ describe("taking a like off", () => {
     unlike(client, track(2));
     await vi.advanceTimersByTimeAsync(UNDO_MS);
     expect(asked.calls).toEqual(["unlike 2"]);
+  });
+
+  it("says how many went at once, in the language chosen at that moment", () => {
+    unlikeMany(client, [track(1), track(3)]);
+    expect(usePlayer.getState().notice).toBe("Убрал из лайков 2 трека");
+    expect(usePlayer.getState().noticeAction?.label).toBe("Вернуть");
+    usePlayer.getState().noticeAction?.run();
+    useLang.setState({ lang: "en" });
+    unlikeMany(client, [track(1), track(2), track(3)]);
+    expect(usePlayer.getState().notice).toBe("Removed 3 tracks from likes");
+    expect(usePlayer.getState().noticeAction?.label).toBe("Undo");
+    usePlayer.getState().noticeAction?.run();
+    expect(shown()).toEqual([1, 2, 3]);
   });
 });
 

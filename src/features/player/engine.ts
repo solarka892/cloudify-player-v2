@@ -22,6 +22,7 @@ import {
   useRouting,
 } from "@/features/sound/graph";
 import { useSound } from "@/features/sound/settings";
+import { tr } from "@/i18n";
 import { artworkUrl } from "@/ui/artworkUrl";
 
 type State = ReturnType<typeof usePlayer.getState>;
@@ -224,12 +225,13 @@ export function startAudioEngine(): () => void {
     if (kind === "network") {
       s.setPlaying(false);
       if (track) {
+        const words = tr().player.problems.stream;
         useProblems.getState().add({
           id: "stream",
           kind: "action",
-          title: "Трек не загрузился",
-          text: `Нет сети, и «${track.title}» не загрузился, поэтому плеер на паузе. Включи снова, когда интернет вернётся.`,
-          short: "Трек не загрузился",
+          title: words.title,
+          text: words.text(track.title),
+          short: words.title,
           error: ApiError.from(error),
           cause: error,
         });
@@ -241,25 +243,22 @@ export function startAudioEngine(): () => void {
       return;
     }
     failures += 1;
+    const t = tr().player;
     if (failures >= MAX_FAILURES_IN_A_ROW) {
       failures = 0;
       s.setPlaying(false);
-      s.say("Несколько треков подряд здесь не играют — остановился.");
+      s.say(t.says.stopped);
       // Five in a row is a pattern: maybe SoundCloud changed how it hands out sound.
       useProblems.getState().add({
         id: "streams",
         kind: "action",
-        ...actionWords(
-          "Треки подряд не играют",
-          "Пять треков подряд не заиграли, поэтому плеер остановился.",
-          error,
-        ),
+        ...actionWords(t.problems.streams.title, t.problems.streams.text, error),
         error: ApiError.from(error),
         cause: error,
       });
       return;
     }
-    s.say(track ? `«${track.title}» здесь не играет — включаю следующий` : null);
+    s.say(track ? t.says.skipped(track.title) : null);
     s.next("unavailable");
   };
 
@@ -282,7 +281,7 @@ export function startAudioEngine(): () => void {
       if (error instanceof DOMException && error.name === "AbortError") return;
       if (error instanceof DOMException && error.name === "NotAllowedError") {
         state().setPlaying(false);
-        state().say("Система не дала включить звук сама — нажми «Играть».");
+        state().say(tr().player.says.blocked);
         return;
       }
       if (deck === cur()) fail(new ApiError("not-available", String(error)));
@@ -374,9 +373,7 @@ export function startAudioEngine(): () => void {
       await attach(deck, source);
       if (token !== deck.token) return;
       if (startAt > 0) seekWhenReady(deck, startAt);
-      if (source.preview) {
-        state().say(`«${track.title}» — Go+: SoundCloud даёт послушать только 30 секунд`);
-      }
+      if (source.preview) state().say(tr().player.says.preview(track.title));
       if (state().playing) await playNow(deck);
     } catch (error) {
       if (token === deck.token && deck === cur()) fail(error);
@@ -583,8 +580,8 @@ export function startAudioEngine(): () => void {
 
   /** Plays around the graph from now on: fresh decks, the same track from the same second. */
   const goDirect = () => {
-    useRouting.getState().setDirect("через эквалайзер шла тишина — звук идёт напрямую, без него");
-    state().say("Эквалайзер здесь давал тишину — играю напрямую, без него");
+    useRouting.getState().setDirect("silence");
+    state().say(tr().player.says.direct);
     const s = state();
     const track = currentTrack(s);
     stopFade();

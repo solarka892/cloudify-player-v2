@@ -3,6 +3,7 @@ import type { Comment, Track } from "@/api/types";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
 import { marksOf, momentOf } from "@/features/track/text";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds } from "@/ui/format";
 
@@ -27,6 +28,7 @@ export function TrackWave({
   comments: readonly Comment[];
   onPlayFrom: (seconds: number) => void;
 }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -74,10 +76,14 @@ export function TrackWave({
   return (
     <div ref={box} className="relative pt-8">
       {/* The faces of timed comments, each over its moment. */}
-      <ul aria-label="Комментарии на волне" className="absolute inset-x-0 top-0 h-7">
+      <ul aria-label={t.track.waveComments} className="absolute inset-x-0 top-0 h-7">
         {marks.map(({ comment, at }) => {
           const moment = momentOf(comment) ?? "";
-          const name = comment.user?.username ?? "Кто-то";
+          const said = t.track.waveComment(
+            comment.user?.username ?? t.track.someone,
+            moment,
+            comment.body,
+          );
           return (
             <li
               key={comment.id}
@@ -87,8 +93,8 @@ export function TrackWave({
               <button
                 type="button"
                 onClick={() => onPlayFrom((comment.timestampMs ?? 0) / 1000)}
-                aria-label={`${name} на ${moment}: ${comment.body}`}
-                title={`${name} на ${moment}: ${comment.body}`}
+                aria-label={said}
+                title={said}
                 className="block rounded-full shadow-[0_0_0_2px_var(--color-ground)] transition-transform duration-150 hover:-translate-y-0.5 hover:scale-110"
               >
                 <Artwork
@@ -106,7 +112,7 @@ export function TrackWave({
         onClick={(event) => onPlayFrom(fractionAt(event) * seconds)}
         onPointerMove={(event) => setHover(fractionAt(event))}
         onPointerLeave={() => setHover(null)}
-        aria-label="Слушать с места на волне"
+        aria-label={t.track.playFromWave}
         className="relative flex w-full cursor-pointer items-center gap-[2px]"
         style={{ height: HEIGHT }}
       >

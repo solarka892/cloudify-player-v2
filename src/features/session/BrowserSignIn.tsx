@@ -4,32 +4,8 @@ import { ApiError } from "@/api/invoke";
 import { openDiskAccessSettings, stopBrowserSignIn } from "@/api/session";
 import type { BrowserId, BrowserState, BrowserWay } from "@/api/types";
 import { useSignInWays, useSignInWithBrowser } from "@/features/session/useSession";
+import { tr, useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
-
-const NAMES: Record<BrowserId, string> = {
-  firefox: "Firefox",
-  librewolf: "LibreWolf",
-  waterfox: "Waterfox",
-  zen: "Zen",
-  floorp: "Floorp",
-  safari: "Safari",
-  chrome: "Google Chrome",
-  yandex: "Яндекс Браузер",
-  edge: "Microsoft Edge",
-  brave: "Brave",
-  arc: "Arc",
-  opera: "Opera",
-  vivaldi: "Vivaldi",
-  chromium: "Chromium",
-};
-
-/** What each state means, said before anything is tried. */
-const STATE_LINE: Record<BrowserState, string> = {
-  ready: "Можно войти",
-  "needs-access": "macOS прячет его файлы — нужен полный доступ к диску",
-  "never-opened": "Ни разу не открывался — открой его хотя бы раз",
-  encrypted: "Не выйдет: он шифрует вход, его не прочитать",
-};
 
 const STATE_ICON: Record<BrowserState, typeof Globe> = {
   ready: Globe,
@@ -45,10 +21,8 @@ const pill =
 function problemOf(error: unknown): string {
   const { kind, message } = ApiError.from(error);
   if (kind !== "app") return describeError(error);
-  if (message.includes("Full Disk Access"))
-    return "macOS не пустил Cloudify к файлам браузера. Дай ему полный доступ к диску — кнопка выше.";
-  if (message.includes("did not open"))
-    return "Браузер не открылся. Попробуй ещё раз или войди другим способом.";
+  if (message.includes("Full Disk Access")) return tr().session.browser.noDiskAccess;
+  if (message.includes("did not open")) return tr().session.browser.notOpened;
   return message;
 }
 
@@ -58,6 +32,8 @@ function problemOf(error: unknown): string {
  * signs in at once when it is signed in there already) and waits.
  */
 export function BrowserSignIn({ className }: { className: string }) {
+  const t = useT();
+  const words = t.session.browser;
   const ways = useSignInWays(true);
   const viaBrowser = useSignInWithBrowser();
   const waitingFor = viaBrowser.isPending ? viaBrowser.variables : null;
@@ -91,31 +67,27 @@ export function BrowserSignIn({ className }: { className: string }) {
   const note = viaBrowser.isError
     ? problemOf(viaBrowser.error)
     : viaBrowser.isSuccess && viaBrowser.data === null && !stopped
-      ? "За десять минут вход так и не появился. Можно попробовать ещё раз."
+      ? words.timedOut
       : null;
 
   return (
     <section aria-labelledby="browser-title" className={className}>
       <h2 id="browser-title" className="font-bold text-[13.5px]">
-        Через браузер
+        {t.session.viaBrowser}
       </h2>
       <p className="mt-1.5 max-w-[60ch] text-[12.5px] text-fg-muted leading-relaxed">
-        Cloudify откроет soundcloud.com в браузере. Войди там как обычно — вход заберётся сам. Если
-        ты там уже вошёл, всё случится сразу.
+        {words.intro}
       </p>
 
       {ways.isPending ? (
         <p className="mt-3 flex items-center gap-2 font-bold text-[13px] text-fg-muted">
           <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
-          Смотрю, какие браузеры есть…
+          {words.looking}
         </p>
       ) : ways.isError ? (
         <p className="mt-3 font-bold text-[13px] text-fg-muted">{describeError(ways.error)}</p>
       ) : browsers.length === 0 ? (
-        <p className="mt-3 max-w-[60ch] font-bold text-[13px] text-fg-muted">
-          Браузера, из которого можно войти, тут нет. Подойдёт Firefox — или войди через окно
-          SoundCloud.
-        </p>
+        <p className="mt-3 max-w-[60ch] font-bold text-[13px] text-fg-muted">{words.none}</p>
       ) : (
         <ul className="mt-3 flex flex-col gap-1">
           {browsers.map((browser) => (
@@ -133,10 +105,8 @@ export function BrowserSignIn({ className }: { className: string }) {
 
       {guarded && (
         <p className="mt-3 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
-          «Полный доступ к диску» — в Системных настройках, в разделе «Конфиденциальность и
-          безопасность». Включи там Cloudify и вернись сюда; если не помогло, перезапусти его.
-          {import.meta.env.DEV &&
-            " Пока Cloudify запущен из терминала, доступ нужен самому терминалу."}
+          {words.diskAccess}
+          {import.meta.env.DEV && ` ${words.diskAccessDev}`}
         </p>
       )}
 
@@ -162,7 +132,9 @@ function Row({
   onStart: () => void;
   onStop: () => void;
 }) {
-  const name = NAMES[browser.id];
+  const t = useT();
+  const words = t.session.browser;
+  const name = words.names[browser.id];
   const usable = browser.state === "ready" || browser.state === "needs-access";
   const Icon = waiting ? LoaderCircle : STATE_ICON[browser.state];
 
@@ -184,7 +156,7 @@ function Row({
           role={waiting ? "status" : undefined}
           className={`block text-[12.5px] leading-snug ${browser.state === "ready" || waiting ? "text-fg-muted" : "text-fg-faint"}`}
         >
-          {waiting ? `Жду вход в ${name}…` : STATE_LINE[browser.state]}
+          {waiting ? words.waiting(name) : words.states[browser.state]}
         </span>
       </span>
       {waiting ? (
@@ -193,17 +165,17 @@ function Row({
           onClick={onStop}
           className={`${pill} bg-tint/10 text-fg hover:bg-tint/[0.16]`}
         >
-          Отмена
+          {t.common.cancel}
         </button>
       ) : browser.state === "ready" ? (
         <button
           type="button"
           onClick={onStart}
           disabled={busy}
-          aria-label={`Войти через ${name}`}
+          aria-label={words.signInWith(name)}
           className={`${pill} bg-pill text-ink`}
         >
-          Войти
+          {words.signIn}
         </button>
       ) : browser.state === "needs-access" ? (
         <button
@@ -211,7 +183,7 @@ function Row({
           onClick={() => void openDiskAccessSettings().catch(() => {})}
           className={`${pill} bg-tint/10 text-fg hover:bg-tint/[0.16]`}
         >
-          Открыть настройки
+          {words.openSettings}
         </button>
       ) : null}
     </li>

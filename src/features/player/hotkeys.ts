@@ -30,57 +30,62 @@ export type KeyId =
   | "help"
   | "close";
 
-/** A key as the help draws it: arrows by direction, «…» between a range, the rest by label. */
-export type Cap = "left" | "right" | "up" | "down" | "…" | (string & {});
+/**
+ * A key as the help draws it: arrows by direction, the space bar by name (in
+ * the chosen language), «…» between a range, the rest by the label on the key.
+ */
+export type Cap = "left" | "right" | "up" | "down" | "space" | "…" | (string & {});
 
+/** A line of the map; what it does is said in the dictionary (`t.player.keys.lines`). */
 export interface KeyLine {
   id: KeyId;
   caps: readonly Cap[];
-  label: string;
 }
 
 export const onMac = /Mac/.test(navigator.userAgent);
 const MOD = onMac ? "⌘" : "Ctrl";
 const ALT = onMac ? "⌥" : "Alt";
 
-export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] = [
+/** One part of the map: the player, the queue or the window. */
+export interface KeyGroup {
+  id: "player" | "queue" | "window";
+  lines: readonly KeyLine[];
+}
+
+export const KEY_GROUPS: readonly KeyGroup[] = [
   {
-    name: "Плеер",
+    id: "player",
     lines: [
-      { id: "play", caps: ["Пробел"], label: "Играть или пауза" },
-      { id: "seek", caps: ["left", "right"], label: "Назад или вперёд на 5 секунд" },
-      { id: "skip", caps: ["Shift", "left", "right"], label: "Предыдущий или следующий трек" },
-      { id: "jump", caps: ["0", "…", "9"], label: "Прыжок на 0–90 % трека" },
-      { id: "volume", caps: ["up", "down"], label: "Громче или тише" },
-      { id: "mute", caps: ["M"], label: "Без звука" },
-      { id: "sound", caps: ["E"], label: "Звук: эквалайзер, громкость, переходы" },
-      { id: "lyrics", caps: ["L"], label: "Текст песни" },
-      { id: "full", caps: ["F"], label: "Во весь экран" },
+      { id: "play", caps: ["space"] },
+      { id: "seek", caps: ["left", "right"] },
+      { id: "skip", caps: ["Shift", "left", "right"] },
+      { id: "jump", caps: ["0", "…", "9"] },
+      { id: "volume", caps: ["up", "down"] },
+      { id: "mute", caps: ["M"] },
+      { id: "sound", caps: ["E"] },
+      { id: "lyrics", caps: ["L"] },
+      { id: "full", caps: ["F"] },
     ],
   },
   {
-    name: "Очередь",
+    id: "queue",
     lines: [
-      { id: "queue", caps: ["Q"], label: "Открыть или закрыть очередь" },
-      { id: "shuffle", caps: ["S"], label: "Перемешать или вернуть порядок" },
-      { id: "repeat", caps: ["R"], label: "Повтор: выкл → очередь → трек" },
-      { id: "pick", caps: ["Enter"], label: "В очереди: включить трек" },
-      { id: "drop", caps: [onMac ? "Delete" : "Backspace"], label: "В очереди: убрать трек" },
-      { id: "move", caps: [ALT, "up", "down"], label: "В очереди: передвинуть трек" },
+      { id: "queue", caps: ["Q"] },
+      { id: "shuffle", caps: ["S"] },
+      { id: "repeat", caps: ["R"] },
+      { id: "pick", caps: ["Enter"] },
+      { id: "drop", caps: [onMac ? "Delete" : "Backspace"] },
+      { id: "move", caps: [ALT, "up", "down"] },
     ],
   },
   {
-    name: "Окно",
+    id: "window",
     lines: [
-      { id: "command", caps: [MOD, "K"], label: "Командная строка и поиск" },
-      { id: "find", caps: [MOD, "F"], label: "Найти у себя в библиотеке" },
-      {
-        id: "edges",
-        caps: onMac ? ["fn", "left", "right"] : ["Home", "End"],
-        label: "В начало или в конец длинного списка",
-      },
-      { id: "help", caps: ["?"], label: "Эта справка" },
-      { id: "close", caps: ["Esc"], label: "Закрыть" },
+      { id: "command", caps: [MOD, "K"] },
+      { id: "find", caps: [MOD, "F"] },
+      { id: "edges", caps: onMac ? ["fn", "left", "right"] : ["Home", "End"] },
+      { id: "help", caps: ["?"] },
+      { id: "close", caps: ["Esc"] },
     ],
   },
 ];

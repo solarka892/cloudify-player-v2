@@ -5,6 +5,7 @@ import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { canPlay } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration } from "@/ui/format";
 import { stateBadge } from "@/ui/trackState";
@@ -22,6 +23,7 @@ export function LikesPreview({
   onAll: () => void;
   className?: string;
 }) {
+  const words = useT().home.likes;
   const likes = useLikes();
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
   const tracks = likes.data?.items.map((item) => item.track) ?? [];
@@ -36,7 +38,7 @@ export function LikesPreview({
     <section aria-labelledby="likes-title" className={className}>
       <SectionHeader
         id="likes-title"
-        title="Лайки"
+        title={words.title}
         count={count !== null ? formatCount(count) : null}
         onAll={onAll}
       />
@@ -45,7 +47,7 @@ export function LikesPreview({
       ) : likes.isPending ? (
         <LikesSkeleton />
       ) : tracks.length === 0 ? (
-        <SectionProblem text="Пока нет лайков. Поставь сердечко треку на SoundCloud — он появится здесь." />
+        <SectionProblem text={words.empty} />
       ) : (
         <ul className="mt-3">
           {tracks.slice(0, SHOWN).map((track) => {
@@ -63,7 +65,7 @@ export function LikesPreview({
                   type="button"
                   disabled={off}
                   onClick={() => play(track)}
-                  aria-label={`Слушать: ${track.title}${note ? `, ${note}` : ""}`}
+                  aria-label={words.play(track.title, note)}
                   className="absolute inset-0 rounded-xl"
                 />
                 <Artwork

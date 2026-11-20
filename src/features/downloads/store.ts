@@ -21,7 +21,7 @@ import type {
 } from "@/api/types";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useConnection, useProblems } from "@/features/problems/store";
-import { formatCount, plural } from "@/ui/format";
+import { tr, type Words } from "@/i18n";
 
 // Saved tracks and the download queue, as Rust reports them: the whole
 // picture once at start, then every change through the `downloads` event.
@@ -126,32 +126,33 @@ export function useDownloadJobs(): DownloadJob[] {
   return useMemo(() => [...jobs.values()], [jobs]);
 }
 
-/** Plain words for why a download stopped. */
+/** Plain words for why a download stopped, in the chosen language. */
 export function reasonWords(reason: DownloadReason): string {
+  const words = tr().downloads.reasons;
   switch (reason.kind) {
     case "go-plus":
-      return "Go+ не скачивается: без подписки это 30 секунд, а с ней файл пережил бы подписку";
+      return words.goPlus;
     case "encrypted":
-      return "SoundCloud отдаёт этот трек только зашифрованным — сохранить его нельзя";
+      return words.encrypted;
     case "network":
-      return "Пропала сеть — продолжу сам, когда она вернётся";
+      return words.network;
     case "not-available":
-      return "SoundCloud не отдаёт этот трек здесь";
+      return words.notAvailable;
     case "forbidden":
     case "bot-filtered":
-      return "SoundCloud не дал скачать этот трек";
+      return words.refused;
     case "not-found":
-      return "Трека больше нет на SoundCloud";
+      return words.notFound;
     case "rate-limited":
-      return "SoundCloud просит подождать — попробуй чуть позже";
+      return words.rateLimited;
     case "unauthorized":
-      return "Вход устарел — войди заново, и загрузка пойдёт дальше";
+      return words.expired;
     case "storage":
-      return "Не получилось записать файл: может, на диске нет места";
+      return words.storage;
     case "decode":
-      return "SoundCloud прислал звук в незнакомом виде";
+      return words.decode;
     default:
-      return "Загрузка не удалась";
+      return words.failed;
   }
 }
 
@@ -160,19 +161,20 @@ export function canRetry(reason: DownloadReason): boolean {
   return reason.kind !== "go-plus" && reason.kind !== "encrypted" && reason.kind !== "not-found";
 }
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
-
 function say(text: string) {
   usePlayer.getState().say(text);
 }
 
-function failed(title: string, error: unknown) {
+/** Files a download action Rust refused with «Что не так»; `action` names it. */
+function failed(action: keyof Words["downloads"]["failed"], error: unknown) {
+  const words = tr().downloads;
+  const title = words.failed[action];
   const refused = ApiError.from(error);
   useProblems.getState().add({
     id: "downloads",
     kind: "action",
     title,
-    text: `${title}: ${refused.kind === "storage" ? "папка загрузок не открылась." : refused.message}`,
+    text: `${title}: ${refused.kind === "storage" ? words.folderClosed : refused.message}`,
     short: title,
     error: refused,
     cause: error,
@@ -192,58 +194,60 @@ export async function saveTracks(tracks: readonly Track[], what?: string): Promi
   const fresh = wanted.filter((track) => !leaving.has(track.id));
   if (fresh.length === 0) {
     if (back.length === 0) {
+      const says = tr().downloads.says;
       const busy = tracks.some((track) => jobs.has(track.id));
-      say(tracks.length === 1 ? (busy ? "Уже скачивается" : "Уже скачано") : "Всё уже скачано");
+      say(tracks.length === 1 ? (busy ? says.alreadyComing : says.alreadySaved) : says.allSaved);
     }
     return;
   }
   try {
     const asked = await downloadTracks(fresh);
+    const says = tr().downloads.says;
     const first = fresh[0];
     const refused = asked.refused.length;
     if (fresh.length === 1 && first) {
       const reason = asked.refused[0]?.reason;
       say(
         reason
-          ? `«${first.title}» — ${reasonWords(reason).toLowerCase()}`
+          ? says.refusedOne(first.title, reasonWords(reason))
           : asked.queued > 0
-            ? `Скачиваю «${first.title}»`
-            : "Уже скачивается",
+            ? says.savingOne(first.title)
+            : says.alreadyComing,
       );
       return;
     }
     const parts = [
-      asked.queued > 0 ? `Скачиваю ${tracksWord(asked.queued)}${what ? ` ${what}` : ""}` : null,
-      refused > 0 ? `${tracksWord(refused)} не скачать (Go+ или под замком)` : null,
-      asked.queued === 0 && refused === 0 ? "Всё уже скачано или скачивается" : null,
+      asked.queued > 0 ? says.saving(asked.queued, what) : null,
+      refused > 0 ? says.refused(refused) : null,
+      asked.queued === 0 && refused === 0 ? says.allSavedOrComing : null,
     ];
     say(parts.filter(Boolean).join(" · "));
   } catch (error) {
-    failed("Не получилось скачать", error);
+    failed("save", error);
   }
 }
 
 /** Pauses a running or waiting download. */
 export function pauseTrack(trackId: number) {
-  pauseDownload(trackId).catch((error) => failed("Загрузка не встала на паузу", error));
+  pauseDownload(trackId).catch((error) => failed("pause", error));
 }
 
 /** Lets a paused or failed download go on. */
 export function resumeTrack(trackId: number) {
-  resumeDownloads([trackId]).catch((error) => failed("Загрузка не пошла дальше", error));
+  resumeDownloads([trackId]).catch((error) => failed("resume", error));
 }
 
 export function pauseAll() {
-  pauseAllDownloads().catch((error) => failed("Загрузки не встали на паузу", error));
+  pauseAllDownloads().catch((error) => failed("pauseAll", error));
 }
 
 export function resumeAll() {
-  resumeDownloads(null).catch((error) => failed("Загрузки не пошли дальше", error));
+  resumeDownloads(null).catch((error) => failed("resumeAll", error));
 }
 
 /** Stops a download and forgets what it fetched. */
 export function cancelTrack(trackId: number) {
-  cancelDownload(trackId).catch((error) => failed("Загрузка не отменилась", error));
+  cancelDownload(trackId).catch((error) => failed("cancel", error));
 }
 
 const pending = new Map<number, ReturnType<typeof setTimeout>>();
@@ -268,7 +272,7 @@ function deleteNow(ids: readonly number[]) {
   for (const id of ids) pending.delete(id);
   if (now.length > 0) {
     deleteDownloads(now)
-      .catch((error) => failed("Скачанное не удалилось", error))
+      .catch((error) => failed("delete", error))
       .finally(() => restore(now));
   }
   for (const id of later) {
@@ -296,14 +300,13 @@ export function forgetCopies(tracks: readonly Pick<Track, "id" | "title">[]) {
     );
   }
   const first = tracks[0];
+  const says = tr().downloads.says;
   usePlayer
     .getState()
     .say(
-      tracks.length === 1 && first
-        ? `Удалил скачанное: «${first.title}»`
-        : `Удалил скачанное: ${tracksWord(tracks.length)}`,
-      { label: "Вернуть", run: () => restore(ids) },
-      "Удалил скачанное",
+      tracks.length === 1 && first ? says.deletedOne(first.title) : says.deleted(tracks.length),
+      { label: tr().player.says.undo, run: () => restore(ids) },
+      says.deletedShort,
     );
 }
 
@@ -329,12 +332,13 @@ export function startDownloads(): () => void {
         const failedJobs = [...useDownloads.getState().jobs.values()].filter(
           (job) => job.status.kind === "failed" && job.status.reason.kind !== "network",
         ).length;
+        const words = tr().downloads.notSaved;
         useProblems.getState().add({
           id: "downloads-failed",
           kind: "action",
-          title: failedJobs > 1 ? `Не скачались ${tracksWord(failedJobs)}` : "Трек не скачался",
-          text: `«${event.job.track.title}»: ${reasonWords(reason)}. Причина каждого — в «Загрузках».`,
-          short: "Не скачалось",
+          title: words.title(failedJobs),
+          text: words.text(event.job.track.title, reasonWords(reason)),
+          short: words.short,
           error: new ApiError(
             reason.kind === "go-plus" || reason.kind === "encrypted"
               ? "not-available"
@@ -351,7 +355,7 @@ export function startDownloads(): () => void {
       if (alive) useDownloads.getState().load(listing);
     })
     .catch((error) => {
-      if (alive) failed("Загрузки не открылись", error);
+      if (alive) failed("open", error);
     });
   const stopConnection = useConnection.subscribe((s, before) => {
     if (before.offline && !s.offline) void resumeDownloads(null, true).catch(() => {});

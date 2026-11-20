@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Comment, Track } from "@/api/types";
 import { compactCount, marksOf, momentOf, statsOf, yearOf } from "@/features/track/text";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 const comment = (id: number, timestampMs: number | null): Comment => ({
   id,
@@ -36,6 +39,15 @@ describe("track page text", () => {
       "2 тыс. репостов",
       "1 комментарий",
     ]);
+  });
+
+  it("says counts the English way", () => {
+    useLang.setState({ lang: "en" });
+    expect(compactCount(1_234_567)).toBe("1.2M");
+    const lines = statsOf(
+      track({ playbackCount: 1_234_567, likesCount: 1, repostsCount: 2_001, commentCount: 0 }),
+    );
+    expect(lines).toEqual(["1.2M plays", "1 like", "2K reposts", "0 comments"]);
   });
 
   it("reads the year, and nothing from a broken date", () => {

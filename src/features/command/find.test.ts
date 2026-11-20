@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   emptyLines,
   lines,
+  names,
   numbered,
   type Row,
   recency,
@@ -9,6 +10,10 @@ import {
   withOnline,
 } from "@/features/command/find";
 import { remembered } from "@/features/command/store";
+import { tr, type Words } from "@/i18n";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 const row = (id: string, kind: Row["kind"], title: string, extra: Partial<Row> = {}): Row => ({
   id,
@@ -38,6 +43,47 @@ describe("numbered", () => {
     expect(numbered("30")).toBeNull();
     expect(numbered("1:75")).toBeNull();
     expect(numbered("громкость")).toBeNull();
+  });
+
+  it("reads English too", () => {
+    expect(numbered("Volume 30")).toEqual({ kind: "volume", percent: 30 });
+    expect(numbered("volume to 45%")).toEqual({ kind: "volume", percent: 45 });
+    expect(numbered("jump to 1:30")).toEqual({ kind: "seek", seconds: 90, clock: "1:30" });
+    expect(numbered("to 0:05")).toEqual({ kind: "seek", seconds: 5, clock: "0:05" });
+    expect(numbered("volume")).toBeNull();
+  });
+});
+
+describe("names", () => {
+  it("says a name as every language does", () => {
+    expect(names((w) => w.command.player.next)).toEqual(["Следующий трек", "Next track"]);
+  });
+
+  it("finds a row by its name in either language, whichever is chosen", () => {
+    for (const lang of ["ru", "en"] as const) {
+      useLang.setState({ lang });
+      const t = tr();
+      // Named as the command rows are: the chosen language's name, every language's as aliases.
+      const named = (id: string, kind: Row["kind"], pick: (words: Words) => string) =>
+        row(id, kind, pick(t), { aliases: names(pick) });
+      const entries = [
+        named("next", "command", (w) => w.command.player.next),
+        named("shuffle-likes", "command", (w) => w.command.likes.shuffle),
+        named("keys", "place", (w) => w.command.places.keys),
+        named("tab:diary", "place", (w) => w.shell.tabs.diary),
+      ].map(toEntry);
+      const first = (text: string) => lines({ text, entries, boost: () => 0 }).rows[0]?.row.id;
+      expect(first("next track"), lang).toBe("next");
+      expect(first("следующий"), lang).toBe("next");
+      expect(first("shuffle likes"), lang).toBe("shuffle-likes");
+      expect(first("перемешать лайки"), lang).toBe("shuffle-likes");
+      expect(first("keyboard"), lang).toBe("keys");
+      expect(first("клавиши"), lang).toBe("keys");
+      expect(first("diary"), lang).toBe("tab:diary");
+      // A typo and the other keyboard layout are forgiven either way.
+      expect(first("shufle"), lang).toBe("shuffle-likes");
+      expect(first("lytdybr"), lang).toBe("tab:diary");
+    }
   });
 });
 

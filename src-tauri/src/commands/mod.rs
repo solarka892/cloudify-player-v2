@@ -10,6 +10,7 @@ pub mod library;
 pub mod links;
 pub mod local_files;
 pub mod lyrics;
+pub mod media;
 pub mod mirror;
 pub mod my_playlists;
 pub mod people;

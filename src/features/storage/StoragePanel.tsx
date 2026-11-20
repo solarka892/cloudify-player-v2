@@ -19,7 +19,8 @@ import { forgetSounds } from "@/api/sound";
 import { revealDataFolder, storageSummary } from "@/api/storage";
 import { forgetCopies, useSavedTracks } from "@/features/downloads/store";
 import { usePlayer } from "@/features/player/store";
-import { formatBytes, formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
+import { formatBytes } from "@/ui/format";
 
 // «Хранилище»: everything Cloudify keeps on this computer, how much room each
 // part takes, and a way to let each go. It drops from the account menu in the
@@ -31,7 +32,6 @@ export const useStorage = create<{ open: boolean; show: (open: boolean) => void 
 }));
 
 const SUMMARY = ["storage", "summary"] as const;
-const TRACKS = ["трек", "трека", "треков"] as const;
 
 export function StoragePanel() {
   const open = useStorage((s) => s.open);
@@ -67,6 +67,8 @@ const erase =
   "shrink-0 rounded-full bg-tint/[0.08] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted transition-colors hover:bg-tint/[0.14] hover:text-fg disabled:opacity-40";
 
 function Panel() {
+  const t = useT();
+  const words = t.storage;
   const box = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const summary = useQuery({ queryKey: SUMMARY, queryFn: storageSummary, staleTime: 0 });
@@ -92,38 +94,37 @@ function Panel() {
   }, []);
 
   const s = summary.data;
-  const forget = (what: () => Promise<number>, words: string) => () =>
+  const forget = (what: () => Promise<number>, done: string) => () =>
     void what()
       .then(() => {
-        say(words);
+        say(done);
         refresh();
       })
-      .catch(() => say("Не получилось стереть: папка приложения не открылась"));
+      .catch(() => say(words.eraseFailed));
 
   return (
     <section
       ref={box}
       role="dialog"
-      aria-label="Хранилище"
+      aria-label={words.title}
       tabIndex={-1}
       className="drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
     >
       <header className="flex items-center gap-3 px-2 pb-1">
         <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
-          Хранилище
+          {words.title}
         </h2>
         <button
           type="button"
           onClick={close}
-          aria-label="Закрыть"
+          aria-label={t.common.close}
           className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
       <p className="px-2 pb-2 font-bold text-[12.5px] text-fg-faint">
-        Всё это лежит только на этом компьютере и никуда не отправляется
-        {s ? ` · всего ${formatBytes(s.totalBytes)}` : ""}.
+        {words.local(s ? formatBytes(s.totalBytes) : null)}
       </p>
       {summary.isPending ? (
         <div aria-hidden="true" className="space-y-2 p-2">
@@ -132,18 +133,16 @@ function Panel() {
           ))}
         </div>
       ) : !s ? (
-        <p className="p-2 font-bold text-[13.5px] text-fg-muted">
-          Хранилище не открылось — приложение не смогло прочитать свою папку.
-        </p>
+        <p className="p-2 font-bold text-[13.5px] text-fg-muted">{words.unreadable}</p>
       ) : (
         <ul>
           <Row
             icon={ArrowDownToLine}
-            name="Скачанные треки"
+            name={words.downloads.name}
             line={
               s.downloads.count > 0
-                ? `${formatCount(s.downloads.count)} ${plural(s.downloads.count, TRACKS)} · ${formatBytes(s.downloads.bytes)}`
-                : "Пока ничего не скачано"
+                ? words.downloads.some(s.downloads.count, formatBytes(s.downloads.bytes))
+                : words.downloads.none
             }
             action={
               <button
@@ -155,99 +154,81 @@ function Panel() {
                 }}
                 className={erase}
               >
-                Удалить все
+                {words.downloads.deleteAll}
               </button>
             }
           />
           <Row
             icon={Music}
-            name="Свои файлы"
-            line={
-              s.ownFiles > 0
-                ? `${formatCount(s.ownFiles)} в библиотеке · сами файлы лежат там, где лежали`
-                : "Своих файлов в библиотеке нет"
-            }
+            name={words.files.name}
+            line={s.ownFiles > 0 ? words.files.some(s.ownFiles) : words.files.none}
           />
           <Row
             icon={WifiOff}
-            name="Библиотека без сети"
+            name={words.mirror.name}
             line={
               s.mirror.count > 0
-                ? `Лайки, плейлисты и подписки — ${formatBytes(s.mirror.bytes)}; с сетью обновляются сами`
-                : "Сохранится, как только библиотека загрузится целиком"
+                ? words.mirror.some(formatBytes(s.mirror.bytes))
+                : words.mirror.none
             }
             action={
               <button
                 type="button"
                 disabled={s.mirror.count === 0}
-                onClick={forget(
-                  forgetMirror,
-                  "Сохранённая библиотека стёрта — с сетью она загрузится заново",
-                )}
+                onClick={forget(forgetMirror, words.mirror.erased)}
                 className={erase}
               >
-                Стереть
+                {words.erase}
               </button>
             }
           />
           <Row
             icon={AudioWaveform}
-            name="Как звучат треки"
-            line={
-              s.sounds > 0
-                ? `Измерено ${formatCount(s.sounds)} ${plural(s.sounds, TRACKS)}: громкость, темп, энергия`
-                : "Пока ничего не измерено"
-            }
+            name={words.sounds.name}
+            line={s.sounds > 0 ? words.sounds.some(s.sounds) : words.sounds.none}
             action={
               <button
                 type="button"
                 disabled={s.sounds === 0}
-                onClick={forget(
-                  forgetSounds,
-                  "Измерения стёрты — треки измерятся заново, когда заиграют",
-                )}
+                onClick={forget(forgetSounds, words.sounds.erased)}
                 className={erase}
               >
-                Стереть
+                {words.erase}
               </button>
             }
           />
           <Row
             icon={MicVocal}
-            name="Тексты песен"
+            name={words.lyrics.name}
             line={
               s.lyricsAsked > 0
-                ? `Нашлось ${formatCount(s.lyricsFound)} из ${formatCount(s.lyricsAsked)} спрошенных`
-                : "Пока ни одного не спрошено"
+                ? words.lyrics.some(s.lyricsFound, s.lyricsAsked)
+                : words.lyrics.none
             }
             action={
               <button
                 type="button"
                 disabled={s.lyricsAsked === 0}
-                onClick={forget(forgetLyrics, "Тексты стёрты — найдутся снова, когда откроешь их")}
+                onClick={forget(forgetLyrics, words.lyrics.erased)}
                 className={erase}
               >
-                Стереть
+                {words.erase}
               </button>
             }
           />
           <Row
             icon={NotebookText}
-            name="Дневник"
-            line={
-              s.diaryPlays === null
-                ? "Дневник не читается"
-                : `${formatCount(s.diaryPlays)} прослушиваний · стереть его можно в самом «Дневнике»`
-            }
+            name={words.diary.name}
+            line={s.diaryPlays === null ? words.diary.unreadable : words.diary.some(s.diaryPlays)}
           />
           <Row
             icon={HardDrive}
-            name="Папка приложения"
+            name={words.folder.name}
             line={s.folder}
             action={
               <button type="button" onClick={() => void revealDataFolder()} className={erase}>
                 <FolderOpen className="mr-1 inline size-3.5" aria-hidden="true" />
-                Показать
+                {words.folder.show}
               </button>
             }
           />

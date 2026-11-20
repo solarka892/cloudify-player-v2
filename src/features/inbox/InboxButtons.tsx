@@ -12,14 +12,11 @@ import {
 import { messagesDot, newestOf, saysUnread } from "@/features/inbox/seen";
 import { type InboxPanel, useInbox } from "@/features/inbox/store";
 import { Part } from "@/features/problems/Part";
-import type { Part as Named } from "@/features/problems/words";
+import { useT } from "@/i18n";
 
 // Two rounds in the top bar, before the account: «Уведомления» and «Сообщения».
 // Each drops its panel where «Что не так» drops, one panel there at a time. A
 // small dot in the music's colour says there is something not yet looked at.
-
-const NOTIFICATIONS: Named = { name: "Уведомления", form: "pl" };
-const MESSAGES: Named = { name: "Сообщения", form: "pl" };
 
 /** The newest time in the first page a panel keeps of its list, in ms. */
 function newestKept<T>(
@@ -51,6 +48,7 @@ function InboxRound({
   onOpen: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   const open = useInbox((s) => s.open === panel);
   const box = useRef<HTMLDivElement>(null);
   const round = useRef<HTMLButtonElement>(null);
@@ -86,7 +84,7 @@ function InboxRound({
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={dot ? `${label}: есть новое` : label}
+        aria-label={dot ? t.inbox.hasNew(label) : label}
         title={label}
         className="relative grid size-[38px] place-content-center rounded-full bg-tint/[0.08] text-fg transition-colors duration-150 hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
       >
@@ -104,6 +102,7 @@ function InboxRound({
 }
 
 function NotificationsRound() {
+  const t = useT();
   const client = useQueryClient();
   const newest = useNewestNotifications();
   const seenAt = useInbox((s) => s.seenAt);
@@ -113,7 +112,7 @@ function NotificationsRound() {
   return (
     <InboxRound
       panel="notifications"
-      label="Уведомления"
+      label={t.inbox.notifications}
       Icon={Bell}
       dot={dot}
       onOpen={() => {
@@ -131,6 +130,7 @@ function NotificationsRound() {
 }
 
 function MessagesRound() {
+  const t = useT();
   const client = useQueryClient();
   const latest = useLatestConversations();
   const readHere = useInbox((s) => s.readHere);
@@ -146,7 +146,7 @@ function MessagesRound() {
   return (
     <InboxRound
       panel="messages"
-      label="Сообщения"
+      label={t.inbox.messages}
       Icon={MessageCircle}
       dot={dot}
       onOpen={() => {
@@ -168,16 +168,17 @@ function MessagesRound() {
 
 /** The bell and the speech bubble, for the signed-in account. */
 export function InboxButtons({ me }: { me: Me }) {
+  const t = useT();
   const userId = me.user.id;
   useLayoutEffect(() => useInbox.getState().attach(userId), [userId]);
   // Gone with the shell (signed out): nothing stays open for the next time.
   useEffect(() => () => useInbox.getState().hide(), []);
   return (
     <>
-      <Part name={NOTIFICATIONS} frames={null}>
+      <Part name={{ name: t.inbox.notifications, form: "pl" }} frames={null}>
         <NotificationsRound />
       </Part>
-      <Part name={MESSAGES} frames={null}>
+      <Part name={{ name: t.inbox.messages, form: "pl" }} frames={null}>
         <MessagesRound />
       </Part>
     </>

@@ -34,6 +34,7 @@ import { WaveformSeek } from "@/features/player/WaveformSeek";
 import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection/session";
 import { usePickOf } from "@/features/selection/useSelection";
 import { whyLine } from "@/features/selection/why";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds } from "@/ui/format";
 
@@ -43,14 +44,9 @@ const iconButton =
 const modeOn =
   "text-glow-1 hover:text-glow-1 after:absolute after:-bottom-px after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-glow-1";
 
-const REPEAT_NAMES = {
-  off: "Повтор выключен",
-  all: "Повтор очереди",
-  one: "Повтор трека",
-} as const;
-
 /** The bar at the bottom: what plays, its real waveform, and the controls. */
 export function PlayerBar() {
+  const t = useT();
   const track = usePlayer(currentTrack);
   const source = usePlayer((s) => s.source);
   const playing = usePlayer((s) => s.playing);
@@ -82,8 +78,10 @@ export function PlayerBar() {
   const pickedUp = useResume((s) => s.hint);
   const mark = useMemo(
     () =>
-      pickedUp === null ? null : { at: pickedUp, text: `Продолжил с ${formatSeconds(pickedUp)}` },
-    [pickedUp],
+      pickedUp === null
+        ? null
+        : { at: pickedUp, text: t.player.bar.resumedAt(formatSeconds(pickedUp)) },
+    [pickedUp, t],
   );
   const loudness = useLoudness(track);
   const likedIds = useLikedIds();
@@ -104,12 +102,12 @@ export function PlayerBar() {
   const VolumeIcon = shownVolume === 0 ? VolumeX : shownVolume < 0.5 ? Volume1 : Volume2;
   // While the selection plays, a third line says why this track; where it came from is in it.
   const why = pick ? whyLine(pick.facts, Date.now()) : "";
-  const fromLabel = why ? "" : from(source);
+  const fromLabel = why ? "" : from(t, source);
+  const words = t.player.controls;
   const shuffleName = endless
-    ? "Подборка и так вперемешку"
-    : shuffled
-      ? "Вернуть порядок (S)"
-      : "Перемешать (S)";
+    ? words.mixShuffled
+    : `${shuffled ? words.unshuffle : words.shuffle} (S)`;
+  const repeatName = words.repeats[repeat];
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
 
   return (
@@ -122,8 +120,8 @@ export function PlayerBar() {
           type="button"
           disabled={!track}
           onClick={() => usePanels.getState().showFull(true)}
-          aria-label="Во весь экран"
-          title="Во весь экран (F)"
+          aria-label={t.player.bar.fullScreen}
+          title={`${t.player.bar.fullScreen} (F)`}
           className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default"
         >
           <Artwork url={track?.artworkUrl ?? null} size={100} className="size-14 rounded-xl" />
@@ -142,13 +140,13 @@ export function PlayerBar() {
             <button
               type="button"
               onClick={() => open.track(track)}
-              title={`Открыть «${name?.title ?? track.title}»`}
+              title={t.player.bar.open(name?.title ?? track.title)}
               className="block max-w-full truncate rounded text-left font-extrabold text-[15px] underline-offset-2 hover:underline"
             >
               {name?.title ?? track.title}
             </button>
           ) : (
-            <b className="block truncate font-extrabold text-[15px]">Ничего не играет</b>
+            <b className="block truncate font-extrabold text-[15px]">{words.nothing}</b>
           )}
           {/* In a narrow window a notice keeps its words: its «Вернуть» moves to the line below. */}
           <span
@@ -201,7 +199,7 @@ export function PlayerBar() {
                 )}
               </>
             ) : (
-              <span className="truncate">Включи подборку или трек из лайков</span>
+              <span className="truncate">{t.player.bar.empty}</span>
             )}
           </span>
           {track && why && !notice && (
@@ -232,8 +230,8 @@ export function PlayerBar() {
             type="button"
             onClick={previous}
             disabled={!track}
-            aria-label="Назад"
-            title="Назад (Shift+←)"
+            aria-label={words.previous}
+            title={`${words.previous} (Shift+←)`}
             className={iconButton}
           >
             <SkipBack className="size-5" aria-hidden="true" />
@@ -242,8 +240,8 @@ export function PlayerBar() {
             type="button"
             onClick={toggle}
             disabled={!track}
-            aria-label={playing ? "Пауза" : "Играть"}
-            title={`${playing ? "Пауза" : "Играть"} (пробел)`}
+            aria-label={playing ? words.pause : words.play}
+            title={playing ? words.pauseTitle : words.playTitle}
             className="mx-0.5 grid size-11 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 disabled:hover:scale-100"
           >
             {playing && buffering ? (
@@ -261,8 +259,8 @@ export function PlayerBar() {
             type="button"
             onClick={() => next("skip")}
             disabled={!track || !canNext}
-            aria-label="Дальше"
-            title="Дальше (Shift+→)"
+            aria-label={words.next}
+            title={`${words.next} (Shift+→)`}
             className={iconButton}
           >
             <SkipForward className="size-5" aria-hidden="true" />
@@ -271,8 +269,8 @@ export function PlayerBar() {
             type="button"
             onClick={cycleRepeat}
             disabled={!track}
-            aria-label={REPEAT_NAMES[repeat]}
-            title={`${REPEAT_NAMES[repeat]} (R)`}
+            aria-label={repeatName}
+            title={`${repeatName} (R)`}
             className={`${iconButton} ${repeat !== "off" ? modeOn : ""}`}
           >
             <RepeatIcon className="size-[18px]" aria-hidden="true" />
@@ -304,8 +302,8 @@ export function PlayerBar() {
             <button
               type="button"
               onClick={notThis}
-              aria-label="Не то"
-              title="Не то — больше не предлагать, и похожего меньше"
+              aria-label={t.player.bar.notThis}
+              title={t.player.bar.notThisHint}
               className={iconButton}
             >
               <ThumbsDown className="size-5" aria-hidden="true" />
@@ -313,9 +311,9 @@ export function PlayerBar() {
             <button
               type="button"
               onClick={moreLikeThis}
-              aria-label="Больше такого"
+              aria-label={t.player.bar.more}
               aria-pressed={asked}
-              title={asked ? "Уже ищу больше такого" : "Больше такого — похожее пойдёт раньше"}
+              title={asked ? t.player.bar.moreAsked : t.player.bar.moreHint}
               className={`${iconButton} ${asked ? modeOn : ""}`}
             >
               <ThumbsUp className="size-5" aria-hidden="true" />
@@ -331,8 +329,8 @@ export function PlayerBar() {
           disabled={!track}
           onClick={() => track && toggleLike(track, liked)}
           aria-pressed={liked}
-          aria-label={liked ? "Убрать из лайков" : "В лайки"}
-          title={liked ? "Убрать из лайков" : "В лайки"}
+          aria-label={liked ? words.unlike : words.like}
+          title={liked ? words.unlike : words.like}
           className={iconButton}
         >
           <Heart
@@ -347,8 +345,8 @@ export function PlayerBar() {
           onClick={() => usePanels.getState().showLyrics()}
           aria-expanded={lyricsOpen}
           aria-controls="lyrics-sheet"
-          aria-label="Текст песни"
-          title="Текст песни (L)"
+          aria-label={t.player.bar.lyrics}
+          title={`${t.player.bar.lyrics} (L)`}
           className={`${iconButton} ${lyricsOpen ? "bg-tint/10 text-fg" : ""} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
         >
           <MicVocal className="size-5" aria-hidden="true" />
@@ -359,8 +357,8 @@ export function PlayerBar() {
           onClick={() => usePanels.getState().showSound()}
           aria-expanded={soundOpen}
           aria-controls="sound-desk"
-          aria-label="Звук"
-          title="Звук: эквалайзер, громкость, переходы (E)"
+          aria-label={t.player.bar.sound}
+          title={`${t.player.bar.soundHint} (E)`}
           className={`${iconButton} ${soundOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <SlidersVertical className="size-5" aria-hidden="true" />
@@ -371,8 +369,8 @@ export function PlayerBar() {
           onClick={() => usePanels.getState().showDesk()}
           aria-expanded={deskOpen}
           aria-controls="selection-desk"
-          aria-label="Настроить подборку"
-          title="Настроить подборку"
+          aria-label={t.player.bar.tuneMix}
+          title={t.player.bar.tuneMix}
           className={`${iconButton} ${deskOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <SlidersHorizontal className="size-5" aria-hidden="true" />
@@ -382,8 +380,8 @@ export function PlayerBar() {
           onClick={() => usePanels.getState().showQueue()}
           aria-expanded={queueOpen}
           aria-controls="queue-sheet"
-          aria-label="Очередь"
-          title="Очередь (Q)"
+          aria-label={t.player.bar.queue}
+          title={`${t.player.bar.queue} (Q)`}
           className={`${iconButton} ${queueOpen ? "bg-tint/10 text-fg" : ""}`}
         >
           <ListMusic className="size-5" aria-hidden="true" />
@@ -391,8 +389,8 @@ export function PlayerBar() {
         <button
           type="button"
           onClick={toggleMute}
-          aria-label={muted ? "Включить звук" : "Выключить звук"}
-          title={`${muted ? "Включить звук" : "Выключить звук"} (M)`}
+          aria-label={muted ? t.player.bar.unmute : t.player.bar.mute}
+          title={`${muted ? t.player.bar.unmute : t.player.bar.mute} (M)`}
           className={iconButton}
         >
           <VolumeIcon className="size-5" aria-hidden="true" />

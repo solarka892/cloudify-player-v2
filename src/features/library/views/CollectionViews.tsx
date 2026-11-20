@@ -18,9 +18,7 @@ import { NewPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
-import { formatCount, plural } from "@/ui/format";
-
-const TRACKS = ["трек", "трека", "треков"] as const;
+import { tr, useT } from "@/i18n";
 
 const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?.username ?? ""}`;
 
@@ -30,12 +28,14 @@ export function usePlayPlaylist() {
   const play = useMutation({
     mutationFn: (item: Playlist) => client.fetchQuery(wholePlaylist(item)),
     onSuccess: (full) => playInOrder(full.tracks ?? [], playlistSource(full)),
-    onError: (error, item) =>
+    onError: (error, item) => {
+      const failed = tr().library.failed.playlist;
       actionFailed(
         "play-playlist",
-        actionWords("Плейлист не включился", `«${item.title}» не загрузился.`, error),
+        actionWords(failed.title, failed.what(item.title), error),
         error,
-      ),
+      );
+    },
   });
   return {
     play: (item: Playlist) => play.mutate(item),
@@ -51,7 +51,7 @@ export function tileLine(playlist: Playlist, me: Me): string {
     const year = playlist.isAlbum && playlist.createdAt ? playlist.createdAt.slice(0, 4) : null;
     return year ? `${playlist.user.username} · ${year}` : playlist.user.username;
   }
-  return `${formatCount(playlist.trackCount)} ${plural(playlist.trackCount, TRACKS)}`;
+  return tr().common.tracks(playlist.trackCount);
 }
 
 /** Playlists and albums as tiles: the tile opens, the white round plays. */
@@ -140,6 +140,7 @@ function CollectionView({
 
 /** «Новый плейлист»: a name and who sees it; the new playlist opens once it is made. */
 function NewPlaylistButton() {
+  const t = useT();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const open = useOpenView();
   return (
@@ -151,7 +152,7 @@ function NewPlaylistButton() {
         className="inline-flex h-9 items-center gap-2 rounded-full bg-tint/[0.07] px-4 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg aria-expanded:bg-tint/[0.12] aria-expanded:text-fg"
       >
         <Plus className="size-4" aria-hidden="true" />
-        Новый плейлист
+        {t.playlists.newPlaylist.title}
       </button>
       {anchor && (
         <NewPlaylistPanel
@@ -166,6 +167,7 @@ function NewPlaylistButton() {
 
 /** «Плейлисты»: your own first, then the ones you liked. */
 export function PlaylistsView({ me }: { me: Me }) {
+  const t = useT();
   const own = useAllPlaylists();
   const liked = useAllLikedPlaylists();
   const likedOnly = useMemo(() => liked.items.filter((p) => !p.isAlbum), [liked.items]);
@@ -174,9 +176,9 @@ export function PlaylistsView({ me }: { me: Me }) {
     <CollectionView
       me={me}
       section="playlists"
-      title="Плейлисты"
-      placeholder="Найти плейлист"
-      empty="Плейлистов пока нет: ни своих, ни лайкнутых. Создай первый — кнопка выше."
+      title={t.library.sections.playlists}
+      placeholder={t.library.playlists.find}
+      empty={t.library.playlists.empty}
       items={items}
       pending={own.pending || liked.pending}
       error={own.error ?? liked.error}
@@ -187,6 +189,7 @@ export function PlaylistsView({ me }: { me: Me }) {
 
 /** «Альбомы»: your own releases and the albums you liked. */
 export function AlbumsView({ me }: { me: Me }) {
+  const t = useT();
   const own = useAllAlbums();
   const liked = useAllLikedPlaylists();
   const likedAlbums = useMemo(() => liked.items.filter((p) => p.isAlbum), [liked.items]);
@@ -195,9 +198,9 @@ export function AlbumsView({ me }: { me: Me }) {
     <CollectionView
       me={me}
       section="albums"
-      title="Альбомы"
-      placeholder="Найти альбом"
-      empty="Альбомов пока нет. Лайкни альбом на SoundCloud — он появится здесь."
+      title={t.library.sections.albums}
+      placeholder={t.library.albums.find}
+      empty={t.library.albums.empty}
       items={items}
       pending={own.pending || liked.pending}
       error={own.error ?? liked.error}

@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Track } from "@/api/types";
 import { staleLikes, staleWords } from "@/features/library/cleanup";
 import type { Evidence, Taste } from "@/features/selection/taste";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 const track = (id: number) => ({ id, title: `t${id}` }) as unknown as Track;
 const evidence = (patch: Partial<Evidence>): Evidence => ({
@@ -46,6 +49,16 @@ describe("the likes' cleanup", () => {
     );
     expect(staleWords({ track: track(1), plays: 1, early: 0, rejected: 1 })).toBe(
       "нажимал «не то», ни разу не дослушал",
+    );
+  });
+
+  it("says why in English when that is the language", () => {
+    useLang.setState({ lang: "en" });
+    expect(staleWords({ track: track(1), plays: 5, early: 4, rejected: 0 })).toBe(
+      "skipped within seconds 4 times out of 5, never played to the end",
+    );
+    expect(staleWords({ track: track(1), plays: 3, early: 1, rejected: 2 })).toBe(
+      "skipped within seconds 1 time out of 3, “Not this” 2 times, never played to the end",
     );
   });
 });

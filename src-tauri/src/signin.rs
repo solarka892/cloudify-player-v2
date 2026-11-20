@@ -7,10 +7,13 @@
 //! read from Rust, because the cookie is HttpOnly. The window is incognito, so
 //! nothing of the session stays in it and switching accounts works.
 
+#[cfg(desktop)]
 use std::time::Duration;
 
 use soundcloud::{Client, ErrorKind, Me, Token};
-use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::AppHandle;
+#[cfg(desktop)]
+use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
 use crate::error::{CommandError, CommandResult};
 use crate::keychain;
@@ -20,7 +23,9 @@ pub const SIGN_IN_PAGE: &str = "https://soundcloud.com/signin";
 /// The cookie soundcloud.com keeps the session in.
 pub const COOKIE: &str = "oauth_token";
 /// Phones are sent to m.soundcloud.com, where the cookie is set host-only.
+#[cfg(desktop)]
 const HOSTS: [&str; 2] = ["https://soundcloud.com/", "https://m.soundcloud.com/"];
+#[cfg(desktop)]
 const POLL: Duration = Duration::from_millis(600);
 
 /// A current Safari: Google and Apple sign-in refuse what looks like an embedded webview.
@@ -28,15 +33,17 @@ const POLL: Duration = Duration::from_millis(600);
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) \
     AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
-/// Opens the sign-in window. Only one at a time: a second request focuses it.
-pub fn open(app: &AppHandle) -> CommandResult<()> {
+/// Opens the sign-in window, titled `title` in the interface's language. Only
+/// one at a time: a second request focuses it.
+#[cfg(desktop)]
+pub fn open(app: &AppHandle, title: &str) -> CommandResult<()> {
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.set_focus();
         return Err(CommandError::App("sign-in is already open".into()));
     }
     let page = Url::parse(SIGN_IN_PAGE).map_err(|error| CommandError::App(error.to_string()))?;
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(page))
-        .title("Вход в SoundCloud")
+        .title(title)
         .inner_size(480.0, 760.0)
         .min_inner_size(380.0, 560.0)
         .center()
@@ -55,6 +62,7 @@ pub fn open(app: &AppHandle) -> CommandResult<()> {
 ///
 /// Polls from an async command, never from the main thread: reading cookies
 /// there deadlocks on Windows.
+#[cfg(desktop)]
 pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>> {
     let hosts: Vec<Url> = HOSTS
         .iter()
@@ -98,6 +106,32 @@ pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>>
     }
 }
 
+/// On a phone there is no second window: SoundCloud's page opens in an
+/// activity of its own (the `cloudify-mobile` plugin) once `wait` starts.
+#[cfg(target_os = "android")]
+pub fn open(_app: &AppHandle, _title: &str) -> CommandResult<()> {
+    Ok(())
+}
+
+/// Shows SoundCloud's sign-in page and waits until the person has signed in
+/// there (the session checked with SoundCloud and kept) or gone back
+/// (`None`). A session SoundCloud refuses counts as going back: the person
+/// simply tries again.
+#[cfg(target_os = "android")]
+pub async fn wait(_app: &AppHandle, client: &Client) -> CommandResult<Option<Me>> {
+    let found = tokio::task::spawn_blocking(tauri_plugin_cloudify_mobile::sign_in)
+        .await
+        .map_err(|_| CommandError::App("sign-in stopped".into()))?
+        .map_err(|error| CommandError::App(error.to_string()))?;
+    let Some(token) = found.and_then(|value| Token::new(&value).ok()) else {
+        return Ok(None);
+    };
+    match try_cookie(client, token).await? {
+        Tried::SignedIn(me) => Ok(Some(*me)),
+        Tried::Refused => Ok(None),
+    }
+}
+
 /// What SoundCloud said about a session cookie found during sign-in.
 pub enum Tried {
     /// Accepted and stored in the keychain: the client is signed in with it.
@@ -135,6 +169,7 @@ pub async fn try_cookie(client: &Client, token: Token) -> CommandResult<Tried> {
 /// soundcloud.com or a subdomain of it. The cookies come from
 /// `cookies_for_url` for a SoundCloud page, so one without a domain is a
 /// host-only cookie of that page.
+#[cfg(desktop)]
 fn session_cookie<'a>(
     cookies: impl IntoIterator<Item = (&'a str, &'a str, Option<&'a str>)>,
 ) -> Option<&'a str> {

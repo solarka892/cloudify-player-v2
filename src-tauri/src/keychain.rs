@@ -1,6 +1,7 @@
 //! The session token's only home: the OS keychain (Keychain on macOS,
-//! Credential Manager on Windows, the Secret Service on Linux). Never a file,
-//! never a log line.
+//! Credential Manager on Windows, the Secret Service on Linux) — on Android,
+//! a store sealed by a key that never leaves Android's keystore (the
+//! `cloudify-mobile` plugin). Never a file in the clear, never a log line.
 //!
 //! Every call runs on a blocking thread: on macOS the keychain may stop to ask
 //! the person for permission, and that must not freeze the window.
@@ -10,45 +11,72 @@ use soundcloud::Token;
 use crate::error::{CommandError, CommandResult};
 
 /// The app's bundle identifier, so the entry is easy to find in Keychain Access.
+#[cfg(desktop)]
 const SERVICE: &str = "io.github.solarka892.cloudify";
 const ACCOUNT: &str = "soundcloud";
 
 /// The stored token, if there is one. A stored value that cannot be a token
 /// (damaged, edited by hand) counts as none.
 pub async fn load() -> CommandResult<Option<Token>> {
-    blocking(|| match entry()?.get_password() {
-        Ok(value) => Ok(Token::new(&value).ok()),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(error) => Err(refused(&error)),
-    })
-    .await
+    blocking(|| Ok(read()?.and_then(|value| Token::new(&value).ok()))).await
 }
 
 pub async fn save(token: &Token) -> CommandResult<()> {
     let value = token.expose().to_owned();
-    blocking(move || {
-        entry()?
-            .set_password(&value)
-            .map_err(|error| refused(&error))
-    })
-    .await
+    blocking(move || write(&value)).await
 }
 
 /// Deletes the stored token; nothing stored is not an error.
 pub async fn forget() -> CommandResult<()> {
-    blocking(|| match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(refused(&error)),
-    })
-    .await
+    blocking(delete).await
 }
 
+#[cfg(desktop)]
+fn read() -> CommandResult<Option<String>> {
+    match entry()?.get_password() {
+        Ok(value) => Ok(Some(value)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(error) => Err(refused(&error)),
+    }
+}
+
+#[cfg(desktop)]
+fn write(value: &str) -> CommandResult<()> {
+    entry()?
+        .set_password(value)
+        .map_err(|error| refused(&error))
+}
+
+#[cfg(desktop)]
+fn delete() -> CommandResult<()> {
+    match entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(refused(&error)),
+    }
+}
+
+#[cfg(desktop)]
 fn entry() -> CommandResult<keyring::Entry> {
     keyring::Entry::new(SERVICE, ACCOUNT).map_err(|error| refused(&error))
 }
 
+#[cfg(target_os = "android")]
+fn read() -> CommandResult<Option<String>> {
+    tauri_plugin_cloudify_mobile::secret_get(ACCOUNT).map_err(|error| refused(&error))
+}
+
+#[cfg(target_os = "android")]
+fn write(value: &str) -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_set(ACCOUNT, value).map_err(|error| refused(&error))
+}
+
+#[cfg(target_os = "android")]
+fn delete() -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_delete(ACCOUNT).map_err(|error| refused(&error))
+}
+
 /// Keychain errors describe the platform's refusal, never the secret.
-fn refused(error: &keyring::Error) -> CommandError {
+fn refused(error: &impl std::fmt::Display) -> CommandError {
     CommandError::Keychain(error.to_string())
 }
 

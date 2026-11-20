@@ -38,15 +38,21 @@ export interface Graph {
   response: (frequencies: Float32Array) => Float32Array;
 }
 
+/**
+ * Why the sound goes around the equaliser: this window has no Web Audio, or
+ * the graph gave only silence. The sound desk says it (`t.sound.reasons`).
+ */
+export type DirectReason = "noWebAudio" | "silence";
+
 /** How the sound goes out, for the sound desk to say. */
 interface Routing {
   /** «graph»: through the equaliser; «direct»: around it (no Web Audio here, or it gave silence). */
   mode: "graph" | "direct";
   /** Why it goes around, when it does. */
-  reason: string | null;
+  reason: DirectReason | null;
   /** The playing track's level: its measured loudness and what was done about it. */
   level: { trackId: number; lufs: number; gainDb: number } | null;
-  setDirect: (reason: string) => void;
+  setDirect: (reason: DirectReason) => void;
   setLevel: (level: Routing["level"]) => void;
 }
 
@@ -68,7 +74,7 @@ export function soundGraph(): Graph | null {
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Context) {
-    useRouting.getState().setDirect("в этом окне нет Web Audio");
+    useRouting.getState().setDirect("noWebAudio");
     return null;
   }
   const context = new Context({ latencyHint: "playback" });

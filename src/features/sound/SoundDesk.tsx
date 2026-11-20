@@ -11,14 +11,8 @@ import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { curveDb, logFrequencies } from "@/features/sound/curve";
 import { useRouting } from "@/features/sound/graph";
-import {
-  BANDS,
-  bandName,
-  EQ_RANGE,
-  MAX_CROSSFADE,
-  PRESETS,
-  useSound,
-} from "@/features/sound/settings";
+import { BANDS, EQ_RANGE, MAX_CROSSFADE, PRESETS, useSound } from "@/features/sound/settings";
+import { locale, useT } from "@/i18n";
 import { StepSlider } from "@/ui/StepSlider";
 
 // «Звук»: the sound desk rises out of the player bar across the window, in
@@ -35,9 +29,11 @@ const columnName = "mb-3 font-extrabold text-[13px] text-fg-faint";
 const note = "font-bold text-[12.5px] text-fg-faint leading-snug";
 
 function Desk() {
+  const t = useT();
   const box = useRef<HTMLElement>(null);
   const direct = useRouting((s) => s.mode === "direct");
-  const reason = useRouting((s) => s.reason);
+  const why = useRouting((s) => s.reason);
+  const reason = why ? t.sound.reasons[why] : null;
   const close = () => usePanels.getState().showSound(false);
 
   // Outside presses close it; the player bar and the buttons that open it do not count.
@@ -79,27 +75,27 @@ function Desk() {
           id="sound-title"
           className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]"
         >
-          Звук
+          {t.sound.title}
         </h2>
         {direct && (
           <span
             title={reason ?? undefined}
             className="rounded-full bg-tint/[0.06] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted"
           >
-            Звук идёт напрямую — эквалайзер и переходы отдыхают
+            {t.sound.direct}
           </span>
         )}
         <button
           type="button"
           onClick={close}
-          aria-label="Закрыть"
-          title="Закрыть (Esc)"
+          aria-label={t.common.close}
+          title={t.sound.closeHint}
           className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
-      {direct && reason && <p className={`mt-2 ${note}`}>Почему: {reason}.</p>}
+      {direct && reason && <p className={`mt-2 ${note}`}>{t.sound.why(reason)}</p>}
       <div className="mt-[18px] grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-8 max-[1179px]:grid-cols-2">
         <Equaliser />
         <Loudness />
@@ -153,13 +149,15 @@ function Toggle({
   );
 }
 
+/** A band's level as its label says it: «+1,5», «−3», «0» (the decimal mark is the language's). */
 const signed = (db: number) => {
   const rounded = Math.round(db * 10) / 10;
   if (rounded === 0) return "0";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toLocaleString("ru-RU")}`;
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toLocaleString(locale())}`;
 };
 
 function Equaliser() {
+  const t = useT();
   const eq = useSound((s) => s.settings.equaliser);
   const { setEqualiserOn, setBand, setPreamp, pickPreset } = useSound.getState();
   const frequencies = useMemo(() => logFrequencies(96), []);
@@ -181,11 +179,11 @@ function Equaliser() {
   return (
     <div className="min-w-0">
       <div className="mb-3 flex items-center gap-3">
-        <span className="font-extrabold text-[13px] text-fg-faint">Эквалайзер</span>
-        <Switch on={eq.on} label="Эквалайзер" onChange={setEqualiserOn} />
+        <span className="font-extrabold text-[13px] text-fg-faint">{t.sound.equaliser}</span>
+        <Switch on={eq.on} label={t.sound.equaliser} onChange={setEqualiserOn} />
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: a row of preset buttons, not a form field set */}
-      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Готовые настройки">
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t.sound.presetsLabel}>
         {PRESETS.map((preset) => {
           const chosen = eq.on && eq.preset === preset.id;
           return (
@@ -196,13 +194,13 @@ function Equaliser() {
               onClick={() => pickPreset(preset.id)}
               className={`h-[30px] rounded-full px-3 font-bold text-[13px] transition-colors ${chosen ? "bg-pill text-ink" : "bg-tint/[0.06] text-fg-muted hover:text-fg"}`}
             >
-              {preset.name}
+              {t.sound.presets[preset.id]}
             </button>
           );
         })}
         {eq.on && eq.preset === null && (
           <span className="flex h-[30px] items-center rounded-full bg-pill px-3 font-bold text-[13px] text-ink">
-            Своё
+            {t.sound.custom}
           </span>
         )}
       </div>
@@ -231,8 +229,8 @@ function Equaliser() {
         </svg>
         <div className="relative flex items-end gap-1">
           <BandSlider
-            label="Пред."
-            name="Предусилитель"
+            label={t.sound.preampShort}
+            name={t.sound.preamp}
             value={eq.preamp}
             onChange={setPreamp}
             divider
@@ -240,17 +238,15 @@ function Equaliser() {
           {BANDS.map((hz, index) => (
             <BandSlider
               key={hz}
-              label={bandName(hz)}
-              name={`${bandName(hz)} Гц`}
+              label={t.sound.band(hz)}
+              name={t.sound.bandName(hz)}
               value={eq.gains[index] ?? 0}
               onChange={(db) => setBand(index, db)}
             />
           ))}
         </div>
       </div>
-      <p className={`mt-3 ${note}`}>
-        Двойной щелчок по ползунку возвращает его к нулю. Стрелки — по полдецибела.
-      </p>
+      <p className={`mt-3 ${note}`}>{t.sound.equaliserHint}</p>
     </div>
   );
 }
@@ -269,6 +265,7 @@ function BandSlider({
   onChange: (db: number) => void;
   divider?: boolean;
 }) {
+  const t = useT();
   const rail = useRef<HTMLDivElement>(null);
   const valueAt = (y: number) => {
     const box = rail.current?.getBoundingClientRect();
@@ -323,7 +320,7 @@ function BandSlider({
         aria-valuemin={-EQ_RANGE}
         aria-valuemax={EQ_RANGE}
         aria-valuenow={value}
-        aria-valuetext={`${signed(value)} дБ`}
+        aria-valuetext={t.sound.db(signed(value))}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onKeyDown={onKeyDown}
@@ -355,6 +352,8 @@ function BandSlider({
 }
 
 function Loudness() {
+  const t = useT();
+  const words = t.sound;
   const settings = useSound((s) => s.settings);
   const { setLevel, setNight, setBalance } = useSound.getState();
   const level = useRouting((s) => s.level);
@@ -362,72 +361,67 @@ function Loudness() {
   const direct = useRouting((s) => s.mode === "direct");
   const now =
     !settings.level || !playing
-      ? "Каждый трек звучит одинаково громко: приложение меряет его громкость и подстраивает."
+      ? words.levelOff
       : direct
-        ? "Сейчас звук идёт напрямую, и выровнять его не выйдет."
+        ? words.levelDirect
         : !level || level.trackId !== playing.id
-          ? "Меряю, насколько громкий этот трек…"
+          ? words.levelMeasuring
           : Math.abs(level.gainDb) < 0.5
-            ? "Этот трек и так звучит как надо."
-            : `Этот трек ${level.gainDb < 0 ? "громче" : "тише"} обычного — ${level.gainDb < 0 ? "тише" : "громче"} на ${Math.abs(level.gainDb).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} дБ.`;
-  const balance =
-    settings.balance === 0
-      ? "Звук по центру"
-      : `${settings.balance < 0 ? "Левее" : "Правее"} на ${Math.round(Math.abs(settings.balance) * 100)} %`;
+            ? words.levelFine
+            : words.levelChanged(level.gainDb);
+  const balance = words.balanceAt(settings.balance);
   return (
     <div className="min-w-0">
-      <h3 className={columnName}>Громкость</h3>
-      <Toggle name="Одинаковая громкость" on={settings.level} onChange={setLevel}>
+      <h3 className={columnName}>{words.volume}</h3>
+      <Toggle name={words.level} on={settings.level} onChange={setLevel}>
         {now}
       </Toggle>
-      <Toggle name="Ночной режим" on={settings.night} onChange={setNight}>
-        Тихое громче, громкое тише — чтобы не крутить громкость ночью и в дороге.
+      <Toggle name={words.night} on={settings.night} onChange={setNight}>
+        {words.nightHint}
       </Toggle>
       <div className="mt-3">
-        <b className="block font-extrabold text-[14px]">Баланс</b>
+        <b className="block font-extrabold text-[14px]">{words.balance}</b>
         <StepSlider
-          name="Баланс"
+          name={words.balance}
           value={settings.balance}
           min={-1}
           max={1}
           step={0.05}
           text={balance}
-          left="Л"
-          right="П"
+          left={words.left}
+          right={words.right}
           onChange={setBalance}
         />
-        <span className={note}>{balance}. Двойной щелчок — по центру.</span>
+        <span className={note}>{words.balanceHint(balance)}</span>
       </div>
     </div>
   );
 }
 
 function Transitions() {
+  const t = useT();
+  const words = t.sound;
   const settings = useSound((s) => s.settings);
   const { setCrossfade, setDancing } = useSound.getState();
   const seconds = settings.crossfade;
-  const words =
-    seconds === 0
-      ? "Следующий трек уже готов и начинается сразу, без паузы."
-      : `Конец трека и начало следующего звучат вместе ${seconds} ${seconds === 1 ? "секунду" : seconds < 5 ? "секунды" : "секунд"}.`;
   return (
     <div className="min-w-0">
-      <h3 className={columnName}>Переходы и свет</h3>
-      <b className="block font-extrabold text-[14px]">Плавный переход</b>
+      <h3 className={columnName}>{words.transitions}</h3>
+      <b className="block font-extrabold text-[14px]">{words.crossfade}</b>
       <StepSlider
-        name="Плавный переход"
+        name={words.crossfade}
         value={seconds}
         min={0}
         max={MAX_CROSSFADE}
-        text={seconds === 0 ? "выключен" : `${seconds} с`}
-        left="Выкл"
-        right={`${MAX_CROSSFADE} с`}
+        text={words.crossfadeAt(seconds)}
+        left={words.crossfadeOff}
+        right={words.seconds(MAX_CROSSFADE)}
         onChange={setCrossfade}
       />
-      <span className={note}>{words}</span>
+      <span className={note}>{words.crossfadeHint(seconds)}</span>
       <div className="mt-3">
-        <Toggle name="Свет пляшет под музыку" on={settings.dancing} onChange={setDancing}>
-          Лента света двигается под сам звук — бас, середину и верха, — а не под очертание волны.
+        <Toggle name={words.dancing} on={settings.dancing} onChange={setDancing}>
+          {words.dancingHint}
         </Toggle>
       </div>
     </div>

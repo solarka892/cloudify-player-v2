@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Notification, Playlist, Track, User } from "@/api/types";
 import { said, sentence } from "@/features/inbox/words";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 const fan = { id: 5, username: "lena.wav" } as User;
 const track = { id: 1, title: "дуб OAK" } as Track;
@@ -73,6 +76,25 @@ describe("a notification in plain words", () => {
     );
     expect(sentence(notification({ kind: "follow", item: null, user: null }))).toBe(
       "Кто-то подписался на тебя",
+    );
+  });
+});
+
+describe("a notification in English", () => {
+  it("keeps the English word order and quotes", () => {
+    useLang.setState({ lang: "en" });
+    expect(sentence(notification({}))).toBe("lena.wav liked your track “дуб OAK”");
+    expect(sentence(notification({ kind: "comment", comment: "fire" }))).toBe(
+      "lena.wav commented on “дуб OAK”: fire",
+    );
+    expect(sentence(notification({ kind: "upload", item: { kind: "playlist", ...album } }))).toBe(
+      "lena.wav posted a new album “Этажи”",
+    );
+    expect(sentence(notification({ kind: "follow", item: null, user: null }))).toBe(
+      "Someone followed you",
+    );
+    expect(said(notification({ kind: "repost", item: null })).did).toBe(
+      "reposted something — SoundCloud didn't say what",
     );
   });
 });

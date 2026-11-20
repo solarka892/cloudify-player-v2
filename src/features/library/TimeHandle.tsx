@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Track } from "@/api/types";
 import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
+import { tr, useT } from "@/i18n";
 
 // A long wall's way through time, the way Telegram's fast scroller works:
 // nothing at rest; scrolling wakes a slim handle at the window's right edge
@@ -13,27 +14,13 @@ import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
 export interface Month {
   index: number;
   year: number;
-  label: string;
+  /** 0 for January. */
+  month: number;
 }
 
-const MONTH_NAMES = [
-  "Январь",
-  "Февраль",
-  "Март",
-  "Апрель",
-  "Май",
-  "Июнь",
-  "Июль",
-  "Август",
-  "Сентябрь",
-  "Октябрь",
-  "Ноябрь",
-  "Декабрь",
-];
-
-/** «Март 2024». */
-export function monthLabel(date: Date): string {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+/** «Март 2024», in the language chosen at the moment it is shown. */
+export function monthLabel({ month, year }: Pick<Month, "month" | "year">): string {
+  return tr().library.handle.month(month, year);
 }
 
 /**
@@ -53,7 +40,7 @@ export function monthsOf(
     const key = `${date.getFullYear()}-${date.getMonth()}`;
     if (key === last) return;
     last = key;
-    months.push({ index, year: date.getFullYear(), label: monthLabel(date) });
+    months.push({ index, year: date.getFullYear(), month: date.getMonth() });
   });
   return months;
 }
@@ -125,6 +112,7 @@ export function TimeHandle({
   /** The list's name: «Лайки». */
   label: string;
 }) {
+  const t = useT();
   const scroller = useScrollRoot();
   const overlay = usePageOverlay();
   const root = useRef<HTMLDivElement>(null);
@@ -157,7 +145,8 @@ export function TimeHandle({
       const y = share * Math.max(0, edge.clientHeight - THUMB);
       thumb.style.transform = `translateY(${y}px)`;
       tip.style.top = `${y + THUMB / 2}px`;
-      const month = monthAt(live.current.months, live.current.indexAtTop())?.label ?? "";
+      const here = monthAt(live.current.months, live.current.indexAtTop());
+      const month = here ? monthLabel(here) : "";
       if (tip.textContent !== month) tip.textContent = month;
       thumb.setAttribute("aria-valuenow", String(Math.round(share * 100)));
       thumb.setAttribute("aria-valuetext", month);
@@ -282,7 +271,7 @@ export function TimeHandle({
           data-grip=""
           role="slider"
           tabIndex={0}
-          aria-label={`${label} по времени`}
+          aria-label={t.library.handle.label(label)}
           aria-orientation="vertical"
           aria-valuemin={0}
           aria-valuemax={100}

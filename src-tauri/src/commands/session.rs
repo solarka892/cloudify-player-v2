@@ -63,15 +63,17 @@ pub async fn session(app: AppHandle, state: State<'_, AppState>) -> CommandResul
     }
 }
 
-/// Opens SoundCloud's sign-in page in its own window and waits for the
-/// session; `None` when the window was closed first.
+/// Opens SoundCloud's sign-in page in its own window, titled `title` (the
+/// interface's words come from the frontend, in its language), and waits for
+/// the session; `None` when the window was closed first.
 #[tauri::command]
 pub async fn sign_in_with_window(
+    title: String,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> CommandResult<Option<Me>> {
     let client = state.client().await;
-    signin::open(&app)?;
+    signin::open(&app, &title)?;
     let me = signin::wait(&app, client).await?;
     if let Some(me) = &me {
         me_file::remember(&app, me);

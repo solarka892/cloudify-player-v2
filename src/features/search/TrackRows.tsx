@@ -13,6 +13,7 @@ import { ArtistName } from "@/features/names/ArtistName";
 import { useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration, shortDate } from "@/ui/format";
 import { stateBadge } from "@/ui/trackState";
@@ -63,6 +64,8 @@ export function TrackRow({
   onPoint,
   onLike,
 }: RowProps) {
+  const t = useT();
+  const words = t.search.rows;
   const more = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const badge = stateBadge(track);
@@ -84,7 +87,7 @@ export function TrackRow({
         onClick={onPlay}
         onMouseEnter={onPoint}
         onFocus={onPoint}
-        aria-label={`${isNow && playing ? "Пауза" : "Слушать"}: ${track.title}${badge ? `, ${badge}` : ""}`}
+        aria-label={words.play(isNow && playing, track.title, badge)}
         className="absolute inset-0 rounded-xl"
       />
       <span className="pointer-events-none relative size-11 shrink-0">
@@ -108,7 +111,7 @@ export function TrackRow({
       </span>
       <span className={`pointer-events-none relative min-w-0 flex-1 ${off ? "opacity-40" : ""}`}>
         <b
-          title={name.fixed ? `${name.title} · загружено как «${name.uploaded.title}»` : name.title}
+          title={name.fixed ? words.uploadedAs(name.title, name.uploaded.title) : name.title}
           className={`block truncate font-extrabold text-[14.5px] leading-tight ${isNow ? "text-glow-1" : ""}`}
         >
           {name.title}
@@ -155,8 +158,8 @@ export function TrackRow({
               onLike();
             }}
             aria-pressed={liked}
-            aria-label={liked ? `Убрать из лайков: ${track.title}` : `В лайки: ${track.title}`}
-            title={liked ? "Убрать из лайков" : "В лайки"}
+            aria-label={liked ? words.unlikeOne(track.title) : words.likeOne(track.title)}
+            title={liked ? words.unlike : words.like}
             className={round}
           >
             <Heart
@@ -170,8 +173,8 @@ export function TrackRow({
             onClick={() => setMenu((value) => !value)}
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={`Ещё: ${track.title}`}
-            title="Ещё"
+            aria-label={words.moreOf(track.title)}
+            title={words.more}
             className={round}
           >
             <Ellipsis className="size-[18px]" aria-hidden="true" />
@@ -247,17 +250,19 @@ export function TrackRowColumns({ tracks, label, source, onPlay }: ListProps) {
 
 /** The heads over a wide list's columns. */
 export function TrackListHead() {
+  const t = useT();
+  const words = t.search.rows.head;
   const head = "font-bold text-[12.5px] text-fg-faint";
   return (
     <div
       aria-hidden="true"
       className="-mx-2.5 mb-1.5 flex items-center gap-3 border-line border-b px-2.5 pb-2"
     >
-      <span className={`ml-14 min-w-0 flex-1 ${head}`}>Трек</span>
-      <span className={`${GENRE} ${head}`}>Жанр</span>
-      <span className={`${PLAYS} ${head}`}>Слушали</span>
-      <span className={`${ADDED} ${head}`}>Добавлен</span>
-      <span className={`w-[110px] text-right ${head}`}>Длина</span>
+      <span className={`ml-14 min-w-0 flex-1 ${head}`}>{words.track}</span>
+      <span className={`${GENRE} ${head}`}>{words.genre}</span>
+      <span className={`${PLAYS} ${head}`}>{words.plays}</span>
+      <span className={`${ADDED} ${head}`}>{words.added}</span>
+      <span className={`w-[110px] text-right ${head}`}>{words.length}</span>
     </div>
   );
 }

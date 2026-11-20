@@ -21,7 +21,7 @@ import { onDiaryWritten } from "@/features/diary/record";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
-import { formatCount, plural } from "@/ui/format";
+import { tr } from "@/i18n";
 
 // The diary as the screen reads it. The file is Rust's, on this computer; a
 // failed read is a problem like any other («Дневник не загрузился»), and a
@@ -33,8 +33,6 @@ const PAGE = 300;
 const STRIP_DAYS = 62;
 /** How long «Вернуть» can take a forgotten play back. */
 const UNDO_MS = 7_000;
-
-const records = (n: number) => `${formatCount(n)} ${plural(n, ["запись", "записи", "записей"])}`;
 
 /** Plays newest first, a page at a time; `find` keeps those whose title or artist holds it. */
 export function useDiaryPlays(find: string) {
@@ -104,16 +102,15 @@ export function useKeepDays() {
     mutationFn: (days: number | null) => diaryKeep(days),
     onSuccess: (gone, days) => {
       void client.invalidateQueries({ queryKey: ["diary"] });
-      if (gone > 0) say(`Стёр ${records(gone)} старше срока`);
-      else if (days === null) say("Дневник хранится всегда");
-      else say("Записей старше срока нет: всё на месте");
+      const words = tr().diary;
+      if (gone > 0) say(words.erasedOld(gone));
+      else if (days === null) say(words.keptForever);
+      else say(words.nothingOld);
     },
-    onError: (error) =>
-      actionFailed(
-        "diary-keep",
-        actionWords("Срок не поменялся", "Дневник хранит записи по-прежнему.", error),
-        error,
-      ),
+    onError: (error) => {
+      const words = tr().diary.keepFailed;
+      actionFailed("diary-keep", actionWords(words.title, words.text, error), error);
+    },
   });
 }
 
@@ -124,18 +121,13 @@ export function useChooseCity() {
     mutationFn: (city: DiaryCity | null) => diaryCity(city),
     onSuccess: (_done, city) => {
       void client.invalidateQueries({ queryKey: ["diary", "settings"] });
-      say(
-        city
-          ? `Свет и темнота — для города ${city.name}. Уже записанное остаётся как было`
-          : "Свет и темнота — снова по часовому поясу",
-      );
+      const words = tr().diary;
+      say(city ? words.cityChosen(city.name) : words.zoneAgain);
     },
-    onError: (error) =>
-      actionFailed(
-        "diary-city",
-        actionWords("Город не сменился", "Свет и темнота считаются по-прежнему.", error),
-        error,
-      ),
+    onError: (error) => {
+      const words = tr().diary.cityFailed;
+      actionFailed("diary-city", actionWords(words.title, words.text, error), error);
+    },
   });
 }
 
@@ -146,14 +138,12 @@ export function useEraseDiary() {
     mutationFn: diaryClear,
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["diary"] });
-      say("Дневник стёрт. Новые прослушивания будут записываться дальше");
+      say(tr().diary.erased);
     },
-    onError: (error) =>
-      actionFailed(
-        "diary-erase",
-        actionWords("Дневник не стёрся", "Записи остались на месте.", error),
-        error,
-      ),
+    onError: (error) => {
+      const words = tr().diary.eraseFailed;
+      actionFailed("diary-erase", actionWords(words.title, words.text, error), error);
+    },
   });
 }
 
@@ -181,16 +171,18 @@ export function forgetPlay(play: Play, client: QueryClient) {
       .then(() => client.invalidateQueries({ queryKey: ["diary"] }))
       .catch((error: unknown) => {
         setForgotten(play.id, false);
+        const words = tr().diary.forgetFailed;
         actionFailed(
           `diary-forget:${play.id}`,
-          actionWords("Запись не убралась", `«${play.track.title}» осталась в дневнике.`, error),
+          actionWords(words.title, words.text(play.track.title), error),
           error,
         );
       })
       .finally(() => setForgotten(play.id, false));
   }, UNDO_MS + 500);
-  usePlayer.getState().say(`Убрал из дневника: ${play.track.title}`, {
-    label: "Вернуть",
+  const words = tr().diary;
+  usePlayer.getState().say(words.forgotten(play.track.title), {
+    label: words.undo,
     run: () => {
       clearTimeout(timer);
       setForgotten(play.id, false);

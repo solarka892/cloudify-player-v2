@@ -233,6 +233,8 @@ fn collect(path: &Path, depth: usize, into: &mut Vec<PathBuf>) {
 }
 
 /// An own file as a track: its tags, or its file name where it has none.
+/// Without an artist tag the artist has no name: the window shows one in the
+/// language chosen there (and a file stored before reads `Свой файл`).
 fn local_track(
     id: u64,
     row: i64,
@@ -240,7 +242,7 @@ fn local_track(
     tags: sound::FileTags,
     cover: Option<String>,
 ) -> Track {
-    let artist = tags.artist.unwrap_or_else(|| "Свой файл".to_owned());
+    let artist = tags.artist.unwrap_or_default();
     let millis = tags
         .seconds
         .map_or(0, |seconds| (seconds * 1000.0).round() as u64);
@@ -306,6 +308,25 @@ mod tests {
         assert_eq!(mime_of(Path::new("/a/b.MP3")), "audio/mpeg");
         assert_eq!(mime_of(Path::new("/a/b.flac")), "audio/flac");
         assert_eq!(mime_of(Path::new("/a/b.m4a")), "audio/mp4");
+    }
+
+    #[test]
+    fn an_untagged_file_is_named_by_its_file_and_leaves_the_artist_unnamed() {
+        let track = local_track(LOCAL_BASE + 7, 7, "Вязки", sound::FileTags::default(), None);
+        assert_eq!(track.title, "Вязки");
+        let artist = track.user.expect("an own file always has an artist");
+        assert_eq!(artist.urn, "local:artist");
+        assert_eq!(artist.username, "");
+
+        let tagged = sound::FileTags {
+            artist: Some("Баста".into()),
+            ..Default::default()
+        };
+        let track = local_track(LOCAL_BASE + 8, 8, "01", tagged, None);
+        assert_eq!(
+            track.user.map(|user| user.username).as_deref(),
+            Some("Баста")
+        );
     }
 
     #[test]

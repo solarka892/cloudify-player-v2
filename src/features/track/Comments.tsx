@@ -7,6 +7,7 @@ import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
 import { useTrackComments } from "@/features/track/queries";
 import { momentOf } from "@/features/track/text";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, relativeDay } from "@/ui/format";
 
@@ -24,6 +25,7 @@ function CommentsSkeleton() {
 }
 
 function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: number) => void }) {
+  const t = useT();
   const open = useOpener();
   const user = comment.user;
   const moment = momentOf(comment);
@@ -34,7 +36,7 @@ function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: 
         <button
           type="button"
           onClick={() => open.artist(user)}
-          aria-label={`Открыть ${user.username}`}
+          aria-label={t.track.openPerson(user.username)}
           className="shrink-0 self-start rounded-full transition-transform duration-150 hover:scale-105"
         >
           <Artwork url={user.avatarUrl} size={100} className="size-9 rounded-full" />
@@ -53,16 +55,16 @@ function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: 
               {user.username}
             </button>
           ) : (
-            <b className="font-extrabold text-[14px]">Кто-то</b>
+            <b className="font-extrabold text-[14px]">{t.track.someone}</b>
           )}
           {moment && (
             <button
               type="button"
               onClick={() => onPlayFrom((comment.timestampMs ?? 0) / 1000)}
-              title={`Слушать с ${moment}`}
+              title={t.track.playFrom(moment)}
               className="rounded-md bg-tint/[0.07] px-1.5 py-0.5 font-bold text-[12.5px] text-glow-1 tabular-nums transition-colors hover:bg-tint/[0.12]"
             >
-              на {moment}
+              {t.track.at(moment)}
             </button>
           )}
           {when && <span className="font-bold text-[12.5px] text-fg-faint">{when}</span>}
@@ -85,6 +87,7 @@ export function Comments({
   total: number | null;
   onPlayFrom: (seconds: number) => void;
 }) {
+  const t = useT();
   const query = useTrackComments(trackId);
   const end = useRef<HTMLDivElement>(null);
   const comments = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -98,7 +101,7 @@ export function Comments({
     <section aria-labelledby="track-comments" className="mt-10">
       <SectionTitle
         id="track-comments"
-        title="Комментарии"
+        title={t.track.comments}
         count={total != null && total > 0 ? formatCount(total) : null}
       />
       {query.isError && comments.length === 0 ? (
@@ -106,7 +109,7 @@ export function Comments({
       ) : query.isPending ? (
         <CommentsSkeleton />
       ) : comments.length === 0 ? (
-        <StageNote text="Комментариев пока нет." />
+        <StageNote text={t.track.noComments} />
       ) : (
         <ul className="flex max-w-[860px] flex-col">
           {comments.map((comment) => (

@@ -11,10 +11,13 @@ import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { useStaleLikes } from "@/features/library/views/CleanupView";
 import { PlaylistGrid } from "@/features/library/views/CollectionViews";
 import { Held } from "@/features/problems/Held";
-import { formatCount, plural } from "@/ui/format";
+import { useT } from "@/i18n";
+import { formatCount } from "@/ui/format";
 
 /** «Лайки»: every like as a wall of covers. «Перемешать все» really means all of them. */
 export function LikesWallView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.library;
   const likes = useAllLikes();
   const tracks = useMemo(() => likes.items.map((like) => like.track), [likes.items]);
   const stale = useStaleLikes();
@@ -36,17 +39,13 @@ export function LikesWallView({ me }: { me: Me }) {
         me={me}
         loading={!likes.complete && count ? { done: total, total: count } : null}
         shuffle={{
-          label: filtering
-            ? "Перемешать найденное"
-            : count
-              ? `Перемешать все ${formatCount(count)}`
-              : "Перемешать все",
+          label: filtering ? words.shuffle.found : words.shuffle.all(count),
           run: () => shuffleLikes(tracks, query, likes.complete),
           disabled: shown.length === 0,
         }}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в лайках"
+        placeholder={words.likes.find}
         found={foundLine(filtering, shown.length, total)}
       />
       <div ref={start} />
@@ -57,21 +56,20 @@ export function LikesWallView({ me }: { me: Me }) {
           className="mb-6 flex items-center gap-2 rounded-full bg-tint/[0.06] px-4 py-2 font-bold text-[13.5px] text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
         >
           <HeartOff className="size-4" aria-hidden="true" />
-          Чистка лайков: {formatCount(stale.length)}{" "}
-          {plural(stale.length, ["трек", "трека", "треков"])} ты почти всегда пропускаешь
+          {words.likes.cleanup(stale.length)}
         </button>
       )}
       <section aria-labelledby="likes-wall">
         <SectionTitle
           id="likes-wall"
-          title="Лайки"
+          title={words.sections.likes}
           count={
             filtering
-              ? `нашлось ${formatCount(shown.length)}`
+              ? words.wall.found(shown.length)
               : likes.complete
                 ? formatCount(total)
                 : count
-                  ? `загружено ${formatCount(total)} из ${formatCount(count)}`
+                  ? words.wall.loaded(total, count)
                   : null
           }
         />
@@ -80,13 +78,13 @@ export function LikesWallView({ me }: { me: Me }) {
         ) : likes.pending ? (
           <WallSkeleton />
         ) : total === 0 ? (
-          <StageNote text="Пока нет лайков. Поставь сердечко треку на SoundCloud — он появится здесь." />
+          <StageNote text={words.likes.empty} />
         ) : shown.length === 0 ? (
           <NoMatch query={query} />
         ) : (
           <CoverWall
             tracks={shown}
-            label="Лайки"
+            label={words.sections.likes}
             source={{ kind: "likes" }}
             onPlay={(track) => playInOrder(shown, { kind: "likes" }, track)}
             dateOf={dateOf}
@@ -100,6 +98,8 @@ export function LikesWallView({ me }: { me: Me }) {
 
 /** «История»: what you played on SoundCloud lately, newest first, as covers. */
 export function HistoryView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.library;
   const plays = useRecentPlays();
   const tracks = useMemo(() => plays.items.map((play) => play.track), [plays.items]);
   const start = useRef<HTMLDivElement>(null);
@@ -111,30 +111,30 @@ export function HistoryView({ me }: { me: Me }) {
       <SectionTop
         me={me}
         shuffle={{
-          label: filtering ? "Перемешать найденное" : "Перемешать историю",
+          label: filtering ? words.shuffle.found : words.history.shuffle,
           run: () => playShuffled(shown, source),
           disabled: shown.length === 0,
         }}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в истории"
+        placeholder={words.history.find}
         found={foundLine(filtering, shown.length, tracks.length)}
       />
       <div ref={start} />
       <section aria-labelledby="history-wall">
-        <SectionTitle id="history-wall" title="Недавно играло" />
+        <SectionTitle id="history-wall" title={words.history.title} />
         {plays.error && tracks.length === 0 ? (
           <Held error={plays.error} frames={<WallSkeleton />} />
         ) : plays.pending ? (
           <WallSkeleton />
         ) : tracks.length === 0 ? (
-          <StageNote text="История пуста: SoundCloud пока не помнит, что ты слушал." />
+          <StageNote text={words.history.empty} />
         ) : shown.length === 0 ? (
           <NoMatch query={query} />
         ) : (
           <CoverWall
             tracks={shown}
-            label="История"
+            label={words.sections.history}
             source={source}
             onPlay={(track) => playInOrder(shown, source, track)}
           />
@@ -146,6 +146,8 @@ export function HistoryView({ me }: { me: Me }) {
 
 /** «Репосты»: the tracks you shared as covers to play, then the playlists to open. */
 export function RepostsView({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.library;
   const reposts = useAllReposts();
   const start = useRef<HTMLDivElement>(null);
   const { query, onQuery, shown, filtering } = useListFilter(
@@ -173,13 +175,13 @@ export function RepostsView({ me }: { me: Me }) {
       <SectionTop
         me={me}
         shuffle={{
-          label: filtering ? "Перемешать найденное" : "Перемешать репосты",
+          label: filtering ? words.shuffle.found : words.reposts.shuffle,
           run: () => playShuffled(tracks, source),
           disabled: tracks.length === 0,
         }}
         query={query}
         onQuery={onQuery}
-        placeholder="Найти в репостах"
+        placeholder={words.reposts.find}
         found={foundLine(filtering, shown.length, total)}
       />
       <div ref={start} />
@@ -188,17 +190,21 @@ export function RepostsView({ me }: { me: Me }) {
       ) : reposts.pending ? (
         <WallSkeleton />
       ) : total === 0 ? (
-        <StageNote text="Репостов пока нет. Сделай репост трека на SoundCloud — он появится здесь." />
+        <StageNote text={words.reposts.empty} />
       ) : shown.length === 0 ? (
         <NoMatch query={query} />
       ) : (
         <>
           {tracks.length > 0 && (
             <section aria-labelledby="reposted-tracks" className="mb-10">
-              <SectionTitle id="reposted-tracks" title="Треки" count={formatCount(tracks.length)} />
+              <SectionTitle
+                id="reposted-tracks"
+                title={words.reposts.tracks}
+                count={formatCount(tracks.length)}
+              />
               <CoverWall
                 tracks={tracks}
-                label="Репосты: треки"
+                label={words.reposts.tracksLabel}
                 source={source}
                 onPlay={(track) => playInOrder(tracks, source, track)}
               />
@@ -208,10 +214,15 @@ export function RepostsView({ me }: { me: Me }) {
             <section aria-labelledby="reposted-playlists">
               <SectionTitle
                 id="reposted-playlists"
-                title="Плейлисты и альбомы"
+                title={words.playlistsAndAlbums}
                 count={formatCount(playlists.length)}
               />
-              <PlaylistGrid items={playlists} me={me} from="reposts" label="Репосты: плейлисты" />
+              <PlaylistGrid
+                items={playlists}
+                me={me}
+                from="reposts"
+                label={words.reposts.playlistsLabel}
+              />
             </section>
           )}
         </>

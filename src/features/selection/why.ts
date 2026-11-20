@@ -1,133 +1,70 @@
+import { partOf } from "@/features/selection/context";
 import type { Fact, Seed } from "@/features/selection/engine";
-import { plural } from "@/ui/format";
+import { tr } from "@/i18n";
 
 // The «почему» line under the playing track. It only words facts the engine
 // worked out (where the track came from, what you did with it); it never adds
-// one. Russian for now; this moves into the i18n dictionary when it exists.
-
-const MONTHS_OF = [
-  "января",
-  "февраля",
-  "марта",
-  "апреля",
-  "мая",
-  "июня",
-  "июля",
-  "августа",
-  "сентября",
-  "октября",
-  "ноября",
-  "декабря",
-];
-const MONTHS_IN = [
-  "январе",
-  "феврале",
-  "марте",
-  "апреле",
-  "мае",
-  "июне",
-  "июле",
-  "августе",
-  "сентябре",
-  "октябре",
-  "ноябре",
-  "декабре",
-];
-const WEEKDAYS_ON = [
-  "в воскресенье",
-  "в понедельник",
-  "во вторник",
-  "в среду",
-  "в четверг",
-  "в пятницу",
-  "в субботу",
-];
+// one. The words are in the dictionary (`t.selection.why`), read when the line
+// is made.
 
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
-/** «ночью», «утром», «днём», «вечером»: the part of the day an hour falls in. */
-function partOfDay(hour: number): string {
-  if (hour < 6) return "ночью";
-  if (hour < 12) return "утром";
-  if (hour < 18) return "днём";
-  return "вечером";
-}
-
 /** When something happened, as a person says it: «сегодня утром», «вчера», «в субботу», «12 октября». */
 export function when(at: number, now: number): string {
+  const words = tr().selection.when;
   const then = new Date(at);
   const today = new Date(now);
   const days = Math.round((startOfDay(today) - startOfDay(then)) / 86_400_000);
-  if (days <= 0) return `сегодня ${partOfDay(then.getHours())}`;
-  if (days === 1) return `вчера ${partOfDay(then.getHours())}`;
-  if (days === 2) return "позавчера";
-  if (days < 7) return WEEKDAYS_ON[then.getDay()] as string;
-  const date = `${then.getDate()} ${MONTHS_OF[then.getMonth()]}`;
-  return then.getFullYear() === today.getFullYear() ? date : `${date} ${then.getFullYear()}`;
+  if (days <= 0) return words.today[partOf(at)];
+  if (days === 1) return words.yesterday[partOf(at)];
+  if (days === 2) return words.twoDaysAgo;
+  if (days < 7) return words.onWeekday[then.getDay()] ?? "";
+  return words.onDate(
+    then.getDate(),
+    then.getMonth(),
+    then.getFullYear() === today.getFullYear() ? null : then.getFullYear(),
+  );
 }
 
 /** A month ahead, always with its year: «в марте 2027». */
 export function monthYear(at: number): string {
   const then = new Date(at);
-  return `в ${MONTHS_IN[then.getMonth()]} ${then.getFullYear()}`;
+  return tr().selection.when.inMonth(then.getMonth(), then.getFullYear());
 }
 
 /** The month something last happened in: «в августе», «в августе 2025». */
 function inMonth(at: number, now: number): string {
   const then = new Date(at);
-  const month = `в ${MONTHS_IN[then.getMonth()]}`;
-  return then.getFullYear() === new Date(now).getFullYear()
-    ? month
-    : `${month} ${then.getFullYear()}`;
+  return tr().selection.when.inMonth(
+    then.getMonth(),
+    then.getFullYear() === new Date(now).getFullYear() ? null : then.getFullYear(),
+  );
 }
 
-/** A no-break space: «7 из 11» is never split across lines or cut in the middle. */
-const NB = "\u00a0";
-const times = (n: number) => `${n}${NB}${plural(n, ["раз", "раза", "раз"])}`;
-const outOf = (n: number, of: number) => `${n}${NB}из${NB}${of}`;
-
 function grownFrom(seed: Seed, now: number, related: boolean): string {
-  const title = `«${seed.track.title}»`;
-  switch (seed.reason) {
-    case "finished":
-      return seed.at === null
-        ? `Похож на ${title} — его ты дослушал`
-        : `Похож на ${title} — ты дослушал его ${when(seed.at, now)}`;
-    case "more":
-      return `Похож на ${title} — ты просил больше такого`;
-    case "played":
-      return related
-        ? `Похож на ${title} — его ты включал последним`
-        : `Со станции по ${title} — его ты включал последним`;
-    case "liked":
-      return related
-        ? `Похож на ${title} — твой последний лайк`
-        : `Со станции по ${title} — твой последний лайк`;
-  }
+  const heardOut = seed.reason === "finished" && seed.at !== null ? when(seed.at, now) : null;
+  return tr().selection.why.grownFrom(seed.track.title, seed.reason, related, heardOut);
 }
 
 /** Where the track came from, in words; `null` for facts that are not about that. */
 function whereFrom(fact: Fact, now: number): string | null {
+  const words = tr().selection.why;
   switch (fact.kind) {
     case "more":
-      return `Ты просил больше такого, как «${fact.track.title}»`;
+      return words.more(fact.track.title);
     case "station":
       return grownFrom(fact.seed, now, false);
     case "related":
       return grownFrom(fact.seed, now, true);
     case "winter":
-      return fact.times > 1
-        ? `Прошлой зимой ты слушал его ${times(fact.times)}`
-        : "Прошлой зимой ты его слушал";
+      return words.winter(fact.times);
     case "yearAgo":
-      return fact.times > 1
-        ? `Эту неделю год назад ты слушал его ${times(fact.times)}`
-        : "Эту неделю год назад ты слушал то же";
+      return words.yearAgo(fact.times);
     case "history":
-      return fact.at === null ? "Из твоей истории" : `Из истории: слушал ${when(fact.at, now)}`;
+      return words.history(fact.at === null ? null : when(fact.at, now));
     case "liked":
-      return "Из твоих лайков";
+      return words.liked;
     default:
       return null;
   }
@@ -135,27 +72,22 @@ function whereFrom(fact: Fact, now: number): string | null {
 
 /** What you did with it, in words; `null` for facts about where it came from. */
 function whatYouDid(fact: Fact, now: number): string | null {
+  const words = tr().selection.why;
   switch (fact.kind) {
     case "finished":
-      return fact.times === fact.of
-        ? fact.of === 1
-          ? "ты дослушал его"
-          : `дослушал все${NB}${fact.of}`
-        : `дослушал ${outOf(fact.times, fact.of)}`;
+      return words.finished(fact.times, fact.of);
     case "again":
-      return `ставил на повтор ${times(fact.times)}`;
+      return words.again(fact.times);
     case "missed":
-      return `давно не слышал — последний раз ${inMonth(fact.at, now)}`;
+      return words.missed(inMonth(fact.at, now));
     case "artist":
-      return `${fact.name}: дослушиваешь ${outOf(fact.finished, fact.plays)}`;
+      return words.artist(fact.name, fact.finished, fact.plays);
     case "stranger":
-      return "новый для тебя артист";
+      return words.stranger;
     case "sound":
-      return fact.bpm
-        ? `звучит как то, что ты дослушиваешь (${Math.round(fact.bpm)}${NB}BPM)`
-        : "звучит как то, что ты дослушиваешь";
+      return words.sound(fact.bpm);
     case "rules":
-      return "пока по правилам — тебя ещё не выучил";
+      return words.rules;
     default:
       return null;
   }
@@ -205,7 +137,12 @@ export function whyParts(facts: readonly Fact[], now: number): string[] {
     }
   }
   // «Похож на … — ты дослушал его вчера» already says it was heard out.
-  if (did === "ты дослушал его" && from?.includes("дослушал")) did = null;
+  const heardOutOnce =
+    didFact?.kind === "finished" && didFact.times === didFact.of && didFact.of === 1;
+  const fromHeardOut =
+    (fromFact?.kind === "station" || fromFact?.kind === "related") &&
+    fromFact.seed.reason === "finished";
+  if (heardOutOnce && fromHeardOut) did = null;
   const plain =
     fromFact !== null &&
     (fromFact.kind === "liked" || (fromFact.kind === "history" && fromFact.at === null));

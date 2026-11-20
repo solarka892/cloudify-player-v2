@@ -44,12 +44,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PartOfDay, Track, User } from "@/api/types";
 import type { Tab } from "@/app/TopBar";
-import type { Numbered, Row } from "@/features/command/find";
+import { type Numbered, names, type Row } from "@/features/command/find";
 import { groupDays, partTitle, todayKey } from "@/features/diary/days";
 import { useDiaryPlays } from "@/features/diary/queries";
 import { playPart } from "@/features/diary/replay";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
-import { SECTION_NAMES, type SectionId, useLibraryNav, useOpener } from "@/features/library/nav";
+import { type SectionId, useLibraryNav, useOpener } from "@/features/library/nav";
 import { playInOrder, playRadio, shuffleLikes } from "@/features/library/play";
 import {
   useAllFollowings,
@@ -58,6 +58,7 @@ import {
   useAllPlaylists,
   useRecentPlays,
 } from "@/features/library/queries";
+import { uploaderName } from "@/features/names/store";
 import { onMac } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import {
@@ -74,7 +75,8 @@ import { MOODS } from "@/features/selection/moods";
 import { build, chooseMood, moreLikeThis, notThis, start } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
 import { PRESETS, useSound } from "@/features/sound/settings";
-import { formatCount, formatSeconds, plural } from "@/ui/format";
+import { useT, type Words } from "@/i18n";
+import { formatSeconds } from "@/ui/format";
 
 // Every row the command line can offer, made from what the app holds: its own
 // commands (named as the player and the screens name them, saying how things
@@ -88,19 +90,8 @@ export interface Nav {
 
 const MOD = onMac ? "⌘" : "Ctrl";
 
-/** Why a row needs the network, in words the foot shows when there is none. */
-const NEEDS = {
-  play: "Без сети не включится: треки играют с SoundCloud, а скачанных пока нет",
-  like: "Без сети лайк не поставить: его ставит SoundCloud",
-  radio: "Без сети радио не соберётся: его подбирает SoundCloud",
-  search: "Поиск SoundCloud без сети не работает. Своё ищется и так",
-} as const;
-
-const REPEAT_STATE: Record<RepeatMode, string> = {
-  off: "сейчас выключен",
-  all: "сейчас вся очередь",
-  one: "сейчас один трек",
-};
+/** The crossfade the line's switch turns on, in seconds. */
+const CROSSFADE = 6;
 
 const PART_ICON: Record<PartOfDay, typeof Moon> = {
   night: Moon,
@@ -109,22 +100,26 @@ const PART_ICON: Record<PartOfDay, typeof Moon> = {
   evening: Sunset,
 };
 
+/** The library's sections the line goes to, and the other words each answers to. */
 const SECTIONS: readonly { id: SectionId; icon: typeof Heart; aliases: readonly string[] }[] = [
-  { id: "likes", icon: Heart, aliases: ["likes", "любимое"] },
+  { id: "likes", icon: Heart, aliases: ["likes", "любимое", "favorites"] },
   { id: "playlists", icon: ListMusic, aliases: ["playlists"] },
   { id: "albums", icon: Disc3, aliases: ["albums"] },
   { id: "reposts", icon: Repeat2, aliases: ["reposts"] },
-  { id: "followings", icon: UserRound, aliases: ["followings", "артисты"] },
-  { id: "stations", icon: Radio, aliases: ["stations", "радио"] },
-  { id: "history", icon: History, aliases: ["history", "недавнее"] },
+  { id: "followings", icon: UserRound, aliases: ["followings", "артисты", "artists"] },
+  { id: "stations", icon: Radio, aliases: ["stations", "радио", "radio"] },
+  { id: "history", icon: History, aliases: ["history", "недавнее", "recent"] },
 ];
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
-const followersWord = (n: number) =>
-  `${formatCount(n)} ${plural(n, ["подписчик", "подписчика", "подписчиков"])}`;
+/** A preset's name in these words; the sound settings know a preset by its id. */
+function presetName(words: Words, id: string): string {
+  const known: Partial<Record<string, string>> = words.sound.presets;
+  return known[id] ?? id;
+}
 
 /** The app's commands and places, rebuilt when what they would do changes. */
 export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Row[] } {
+  const t = useT();
   const playing = usePlayer((s) => s.playing);
   const track = usePlayer(currentTrack);
   const repeat = usePlayer((s) => s.repeat);
@@ -153,45 +148,73 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     return groupDays(diary.items)
       .flatMap((day) => day.parts)
       .slice(0, 6)
-      .map((part) => ({ part, today, title: partTitle(part.part, part.day, today) }));
+      .map((part) => ({ part, today }));
   }, [diary.items]);
 
   return useMemo(() => {
+    const words = t.command;
     const all: Row[] = [];
     const player = () => usePlayer.getState();
     const say = (text: string) => player().say(text);
 
     if (track) {
       const isLiked = liked.has(track.id);
-      const name = `«${track.title}»`;
+      const name = track.title;
       all.push(
         {
           id: "toggle",
           kind: "command",
-          title: playing ? "Пауза" : "Играть",
-          aliases: ["пауза", "стоп", "играть", "продолжить", "play", "pause", "плей"],
+          title: playing ? words.player.pause : words.player.play,
+          aliases: [
+            ...names((w) => w.command.player.pause),
+            ...names((w) => w.command.player.play),
+            "пауза",
+            "стоп",
+            "играть",
+            "продолжить",
+            "play",
+            "pause",
+            "плей",
+            "stop",
+            "resume",
+          ],
           icon: playing ? Pause : Play,
-          keys: ["Пробел"],
+          // The key help draws the space bar by its name in the chosen language.
+          keys: ["space"],
           run: () => player().toggle(),
         },
         {
           id: "next",
           kind: "command",
-          title: "Следующий трек",
-          aliases: ["дальше", "скип", "пропустить", "next", "skip"],
+          title: words.player.next,
+          aliases: [
+            ...names((w) => w.command.player.next),
+            "дальше",
+            "скип",
+            "пропустить",
+            "next",
+            "skip",
+          ],
           icon: SkipForward,
           keys: ["Shift", "right"],
-          net: NEEDS.play,
+          net: words.offline.play,
           run: () => player().next("skip"),
         },
         {
           id: "previous",
           kind: "command",
-          title: "Предыдущий трек",
-          aliases: ["назад", "прошлый", "previous", "back"],
+          title: words.player.previous,
+          aliases: [
+            ...names((w) => w.command.player.previous),
+            "назад",
+            "прошлый",
+            "previous",
+            "back",
+            "prev",
+          ],
           icon: SkipBack,
           keys: ["Shift", "left"],
-          net: NEEDS.play,
+          net: words.offline.play,
           run: () => player().previous(),
         },
       );
@@ -199,34 +222,40 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         all.push({
           id: "shuffle",
           kind: "command",
-          title: shuffled ? "Вернуть порядок" : "Перемешать очередь",
-          aliases: ["перемешать", "вперемешку", "шафл", "рандом", "shuffle", "порядок"],
+          title: shuffled ? words.player.unshuffle : words.player.shuffle,
+          aliases: [
+            ...names((w) => (shuffled ? w.command.player.unshuffle : w.command.player.shuffle)),
+            "перемешать",
+            "вперемешку",
+            "шафл",
+            "рандом",
+            "shuffle",
+            "порядок",
+            "random",
+            "order",
+          ],
           icon: Shuffle,
           keys: ["S"],
-          state: shuffled ? "сейчас вперемешку" : "сейчас по порядку",
+          state: shuffled ? words.player.shuffledNow : words.player.inOrderNow,
           run: () => player().toggleShuffle(),
         });
       }
-      const modes: readonly [RepeatMode, string, readonly string[]][] = [
-        [
-          "one",
-          "Повтор: один трек",
-          ["повтор трека", "зациклить", "по кругу", "repeat one", "loop"],
-        ],
-        ["all", "Повтор: вся очередь", ["повтор очереди", "repeat all"]],
-        ["off", "Повтор: выключить", ["без повтора", "repeat off"]],
+      const modes: readonly [RepeatMode, readonly string[]][] = [
+        ["one", ["повтор трека", "зациклить", "по кругу", "repeat one", "loop", "repeat track"]],
+        ["all", ["повтор очереди", "repeat all", "repeat queue"]],
+        ["off", ["без повтора", "repeat off", "no repeat"]],
       ];
-      for (const [mode, title, aliases] of modes) {
+      for (const [mode, aliases] of modes) {
         // An endless queue never ends, so it has nothing to start again.
         if (mode === repeat || (mode === "all" && endless)) continue;
         all.push({
           id: `repeat-${mode}`,
           kind: "command",
-          title,
-          aliases: ["повтор", "repeat", ...aliases],
+          title: words.player.repeat[mode],
+          aliases: [...names((w) => w.command.player.repeat[mode]), "повтор", "repeat", ...aliases],
           icon: mode === "one" ? Repeat1 : Repeat,
           keys: ["R"],
-          state: REPEAT_STATE[repeat],
+          state: words.player.repeatNow[repeat],
           run: () => player().setRepeat(mode),
         });
       }
@@ -235,8 +264,15 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         {
           id: "mute",
           kind: "command",
-          title: muted ? "Вернуть звук" : "Без звука",
-          aliases: ["тихо", "звук", "mute", "unmute"],
+          title: muted ? words.player.unmute : words.player.mute,
+          aliases: [
+            ...names((w) => (muted ? w.command.player.unmute : w.command.player.mute)),
+            "тихо",
+            "звук",
+            "mute",
+            "unmute",
+            "sound",
+          ],
           icon: muted ? Volume2 : VolumeX,
           keys: ["M"],
           run: () => player().toggleMute(),
@@ -244,42 +280,72 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         {
           id: "louder",
           kind: "command",
-          title: "Громче",
-          aliases: ["громкость", "louder", "volume up"],
+          title: words.player.louder,
+          aliases: [
+            ...names((w) => w.command.player.louder),
+            "громкость",
+            "louder",
+            "volume up",
+            "volume",
+          ],
           icon: Volume2,
           keys: ["up"],
-          state: `${percent} %`,
+          state: words.percent(percent),
           keepOpen: true,
           run: () => player().setVolume((muted ? 0 : volume) + 0.1),
         },
         {
           id: "quieter",
           kind: "command",
-          title: "Тише",
-          aliases: ["громкость", "quieter", "volume down"],
+          title: words.player.quieter,
+          aliases: [
+            ...names((w) => w.command.player.quieter),
+            "громкость",
+            "quieter",
+            "volume down",
+            "volume",
+          ],
           icon: Volume1,
           keys: ["down"],
-          state: `${percent} %`,
+          state: words.percent(percent),
           keepOpen: true,
           run: () => player().setVolume((muted ? 0 : volume) - 0.1),
         },
         {
           id: "like",
           kind: "command",
-          title: isLiked ? `Убрать из лайков ${name}` : `Лайкнуть ${name}`,
-          aliases: ["лайк", "сердечко", "нравится", "like", isLiked ? "убрать" : "лайкнуть"],
+          title: isLiked ? words.player.unlike(name) : words.player.like(name),
+          aliases: [
+            ...names((w) =>
+              isLiked ? w.command.player.unlike(name) : w.command.player.like(name),
+            ),
+            "лайк",
+            "сердечко",
+            "нравится",
+            "like",
+            isLiked ? "убрать" : "лайкнуть",
+            "heart",
+          ],
           icon: Heart,
-          net: NEEDS.like,
+          net: words.offline.like,
           weight: 0.85,
           run: () => latest.current.toggleLike(track, isLiked),
         },
         {
           id: "radio",
           kind: "command",
-          title: `Радио по треку ${name}`,
-          aliases: ["радио", "станция", "похожие", "radio"],
+          title: words.player.radio(name),
+          aliases: [
+            ...names((w) => w.command.player.radio(name)),
+            "радио",
+            "станция",
+            "похожие",
+            "radio",
+            "station",
+            "similar",
+          ],
           icon: Radio,
-          net: NEEDS.radio,
+          net: words.offline.radio,
           weight: 0.85,
           run: () => void playRadio(track),
         },
@@ -289,18 +355,31 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
           {
             id: "more",
             kind: "command",
-            title: "Больше такого",
-            aliases: ["нравится", "ещё такого", "похожее", "more like this"],
+            title: words.player.more,
+            aliases: [
+              ...names((w) => w.command.player.more),
+              "нравится",
+              "ещё такого",
+              "похожее",
+              "more like this",
+              "similar",
+            ],
             icon: ThumbsUp,
             run: () => moreLikeThis(),
           },
           {
             id: "not-this",
             kind: "command",
-            title: "Не то",
-            aliases: ["не нравится", "не то", "dislike"],
+            title: words.player.notThis,
+            aliases: [
+              ...names((w) => w.command.player.notThis),
+              "не нравится",
+              "не то",
+              "dislike",
+              "not for me",
+            ],
             icon: ThumbsDown,
-            net: NEEDS.play,
+            net: words.offline.play,
             run: () => notThis(),
           },
         );
@@ -308,9 +387,18 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       all.push({
         id: "full",
         kind: "command",
-        title: "Во весь экран",
-        line: "Большая обложка, текст или визуализатор",
-        aliases: ["во весь экран", "полный экран", "сейчас играет", "fullscreen", "визуализатор"],
+        title: words.player.full,
+        line: words.player.fullLine,
+        aliases: [
+          ...names((w) => w.command.player.full),
+          "во весь экран",
+          "полный экран",
+          "сейчас играет",
+          "fullscreen",
+          "визуализатор",
+          "now playing",
+          "visualizer",
+        ],
         icon: Maximize2,
         keys: ["F"],
         run: () => usePanels.getState().showFull(true),
@@ -318,8 +406,16 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       all.push({
         id: "lyrics",
         kind: "command",
-        title: "Текст песни",
-        aliases: ["текст", "слова", "lyrics", "караоке"],
+        title: words.player.lyrics,
+        aliases: [
+          ...names((w) => w.command.player.lyrics),
+          "текст",
+          "слова",
+          "lyrics",
+          "караоке",
+          "words",
+          "karaoke",
+        ],
         icon: MicVocal,
         keys: ["L"],
         run: () => usePanels.getState().showLyrics(true),
@@ -327,8 +423,14 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       all.push({
         id: "queue",
         kind: "command",
-        title: "Открыть очередь",
-        aliases: ["очередь", "дальше что", "queue", "up next"],
+        title: words.player.queue,
+        aliases: [
+          ...names((w) => w.command.player.queue),
+          "очередь",
+          "дальше что",
+          "queue",
+          "up next",
+        ],
         icon: ListMusic,
         keys: ["Q"],
         run: () => usePanels.getState().showQueue(true),
@@ -337,10 +439,15 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         all.push({
           id: "clear-ahead",
           kind: "command",
-          title: "Очистить очередь дальше",
-          aliases: ["очистить", "clear queue"],
+          title: words.player.clearAhead,
+          aliases: [
+            ...names((w) => w.command.player.clearAhead),
+            "очистить",
+            "clear queue",
+            "clear",
+          ],
           icon: ListX,
-          state: tracksWord(ahead),
+          state: t.common.tracks(ahead),
           run: () => player().clearAhead(),
         });
       }
@@ -349,14 +456,21 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         all.push({
           id: "link",
           kind: "command",
-          title: "Скопировать ссылку на трек",
-          aliases: ["ссылка", "поделиться", "link", "share"],
+          title: words.player.copyLink,
+          aliases: [
+            ...names((w) => w.command.player.copyLink),
+            "ссылка",
+            "поделиться",
+            "link",
+            "share",
+            "copy",
+          ],
           icon: Link,
           weight: 0.85,
           run: () =>
             void navigator.clipboard.writeText(link).then(
-              () => say("Ссылка на трек скопирована"),
-              () => say("Не получилось скопировать ссылку"),
+              () => say(words.player.linkCopied),
+              () => say(words.player.linkNotCopied),
             ),
         });
       }
@@ -366,8 +480,8 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
           id: "artist-now",
           kind: "place",
           title: artist.username,
-          line: "Артист того, что играет",
-          aliases: ["артист", "исполнитель", "artist"],
+          line: words.player.artistNow,
+          aliases: ["артист", "исполнитель", "artist", "performer"],
           art: artist.avatarUrl,
           round: true,
           weight: 0.85,
@@ -383,8 +497,16 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       {
         id: "sound",
         kind: "command",
-        title: "Звук: эквалайзер и переходы",
-        aliases: ["звук", "эквалайзер", "эквалайзер настроить", "equalizer", "eq", "sound"],
+        title: words.sound.desk,
+        aliases: [
+          ...names((w) => w.command.sound.desk),
+          "звук",
+          "эквалайзер",
+          "эквалайзер настроить",
+          "equalizer",
+          "eq",
+          "sound",
+        ],
         icon: SlidersVertical,
         keys: ["E"],
         run: () => usePanels.getState().showSound(true),
@@ -392,79 +514,125 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       {
         id: "equaliser",
         kind: "command",
-        title: equaliser.on ? "Выключить эквалайзер" : "Включить эквалайзер",
-        aliases: ["эквалайзер", "equalizer", "eq"],
+        title: equaliser.on ? words.sound.eqOff : words.sound.eqOn,
+        aliases: [
+          ...names((w) => (equaliser.on ? w.command.sound.eqOff : w.command.sound.eqOn)),
+          "эквалайзер",
+          "equalizer",
+          "eq",
+        ],
         icon: SlidersVertical,
-        state: equaliser.on ? "включён" : "выключен",
+        state: equaliser.on ? words.sound.on : words.sound.off,
         run: () => {
           sound.setEqualiserOn(!equaliser.on);
-          say(equaliser.on ? "Эквалайзер выключен" : "Эквалайзер включён");
+          say(equaliser.on ? words.sound.eqTurnedOff : words.sound.eqTurnedOn);
         },
       },
       {
         id: "night",
         kind: "command",
-        title: night ? "Выключить ночной режим" : "Ночной режим",
-        line: "Тихое громче, громкое тише",
-        aliases: ["ночной режим", "ночь", "компрессор", "night mode"],
+        title: night ? words.sound.nightOff : words.sound.night,
+        line: words.sound.nightLine,
+        aliases: [
+          ...names((w) => (night ? w.command.sound.nightOff : w.command.sound.night)),
+          "ночной режим",
+          "ночь",
+          "компрессор",
+          "night mode",
+          "compressor",
+        ],
         icon: Moon,
-        ...(night ? { state: "включён" } : {}),
+        ...(night ? { state: words.sound.on } : {}),
         run: () => {
           sound.setNight(!night);
-          say(night ? "Ночной режим выключен" : "Ночной режим: тихое громче, громкое тише");
+          say(night ? words.sound.nightTurnedOff : words.sound.nightTurnedOn);
         },
       },
       {
         id: "level",
         kind: "command",
-        title: level ? "Выключить одинаковую громкость" : "Одинаковая громкость",
-        aliases: ["одинаковая громкость", "выравнивание", "нормализация", "normalize", "loudness"],
+        title: level ? words.sound.levelOff : words.sound.level,
+        aliases: [
+          ...names((w) => (level ? w.command.sound.levelOff : w.command.sound.level)),
+          "одинаковая громкость",
+          "выравнивание",
+          "нормализация",
+          "normalize",
+          "loudness",
+          "normalization",
+        ],
         icon: Gauge,
-        ...(level ? { state: "включена" } : {}),
+        ...(level ? { state: words.sound.levelIsOn } : {}),
         run: () => {
           sound.setLevel(!level);
-          say(level ? "Треки звучат как есть" : "Каждый трек — одинаково громко");
+          say(level ? words.sound.levelTurnedOff : words.sound.levelTurnedOn);
         },
       },
       {
         id: "crossfade",
         kind: "command",
-        title: crossfade > 0 ? "Выключить плавный переход" : "Плавный переход",
-        line: crossfade > 0 ? `Сейчас ${crossfade} с` : "Треки перетекают друг в друга",
-        aliases: ["плавный переход", "кроссфейд", "crossfade", "переход"],
+        title: crossfade > 0 ? words.sound.crossfadeOff : words.sound.crossfade,
+        line: crossfade > 0 ? words.sound.crossfadeNow(crossfade) : words.sound.crossfadeLine,
+        aliases: [
+          ...names((w) =>
+            crossfade > 0 ? w.command.sound.crossfadeOff : w.command.sound.crossfade,
+          ),
+          "плавный переход",
+          "кроссфейд",
+          "crossfade",
+          "переход",
+          "transition",
+          "fade",
+        ],
         icon: Blend,
-        ...(crossfade > 0 ? { state: `${crossfade} с` } : {}),
+        ...(crossfade > 0 ? { state: words.sound.seconds(crossfade) } : {}),
         run: () => {
-          sound.setCrossfade(crossfade > 0 ? 0 : 6);
-          say(crossfade > 0 ? "Плавный переход выключен" : "Плавный переход: 6 секунд");
+          sound.setCrossfade(crossfade > 0 ? 0 : CROSSFADE);
+          say(
+            crossfade > 0
+              ? words.sound.crossfadeTurnedOff
+              : words.sound.crossfadeTurnedOn(CROSSFADE),
+          );
         },
       },
-      ...PRESETS.filter((preset) => preset.id !== "flat").map(
-        (preset): Row => ({
+      ...PRESETS.filter((preset) => preset.id !== "flat").map((preset): Row => {
+        const title = words.sound.preset(presetName(t, preset.id));
+        return {
           id: `preset-${preset.id}`,
           kind: "command",
-          title: `Эквалайзер: ${preset.name}`,
-          aliases: [preset.name.toLowerCase(), "эквалайзер", "equalizer"],
+          title,
+          aliases: [
+            ...names((w) => w.command.sound.preset(presetName(w, preset.id))),
+            "эквалайзер",
+            "equalizer",
+          ],
           icon: SlidersVertical,
           weight: 0.7,
-          ...(equaliser.on && equaliser.preset === preset.id ? { state: "сейчас" } : {}),
+          ...(equaliser.on && equaliser.preset === preset.id ? { state: words.current } : {}),
           run: () => {
             sound.pickPreset(preset.id);
-            say(`Эквалайзер: ${preset.name}`);
+            say(title);
           },
-        }),
-      ),
+        };
+      }),
     );
 
     if (!fromSelection && selection.status === "ready") {
       all.push({
         id: "selection",
         kind: "command",
-        title: "Слушать подборку",
-        line: "Бесконечно, из лайков и того, что ты слушаешь",
-        aliases: ["подборка", "поток", "волна", "selection"],
+        title: words.mix.play,
+        line: words.mix.playLine,
+        aliases: [
+          ...names((w) => w.command.mix.play),
+          "подборка",
+          "поток",
+          "волна",
+          "selection",
+          "mix",
+        ],
         icon: Sparkles,
-        net: NEEDS.play,
+        net: words.offline.play,
         run: () => latest.current.startSelection(),
       });
     }
@@ -472,11 +640,17 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       all.push({
         id: `mood-${mood.id}`,
         kind: "command",
-        title: `Подборка: ${mood.label}`,
-        aliases: ["подборка", "настроение", "mood"],
+        title: words.mix.mood(t.selection.moods[mood.id]),
+        aliases: [
+          ...names((w) => w.command.mix.mood(w.selection.moods[mood.id])),
+          "подборка",
+          "настроение",
+          "mood",
+          "mix",
+        ],
         icon: Sparkles,
-        net: NEEDS.play,
-        ...(selection.mood === mood.id ? { state: "сейчас" } : {}),
+        net: words.offline.play,
+        ...(selection.mood === mood.id ? { state: words.current } : {}),
         run: () => {
           chooseMood(mood.id);
           // Played straight away; a playing selection only changes what follows.
@@ -490,8 +664,20 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     all.push({
       id: "desk",
       kind: "command",
-      title: "Настроить подборку",
-      aliases: ["знакомое", "новое", "баланс", "источники", "настройки подборки"],
+      title: words.mix.tune,
+      aliases: [
+        ...names((w) => w.command.mix.tune),
+        "знакомое",
+        "новое",
+        "баланс",
+        "источники",
+        "настройки подборки",
+        "familiar",
+        "new",
+        "balance",
+        "sources",
+        "mix settings",
+      ],
       icon: SlidersHorizontal,
       run: () => usePanels.getState().showDesk(true),
     });
@@ -502,38 +688,52 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         {
           id: "shuffle-likes",
           kind: "command",
-          title: "Перемешать лайки",
-          line: count
-            ? `Все ${tracksWord(count)}, а не последние двадцать`
-            : "Все, а не последние двадцать",
+          title: words.likes.shuffle,
+          line: words.likes.shuffleLine(count),
           aliases: [
+            ...names((w) => w.command.likes.shuffle),
             "перемешать лайки",
             "шафл лайков",
             "вперемешку",
             "рандом",
             "shuffle likes",
             "все лайки",
+            "random",
+            "all likes",
           ],
           icon: Shuffle,
-          net: NEEDS.play,
+          net: words.offline.play,
           run: () => shuffleLikes(likeTracks, "", likes.complete),
         },
         {
           id: "likes-in-order",
           kind: "command",
-          title: "Слушать лайки по порядку",
-          line: "С последнего лайка",
-          aliases: ["лайки", "по порядку", "likes"],
+          title: words.likes.inOrder,
+          line: words.likes.inOrderLine,
+          aliases: [
+            ...names((w) => w.command.likes.inOrder),
+            "лайки",
+            "по порядку",
+            "likes",
+            "in order",
+          ],
           icon: Heart,
-          net: NEEDS.play,
+          net: words.offline.play,
           run: () => void playInOrder(likeTracks, { kind: "likes" }),
         },
         {
           id: "likes-cleanup",
           kind: "place",
-          title: "Чистка лайков",
-          line: "Лайки, которые ты почти всегда пропускаешь",
-          aliases: ["чистка", "почистить лайки", "убрать лайки", "cleanup"],
+          title: words.likes.cleanup,
+          line: words.likes.cleanupLine,
+          aliases: [
+            ...names((w) => w.command.likes.cleanup),
+            "чистка",
+            "почистить лайки",
+            "убрать лайки",
+            "cleanup",
+            "clean up likes",
+          ],
           icon: HeartOff,
           run: () => {
             nav.section("likes");
@@ -542,32 +742,45 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         },
       );
     }
-    for (const { part, today, title } of parts) {
+    for (const { part, today } of parts) {
+      // The diary names the part in the chosen language: «вечер 3 ноября».
+      const title = partTitle(part.part, part.day, today);
       all.push({
         id: `again:${part.key}`,
         kind: "command",
-        title: `Включить снова: ${title}`,
-        line: `Из дневника · ${tracksWord(part.plays.length)} · ${part.span}`,
-        aliases: ["включить снова", "ещё раз", "дневник", "again"],
+        title: words.again(title),
+        line: words.againLine(part.plays.length, part.span),
+        aliases: [
+          ...names((w) => w.command.again(title)),
+          "включить снова",
+          "ещё раз",
+          "дневник",
+          "again",
+          "diary",
+        ],
         icon: PART_ICON[part.part],
-        net: NEEDS.play,
+        net: words.offline.play,
         run: () => playPart(part, today),
       });
     }
 
     // Places.
-    const tabs: readonly [Tab, string, typeof House, readonly string[]][] = [
-      ["home", "Главная", House, ["домой", "home", "подборка"]],
-      ["library", "Библиотека", LibraryBig, ["library", "медиатека", "моё"]],
-      ["diary", "Дневник", BookOpen, ["diary", "что играло", "история прослушиваний"]],
+    const tabs: readonly [Tab, typeof House, readonly string[]][] = [
+      ["home", House, ["домой", "home", "подборка", "mix"]],
+      ["library", LibraryBig, ["library", "медиатека", "моё", "mine"]],
+      [
+        "diary",
+        BookOpen,
+        ["diary", "что играло", "история прослушиваний", "what played", "listening history"],
+      ],
     ];
-    for (const [tab, title, icon, aliases] of tabs) {
+    for (const [tab, icon, aliases] of tabs) {
       all.push({
         id: `tab:${tab}`,
         kind: "place",
-        title,
-        line: "Раздел",
-        aliases,
+        title: t.shell.tabs[tab],
+        line: words.places.section,
+        aliases: [...names((w) => w.shell.tabs[tab]), ...aliases],
         icon,
         run: () => nav.tab(tab),
       });
@@ -576,8 +789,11 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       all.push({
         id: `section:${section.id}`,
         kind: "place",
-        title: `Библиотека: ${SECTION_NAMES[section.id]}`,
-        aliases: section.aliases,
+        title: words.places.library(t.library.sections[section.id]),
+        aliases: [
+          ...names((w) => w.command.places.library(w.library.sections[section.id])),
+          ...section.aliases,
+        ],
         icon: section.icon,
         run: () => nav.section(section.id),
       });
@@ -590,8 +806,16 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         id: `playlist:${playlist.id}`,
         kind: "place",
         title: playlist.title,
-        line: `${playlist.isAlbum ? "Альбом" : "Плейлист"}${playlist.user ? ` · ${playlist.user.username}` : ""} · ${tracksWord(playlist.trackCount)}`,
-        aliases: [playlist.isAlbum ? "альбом" : "плейлист", playlist.user?.username ?? ""],
+        line: words.places.playlist(
+          playlist.isAlbum,
+          playlist.user?.username ?? null,
+          playlist.trackCount,
+        ),
+        aliases: [
+          playlist.isAlbum ? "альбом" : "плейлист",
+          playlist.isAlbum ? "album" : "playlist",
+          playlist.user?.username ?? "",
+        ],
         art: playlist.artworkUrl,
         run: () => opener.playlist(playlist),
       });
@@ -601,9 +825,8 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         id: `artist:${user.id}`,
         kind: "place",
         title: user.username,
-        line:
-          user.followersCount != null ? `Артист · ${followersWord(user.followersCount)}` : "Артист",
-        aliases: ["артист", "подписка", user.fullName ?? ""],
+        line: words.places.artist(user.followersCount ?? null),
+        aliases: ["артист", "подписка", "artist", "following", user.fullName ?? ""],
         art: user.avatarUrl,
         round: true,
         run: () => opener.artist(user),
@@ -612,9 +835,18 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     all.push({
       id: "keys",
       kind: "place",
-      title: "Горячие клавиши",
-      line: "Что делает каждая клавиша",
-      aliases: ["клавиши", "справка", "помощь", "hotkeys", "help", "keyboard"],
+      title: words.places.keys,
+      line: words.places.keysLine,
+      aliases: [
+        ...names((w) => w.command.places.keys),
+        "клавиши",
+        "справка",
+        "помощь",
+        "hotkeys",
+        "help",
+        "keyboard",
+        "shortcuts",
+      ],
       icon: Keyboard,
       keys: ["?"],
       run: () => usePanels.getState().showKeys(true),
@@ -651,20 +883,22 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     followings.items,
     nav,
     soundSettings,
+    t,
   ]);
 }
 
 /** How a track is the person's, in a few words: «дослушал 5 из 6 · из лайков». */
 function whereOf(
+  words: Words["command"]["yours"],
   heard: { plays: number; finished: number } | undefined,
   liked: boolean,
   played: boolean,
 ) {
   const parts: string[] = [];
-  if (heard && heard.finished >= 2) parts.push(`дослушал ${heard.finished} из ${heard.plays}`);
-  else if (heard) parts.push(heard.finished ? "в дневнике · дослушал" : "в дневнике");
-  if (liked) parts.push("из лайков");
-  else if (played) parts.push("из истории");
+  if (heard && heard.finished >= 2) parts.push(words.finished(heard.finished, heard.plays));
+  else if (heard) parts.push(heard.finished ? words.inDiaryFinished : words.inDiary);
+  if (liked) parts.push(words.fromLikes);
+  else if (played) parts.push(words.fromHistory);
   return parts.join(" · ");
 }
 
@@ -681,10 +915,12 @@ export interface TrackRows {
  * play history and the diary, each track once, played from the list it is in.
  */
 export function useTrackRows(online: boolean): TrackRows {
+  const t = useT();
   const likes = useAllLikes();
   const history = useRecentPlays(online);
   const diary = useDiaryPlays("");
   return useMemo(() => {
+    const words = t.command;
     const heard = new Map<number, { plays: number; finished: number }>();
     for (const play of diary.items) {
       const count = heard.get(play.track.id) ?? { plays: 0, finished: 0 };
@@ -705,12 +941,17 @@ export function useTrackRows(online: boolean): TrackRows {
         id: `track:${track.id}`,
         kind: "track",
         title: track.title,
-        artist: track.user?.username ?? "",
-        line: whereOf(heard.get(track.id), likedAt.has(track.id), played.has(track.id)),
+        artist: uploaderName(track.user),
+        line: whereOf(
+          words.yours,
+          heard.get(track.id),
+          likedAt.has(track.id),
+          played.has(track.id),
+        ),
         track,
         art: track.artworkUrl,
-        net: NEEDS.play,
-        ...(canPlay(track) ? {} : { blocked: "Этот трек не играет в этом приложении" }),
+        net: words.offline.play,
+        ...(canPlay(track) ? {} : { blocked: words.yours.blocked }),
         run: (next) => {
           if (next) usePlayer.getState().playNext(track, source);
           else playInOrder(list, source, track);
@@ -719,10 +960,11 @@ export function useTrackRows(online: boolean): TrackRows {
     };
     for (const track of likeTracks) add(track, likeTracks, { kind: "likes" });
     for (const track of historyTracks) add(track, historyTracks, { kind: "history" });
+    // The source's title is recorded in the diary as it is said now.
     for (const play of diary.items)
-      add(play.track, [play.track], { kind: "diary", title: "дневник" });
+      add(play.track, [play.track], { kind: "diary", title: words.yours.diary });
     return { rows, heard, likedAt };
-  }, [likes.items, history.items, diary.items]);
+  }, [likes.items, history.items, diary.items, t]);
 }
 
 /** `value`, once it has stopped changing for `ms`. */
@@ -741,12 +983,14 @@ function useSettled(value: string, ms: number): string {
  * into the search itself, last.
  */
 export function useOnlineRows(meant: string, online: boolean): Row[] {
+  const t = useT();
   const settled = useSettled(meant, 150);
   const asked = online ? settled : "";
   const suggestions = useSuggestions(asked);
   const hits = useQuickHits(asked);
   return useMemo(() => {
     if (!meant) return [];
+    const words = t.command;
     const search = useSearch.getState();
     const rows: Row[] = [];
     // Only answers to what is typed now: an older answer kept while the next is asked would
@@ -762,7 +1006,7 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
           title: s.output,
           typed: settled,
           icon: Search,
-          net: NEEDS.search,
+          net: words.offline.search,
           run: () => search.run(s.query),
         });
       }
@@ -773,13 +1017,10 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
           id: `found-artist:${artist.id}`,
           kind: "online",
           title: artist.username,
-          line:
-            artist.followersCount != null
-              ? `Артист · ${followersWord(artist.followersCount)}`
-              : "Артист",
+          line: words.places.artist(artist.followersCount ?? null),
           art: artist.avatarUrl,
           round: true,
-          net: NEEDS.search,
+          net: words.offline.search,
           run: () => search.run(artist.username, { kind: "artist", user: artist }),
         });
       }
@@ -792,11 +1033,11 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
           id: `found-track:${track.id}`,
           kind: "online",
           title: track.title,
-          artist: track.user?.username ?? "",
-          line: `Трек · ${track.user?.username ?? ""}`,
+          artist: uploaderName(track.user),
+          line: words.online.track(uploaderName(track.user)),
           track,
           art: track.artworkUrl,
-          net: NEEDS.play,
+          net: words.offline.play,
           run: (next) => {
             const source: QueueSource = { kind: "search", title: settled };
             if (next) usePlayer.getState().playNext(track, source);
@@ -808,9 +1049,9 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
     rows.push({
       id: "search",
       kind: "online",
-      title: `Искать «${meant}» на SoundCloud`,
+      title: words.online.search(meant),
       icon: CornerDownLeft,
-      net: NEEDS.search,
+      net: words.offline.search,
       run: () => search.run(meant),
     });
     return rows;
@@ -822,6 +1063,7 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
     suggestions.isPlaceholderData,
     hits.data,
     hits.isPlaceholderData,
+    t,
   ]);
 }
 
@@ -830,21 +1072,22 @@ export function useOnlineRows(meant: string, online: boolean): Row[] {
  * The recent searches as rows of the empty line, and a row that forgets them:
  * a row, not a button in the group's name, so the keyboard reaches it too.
  */
-export function searchRows(recent: readonly string[]): Row[] {
+export function searchRows(recent: readonly string[], t: Words): Row[] {
   if (recent.length === 0) return [];
+  const words = t.command;
   const rows: Row[] = recent.slice(0, 3).map((query) => ({
     id: `recent-search:${query}`,
     kind: "online",
     title: query,
     icon: History,
-    net: NEEDS.search,
+    net: words.offline.search,
     run: () => useSearch.getState().run(query),
   }));
   rows.push({
     id: "forget-searches",
     kind: "command",
-    title: "Забыть недавние поиски",
-    line: "Они хранятся только на этом компьютере",
+    title: words.searches.forget,
+    line: words.searches.forgetLine,
     icon: X,
     keepOpen: true,
     run: () => useSearch.getState().forget(),
@@ -853,33 +1096,40 @@ export function searchRows(recent: readonly string[]): Row[] {
 }
 
 /** A number's own command: the volume set, or a place in the playing track. */
-export function numberRow(number: Numbered | null, duration: number, volume: number): Row[] {
+export function numberRow(
+  number: Numbered | null,
+  duration: number,
+  volume: number,
+  t: Words,
+): Row[] {
   if (!number) return [];
+  const words = t.command.numbers;
   if (number.kind === "volume") {
     return [
       {
         id: "number:volume",
         kind: "command",
-        title: `Громкость ${number.percent} %`,
+        title: words.volume(number.percent),
         icon: Volume2,
-        state: `сейчас ${Math.round(volume * 100)} %`,
+        state: words.volumeNow(Math.round(volume * 100)),
         run: () => {
           usePlayer.getState().setVolume(number.percent / 100);
-          usePlayer.getState().say(`Громкость ${number.percent} %`);
+          usePlayer.getState().say(words.volume(number.percent));
         },
       },
     ];
   }
   if (duration <= 0) return [];
   const fits = number.seconds < duration;
+  const length = formatSeconds(duration);
   return [
     {
       id: "number:seek",
       kind: "command",
-      title: `Перемотать на ${number.clock}`,
+      title: words.seek(number.clock),
       icon: FastForward,
-      state: `трек идёт ${formatSeconds(duration)}`,
-      ...(fits ? {} : { blocked: `Трек короче: он идёт ${formatSeconds(duration)}` }),
+      state: words.length(length),
+      ...(fits ? {} : { blocked: words.shorter(length) }),
       run: () => usePlayer.getState().seek(number.seconds),
     },
   ];

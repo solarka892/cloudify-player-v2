@@ -5,44 +5,48 @@ import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
-import { ACTIVITIES, useMoment } from "@/features/selection/context";
+import { useMoment } from "@/features/selection/context";
 import { LEARNING_PLAYS } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MOODS, moodById } from "@/features/selection/moods";
 import { type Learning, useSelection } from "@/features/selection/useSelection";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
+import { useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, plural } from "@/ui/format";
 import { Ribbon } from "@/ui/Ribbon";
+
+type HeroWords = Words["home"]["hero"];
 
 const roundButton =
   "grid size-[54px] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
 
 /** Why there is nothing to play yet; what exactly broke is in «Что не так». */
-function selectionProblem(error: unknown): string {
+function selectionProblem(words: HeroWords, error: unknown): string {
   const { kind } = ApiError.from(error);
-  if (kind === "network") return "Подборка соберётся, как только появится сеть.";
-  if (kind === "unauthorized") return "Подборка соберётся, когда ты снова войдёшь.";
-  return "Подборка не собралась: лайки не загрузились.";
+  if (kind === "network") return words.offline;
+  if (kind === "unauthorized") return words.signedOut;
+  return words.failed;
 }
 
 /** «Как обычно» says honestly how the selection picks: by its rules, or by what it has learned. */
-function usualLine(learning: Learning, plays: number): string {
+function usualLine(words: HeroWords, learning: Learning, plays: number): string {
   switch (learning) {
     case "rules":
-      return "Пока по правилам: два лайка, потом трек со станции. Тебя ещё не выучил — учусь с каждым треком, который дослушаешь или пропустишь.";
+      return words.rules;
     case "learning":
-      return `Учусь на твоём дневнике: ${plays} из ${LEARNING_PLAYS} прослушиваний. Пока правила главнее того, что я выучил.`;
+      return words.learning(plays, LEARNING_PLAYS);
     case "learned":
-      return `Подбираю по твоему дневнику — ${formatCount(plays)} ${plural(plays, ["прослушивание", "прослушивания", "прослушиваний"])}. Скипнутое сюда не вернётся.`;
+      return words.learned(plays);
     case "unreadable":
-      return "Дневник сейчас не читается, поэтому по правилам: два лайка, потом трек со станции.";
+      return words.unreadable;
   }
 }
 
 /** «Подборка»: the endless selection, its light, its moods, and the cover that plays. */
 export function Hero({ me }: { me: Me }) {
+  const t = useT();
+  const words = t.home.hero;
   const selection = useSelection();
   const active = usePlayer((s) => s.source?.kind === "selection" && s.index >= 0);
   const playing = usePlayer((s) => s.playing);
@@ -57,30 +61,31 @@ export function Hero({ me }: { me: Me }) {
   const hard = useMoment((s) => (s.hard ? s.hard.value : 0));
   const dark = useMoment((s) => (s.dark ? s.dark.value : 0));
   const momentSet = activity !== null || hard !== 0 || dark !== 0;
+  const shifts = t.selection.moment.shifts;
   const momentLabel = momentSet
     ? [
-        activity ? ACTIVITIES.find((one) => one.id === activity)?.name : null,
-        hard !== 0 ? (hard > 0 ? "жёстче" : "спокойнее") : null,
-        dark !== 0 ? (dark > 0 ? "темнее" : "светлее") : null,
+        activity ? t.selection.moment.activities[activity] : null,
+        hard !== 0 ? shifts[hard > 0 ? "harder" : "calmer"] : null,
+        dark !== 0 ? shifts[dark > 0 ? "darker" : "lighter"] : null,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Настроение…";
+    : words.mood;
 
   let line =
     selection.mood === "usual"
-      ? usualLine(selection.learning, selection.plays)
-      : mood.line(likes ? formatCount(likes) : null);
-  if (selection.status === "error") line = selectionProblem(selection.error);
+      ? usualLine(words, selection.learning, selection.plays)
+      : t.selection.moodLine(selection.mood, likes);
+  if (selection.status === "error") line = selectionProblem(words, selection.error);
   else if (selection.status === "empty") {
     line =
       selection.mood === "usual" || selection.mood === "fav"
-        ? "Пока не из чего собрать: поставь пару лайков на SoundCloud — и подборка появится."
+        ? words.noLikes
         : activity === "running" || activity === "sleep"
-          ? `Для «${ACTIVITIES.find((one) => one.id === activity)?.name}» нужны треки с измеренным темпом и громкостью — пока таких мало. Приложение меряет каждый трек, который играет.`
+          ? words.needsMeasured(t.selection.moment.activities[activity])
           : active
-            ? "Такого не нашлось среди твоих лайков и похожих треков — подборка играет как раньше."
-            : "Не нашлось такого среди твоих лайков и похожих треков. Попробуй другое настроение.";
+            ? words.noneWhilePlaying
+            : words.none;
   }
 
   const ready = selection.status === "ready";
@@ -119,10 +124,10 @@ export function Hero({ me }: { me: Me }) {
             id="selection-title"
             className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]"
           >
-            Подборка
+            {words.title}
           </h1>
           <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)]">
-            {selection.status === "loading" ? "Собираю из твоих лайков и истории…" : line}
+            {selection.status === "loading" ? words.gathering : line}
           </p>
           <div className="mt-[26px] flex items-center gap-3">
             <button
@@ -136,14 +141,14 @@ export function Hero({ me }: { me: Me }) {
               ) : (
                 <Play className="size-5 fill-current stroke-none" aria-hidden="true" />
               )}
-              {active && playing ? "Пауза" : "Слушать подборку"}
+              {active && playing ? words.pause : words.play}
             </button>
             <button
               type="button"
               onClick={onSkip}
               disabled={!active && (!ready || selection.queue.length < 2)}
-              aria-label="Дальше"
-              title="Дальше"
+              aria-label={words.next}
+              title={words.next}
               className={roundButton}
             >
               <SkipForward className="size-5" aria-hidden="true" />
@@ -152,8 +157,8 @@ export function Hero({ me }: { me: Me }) {
               type="button"
               onClick={onDislike}
               disabled={!active}
-              aria-label="Не то — больше не предлагать"
-              title="Не то — больше не предлагать, и похожего меньше"
+              aria-label={words.notThis}
+              title={words.notThisHint}
               className={roundButton}
             >
               <ThumbsDown className="size-5" aria-hidden="true" />
@@ -164,15 +169,15 @@ export function Hero({ me }: { me: Me }) {
               onClick={() => usePanels.getState().showDesk()}
               aria-expanded={deskOpen}
               aria-controls="selection-desk"
-              aria-label="Настроить подборку"
-              title="Настроить подборку"
+              aria-label={words.tune}
+              title={words.tune}
               className={`${roundButton} ${deskOpen ? "bg-smoke-hover" : ""}`}
             >
               <SlidersHorizontal className="size-5" aria-hidden="true" />
             </button>
           </div>
           <fieldset className="mt-[22px] flex flex-wrap items-center gap-2">
-            <legend className="sr-only">Настроение подборки</legend>
+            <legend className="sr-only">{words.moods}</legend>
             {MOODS.filter(
               // «Бодрее» and «Спокойнее» gave way to the mood sliders; one chosen elsewhere still shows.
               (option) =>
@@ -185,7 +190,7 @@ export function Hero({ me }: { me: Me }) {
                 onClick={() => selection.chooseMood(option.id)}
                 className="h-9 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-pressed:bg-pill aria-pressed:text-ink aria-pressed:shadow-none"
               >
-                {option.label}
+                {t.selection.moods[option.id]}
               </button>
             ))}
             <button
@@ -193,7 +198,7 @@ export function Hero({ me }: { me: Me }) {
               data-desk-toggle
               onClick={() => usePanels.getState().showDesk(true)}
               aria-pressed={momentSet}
-              title="Настроение и чем занят — в «Настроить подборку»"
+              title={words.moodHint}
               className="h-9 rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:text-fg aria-pressed:bg-pill aria-pressed:text-ink aria-pressed:shadow-none"
             >
               {momentLabel}

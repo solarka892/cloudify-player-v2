@@ -9,13 +9,18 @@ import {
   onMac,
 } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
+import { useT } from "@/i18n";
 
 // The key help: a keyboard drawn above the player, every key that does
 // something lit in the playing cover's colour. Point at a key or press it and
 // it says what it does — and a press really does it: this is the player, not
 // a drill.
 
+/** The space bar's label: drawn as its name in the chosen language. */
+const SPACE_BAR = "space";
+
 interface Key {
+  /** What is printed on the key; `SPACE_BAR` for the space bar. */
   label: string;
   code?: string;
   /** In key widths; one by default. */
@@ -61,7 +66,7 @@ const ROWS: readonly (readonly Key[])[] = [
         { label: "⌃" },
         { label: "⌥", code: "AltLeft", width: 1.2 },
         { label: "⌘", code: "MetaLeft", width: 1.4 },
-        { label: "пробел", code: "Space", width: 5.2 },
+        { label: SPACE_BAR, code: "Space", width: 5.2 },
         { label: "⌘", code: "MetaRight", width: 1.4 },
         { label: "⌥", code: "AltRight", width: 1.2 },
       ]
@@ -69,7 +74,7 @@ const ROWS: readonly (readonly Key[])[] = [
         { label: "ctrl", code: "ControlLeft", width: 1.4 },
         { label: "win", width: 1.2 },
         { label: "alt", code: "AltLeft", width: 1.2 },
-        { label: "пробел", code: "Space", width: 5.4 },
+        { label: SPACE_BAR, code: "Space", width: 5.4 },
         { label: "alt", code: "AltRight", width: 1.2 },
         { label: "ctrl", code: "ControlRight", width: 1.4 },
       ],
@@ -116,15 +121,21 @@ const USED = new Set(Object.values(CODES).flat());
 const linesOf = (code: string): KeyId[] =>
   LINES.filter((line) => CODES[line.id].includes(code)).map((line) => line.id);
 
-const ARROWS: Record<string, { icon: LucideIcon; name: string }> = {
-  left: { icon: ArrowLeft, name: "стрелка влево" },
-  right: { icon: ArrowRight, name: "стрелка вправо" },
-  up: { icon: ArrowUp, name: "стрелка вверх" },
-  down: { icon: ArrowDown, name: "стрелка вниз" },
+type Arrow = "left" | "right" | "up" | "down";
+
+/** The arrow caps, drawn as arrows; a screen reader hears their names. */
+const ARROWS: Record<Arrow, LucideIcon> = {
+  left: ArrowLeft,
+  right: ArrowRight,
+  up: ArrowUp,
+  down: ArrowDown,
 };
+
+const isArrow = (cap: Cap): cap is Arrow => Object.hasOwn(ARROWS, cap);
 
 /** Keycaps for a line of the map: «Shift ← →», «⌘ K», «0 … 9». */
 export function Keys({ caps, small = false }: { caps: readonly Cap[]; small?: boolean }) {
+  const t = useT();
   const size = small
     ? "h-[22px] min-w-[22px] px-1.5 text-[11px]"
     : "h-[26px] min-w-[26px] px-[7px] text-[12px]";
@@ -138,14 +149,21 @@ export function Keys({ caps, small = false }: { caps: readonly Cap[]; small?: bo
               …
             </span>
           );
-        const arrow = ARROWS[cap];
+        const arrow = isArrow(cap) ? cap : null;
+        const Icon = arrow ? ARROWS[arrow] : null;
         return (
           <kbd
             key={cap}
-            aria-label={arrow?.name}
+            aria-label={arrow ? t.player.keys.arrows[arrow] : undefined}
             className={`inline-grid place-content-center whitespace-nowrap rounded-[7px] bg-tint/[0.07] font-extrabold font-sans text-fg shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--color-tint)_6%,transparent)] ${size}`}
           >
-            {arrow ? <arrow.icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" /> : cap}
+            {Icon ? (
+              <Icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+            ) : cap === "space" ? (
+              t.player.keys.space
+            ) : (
+              cap
+            )}
           </kbd>
         );
       })}
@@ -159,6 +177,8 @@ export function KeysHelp() {
 }
 
 function KeysSheet() {
+  const t = useT();
+  const words = t.player.keys;
   const box = useRef<HTMLElement>(null);
   const [said, setSaid] = useState<readonly KeyId[]>([]);
   const [hot, setHot] = useState<ReadonlySet<string>>(new Set());
@@ -234,7 +254,7 @@ function KeysSheet() {
               <KeyCap
                 // biome-ignore lint/suspicious/noArrayIndexKey: the keyboard's keys are fixed
                 key={k}
-                label={key.label}
+                label={key.label === SPACE_BAR ? words.spaceBar : key.label}
                 width={key.width ?? 1}
                 used={key.code !== undefined && USED.has(key.code)}
                 hot={key.code !== undefined && hot.has(key.code)}
@@ -268,13 +288,13 @@ function KeysSheet() {
             id="keys-title"
             className="flex-1 font-bold font-display text-[19px] leading-none tracking-[-0.02em]"
           >
-            Клавиши
+            {words.title}
           </h2>
           <button
             type="button"
             onClick={close}
-            aria-label="Закрыть"
-            title="Закрыть (Esc или ?)"
+            aria-label={t.common.close}
+            title={words.closeHint}
             className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
           >
             <X className="size-5" aria-hidden="true" />
@@ -291,18 +311,16 @@ function KeysSheet() {
                 line && (
                   <span key={id} className="flex min-w-0 items-center gap-3">
                     <Keys caps={line.caps} />
-                    <b className="font-extrabold text-[15.5px]">{line.label}</b>
+                    <b className="font-extrabold text-[15.5px]">{words.lines[id]}</b>
                   </span>
                 )
               );
             })
           ) : (
             <span>
-              <b className="block font-extrabold text-[15.5px]">
-                Наведи на светлую клавишу или нажми её
-              </b>
+              <b className="block font-extrabold text-[15.5px]">{words.point}</b>
               <small className="mt-0.5 block font-bold text-[12.5px] text-fg-faint">
-                Нажатая клавиша сразу сработает: это настоящий плеер, а не тренажёр.
+                {words.live}
               </small>
             </span>
           )}
@@ -317,14 +335,12 @@ function KeysSheet() {
                 said.includes(line.id) ? "bg-tint/[0.06] text-fg" : "text-fg-muted"
               }`}
             >
-              <span>{line.label}</span>
+              <span>{words.lines[line.id]}</span>
               <Keys caps={line.caps} small />
             </li>
           ))}
         </ul>
-        <p className="mt-3 font-bold text-[12.5px] text-fg-faint">
-          Пока печатаешь в поле, клавиши молчат. Раскладка не важна: и в русской всё работает.
-        </p>
+        <p className="mt-3 font-bold text-[12.5px] text-fg-faint">{words.quiet}</p>
       </div>
     </section>
   );

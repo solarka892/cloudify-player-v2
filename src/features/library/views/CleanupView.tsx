@@ -8,10 +8,8 @@ import { useAllLikes } from "@/features/library/queries";
 import { primaryButton, StageActions, StageHeader, StageNote } from "@/features/library/Stage";
 import { Shown } from "@/features/names/ArtistName";
 import { useSelection } from "@/features/selection/useSelection";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
-import { formatCount, plural } from "@/ui/format";
-
-const TRACKS = ["трек", "трека", "треков"] as const;
 
 /** How many likes the diary says you keep leaving. */
 export function useStaleLikes() {
@@ -27,6 +25,8 @@ export function useStaleLikes() {
  * with «Вернуть» in the player.
  */
 export function CleanupView({ back }: { back: { label: string; onClick: () => void } }) {
+  const t = useT();
+  const words = t.library.cleanup;
   const stale = useStaleLikes();
   const client = useQueryClient();
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
@@ -45,11 +45,7 @@ export function CleanupView({ back }: { back: { label: string; onClick: () => vo
 
   return (
     <>
-      <StageHeader
-        title="Чистка лайков"
-        lead="Что ты лайкнул, но почти всегда пропускаешь — по твоему дневнику. Решаешь ты: отметь, что убрать."
-        back={back}
-      />
+      <StageHeader title={words.title} lead={words.lead} back={back} />
       <StageActions>
         <button
           type="button"
@@ -58,9 +54,7 @@ export function CleanupView({ back }: { back: { label: string; onClick: () => vo
           className={primaryButton}
         >
           <HeartOff className="size-5" aria-hidden="true" />
-          {picked.length > 0
-            ? `Убрать из лайков: ${formatCount(picked.length)}`
-            : "Убрать отмеченные"}
+          {picked.length > 0 ? words.take(picked.length) : words.takeNone}
         </button>
         {stale.length > 0 && (
           <button
@@ -74,18 +68,15 @@ export function CleanupView({ back }: { back: { label: string; onClick: () => vo
             }
             className="h-10 rounded-full bg-[var(--color-smoke)] px-4 font-bold text-[14px] text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)]"
           >
-            {chosen.size === stale.length ? "Снять все отметки" : "Отметить все"}
+            {chosen.size === stale.length ? words.uncheckAll : words.checkAll}
           </button>
         )}
       </StageActions>
       {stale.length === 0 ? (
-        <StageNote text="Чистить нечего: лайки, которые ты слушал, ты дослушиваешь. Как только какой-то начнёшь бросать в первые секунды, он появится здесь." />
+        <StageNote text={words.nothing} />
       ) : (
-        <section aria-label="Можно убрать" className="mt-2 max-w-[860px]">
-          <p className="mb-3 font-bold text-[13px] text-fg-faint">
-            {formatCount(stale.length)} {plural(stale.length, TRACKS)} · на SoundCloud ничего не
-            меняется, пока не нажмёшь «Убрать»
-          </p>
+        <section aria-label={words.list} className="mt-2 max-w-[860px]">
+          <p className="mb-3 font-bold text-[13px] text-fg-faint">{words.count(stale.length)}</p>
           <ul>
             {stale.map((one) => {
               const on = chosen.has(one.track.id);
