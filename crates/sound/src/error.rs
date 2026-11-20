@@ -15,6 +15,9 @@ pub enum Error {
     Mp4(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    /// The audio could not be decoded for measuring.
+    #[error("the audio did not decode: {0}")]
+    Decode(String),
 }
 
 impl Error {

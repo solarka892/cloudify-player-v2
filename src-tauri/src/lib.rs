@@ -10,6 +10,8 @@ mod keychain;
 mod me_file;
 mod resume_file;
 mod signin;
+mod sounds;
+mod stash_file;
 mod state;
 
 use tauri::{Manager, WindowEvent};
@@ -17,6 +19,8 @@ use tauri::{Manager, WindowEvent};
 use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
 use crate::resume_file::ResumeFiles;
+use crate::sounds::SoundsState;
+use crate::stash_file::SharedStash;
 use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -43,12 +47,18 @@ pub fn run() {
                 Err(reason) => DiaryState::unavailable(reason.clone()),
             };
             app.manage(diary);
+            // What the app keeps besides the diary: saved tracks, their queue, how tracks sound.
+            let stash = match &data {
+                Ok(folder) => SharedStash::open(folder),
+                Err(reason) => Err(reason.clone()),
+            };
             // Saved tracks: the same folder; the queue a quit left goes on.
             let downloads = match &data {
-                Ok(folder) => DownloadsState::open(app.handle(), folder),
+                Ok(folder) => DownloadsState::open(app.handle(), folder, stash.clone()),
                 Err(reason) => DownloadsState::unavailable(reason.clone()),
             };
             app.manage(downloads);
+            app.manage(SoundsState::new(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
                 Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
@@ -163,6 +173,9 @@ pub fn run() {
             commands::downloads::download_cancel,
             commands::downloads::download_delete,
             commands::downloads::downloads_size,
+            commands::sound::sound_profile,
+            commands::sound::sound_profiles_known,
+            commands::sound::sound_forget,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

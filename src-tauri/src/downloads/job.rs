@@ -187,7 +187,7 @@ async fn save(
     })
 }
 
-fn shape_of(stream: &Stream) -> Option<Shape> {
+pub(crate) fn shape_of(stream: &Stream) -> Option<Shape> {
     let mime = stream
         .mime_type
         .split(';')

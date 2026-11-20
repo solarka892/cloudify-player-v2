@@ -15,4 +15,5 @@ pub mod resume;
 pub mod search;
 pub mod session;
 pub mod social;
+pub mod sound;
 pub mod tracks;

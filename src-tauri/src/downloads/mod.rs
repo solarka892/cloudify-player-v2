@@ -16,6 +16,8 @@
 //! only encrypted.
 
 mod job;
+pub(crate) use job::shape_of;
+pub(crate) use work::Shape;
 pub mod protocol;
 mod work;
 
@@ -30,11 +32,10 @@ use stash::{Job, Stash};
 use tauri::{AppHandle, Emitter};
 
 use crate::error::{CommandError, CommandResult};
+use crate::stash_file::SharedStash;
 
 /// The folder inside the app's data folder.
 pub const FOLDER: &str = "downloads";
-/// The stash's file inside the app's data folder.
-pub const STASH_FILE: &str = "stash.sqlite3";
 /// What the window listens to.
 pub const EVENT: &str = "downloads";
 /// Downloads that run at once; the rest wait their turn.
@@ -178,7 +179,7 @@ struct Board {
 
 pub(crate) struct Inner {
     folder: PathBuf,
-    stash: Mutex<Stash>,
+    stash: SharedStash,
     board: Mutex<Board>,
     app: AppHandle,
 }
@@ -187,20 +188,20 @@ pub(crate) struct Inner {
 pub struct DownloadsState(Result<Arc<Inner>, String>);
 
 impl DownloadsState {
-    /// Opens the stash and the folder, puts back the queue a quit left and
-    /// starts it.
-    pub fn open(app: &AppHandle, data: &Path) -> Self {
+    /// Opens the folder, puts back the queue a quit left and starts it.
+    pub fn open(app: &AppHandle, data: &Path, stash: Result<SharedStash, String>) -> Self {
         let folder = data.join(FOLDER);
         let opened = std::fs::create_dir_all(&folder)
             .map_err(|error| error.to_string())
-            .and_then(|()| Stash::open(&data.join(STASH_FILE)).map_err(|e| e.to_string()));
-        let stash = match opened {
+            .and(stash);
+        let shared = match opened {
             Ok(stash) => stash,
             Err(reason) => {
                 eprintln!("cloudify: the downloads did not open: {reason}");
                 return Self(Err(reason));
             }
         };
+        let stash = shared.lock();
         let mut board = Board::default();
         match stash.downloads() {
             Ok(saved) => {
@@ -245,9 +246,10 @@ impl DownloadsState {
             }
             Err(error) => eprintln!("cloudify: the download queue did not read: {error}"),
         }
+        drop(stash);
         let inner = Arc::new(Inner {
             folder,
-            stash: Mutex::new(stash),
+            stash: shared,
             board: Mutex::new(board),
             app: app.clone(),
         });
@@ -469,7 +471,7 @@ impl DownloadsState {
     }
 
     /// The saved file for the protocol: its path and its media type.
-    fn file(&self, track_id: u64) -> Option<(PathBuf, &'static str)> {
+    pub(crate) fn file(&self, track_id: u64) -> Option<(PathBuf, &'static str)> {
         let inner = self.0.as_ref().ok()?;
         let file = inner.board().saved.get(&track_id).cloned()?;
         let mime = if file.format == "mp3" {
@@ -499,7 +501,7 @@ impl Inner {
     }
 
     fn stash(&self) -> MutexGuard<'_, Stash> {
-        self.stash.lock().unwrap_or_else(PoisonError::into_inner)
+        self.stash.lock()
     }
 
     fn emit(&self, event: Event) {

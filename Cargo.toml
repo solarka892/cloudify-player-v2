@@ -31,6 +31,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 iana-time-zone = "0.1"
 regex = "1"
+# Decoding a track to measure how it sounds: AAC in MP4, and MP3. Pure Rust.
+symphonia = { version = "0.5.4", default-features = false, features = ["aac", "isomp4", "mp3"] }
+# The spectrum, for brightness and the beat.
+realfft = "3"
 # SQLite built in, so the diary needs nothing from the system.
 rusqlite = { version = "0.41", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
