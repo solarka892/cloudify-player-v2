@@ -1,7 +1,9 @@
 //! The listening diary: the player writes plays, the «Дневник» screen reads
 //! them. Everything stays in a file on this computer. Twins: `src/api/diary.ts`.
 
-use diary::{City, DaySummary, Diary, Heard, NewPlay, Now, Outcome, Page, Settings, Source, Taste};
+use diary::{
+    City, DaySummary, Diary, Heard, NewPlay, Now, Outcome, Page, PlayExtra, Settings, Source, Taste,
+};
 use serde::Deserialize;
 use soundcloud::Track;
 use tauri::State;
@@ -24,6 +26,9 @@ pub struct StartPlay {
     /// Where in the track the sound began, in milliseconds.
     #[serde(default)]
     from_ms: u64,
+    /// What the person chose that the play's setting keeps: activity, weather, mood.
+    #[serde(default)]
+    extra: PlayExtra,
 }
 
 /// A city the person names, as the screen's list has it.
@@ -50,6 +55,7 @@ pub async fn diary_start(play: StartPlay, diary: State<'_, DiaryState>) -> Comma
         from_ms: play.from_ms,
         source: play.source,
         added: play.added,
+        extra: play.extra,
     };
     diary.with(move |diary| diary.start(&new, &now)).await
 }

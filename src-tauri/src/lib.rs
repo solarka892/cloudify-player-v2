@@ -14,6 +14,7 @@ mod signin;
 mod sounds;
 mod stash_file;
 mod state;
+mod weather;
 
 use tauri::{Manager, WindowEvent};
 
@@ -24,12 +25,14 @@ use crate::resume_file::ResumeFiles;
 use crate::sounds::SoundsState;
 use crate::stash_file::SharedStash;
 use crate::state::AppState;
+use crate::weather::WeatherState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let state = AppState::new().expect("Cloudify could not set up its connection to SoundCloud");
     tauri::Builder::default()
         .manage(state)
+        .manage(WeatherState::new())
         // Saved tracks and their covers, read by the window as `cloudify://localhost/track/<id>`.
         .register_asynchronous_uri_scheme_protocol("cloudify", |context, request, responder| {
             let app = context.app_handle().clone();
@@ -181,6 +184,7 @@ pub fn run() {
             commands::sound::sound_forget,
             commands::lyrics::lyrics,
             commands::lyrics::lyrics_forget,
+            commands::weather::weather_now,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

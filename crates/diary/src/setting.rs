@@ -220,8 +220,11 @@ impl Season {
 ///
 /// Every field is always written, so a snapshot is a whole object even when
 /// nothing about the place is known: what cannot be worked out is `null`.
-/// `weather`, `activity` and `mood` are kept for what the app will learn to
-/// ask later and are `null` until then.
+/// `weather` (when the person turned it on), `activity` (what they said they
+/// are doing) and `mood` (where they set the selection's mood sliders) come
+/// from the app with the play; `context` says whether the selection leaned on
+/// the setting for it (the check «does the setting help?» turns that off on
+/// alternate weeks).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Setting {
@@ -245,6 +248,21 @@ pub struct Setting {
     pub weather: Option<serde_json::Value>,
     pub activity: Option<serde_json::Value>,
     pub mood: Option<serde_json::Value>,
+    pub context: Option<bool>,
+}
+
+/// What the app adds to a play's setting from the person's own choices.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PlayExtra {
+    /// `work`, `reading`, `running`, `road` or `sleep`.
+    pub activity: Option<String>,
+    /// `{ kind, temp }` at the play's start, only when weather is turned on.
+    pub weather: Option<serde_json::Value>,
+    /// The mood sliders as they stood.
+    pub mood: Option<serde_json::Value>,
+    /// The selection leaned on the setting for this play.
+    pub context: Option<bool>,
 }
 
 impl Setting {
@@ -406,7 +424,7 @@ mod tests {
             json!({
                 "tod": "night", "dow": "wed", "season": "autumn",
                 "daylight": null, "sun": null, "rise": null, "set": null, "lat": null, "place": null,
-                "weather": null, "activity": null, "mood": null,
+                "weather": null, "activity": null, "mood": null, "context": null,
             })
         );
         // An older or shorter snapshot still reads.

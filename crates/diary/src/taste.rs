@@ -44,10 +44,60 @@ pub mod flag {
     pub const ADDED: u8 = 4;
 }
 
+/// The setting of a play in [`PlayRow`], packed into one number: the part of
+/// the day, what the person was doing, the weather, whether the selection
+/// leaned on the setting, and whether the selection played it.
+pub mod context {
+    /// Bits 0–2: night 0, morning 1, day 2, evening 3, unknown 7.
+    pub const PART_MASK: u32 = 0b111;
+    /// Bits 3–5: none 0, work 1, reading 2, running 3, road 4, sleep 5.
+    pub const ACTIVITY_SHIFT: u32 = 3;
+    /// Bits 6–9: none 0, clear 1, clouds 2, rain 3, snow 4, fog 5, storm 6.
+    pub const WEATHER_SHIFT: u32 = 6;
+    /// Bit 10: the selection leaned on the setting.
+    pub const CONTEXT_ON: u32 = 1 << 10;
+    /// Bit 11: it played from the selection.
+    pub const FROM_SELECTION: u32 = 1 << 11;
+
+    pub(crate) fn part(tod: Option<&str>) -> u32 {
+        match tod {
+            Some("night") => 0,
+            Some("morning") => 1,
+            Some("day") => 2,
+            Some("evening") => 3,
+            _ => 7,
+        }
+    }
+
+    pub(crate) fn activity(activity: Option<&str>) -> u32 {
+        match activity {
+            Some("work") => 1,
+            Some("reading") => 2,
+            Some("running") => 3,
+            Some("road") => 4,
+            Some("sleep") => 5,
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn weather(kind: Option<&str>) -> u32 {
+        match kind {
+            Some("clear") => 1,
+            Some("clouds") => 2,
+            Some("rain") => 3,
+            Some("snow") => 4,
+            Some("fog") => 5,
+            Some("storm") => 6,
+            _ => 0,
+        }
+    }
+}
+
 /// One closed play: the track's id, its artist's id, when it started (ms since
 /// 1970, UTC), how it ended ([`outcome`]), seconds really heard, seconds in
-/// when it ended, the track's length in seconds, and [`flag`]s.
-pub type PlayRow = (u64, Option<u64>, i64, u8, u32, u32, u32, u8);
+/// when it ended, the track's length in seconds, [`flag`]s and its setting
+/// packed by [`context`].
+pub type PlayRow = (u64, Option<u64>, i64, u8, u32, u32, u32, u8, u32);
 
 /// A track heard to the end, and when last.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -154,7 +204,10 @@ impl Diary {
         let mut statement = self.db.prepare_cached(
             "SELECT p.track, json_extract(t.json, '$.id'), json_extract(t.json, '$.user.id'),
                     p.started_at, p.outcome, p.listened_ms, p.position_ms, p.duration_ms,
-                    p.liked, p.more, p.added
+                    p.liked, p.more, p.added,
+                    json_extract(p.setting, '$.tod'), json_extract(p.setting, '$.activity'),
+                    json_extract(p.setting, '$.weather.kind'), json_extract(p.setting, '$.context'),
+                    p.source_kind
              FROM plays p JOIN tracks t ON t.urn = p.track
              WHERE p.outcome IS NOT NULL
              ORDER BY p.started_at DESC, p.id DESC
@@ -184,7 +237,18 @@ impl Diary {
             }
             let at: i64 = row.get(3)?;
             let (heard, position, length) = (seconds(row, 5)?, seconds(row, 6)?, seconds(row, 7)?);
-            Ok(id.map(|id| (id, artist, at, outcome, heard, position, length, flags)))
+            // What a newer version wrote in another shape reads as unknown, not as an error.
+            let text = |column: usize| row.get::<_, Option<String>>(column).ok().flatten();
+            let mut ctx = context::part(text(11).as_deref())
+                | context::activity(text(12).as_deref()) << context::ACTIVITY_SHIFT
+                | context::weather(text(13).as_deref()) << context::WEATHER_SHIFT;
+            if row.get::<_, Option<bool>>(14).ok().flatten() == Some(true) {
+                ctx |= context::CONTEXT_ON;
+            }
+            if text(15).as_deref() == Some("selection") {
+                ctx |= context::FROM_SELECTION;
+            }
+            Ok(id.map(|id| (id, artist, at, outcome, heard, position, length, flags, ctx)))
         })?;
         let mut plays = Vec::new();
         for row in rows {
@@ -304,7 +368,7 @@ fn json(row: &Row<'_>, index: usize) -> rusqlite::Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::setting::City;
+    use crate::setting::{City, PlayExtra};
     use crate::store::{Heard, NewPlay, Outcome, Source, SourceKind};
     use serde_json::json;
 
@@ -312,6 +376,9 @@ mod tests {
     const DAY: i64 = 24 * 60 * MINUTE;
 
     /// 4 November 2026, 19:00 in Moscow, `days` later (negative: earlier).
+    /// The test plays start at 19:00 in Moscow, from the selection.
+    const EVENING_FROM_SELECTION: u32 = 3 | context::FROM_SELECTION;
+
     fn moscow(days: i64) -> Now {
         Now {
             utc_ms: 1_793_808_000_000 + days * DAY,
@@ -332,6 +399,7 @@ mod tests {
                 id: None,
             },
             added: false,
+            extra: PlayExtra::default(),
         }
     }
 
@@ -400,7 +468,8 @@ mod tests {
                     75,
                     75,
                     200,
-                    flag::LIKED | flag::MORE
+                    flag::LIKED | flag::MORE,
+                    EVENING_FROM_SELECTION
                 ),
                 (
                     2,
@@ -410,7 +479,8 @@ mod tests {
                     6,
                     6,
                     200,
-                    0
+                    0,
+                    EVENING_FROM_SELECTION
                 ),
                 (
                     1,
@@ -420,7 +490,8 @@ mod tests {
                     200,
                     200,
                     200,
-                    0
+                    0,
+                    EVENING_FROM_SELECTION
                 ),
             ]
         );

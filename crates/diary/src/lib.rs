@@ -23,11 +23,13 @@ mod taste;
 mod zones;
 
 pub use error::{Error, Result};
-pub use setting::{City, Now, PartOfDay, Place, PlaceFrom, Season, Setting, Weekday, ZoneCity};
+pub use setting::{
+    City, Now, PartOfDay, Place, PlaceFrom, PlayExtra, Season, Setting, Weekday, ZoneCity,
+};
 pub use store::{
     DaySummary, Diary, Heard, MAX_PAGE, NewPlay, Outcome, Page, Play, Settings, Source, SourceKind,
 };
 pub use sun::{altitude, day_length, sunrise_sunset};
 pub use taste::{
-    Artist, Finished, MAX_TASTE_PLAYS, PlayRow, Remembered, Taste, Window, flag, outcome,
+    Artist, Finished, MAX_TASTE_PLAYS, PlayRow, Remembered, Taste, Window, context, flag, outcome,
 };

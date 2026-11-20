@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::setting::{City, Now, Place, Setting, ZoneCity};
+use crate::setting::{City, Now, Place, PlayExtra, Setting, ZoneCity};
 
 /// Raised when the tables change in a way an older version could not read,
 /// with a step in `migrate`. A column an older version can simply ignore is
@@ -184,6 +184,8 @@ pub struct NewPlay {
     pub source: Source,
     /// The person put it next by hand («Играть следующим»).
     pub added: bool,
+    /// What the person chose that the setting keeps (activity, weather, mood).
+    pub extra: PlayExtra,
 }
 
 /// How far a play got.
@@ -301,7 +303,11 @@ impl Diary {
             return Err(Error::Invalid("a play needs its track's urn".into()));
         }
         let city = self.city()?;
-        let setting = Setting::at(now, Place::resolve(city.as_ref(), now.zone.as_deref()));
+        let mut setting = Setting::at(now, Place::resolve(city.as_ref(), now.zone.as_deref()));
+        setting.activity = play.extra.activity.clone().map(Value::String);
+        setting.weather = play.extra.weather.clone();
+        setting.mood = play.extra.mood.clone();
+        setting.context = play.extra.context;
         let tx = self.db.transaction()?;
         close_strays(&tx)?;
         tx.execute(
@@ -707,6 +713,7 @@ mod tests {
                 id: None,
             },
             added: false,
+            extra: PlayExtra::default(),
         }
     }
 
