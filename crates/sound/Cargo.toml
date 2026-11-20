@@ -1,0 +1,17 @@
+[package]
+name = "sound"
+description = "Audio on this computer: HLS playlists, saving a stream as an ordinary .m4a or .mp3 with its tags, and what a track sounds like"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
