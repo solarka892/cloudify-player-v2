@@ -496,6 +496,24 @@ impl Stash {
         Ok(())
     }
 
+    /// How many lists the mirror keeps, and how many bytes of JSON they take.
+    pub fn mirror_size(&self) -> Result<(u64, u64)> {
+        let (count, bytes): (i64, i64) = self.conn.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0) FROM mirror",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        Ok((count as u64, bytes as u64))
+    }
+
+    /// How many own files are in the library.
+    pub fn locals_count(&self) -> Result<u64> {
+        let count: i64 = self
+            .conn
+            .query_row("SELECT COUNT(*) FROM locals", [], |row| row.get(0))?;
+        Ok(count as u64)
+    }
+
     /// Forgets the whole mirror (another account signed in, or asked to).
     pub fn forget_mirror(&mut self) -> Result<u64> {
         Ok(self.conn.execute("DELETE FROM mirror", [])? as u64)

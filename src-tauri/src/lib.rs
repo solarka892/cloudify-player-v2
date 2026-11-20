@@ -70,7 +70,8 @@ pub fn run() {
             app.manage(SoundsState::new(stash.clone()));
             app.manage(LyricsState::new(stash.clone()));
             app.manage(commands::mirror::MirrorState(stash.clone()));
-            app.manage(LocalFilesState::new(stash, data.as_deref().ok()));
+            app.manage(LocalFilesState::new(stash.clone(), data.as_deref().ok()));
+            app.manage(commands::storage::StorageState(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
                 Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
@@ -197,6 +198,8 @@ pub fn run() {
             commands::local_files::local_files,
             commands::local_files::add_local_files,
             commands::local_files::remove_local_files,
+            commands::storage::storage_summary,
+            commands::storage::reveal_data_folder,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

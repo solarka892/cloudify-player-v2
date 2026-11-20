@@ -118,3 +118,22 @@ export function answerLocal(command: string): unknown {
       return undefined;
   }
 }
+
+/** «Хранилище» in a browser tab: made-up figures of the right shape. */
+export function answerStorage(command: string): unknown {
+  if (command === "storage_summary") {
+    return {
+      downloads: { count: 0, bytes: 0 },
+      ownFiles: 0,
+      sounds: known.size,
+      lyricsAsked: 3,
+      lyricsFound: 2,
+      mirror: { count: mirrored.size, bytes: 0 },
+      diaryPlays: 181,
+      totalBytes: 12_345_678,
+      folder: "~/Library/Application Support/io.github.solarka892.cloudify",
+    };
+  }
+  if (command === "reveal_data_folder") return null;
+  return undefined;
+}

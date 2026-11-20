@@ -44,6 +44,7 @@ import { SelectionDesk } from "@/features/selection/SelectionDesk";
 import { useSelection, useSelectionFeed } from "@/features/selection/useSelection";
 import { sessionKey } from "@/features/session/useSession";
 import { SoundDesk } from "@/features/sound/SoundDesk";
+import { StoragePanel } from "@/features/storage/StoragePanel";
 
 const PAGE: Named = { name: "Страница", form: "f" };
 const PLAYER: Named = { name: "Плеер", form: "m" };
@@ -54,6 +55,7 @@ const DESK: Named = { name: "«Настроить подборку»", form: "n"
 const SOUND: Named = { name: "«Звук»", form: "m" };
 const COMMAND: Named = { name: "Командная строка", form: "f" };
 const FULL: Named = { name: "«Сейчас играет»", form: "n" };
+const STORAGE: Named = { name: "«Хранилище»", form: "n" };
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
@@ -239,6 +241,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </Part>
         <Part name={FULL} frames={null}>
           <FullPlayer />
+        </Part>
+        <Part name={STORAGE} frames={null}>
+          <StoragePanel />
         </Part>
         <Part name={COMMAND} frames={null}>
           <CommandLine nav={nav} />

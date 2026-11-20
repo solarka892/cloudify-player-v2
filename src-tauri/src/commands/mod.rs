@@ -19,5 +19,6 @@ pub mod search;
 pub mod session;
 pub mod social;
 pub mod sound;
+pub mod storage;
 pub mod tracks;
 pub mod weather;
