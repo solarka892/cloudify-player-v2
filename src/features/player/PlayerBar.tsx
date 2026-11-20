@@ -11,6 +11,7 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  SlidersVertical,
   ThumbsDown,
   ThumbsUp,
   Volume1,
@@ -64,6 +65,7 @@ export function PlayerBar() {
   const endless = usePlayer((s) => Boolean(s.options.refill));
   const queueOpen = usePanels((s) => s.queue);
   const deskOpen = usePanels((s) => s.desk);
+  const soundOpen = usePanels((s) => s.sound);
   const fromSelection = source?.kind === "selection";
   const pick = usePickOf(fromSelection ? (track?.id ?? null) : null);
   // «Больше такого» already pressed on this track: the round stays lit, like a mode that is on.
@@ -330,6 +332,18 @@ export function PlayerBar() {
           className={`${iconButton} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
         >
           <MicVocal className="size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          data-sound-toggle
+          onClick={() => usePanels.getState().showSound()}
+          aria-expanded={soundOpen}
+          aria-controls="sound-desk"
+          aria-label="Звук"
+          title="Звук: эквалайзер, громкость, переходы (E)"
+          className={`${iconButton} ${soundOpen ? "bg-white/10 text-fg" : ""}`}
+        >
+          <SlidersVertical className="size-5" aria-hidden="true" />
         </button>
         <button
           type="button"

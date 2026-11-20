@@ -15,6 +15,7 @@ export type KeyId =
   | "jump"
   | "volume"
   | "mute"
+  | "sound"
   | "queue"
   | "shuffle"
   | "repeat"
@@ -50,6 +51,7 @@ export const KEY_GROUPS: readonly { name: string; lines: readonly KeyLine[] }[] 
       { id: "jump", caps: ["0", "…", "9"], label: "Прыжок на 0–90 % трека" },
       { id: "volume", caps: ["up", "down"], label: "Громче или тише" },
       { id: "mute", caps: ["M"], label: "Без звука" },
+      { id: "sound", caps: ["E"], label: "Звук: эквалайзер, громкость, переходы" },
     ],
   },
   {
@@ -102,6 +104,8 @@ export function keyOf(event: KeyboardEvent): KeyId | null {
       return event.shiftKey ? null : "volume";
     case "KeyM":
       return "mute";
+    case "KeyE":
+      return "sound";
     case "KeyQ":
       return "queue";
     case "KeyS":
@@ -177,6 +181,9 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
     case "queue":
       panels.showQueue();
       return true;
+    case "sound":
+      panels.showSound();
+      return true;
     case "help":
       panels.showKeys();
       return true;
@@ -190,6 +197,10 @@ function run(id: KeyId, event: KeyboardEvent): boolean {
       }
       if (panels.desk && !document.querySelector("[role='menu']")) {
         panels.showDesk(false);
+        return true;
+      }
+      if (panels.sound && !document.querySelector("[role='menu']")) {
+        panels.showSound(false);
         return true;
       }
       // An open menu takes this Escape for itself.

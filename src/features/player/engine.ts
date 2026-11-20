@@ -1,4 +1,5 @@
 import type Hls from "hls.js";
+import { isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
 import { stream as resolveStream } from "@/api/player";
@@ -8,62 +9,203 @@ import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import {
+  type DeckNodes,
+  dbToGain,
+  existingGraph,
+  levelFor,
+  measured,
+  measuredNow,
+  soundGraph,
+  useRouting,
+} from "@/features/sound/graph";
+import { useSound } from "@/features/sound/settings";
 import { artworkUrl } from "@/ui/artworkUrl";
 
 type State = ReturnType<typeof usePlayer.getState>;
 
 /** Five unplayable tracks in a row is a pattern, not bad luck: stop instead of racing through the queue. */
 const MAX_FAILURES_IN_A_ROW = 5;
+/** The next track is made ready this long before the playing one ends. */
+const PRELOAD_LEAD = 12;
+/** Exact silence through the graph for this long, mid-track, means the graph gives nothing. */
+const SILENT_SECONDS = 8;
+
+/** One `<audio>` and what it holds. Two of them take turns, so one track can cross into the next. */
+interface Deck {
+  audio: HTMLAudioElement;
+  hls: Hls | null;
+  /** Its way through the sound graph; `null` while it plays directly. */
+  nodes: DeckNodes | null;
+  /** Which `loadId:trackId` it holds; `null` when empty. */
+  key: string | null;
+  /** The track it holds, also when it was made ready ahead (no key yet). */
+  trackId: number | null;
+  /** It plays the track's saved copy, not its stream. */
+  fromCopy: boolean;
+  /** Each load gets a number; an answer for an older one is dropped. */
+  token: number;
+  /** Made ready ahead for the next track and able to play. */
+  ready: boolean;
+}
 
 /**
- * Plays the player store's current track through one `<audio>` element and
- * reports back what really happens. A track's stream is resolved (as the
- * signed-in user) only when it is about to play: the signed URL is short-lived.
- * HLS plays natively where the webview can (WKWebView on macOS) and through
- * hls.js elsewhere. Also wires the OS media keys and "Now Playing" (Media Session).
+ * Plays the player store's current track and reports back what really
+ * happens. Two decks take turns: while one plays, the next track is made
+ * ready on the other, so it starts at once — or, with a crossfade set, the
+ * two overlap and cross. Sound goes through one Web Audio graph (the
+ * equaliser, levelling, night mode, balance, the light's analyser); where
+ * that graph is missing or gives silence, the decks play directly instead.
+ *
+ * A track's stream is resolved (as the signed-in user) only when it is about
+ * to play: the signed URL is short-lived. A saved track plays from its file.
+ * Also wires the OS media keys and "Now Playing" (Media Session).
  *
  * Returns the function that stops it.
  */
 export function startAudioEngine(): () => void {
-  const audio = new Audio();
-  audio.preload = "auto";
-  let hls: Hls | null = null;
-  /** Which `loadId:trackId` the element currently holds; `null` when empty. */
-  let loadedKey: string | null = null;
-  /** Each load gets a number; an answer for an older one is dropped. */
-  let loadToken = 0;
+  const decks: [Deck, Deck] = [makeDeck(), makeDeck()];
+  let active = 0;
   let failures = 0;
-  /** The element plays the track's saved copy, not its stream. */
-  let fromCopy = false;
+  /** The next track was handed to the other deck: when the store moves on to it, nothing reloads. */
+  let handoff: { deck: Deck; trackId: number } | null = null;
+  /** A crossfade in progress: the deck on its way out. */
+  let fading: { deck: Deck; timer: ReturnType<typeof setTimeout> } | null = null;
+  let silentFor = 0;
+  let silentSince = 0;
   const media = "mediaSession" in navigator ? navigator.mediaSession : null;
   const state = () => usePlayer.getState();
   const keyOf = (s: State) => `${s.loadId}:${currentTrack(s)?.id ?? "-"}`;
+  const cur = () => decks[active] as Deck;
+  const other = () => decks[1 - active] as Deck;
+  const routed = () => cur().nodes !== null;
 
-  const destroyHls = () => {
-    hls?.destroy();
-    hls = null;
+  function makeDeck(): Deck {
+    const audio = new Audio();
+    audio.preload = "auto";
+    // The CDN, the saved files and the stand-in all allow it: the graph may read the sound.
+    audio.crossOrigin = "anonymous";
+    return {
+      audio,
+      hls: null,
+      nodes: null,
+      key: null,
+      trackId: null,
+      fromCopy: false,
+      token: 0,
+      ready: false,
+    };
+  }
+
+  /** Routes both decks through the graph, once; a deck routed stays routed. */
+  const route = () => {
+    if (useRouting.getState().mode === "direct") return;
+    const graph = soundGraph();
+    if (!graph) return;
+    for (const deck of decks) {
+      if (deck.nodes) continue;
+      try {
+        deck.nodes = graph.route(deck.audio);
+        deck.audio.volume = 1;
+        deck.audio.muted = false;
+      } catch {
+        // Already routed elsewhere, or refused: this deck plays directly.
+      }
+    }
+    applySound();
   };
 
-  const empty = () => {
-    loadToken += 1;
-    loadedKey = null;
-    destroyHls();
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
+  /** The settings, the volume and the level of what each deck holds, into the graph. */
+  const applySound = () => {
+    const s = state();
+    const settings = useSound.getState().settings;
+    const graph = existingGraph();
+    if (graph && routed()) graph.apply(settings, s.muted ? 0 : s.volume);
+    for (const deck of decks) {
+      if (!deck.nodes) {
+        deck.audio.volume = s.volume;
+        deck.audio.muted = s.muted;
+      }
+    }
+    for (const deck of decks) levelDeck(deck);
   };
 
-  const seekWhenReady = (seconds: number) => {
+  /** Evens a deck's track out by its measured loudness (or leaves it as it is). */
+  const levelDeck = (deck: Deck) => {
+    const graph = existingGraph();
+    if (!deck.nodes || !graph || deck.trackId === null) return;
+    const settings = useSound.getState().settings;
+    const sound = measuredNow(deck.trackId);
+    const gainDb = settings.level && sound ? levelFor(sound.profile) : 0;
+    deck.nodes.level.gain.setTargetAtTime(dbToGain(gainDb), graph.context.currentTime, 0.3);
+    if (deck === cur()) {
+      useRouting
+        .getState()
+        .setLevel(sound ? { trackId: deck.trackId, lufs: sound.profile.lufs, gainDb } : null);
+    }
+  };
+
+  /** Asks for a track's loudness, and levels its deck when it comes. */
+  const measureFor = (deck: Deck) => {
+    const trackId = deck.trackId;
+    if (trackId === null) return;
+    if (measuredNow(trackId)) {
+      levelDeck(deck);
+      return;
+    }
+    void measured(trackId).then(() => {
+      if (deck.trackId === trackId) levelDeck(deck);
+    });
+  };
+
+  const destroyHls = (deck: Deck) => {
+    deck.hls?.destroy();
+    deck.hls = null;
+  };
+
+  const empty = (deck: Deck) => {
+    deck.token += 1;
+    deck.key = null;
+    deck.trackId = null;
+    deck.fromCopy = false;
+    deck.ready = false;
+    destroyHls(deck);
+    deck.audio.pause();
+    deck.audio.removeAttribute("src");
+    deck.audio.load();
+    if (deck.nodes) {
+      const graph = existingGraph();
+      if (graph) deck.nodes.fade.gain.setValueAtTime(1, graph.context.currentTime);
+    }
+  };
+
+  /** Ends a crossfade at once: the deck on its way out stops. */
+  const stopFade = () => {
+    if (!fading) return;
+    clearTimeout(fading.timer);
+    const out = fading.deck;
+    fading = null;
+    empty(out);
+    const incoming = cur();
+    const graph = existingGraph();
+    if (incoming.nodes && graph) {
+      incoming.nodes.fade.gain.cancelScheduledValues(graph.context.currentTime);
+      incoming.nodes.fade.gain.setValueAtTime(1, graph.context.currentTime);
+    }
+  };
+
+  const seekWhenReady = (deck: Deck, seconds: number) => {
+    const { audio } = deck;
     if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
       audio.currentTime = seconds;
       return;
     }
-    const token = loadToken;
+    const token = deck.token;
     audio.addEventListener(
       "loadedmetadata",
       () => {
-        // A newer track may have taken the element meanwhile; this seek was for the old one.
-        if (token === loadToken) audio.currentTime = seconds;
+        // A newer track may have taken the deck meanwhile; this seek was for the old one.
+        if (token === deck.token) audio.currentTime = seconds;
       },
       { once: true },
     );
@@ -73,7 +215,7 @@ export function startAudioEngine(): () => void {
     const s = state();
     const track = currentTrack(s);
     const { kind } = ApiError.from(error);
-    loadedKey = null;
+    cur().key = null;
     s.report({ buffering: false });
     // No network and no sign-in are the whole window's news: the status button and the light say them.
     requestFailed(error);
@@ -119,9 +261,21 @@ export function startAudioEngine(): () => void {
     s.next("unavailable");
   };
 
-  const playNow = async () => {
+  /**
+   * Makes the graph (once) and wakes it. Called while a press is still being
+   * handled, since a window lets sound start from a press; and before a
+   * deck loads, so HLS is loaded the way the graph can hear it.
+   */
+  const wake = () => {
+    route();
+    const graph = existingGraph();
+    if (graph && graph.context.state !== "running") void graph.context.resume().catch(() => {});
+  };
+
+  const playNow = async (deck: Deck = cur()) => {
+    wake();
     try {
-      await audio.play();
+      await deck.audio.play();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       if (error instanceof DOMException && error.name === "NotAllowedError") {
@@ -129,67 +283,176 @@ export function startAudioEngine(): () => void {
         state().say("Система не дала включить звук сама — нажми «Играть».");
         return;
       }
-      fail(new ApiError("not-available", String(error)));
+      if (deck === cur()) fail(new ApiError("not-available", String(error)));
     }
   };
 
-  const attach = async (source: Stream) => {
-    destroyHls();
-    if (source.protocol === "hls" && !audio.canPlayType("application/vnd.apple.mpegurl")) {
-      const { default: HlsPlayer } = await import("hls.js");
-      if (!HlsPlayer.isSupported()) {
-        throw new ApiError("not-available", "this webview cannot play HLS");
-      }
-      // No worker: the app's content security policy allows no blob: scripts.
-      const instance = new HlsPlayer({ enableWorker: false });
-      instance.on(HlsPlayer.Events.ERROR, (_event, data) => {
-        if (data.fatal) fail(new ApiError("not-available", data.details));
-      });
-      instance.loadSource(source.url);
-      instance.attachMedia(audio);
-      hls = instance;
-    } else {
-      audio.src = source.url;
-    }
-  };
-
-  /**
-   * Loads a track: its saved copy when there is one (no network needed), or
-   * its stream, resolved now. `copy: false` skips the copy (it failed to read).
-   */
-  const load = async (track: Track, key: string, startAt: number, copy = true) => {
-    empty();
-    const token = loadToken;
-    loadedKey = key;
-    fromCopy = false;
-    state().report({ buffering: true, position: startAt });
-    try {
-      const saved = copy ? savedCopy(track.id) : null;
-      const local = saved ? savedTrackUrl(track.id) : null;
-      let source: Stream;
-      if (saved && local) {
-        source = {
+  /** What a track plays from: its saved copy (no network), or its stream, resolved now. */
+  const sourceOf = async (
+    track: Track,
+    copy: boolean,
+  ): Promise<{ source: Stream; local: boolean }> => {
+    const saved = copy ? savedCopy(track.id) : null;
+    const local = saved ? savedTrackUrl(track.id) : null;
+    if (saved && local) {
+      return {
+        source: {
           url: local,
           protocol: "progressive",
           mimeType: saved.format === "mp3" ? "audio/mpeg" : "audio/mp4",
           preview: false,
-        };
-        fromCopy = true;
-      } else {
-        source = await resolveStream(track.id);
-        requestSucceeded();
+        },
+        local: true,
+      };
+    }
+    const source = await resolveStream(track.id);
+    requestSucceeded();
+    return { source, local: false };
+  };
+
+  const attach = async (deck: Deck, source: Stream) => {
+    destroyHls(deck);
+    const native = deck.audio.canPlayType("application/vnd.apple.mpegurl") !== "";
+    // Through the graph, HLS goes through hls.js: WebKit's own HLS does not reach Web Audio.
+    if (source.protocol === "hls" && (deck.nodes || !native)) {
+      const { default: HlsPlayer } = await import("hls.js");
+      if (!HlsPlayer.isSupported()) {
+        if (native) {
+          deck.audio.src = source.url;
+          return;
+        }
+        throw new ApiError("not-available", "this webview cannot play HLS");
       }
-      if (token !== loadToken) return;
-      await attach(source);
-      if (token !== loadToken) return;
-      if (startAt > 0) seekWhenReady(startAt);
+      // No worker: the app's content security policy allows no blob: scripts.
+      const instance = new HlsPlayer({ enableWorker: false });
+      const token = deck.token;
+      instance.on(HlsPlayer.Events.ERROR, (_event, data) => {
+        if (!data.fatal || token !== deck.token) return;
+        if (deck === cur()) fail(new ApiError("not-available", data.details));
+        else empty(deck);
+      });
+      instance.loadSource(source.url);
+      instance.attachMedia(deck.audio);
+      deck.hls = instance;
+    } else {
+      deck.audio.src = source.url;
+    }
+  };
+
+  /**
+   * Loads a track on the playing deck: its saved copy when there is one (no
+   * network needed), or its stream. `copy: false` skips the copy (it would not read).
+   */
+  const load = async (track: Track, key: string, startAt: number, copy = true) => {
+    stopFade();
+    handoff = null;
+    empty(other());
+    wake();
+    const deck = cur();
+    empty(deck);
+    const token = deck.token;
+    deck.key = key;
+    deck.trackId = track.id;
+    measureFor(deck);
+    state().report({ buffering: true, position: startAt });
+    try {
+      const { source, local } = await sourceOf(track, copy);
+      if (token !== deck.token) return;
+      deck.fromCopy = local;
+      await attach(deck, source);
+      if (token !== deck.token) return;
+      if (startAt > 0) seekWhenReady(deck, startAt);
       if (source.preview) {
         state().say(`«${track.title}» — Go+: SoundCloud даёт послушать только 30 секунд`);
       }
-      if (state().playing) await playNow();
+      if (state().playing) await playNow(deck);
     } catch (error) {
-      if (token === loadToken) fail(error);
+      if (token === deck.token && deck === cur()) fail(error);
     }
+  };
+
+  /** The entry after the playing one, if the queue simply goes on to it. */
+  const upcoming = (): Track | null => {
+    const s = state();
+    if (s.repeat === "one") return null;
+    return s.queue[s.index + 1]?.track ?? null;
+  };
+
+  /** Makes the next track ready on the other deck, so it can start at once. */
+  const preload = async (track: Track) => {
+    const deck = other();
+    if (deck.trackId === track.id || fading) return;
+    wake();
+    empty(deck);
+    const token = deck.token;
+    deck.trackId = track.id;
+    measureFor(deck);
+    try {
+      const { source, local } = await sourceOf(track, true);
+      if (token !== deck.token) return;
+      deck.fromCopy = local;
+      await attach(deck, source);
+      if (token !== deck.token) return;
+      deck.audio.addEventListener(
+        "canplay",
+        () => {
+          if (token === deck.token) deck.ready = true;
+        },
+        { once: true },
+      );
+    } catch {
+      // It will be loaded the usual way when its turn comes.
+      if (token === deck.token) empty(deck);
+    }
+  };
+
+  /**
+   * Hands the queue to the other deck, ready with the next track: at the
+   * end of this one, or `seconds` before it, crossing the two.
+   */
+  const cross = (seconds: number) => {
+    const out = cur();
+    const incoming = other();
+    const next = upcoming();
+    if (!next || !incoming.ready || incoming.trackId !== next.id) return false;
+    const graph = existingGraph();
+    const fadeable = seconds > 0 && graph && out.nodes && incoming.nodes;
+    handoff = { deck: incoming, trackId: next.id };
+    incoming.audio.currentTime = 0;
+    if (fadeable && graph && out.nodes && incoming.nodes) {
+      const now = graph.context.currentTime;
+      const steps = 128;
+      const rise = new Float32Array(steps);
+      const fall = new Float32Array(steps);
+      for (let i = 0; i < steps; i++) {
+        // Equal power: the two together keep the same loudness all the way across.
+        const share = i / (steps - 1);
+        rise[i] = Math.sin((share * Math.PI) / 2);
+        fall[i] = Math.cos((share * Math.PI) / 2);
+      }
+      incoming.nodes.fade.gain.cancelScheduledValues(now);
+      out.nodes.fade.gain.cancelScheduledValues(now);
+      incoming.nodes.fade.gain.setValueCurveAtTime(rise, now, seconds);
+      out.nodes.fade.gain.setValueCurveAtTime(fall, now, seconds);
+      fading = {
+        deck: out,
+        timer: setTimeout(
+          () => {
+            if (fading?.deck === out) {
+              fading = null;
+              empty(out);
+            }
+          },
+          seconds * 1000 + 150,
+        ),
+      };
+    }
+    void playNow(incoming);
+    active = 1 - active;
+    if (!fadeable) empty(out);
+    // The store moves on; the new key finds its track already playing.
+    state().next("ended");
+    return true;
   };
 
   const describe = (track: Track | null) => {
@@ -211,72 +474,189 @@ export function startAudioEngine(): () => void {
   const sync = (s: State, prev: State) => {
     const track = currentTrack(s);
     const key = keyOf(s);
-    if (s.volume !== prev.volume || s.muted !== prev.muted) {
-      audio.volume = s.volume;
-      audio.muted = s.muted;
-    }
+    // Sound was just asked for: wake the graph now, while the press is still being handled.
+    if (s.playing && (!prev.playing || key !== keyOf(prev))) wake();
+    if (s.volume !== prev.volume || s.muted !== prev.muted) applySound();
     if (!track) {
-      if (loadedKey) empty();
+      if (cur().key) {
+        stopFade();
+        empty(cur());
+        empty(other());
+      }
       describe(null);
     } else if (key !== keyOf(prev)) {
       describe(track);
-      // A new track, or the same one again: load it now if sound is wanted, else on play.
-      if (s.playing) void load(track, key, s.startAt);
-      else empty();
+      if (handoff && handoff.trackId === track.id && handoff.deck === cur()) {
+        // Already playing on the deck it was handed to.
+        cur().key = key;
+        handoff = null;
+        failures = 0;
+        levelDeck(cur());
+        const { duration } = cur().audio;
+        s.report({
+          buffering: false,
+          position: cur().audio.currentTime,
+          ...(Number.isFinite(duration) && duration > 0 ? { duration } : {}),
+        });
+      } else if (s.playing) {
+        // A new track, or the same one again: load it now if sound is wanted, else on play.
+        void load(track, key, s.startAt);
+      } else {
+        stopFade();
+        handoff = null;
+        empty(cur());
+        empty(other());
+      }
     } else if (s.playing !== prev.playing) {
-      if (!s.playing) audio.pause();
-      else if (loadedKey === key) void playNow();
+      if (!s.playing) {
+        stopFade();
+        cur().audio.pause();
+      } else if (cur().key === key) void playNow();
       else void load(track, key, s.position);
     }
-    if (track && s.seekId !== prev.seekId && loadedKey === key) seekWhenReady(s.position);
+    if (track && s.seekId !== prev.seekId && cur().key === key) {
+      stopFade();
+      seekWhenReady(cur(), s.position);
+    }
     if (media) media.playbackState = track ? (s.playing ? "playing" : "paused") : "none";
   };
 
-  const report = (patch: Parameters<State["report"]>[0]) => {
-    if (loadedKey && loadedKey === keyOf(state())) state().report(patch);
+  /** Only the playing deck speaks for the player. */
+  const report = (deck: Deck, patch: Parameters<State["report"]>[0]) => {
+    if (deck === cur() && deck.key && deck.key === keyOf(state())) state().report(patch);
   };
 
-  const listeners: [keyof HTMLMediaElementEventMap, () => void][] = [
-    ["timeupdate", () => report({ position: audio.currentTime })],
-    [
-      "durationchange",
-      () => {
-        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-          report({ duration: audio.duration });
-        }
-      },
-    ],
-    ["waiting", () => report({ buffering: true })],
-    [
-      "playing",
-      () => {
-        failures = 0;
-        report({ buffering: false });
-      },
-    ],
-    [
-      "ended",
-      () => {
-        if (loadedKey) state().next("ended");
-      },
-    ],
-    [
-      "error",
-      () => {
-        // Emptying the element is not a failure; only a real source failing is.
-        if (!loadedKey || (!audio.currentSrc && !hls)) return;
-        const s = state();
-        const track = currentTrack(s);
-        if (fromCopy && track && loadedKey === keyOf(s)) {
-          // The saved copy would not read (deleted behind the app's back): stream it instead.
-          void load(track, loadedKey, audio.currentTime || s.position, false);
-          return;
-        }
-        fail(new ApiError("not-available", audio.error?.message || "the audio failed to load"));
-      },
-    ],
-  ];
-  for (const [event, handler] of listeners) audio.addEventListener(event, handler);
+  /** Near the end: get the next track ready, and cross into it when it is time. */
+  const nearTheEnd = (deck: Deck) => {
+    if (deck !== cur() || !deck.key || !state().playing) return;
+    const { duration, currentTime } = deck.audio;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    const left = duration - currentTime;
+    const crossfade = Math.min(useSound.getState().settings.crossfade, duration / 3);
+    const next = upcoming();
+    if (!next) return;
+    if (left <= PRELOAD_LEAD + crossfade && other().trackId !== next.id) void preload(next);
+    if (crossfade > 0 && left <= crossfade && !handoff && !fading) cross(crossfade);
+  };
+
+  /** Exact silence through the graph mid-track means the graph gives nothing: play directly. */
+  const watchSilence = () => {
+    const graph = existingGraph();
+    const deck = cur();
+    const s = state();
+    if (!graph || !deck.nodes || !s.playing || !isTauri()) return;
+    const { currentTime, duration } = deck.audio;
+    if (
+      deck.audio.paused ||
+      currentTime < 5 ||
+      duration - currentTime < 5 ||
+      s.muted ||
+      s.volume === 0
+    ) {
+      silentFor = 0;
+      return;
+    }
+    const samples = new Float32Array(graph.analyser.fftSize);
+    graph.analyser.getFloatTimeDomainData(samples);
+    const silent = samples.every((sample) => sample === 0);
+    if (!silent) {
+      silentFor = 0;
+      return;
+    }
+    if (silentFor === 0) silentSince = currentTime;
+    silentFor += 1;
+    if (silentFor >= SILENT_SECONDS && currentTime - silentSince >= SILENT_SECONDS - 2) goDirect();
+  };
+
+  /** Plays around the graph from now on: fresh decks, the same track from the same second. */
+  const goDirect = () => {
+    useRouting.getState().setDirect("через эквалайзер шла тишина — звук идёт напрямую, без него");
+    state().say("Эквалайзер здесь давал тишину — играю напрямую, без него");
+    const s = state();
+    const track = currentTrack(s);
+    stopFade();
+    handoff = null;
+    for (const deck of decks) {
+      empty(deck);
+      unlisten(deck);
+    }
+    decks[0] = makeDeck();
+    decks[1] = makeDeck();
+    active = 0;
+    for (const deck of decks) listen(deck);
+    applySound();
+    silentFor = 0;
+    if (track) void load(track, keyOf(s), cur().audio.currentTime || s.position);
+  };
+
+  const handlers = new Map<Deck, [keyof HTMLMediaElementEventMap, () => void][]>();
+  const listen = (deck: Deck) => {
+    const { audio } = deck;
+    const list: [keyof HTMLMediaElementEventMap, () => void][] = [
+      [
+        "timeupdate",
+        () => {
+          report(deck, { position: audio.currentTime });
+          nearTheEnd(deck);
+        },
+      ],
+      [
+        "durationchange",
+        () => {
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            report(deck, { duration: audio.duration });
+          }
+        },
+      ],
+      ["waiting", () => report(deck, { buffering: true })],
+      [
+        "playing",
+        () => {
+          if (deck !== cur()) return;
+          failures = 0;
+          report(deck, { buffering: false });
+        },
+      ],
+      [
+        "ended",
+        () => {
+          if (deck !== cur() || !deck.key) return;
+          // Straight into the next track when it is ready on the other deck; else the usual way.
+          if (!cross(0)) state().next("ended");
+        },
+      ],
+      [
+        "error",
+        () => {
+          // Emptying the element is not a failure; only a real source failing is.
+          if (!deck.key || (!audio.currentSrc && !deck.hls)) {
+            if (deck !== cur() && deck.trackId !== null) empty(deck);
+            return;
+          }
+          if (deck !== cur()) {
+            empty(deck);
+            return;
+          }
+          const s = state();
+          const track = currentTrack(s);
+          if (deck.fromCopy && track && deck.key === keyOf(s)) {
+            // The saved copy would not read (deleted behind the app's back): stream it instead.
+            void load(track, deck.key, audio.currentTime || s.position, false);
+            return;
+          }
+          fail(new ApiError("not-available", audio.error?.message || "the audio failed to load"));
+        },
+      ],
+    ];
+    for (const [event, handler] of list) audio.addEventListener(event, handler);
+    handlers.set(deck, list);
+  };
+  const unlisten = (deck: Deck) => {
+    for (const [event, handler] of handlers.get(deck) ?? [])
+      deck.audio.removeEventListener(event, handler);
+    handlers.delete(deck);
+  };
+  for (const deck of decks) listen(deck);
 
   const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
     ["play", () => state().setPlaying(true)],
@@ -299,14 +679,22 @@ export function startAudioEngine(): () => void {
   }
 
   const initial = state();
-  audio.volume = initial.volume;
-  audio.muted = initial.muted;
+  applySound();
   describe(currentTrack(initial));
   const unsubscribe = usePlayer.subscribe(sync);
+  // Every change of the sound settings goes into the graph at once.
+  const unsubscribeSound = useSound.subscribe(applySound);
+  const watchdog = setInterval(watchSilence, 1000);
 
   return () => {
     unsubscribe();
-    for (const [event, handler] of listeners) audio.removeEventListener(event, handler);
+    unsubscribeSound();
+    clearInterval(watchdog);
+    stopFade();
+    for (const deck of decks) {
+      unlisten(deck);
+      empty(deck);
+    }
     for (const [action] of actions) {
       try {
         media?.setActionHandler(action, null);
@@ -314,7 +702,6 @@ export function startAudioEngine(): () => void {
         // Never set.
       }
     }
-    empty();
     describe(null);
   };
 }

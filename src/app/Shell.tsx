@@ -38,12 +38,14 @@ import { moodById } from "@/features/selection/moods";
 import { SelectionDesk } from "@/features/selection/SelectionDesk";
 import { useSelection, useSelectionFeed } from "@/features/selection/useSelection";
 import { sessionKey } from "@/features/session/useSession";
+import { SoundDesk } from "@/features/sound/SoundDesk";
 
 const PAGE: Named = { name: "Страница", form: "f" };
 const PLAYER: Named = { name: "Плеер", form: "m" };
 const QUEUE: Named = { name: "Очередь", form: "f" };
 const KEYS: Named = { name: "Справка по клавишам", form: "f" };
 const DESK: Named = { name: "«Настроить подборку»", form: "n" };
+const SOUND: Named = { name: "«Звук»", form: "m" };
 const COMMAND: Named = { name: "Командная строка", form: "f" };
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
@@ -58,11 +60,14 @@ function PageFrames() {
 /** The signed-in window: the page under the floating top bar, the player at the bottom. */
 export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   // Opened without SoundCloud: straight to what plays without it.
-  const [tab, setTab] = useState<Tab>(() => {
-    if (!offline) return "home";
-    useLibraryNav.getState().open({ kind: "section", section: "downloads" });
-    return "library";
-  });
+  const [tab, setTab] = useState<Tab>(offline ? "library" : "home");
+  // Only the way the window opened decides this: a later change of `offline` opens nothing.
+  const openedOffline = useRef(Boolean(offline));
+  useLayoutEffect(() => {
+    if (openedOffline.current) {
+      useLibraryNav.getState().open({ kind: "section", section: "downloads" });
+    }
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const page = useRef<HTMLElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -206,6 +211,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </Part>
         <Part name={DESK} frames={null}>
           <SelectionDesk />
+        </Part>
+        <Part name={SOUND} frames={null}>
+          <SoundDesk />
         </Part>
         <Part name={COMMAND} frames={null}>
           <CommandLine nav={nav} />

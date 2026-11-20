@@ -3,6 +3,8 @@ import { usePointedCover } from "@/features/library/light";
 import { useCoverColours } from "@/features/player/coverGlow";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
+import { liveLevels } from "@/features/sound/live";
+import { useSound } from "@/features/sound/settings";
 import { Ribbon } from "@/ui/Ribbon";
 
 /**
@@ -17,6 +19,7 @@ export function PageLight({ cover }: { cover: string | null }) {
   const nowPlaying = usePlayer(currentTrack);
   const playing = usePlayer((s) => s.playing);
   const loudness = useLoudness(nowPlaying);
+  const dancing = useSound((s) => s.settings.dancing);
   const relit = colours
     ? ({
         "--glow-1": colours[0],
@@ -36,6 +39,7 @@ export function PageLight({ cover }: { cover: string | null }) {
         energy={0.85}
         pace={0.75}
         loudness={loudness}
+        live={dancing ? liveLevels : null}
         className="absolute inset-x-0 top-6 h-[420px] w-full"
       />
     </div>

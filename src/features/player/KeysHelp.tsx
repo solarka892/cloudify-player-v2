@@ -94,6 +94,7 @@ const CODES: Record<KeyId, readonly string[]> = {
   jump: DIGITS.map((d) => `Digit${d}`),
   volume: ["ArrowUp", "ArrowDown"],
   mute: ["KeyM"],
+  sound: ["KeyE"],
   queue: ["KeyQ"],
   shuffle: ["KeyS"],
   repeat: ["KeyR"],

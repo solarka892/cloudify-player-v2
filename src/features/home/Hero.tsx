@@ -9,6 +9,8 @@ import { LEARNING_PLAYS } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MOODS, moodById } from "@/features/selection/moods";
 import { type Learning, useSelection } from "@/features/selection/useSelection";
+import { liveLevels } from "@/features/sound/live";
+import { useSound } from "@/features/sound/settings";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, plural } from "@/ui/format";
 import { Ribbon } from "@/ui/Ribbon";
@@ -48,6 +50,7 @@ export function Hero({ me }: { me: Me }) {
   const shown = active ? nowPlaying : selection.preview;
   const open = useOpener();
   const loudness = useLoudness(nowPlaying ?? shown);
+  const dancing = useSound((s) => s.settings.dancing);
   const likes = me.user.likesCount;
   const deskOpen = usePanels((s) => s.desk);
 
@@ -88,6 +91,7 @@ export function Hero({ me }: { me: Me }) {
         energy={mood.light.energy}
         pace={mood.light.pace}
         loudness={loudness}
+        live={dancing ? liveLevels : null}
         className="absolute inset-x-0 top-10 h-[440px] w-full"
       />
       <div
