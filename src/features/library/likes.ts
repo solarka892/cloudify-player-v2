@@ -87,6 +87,47 @@ export function unlike(client: QueryClient, track: Track) {
   });
 }
 
+/**
+ * Takes several likes off at once (the likes' cleanup): every cover leaves
+ * at once, one notice says how many, and its «Вернуть» brings them all back;
+ * SoundCloud is asked for each when «Вернуть» is no longer offered.
+ */
+export function unlikeMany(client: QueryClient, tracks: readonly Track[]) {
+  const fresh = tracks.filter((track) => !waiting.has(track.id) && !asking.has(track.id));
+  if (fresh.length === 0) return;
+  if (fresh.length === 1 && fresh[0]) {
+    unlike(client, fresh[0]);
+    return;
+  }
+  const offline = useConnection.getState().offline;
+  for (const track of fresh) {
+    hideLike(track.id);
+    if (offline) {
+      void ask(client, track);
+      continue;
+    }
+    const timer = setTimeout(() => {
+      waiting.delete(track.id);
+      void ask(client, track);
+    }, UNDO_MS);
+    waiting.set(track.id, { track, timer });
+  }
+  if (offline) return;
+  const count = fresh.length;
+  const word =
+    count % 10 === 1 && count % 100 !== 11
+      ? "трек"
+      : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)
+        ? "трека"
+        : "треков";
+  usePlayer.getState().say(`Убрал из лайков ${count} ${word}`, {
+    label: "Вернуть",
+    run: () => {
+      for (const track of fresh) if (!takeBack(track.id)) like(client, track);
+    },
+  });
+}
+
 /** «Вернуть»: SoundCloud was never asked, so the like is simply back where it was. */
 export function takeBack(id: number): boolean {
   const held = waiting.get(id);

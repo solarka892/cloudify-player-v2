@@ -10,6 +10,7 @@ import {
   useOpenView,
 } from "@/features/library/nav";
 import { PageLight } from "@/features/library/PageLight";
+import { CleanupView } from "@/features/library/views/CleanupView";
 import { AlbumsView, PlaylistsView } from "@/features/library/views/CollectionViews";
 import { OverviewView } from "@/features/library/views/OverviewView";
 import { FollowingsView, StationsView } from "@/features/library/views/PeopleViews";
@@ -27,11 +28,17 @@ function openedCover(view: LibraryView): string | null {
   return null;
 }
 
+/** Each view's own key: a new one starts from its top. */
+function keyOf(view: LibraryView): string {
+  if (view.kind === "section") return view.section;
+  if (view.kind === "cleanup") return "cleanup";
+  if (view.kind === "playlist") return `playlist:${view.playlist.urn}`;
+  if (view.kind === "track") return `track:${view.track.id}`;
+  return `artist:${view.user.id}`;
+}
+
 // A playlist by its URN: SoundCloud's own playlists all have id 0.
-const viewKey = (view: LibraryView) =>
-  view.kind === "section"
-    ? view.section
-    : `${view.kind}:${view.kind === "playlist" ? view.playlist.urn : view.kind === "track" ? view.track.id : view.user.id}`;
+const viewKey = keyOf;
 
 /** What a view is called when it breaks: «Лайки сломались», «Плейлист сломался». */
 function partName(view: LibraryView): Named {
@@ -39,6 +46,7 @@ function partName(view: LibraryView): Named {
     return { name: view.playlist.isAlbum ? "Альбом" : "Плейлист", form: "m" };
   if (view.kind === "artist") return { name: "Страница артиста", form: "f" };
   if (view.kind === "track") return { name: "Страница трека", form: "f" };
+  if (view.kind === "cleanup") return { name: "Чистка лайков", form: "f" };
   if (view.section === "all") return { name: "Библиотека", form: "f" };
   if (view.section === "history") return { name: "История", form: "f" };
   return { name: SECTION_NAMES[view.section], form: "pl" };
@@ -64,6 +72,8 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
       return <ArtistView key={view.user.id} me={me} user={view.user} back={back(view.from)} />;
     case "track":
       return <TrackView key={view.track.id} me={me} track={view.track} back={back(view.from)} />;
+    case "cleanup":
+      return <CleanupView back={back(view.from)} />;
     case "section":
       switch (view.section) {
         case "all":

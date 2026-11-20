@@ -35,7 +35,9 @@ export type LibraryView =
   | { kind: "section"; section: SectionId }
   | { kind: "playlist"; playlist: Playlist; from: SectionId }
   | { kind: "artist"; user: User; from: SectionId }
-  | { kind: "track"; track: Track; from: SectionId };
+  | { kind: "track"; track: Track; from: SectionId }
+  /** «Чистка лайков»: likes the diary says you keep leaving. */
+  | { kind: "cleanup"; from: SectionId };
 
 interface LibraryNav {
   view: LibraryView;

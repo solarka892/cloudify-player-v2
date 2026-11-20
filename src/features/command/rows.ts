@@ -6,6 +6,7 @@ import {
   FastForward,
   Gauge,
   Heart,
+  HeartOff,
   History,
   House,
   Keyboard,
@@ -48,7 +49,7 @@ import { groupDays, partTitle, todayKey } from "@/features/diary/days";
 import { useDiaryPlays } from "@/features/diary/queries";
 import { playPart } from "@/features/diary/replay";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
-import { SECTION_NAMES, type SectionId, useOpener } from "@/features/library/nav";
+import { SECTION_NAMES, type SectionId, useLibraryNav, useOpener } from "@/features/library/nav";
 import { playInOrder, playRadio, shuffleLikes } from "@/features/library/play";
 import {
   useAllFollowings,
@@ -526,6 +527,18 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
           icon: Heart,
           net: NEEDS.play,
           run: () => void playInOrder(likeTracks, { kind: "likes" }),
+        },
+        {
+          id: "likes-cleanup",
+          kind: "place",
+          title: "Чистка лайков",
+          line: "Лайки, которые ты почти всегда пропускаешь",
+          aliases: ["чистка", "почистить лайки", "убрать лайки", "cleanup"],
+          icon: HeartOff,
+          run: () => {
+            nav.section("likes");
+            useLibraryNav.getState().open({ kind: "cleanup", from: "likes" });
+          },
         },
       );
     }
