@@ -1012,6 +1012,16 @@ The sound set in one place, rising out of the player bar in «Настроить
 
 **The Quiet Switch Rule.** Nothing in the sound is switched in or out: a flat band, a dry path and a centred balance change nothing, and every change glides over a few hundredths of a second, so moving a slider never clicks. Where the window gives Web Audio nothing but silence, the sound goes around it for good and the desk says so, rather than playing silence.
 
+### «Сейчас» (the Moment, in the Selection Desk)
+A row at the foot of «Настроить подборку», over a white-6 % rule 32 px under its columns, in the same three columns. «Настроение сейчас»: two step sliders («Спокойнее ↔ Жёстче», «Светлее ↔ Темнее», −1…+1 in tenths) and one faint line saying where they stand and when they will be back to usual. «Чем занят»: the five activities as the presets' 30 px pills (the chosen one white with ink; pressed again, it lets go), a faint line saying what it does (and «Строго» for running and sleep), then where the day is («Сейчас вечер: подборка тянется к тому, что ты дослушиваешь по вечерам (в дневнике таких прослушиваний 48)»). «Погода и проверка»: two settings with a switch, each with its faint line — the weather says the city, the sky and the temperature and where it came from; the check says what it found, honestly.
+
+On the home page «Бодрее» and «Спокойнее» gave way to one chip of the same material, «Настроение…», which opens the desk and, once something is set, names it («Бег · жёстче»), white like a chosen mood.
+
+**The Not Guessed Rule.** What you are doing is only ever what you said. The app never infers an activity, and an activity that holds strictly to the sound never lets unmeasured music in: it says there is too little measured instead.
+
+### «Чистка лайков»
+A library view with the opened-item header («Чистка лайков» and its lead), the white pill «Убрать из лайков: N» (disabled until something is marked) and a smoke pill «Отметить все». Under a faint count line, 56 px rows: a 22 px box (`glow-1` with an ink check when marked), the cover, the real title, and in faint 13px the artist and why («пропускал в первые секунды 4 раза из 5, ни разу не дослушал»). Nothing is marked for you. On «Лайки», a quiet white-6 % pill above the wall leads there only while something is found.
+
 ### Status Button
 The one place for what went wrong: a 38 px pill in the top bar between the command well and the account, there only while something is wrong. White at 8 % (13 % on hover, 16 % while open), Manrope 800 at 13.5px, a 17 px icon or an 8 px dot before the words. It arrives over 250 ms from 92 % scale.
 - **One problem:** its few words («Лайки не загрузились») after a `TriangleAlert` in `glow-1`. **Several:** «N проблем».
