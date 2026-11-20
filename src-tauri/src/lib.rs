@@ -4,6 +4,7 @@
 mod browser_signin;
 mod commands;
 mod diary_file;
+mod downloads;
 mod error;
 mod keychain;
 mod resume_file;
@@ -13,6 +14,7 @@ mod state;
 use tauri::{Manager, WindowEvent};
 
 use crate::diary_file::DiaryState;
+use crate::downloads::DownloadsState;
 use crate::resume_file::ResumeFiles;
 use crate::state::AppState;
 
@@ -21,6 +23,14 @@ pub fn run() {
     let state = AppState::new().expect("Cloudify could not set up its connection to SoundCloud");
     tauri::Builder::default()
         .manage(state)
+        // Saved tracks and their covers, read by the window as `cloudify://localhost/track/<id>`.
+        .register_asynchronous_uri_scheme_protocol("cloudify", |context, request, responder| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let downloads = app.state::<DownloadsState>();
+                responder.respond(downloads::protocol::handle(&downloads, &request));
+            });
+        })
         .setup(|app| {
             let data = app
                 .path()
@@ -32,6 +42,12 @@ pub fn run() {
                 Err(reason) => DiaryState::unavailable(reason.clone()),
             };
             app.manage(diary);
+            // Saved tracks: the same folder; the queue a quit left goes on.
+            let downloads = match &data {
+                Ok(folder) => DownloadsState::open(app.handle(), folder),
+                Err(reason) => DownloadsState::unavailable(reason.clone()),
+            };
+            app.manage(downloads);
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
                 Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
@@ -138,6 +154,14 @@ pub fn run() {
             commands::resume::resume_read,
             commands::resume::resume_keep,
             commands::resume::resume_forget,
+            commands::downloads::downloads,
+            commands::downloads::download_tracks,
+            commands::downloads::download_pause,
+            commands::downloads::download_pause_all,
+            commands::downloads::download_resume,
+            commands::downloads::download_cancel,
+            commands::downloads::download_delete,
+            commands::downloads::downloads_size,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

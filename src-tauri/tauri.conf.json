@@ -31,9 +31,9 @@
     "security": {
       "csp": {
         "default-src": "'self' ipc: http://ipc.localhost",
-        "connect-src": "'self' ipc: http://ipc.localhost https://*.sndcdn.com https://*.soundcloud.cloud",
-        "img-src": "'self' asset: http://asset.localhost data: blob: https://*.sndcdn.com",
-        "media-src": "'self' asset: http://asset.localhost blob: https://*.sndcdn.com https://*.soundcloud.cloud",
+        "connect-src": "'self' ipc: http://ipc.localhost cloudify: http://cloudify.localhost https://*.sndcdn.com https://*.soundcloud.cloud",
+        "img-src": "'self' asset: http://asset.localhost cloudify: http://cloudify.localhost data: blob: https://*.sndcdn.com",
+        "media-src": "'self' asset: http://asset.localhost cloudify: http://cloudify.localhost blob: https://*.sndcdn.com https://*.soundcloud.cloud",
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:"
       }
