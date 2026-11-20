@@ -19,7 +19,7 @@ import { playInOrder, trackText } from "@/features/library/play";
 import { useTopTracks } from "@/features/library/queries";
 import { CoverRow, RowSkeleton, TileRow } from "@/features/library/Rows";
 import {
-  COVERED,
+  covered,
   FilterField,
   NoMatch,
   primaryButton,
@@ -352,7 +352,8 @@ export function ArtistView({
     if (!node || !scroller) return;
     const at =
       node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    if (scroller.scrollTop > at - COVERED) scroller.scrollTo({ top: at - COVERED });
+    const above = covered();
+    if (scroller.scrollTop > at - above) scroller.scrollTo({ top: at - above });
   };
   const choose = (next: Tab) => {
     setTab(next);
@@ -449,7 +450,11 @@ export function ArtistView({
         <Spotlight me={me} user={user} />
       </Part>
 
-      <nav aria-label={t.artist.sections} className="mb-6 flex flex-wrap gap-2">
+      {/* On a phone the tabs are one row that scrolls sideways, like the library's chips. */}
+      <nav
+        aria-label={t.artist.sections}
+        className="mb-6 flex flex-wrap gap-2 phone:-mx-4 phone:flex-nowrap phone:overflow-x-auto phone:whitespace-nowrap phone:px-4 phone:py-1 phone:scrollbar-none"
+      >
         {TABS.map((id) => (
           <button
             key={id}

@@ -28,6 +28,7 @@ import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
 import { locale, useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
+import { phoneDrop } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 
 // «Одно место»: whatever goes wrong gathers in one button in the top bar. It is
@@ -257,7 +258,7 @@ function ProblemsPanel() {
   return (
     <section
       aria-label={words.title}
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+      className={`drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)] ${phoneDrop}`}
     >
       <header className="flex items-center gap-2.5 pt-2.5 pr-2 pb-1.5 pl-3">
         <h2 className="flex-1 font-bold font-display text-[19px] tracking-[-0.02em]">
@@ -311,7 +312,7 @@ function ExpiredSheet() {
     <section
       role="alertdialog"
       aria-labelledby="expired-title"
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+      className={`drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_var(--color-shadow)] ${phoneDrop}`}
     >
       <h2
         id="expired-title"

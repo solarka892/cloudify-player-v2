@@ -53,12 +53,16 @@ export const search = area({
     /** How many tracks the filters left. */
     foundCount: (n: number) => `нашлось ${countIn("ru", n)}`,
     noneFiltered: "С такими фильтрами ничего нет. Убери один из них слева.",
+    /** The same on a phone, where the filters fold above the list. */
+    noneFilteredAbove: "С такими фильтрами ничего нет. Убери один из них выше.",
     noTracks: (query: string) => `Треков по «${query}» нет.`,
     noPeople: "Людей с таким именем нет.",
     noAlbums: "Альбомов не нашлось.",
     noPlaylists: "Плейлистов не нашлось.",
     filters: {
       label: "Фильтры треков",
+      /** The button that unfolds them on a phone. */
+      toggle: "Фильтры",
       genre: "Жанр",
       anyGenre: "Любой",
       genresFailed: "Жанры не загрузились.",
@@ -141,12 +145,14 @@ export const search = area({
     bestTracks: "Top tracks",
     foundCount: (n: number) => `${countIn("en", n)} found`,
     noneFiltered: "Nothing matches these filters. Remove one of them on the left.",
+    noneFilteredAbove: "Nothing matches these filters. Remove one of them above.",
     noTracks: (query: string) => `No tracks for “${query}”.`,
     noPeople: "No people with that name.",
     noAlbums: "No albums found.",
     noPlaylists: "No playlists found.",
     filters: {
       label: "Track filters",
+      toggle: "Filters",
       genre: "Genre",
       anyGenre: "Any",
       genresFailed: "Genres didn't load.",

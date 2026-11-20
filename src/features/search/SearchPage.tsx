@@ -1,6 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, LoaderCircle, Play, Radio } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  BadgeCheck,
+  ChevronDown,
+  LoaderCircle,
+  Play,
+  Radio,
+  SlidersHorizontal,
+} from "lucide-react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { artistTopTracks } from "@/api/people";
 import type { Me, Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
@@ -10,6 +17,7 @@ import { PageLight } from "@/features/library/PageLight";
 import { playInOrder } from "@/features/library/play";
 import { Shelf, TileRow } from "@/features/library/Rows";
 import {
+  covered,
   primaryButton,
   roundButton,
   StageActions,
@@ -26,7 +34,7 @@ import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { bestArtist } from "@/features/search/best";
 import { FilterColumn } from "@/features/search/FilterColumn";
-import { hasFilters } from "@/features/search/filters";
+import { cleanFilters, hasFilters } from "@/features/search/filters";
 import {
   type SearchList,
   useAlbumResults,
@@ -46,12 +54,11 @@ import { TrackView } from "@/features/track/TrackView";
 import { tr, useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount } from "@/ui/format";
+import { usePhone } from "@/ui/phone";
 
 /** The chips over the results, in order; their names are `search.categories`. */
 const CATEGORIES: readonly Category[] = ["all", "tracks", "users", "playlists", "albums"];
 
-/** The top bar and the stuck chips (what covers the top of the page), plus a breath. */
-const COVERED = 68 + 60 + 8;
 /** How many found tracks «Всё» shows before «Треки» opens them all. */
 const BEST_TRACKS = 10;
 
@@ -155,7 +162,7 @@ export function SearchPage({ me }: { me: Me }) {
     // The ground behind the light is what its grain blends into; without it the grain shows as haze.
     <div className="relative isolate min-h-full bg-ground">
       <PageLight cover={cover} />
-      <div className="@container relative z-10 px-14 pb-12">
+      <div className="@container relative z-10 px-14 pb-12 phone:px-4 phone:pb-10">
         {opened?.kind === "artist" ? (
           <ArtistView key={opened.user.id} me={me} user={opened.user} back={back} />
         ) : opened?.kind === "playlist" ? (
@@ -197,7 +204,9 @@ function Results({
     if (!node || !scroller) return;
     const top =
       node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    if (scroller.scrollTop > top - COVERED) scroller.scrollTo({ top: top - COVERED });
+    // The top bar and the stuck chips (what covers the top of the page), plus a breath.
+    const above = covered(60);
+    if (scroller.scrollTop > top - above) scroller.scrollTo({ top: top - above });
   };
 
   const counts: Partial<Record<Category, number | null>> = {
@@ -229,7 +238,11 @@ function Results({
         />
       )}
       <StageActions>
-        <nav aria-label={t.search.show} className="flex flex-wrap gap-2">
+        {/* On a phone the kinds are one row that scrolls sideways with the stuck row. */}
+        <nav
+          aria-label={t.search.show}
+          className="flex flex-wrap gap-2 phone:flex-nowrap phone:whitespace-nowrap"
+        >
           {CATEGORIES.map((id) => {
             const count = counts[id];
             return (
@@ -540,13 +553,34 @@ function AllTracks({ query }: { query: string }) {
   const filtering = hasFilters(filters);
   const source = { kind: "search", title: query } as const;
   const total = tracks.total;
+  // A phone has no room for the column beside the list: the filters fold above it.
+  const phone = usePhone();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const chosen = Object.keys(cleanFilters(filters)).length;
 
   return (
-    <div className="grid grid-cols-[240px_minmax(0,1fr)] items-start gap-8">
+    <div className="grid grid-cols-[240px_minmax(0,1fr)] items-start gap-8 phone:grid-cols-1 phone:gap-4">
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((open) => !open)}
+        aria-expanded={filtersOpen}
+        className="hidden h-9 items-center gap-2 justify-self-start rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors aria-expanded:bg-[var(--color-smoke-hover)] phone:flex"
+      >
+        <SlidersHorizontal className="size-4" aria-hidden="true" />
+        {t.search.filters.toggle}
+        {chosen > 0 && (
+          <span className="font-bold text-[12.5px] tabular-nums opacity-55">{chosen}</span>
+        )}
+        <ChevronDown
+          className={`size-[15px] opacity-70 transition-transform duration-150 ${filtersOpen ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
       <FilterColumn
         query={query}
         filters={filters}
         onChange={(next) => useSearch.getState().filter(next)}
+        className={filtersOpen ? "" : "phone:hidden"}
       />
       <div className="@container min-w-0">
         <SectionTitle
@@ -562,7 +596,15 @@ function AllTracks({ query }: { query: string }) {
           tracks.error ? (
             <Held error={tracks.error} frames={<RowsSkeleton count={10} />} />
           ) : (
-            <StageNote text={filtering ? t.search.noneFiltered : t.search.noTracks(query)} />
+            <StageNote
+              text={
+                filtering
+                  ? phone
+                    ? t.search.noneFilteredAbove
+                    : t.search.noneFiltered
+                  : t.search.noTracks(query)
+              }
+            />
           )
         ) : (
           <>

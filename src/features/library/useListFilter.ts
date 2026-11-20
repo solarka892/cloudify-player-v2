@@ -1,7 +1,7 @@
 import { type RefObject, useDeferredValue, useMemo, useState } from "react";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { makeFilter, queryWords } from "@/features/library/filter";
-import { COVERED } from "@/features/library/Stage";
+import { covered } from "@/features/library/Stage";
 
 /**
  * A stage's filter over `items`. Typing keeps up even over thousands of rows
@@ -25,7 +25,8 @@ export function useListFilter<T>(
     if (!node || !scroller) return;
     const top =
       node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    if (scroller.scrollTop > top - COVERED) scroller.scrollTo({ top: top - COVERED });
+    const above = covered();
+    if (scroller.scrollTop > top - above) scroller.scrollTo({ top: top - above });
   };
 
   return { query, onQuery, shown, filtering: queryWords(deferred).length > 0 };

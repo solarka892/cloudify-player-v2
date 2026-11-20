@@ -1,6 +1,27 @@
 @import "tailwindcss";
 
 /*
+ * A phone: the window is narrower than 640 px. The layout is designed for the
+ * desktop window (960 px and wider); `phone:` classes give each part its
+ * compact form, and everything wider stays exactly as it is.
+ */
+@custom-variant phone (@media (width < 40rem));
+/*
+ * A screen that is touched, not pointed at: there is no hover, so what shows
+ * on hover (the play round on a playlist, a tile's heart and «…») is simply
+ * shown. Tailwind's own `hover:` already stays off there.
+ */
+@custom-variant touch (@media (hover: none));
+
+/* A row a finger scrolls sideways (the moods, the chips, the day strip) shows no bar for it. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
  * Cloudify's ground is near-black; colour comes only from the music. The three
  * --glow-* colours are taken from the cover of what is playing (see
  * features/player/coverGlow.ts) and cross-fade when the track changes.
@@ -135,6 +156,22 @@
       --glow-1 1.6s ease,
       --glow-2 1.6s ease,
       --glow-3 1.6s ease;
+    /*
+     * A phone draws edge to edge (Android's edge-to-edge): the status bar
+     * covers the top of the window and the gesture bar its bottom. Zero on a
+     * computer. The native side may set these itself on <html>.
+     */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /*
+     * The phone's floors: the top bar under the status bar; at the bottom the
+     * mini player, then the sections bar over the gesture bar.
+     */
+    --phone-top: calc(56px + var(--safe-top));
+    --phone-player: 64px;
+    --phone-tabs: calc(56px + var(--safe-bottom));
+    /* All that stays at the bottom: what rises (sheets, panels) stops above it. */
+    --phone-dock: calc(var(--phone-player) + var(--phone-tabs));
   }
 
   html,
@@ -248,12 +285,17 @@
     filter: grayscale(1) brightness(0.5);
   }
 
-  /* A long wall's month handle stands in for the window's own scrollbar while it is there. */
-  main[data-handle] {
-    scrollbar-width: none;
-  }
-  main[data-handle]::-webkit-scrollbar {
-    display: none;
+  /*
+   * A long wall's month handle stands in for the window's own scrollbar while
+   * it is there. A phone has no handle, so it keeps its scrollbar.
+   */
+  @media (width >= 40rem) {
+    main[data-handle] {
+      scrollbar-width: none;
+    }
+    main[data-handle]::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   /* How much of a list has arrived, as a ring round the corner's jump round. */
@@ -373,6 +415,12 @@
     from {
       opacity: 0;
       transform: translateY(24px);
+    }
+  }
+  /* On a phone the queue and the lyrics are sheets across the width: they rise from its middle. */
+  @media (width < 40rem) {
+    .sheet-rise {
+      transform-origin: 50% 100%;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -547,6 +595,17 @@
       grid-template-areas:
         "resume pls"
         "likes likes";
+    }
+  }
+  /* On a phone: one column, in the wide window's order. */
+  @media (width < 40rem) {
+    .home-grid {
+      row-gap: 32px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "resume"
+        "likes"
+        "pls";
     }
   }
 }

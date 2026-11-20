@@ -261,7 +261,8 @@ export function TimeHandle({
 
   if (!overlay) return null;
   return createPortal(
-    <div ref={root} className="group/handle">
+    // A phone has no room for it at the edge, and a finger scrolls the page there.
+    <div ref={root} className="group/handle phone:hidden">
       <div
         ref={strip}
         className="pointer-events-auto absolute top-[76px] right-0 bottom-[84px] w-[30px] touch-none"

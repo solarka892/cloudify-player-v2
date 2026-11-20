@@ -34,18 +34,27 @@ import { useLoadMore } from "@/features/search/useLoadMore";
 import { useSelection } from "@/features/selection/useSelection";
 import { useT, type Words } from "@/i18n";
 import { formatLength } from "@/ui/format";
+import { isPhone } from "@/ui/phone";
 import { Presence, useLast } from "@/ui/presence";
 
 /** Rows a part shows before «Ещё N треков». */
 const PART_ROWS = 7;
 /** Under the top bar and the stuck row: where a day counts as the one on screen. */
 const READ_LINE = 220;
+/** The same on a phone, whose stuck row holds the find well over the strip (124 px). */
+const phoneReadLine = () =>
+  (document.querySelector<HTMLElement>("[data-top-bar]")?.offsetHeight ?? 56) + 124 + 40;
 
 /** «2 ч 10 мин», or «меньше минуты» for a part just begun. */
 const heardWords = (ms: number, t: Words) => (ms < 60_000 ? t.diary.underMinute : formatLength(ms));
 
+/**
+ * A setting chip. On a phone a long one («Свет и темнота: …») takes a second
+ * line: the words in a column between the icon and the chevron, the note
+ * «· по часовому поясу» under them.
+ */
 const chip =
-  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg disabled:opacity-50 aria-expanded:bg-[var(--color-smoke-hover)] [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-smoke)] px-[15px] font-bold text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg disabled:opacity-50 aria-expanded:bg-[var(--color-smoke-hover)] [&_svg]:size-4 [&_svg]:shrink-0 phone:grid phone:h-auto phone:min-h-9 phone:grid-cols-[16px_minmax(0,1fr)_15px] phone:gap-x-2 phone:gap-y-0.5 phone:whitespace-normal phone:rounded-[18px] phone:py-2 phone:text-left phone:leading-tight phone:[&>svg:first-child]:row-span-2";
 
 const SKY_ICONS: Record<Sky, typeof Sun> = { light: Sun, dusk: Sunset, dark: Moon };
 
@@ -81,23 +90,24 @@ function PartBlock({
   const name = partName(part.part, part.day);
   return (
     <div className="rounded-[22px] bg-panel p-1.5 [&+&]:mt-3">
-      <div className="flex h-[52px] items-center gap-3 pr-3 pl-2.5">
+      {/* On a phone the part's facts go under its name. */}
+      <div className="flex h-[52px] items-center gap-3 pr-3 pl-2.5 phone:grid phone:h-auto phone:min-h-[52px] phone:grid-cols-[36px_minmax(0,1fr)_auto] phone:gap-x-3 phone:gap-y-0.5 phone:py-2 phone:pl-2">
         <button
           type="button"
           disabled={!first}
           onClick={() => first && playPart(part, today, first)}
           aria-label={t.diary.playAgain(name)}
           title={t.diary.playAgainHint}
-          className="grid size-9 shrink-0 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95"
+          className="grid size-9 shrink-0 place-content-center rounded-full bg-pill text-ink transition-transform duration-150 hover:scale-[1.06] active:scale-95 phone:row-span-2"
         >
           <Play className="size-4 translate-x-px fill-current stroke-none" aria-hidden="true" />
         </button>
-        <h3 className="font-extrabold text-[15.5px]">{name}</h3>
-        <span className="font-bold text-[13px] text-fg-faint tabular-nums">
+        <h3 className="font-extrabold text-[15.5px] phone:leading-tight">{name}</h3>
+        <span className="font-bold text-[13px] text-fg-faint tabular-nums phone:col-start-2 phone:text-[12.5px]">
           {part.span} · {t.common.tracks(part.plays.length)} · {heardWords(part.heardMs, t)}
         </span>
         {part.sky && SkyIcon && (
-          <span className="ml-auto inline-flex items-center gap-1.5 font-bold text-[12.5px] text-fg-faint">
+          <span className="ml-auto inline-flex items-center gap-1.5 font-bold text-[12.5px] text-fg-faint phone:col-start-3 phone:row-span-2 phone:row-start-1">
             <SkyIcon className="size-[15px]" aria-hidden="true" />
             {t.diary.sky[part.sky]}
           </span>
@@ -119,7 +129,7 @@ function PartBlock({
         <button
           type="button"
           onClick={onOpen}
-          className="my-1 ml-[66px] flex h-8 items-center gap-1.5 rounded-full bg-tint/10 px-3 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16]"
+          className="my-1 ml-[66px] flex h-8 items-center gap-1.5 rounded-full bg-tint/10 px-3 font-bold text-[13.5px] transition-colors hover:bg-tint/[0.16] phone:ml-[54px]"
         >
           <ChevronDown className="size-4" aria-hidden="true" />
           {t.diary.moreTracks(hidden)}
@@ -151,7 +161,7 @@ function DaySection({
       id={`day-${day.key}`}
       data-day={day.key}
       aria-labelledby={heading}
-      className="mt-9 scroll-mt-[156px] first-of-type:mt-6 [@media(max-height:700px)]:first-of-type:mt-4"
+      className="mt-9 scroll-mt-[156px] first-of-type:mt-6 [@media(max-height:700px)]:first-of-type:mt-4 phone:mt-7 phone:scroll-mt-[calc(var(--phone-top)+136px)]"
     >
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-2.5 pb-3">
         <h2
@@ -211,7 +221,7 @@ function EmptyDiary() {
   const t = useT();
   const selection = useSelection();
   return (
-    <div className="mt-8 max-w-[640px] rounded-[22px] bg-panel px-7 py-[26px]">
+    <div className="mt-8 max-w-[640px] rounded-[22px] bg-panel px-7 py-[26px] phone:mt-6 phone:px-5 phone:py-5">
       <h2 className="font-extrabold text-[17px]">{t.diary.empty.title}</h2>
       <p className="mt-2 text-pretty text-[14.5px] text-fg-muted leading-[1.5]">
         {t.diary.empty.text}
@@ -256,7 +266,10 @@ function SettingChip({
     >
       {icon}
       {children}
-      <ChevronDown className="!size-[15px] opacity-70" aria-hidden="true" />
+      <ChevronDown
+        className="!size-[15px] opacity-70 phone:col-start-3 phone:row-span-2 phone:row-start-1"
+        aria-hidden="true"
+      />
     </button>
   );
 }
@@ -297,9 +310,10 @@ export function DiaryPage() {
     const spy = () => {
       frame = 0;
       const sections = list.current?.querySelectorAll<HTMLElement>("[data-day]") ?? [];
+      const line = isPhone() ? phoneReadLine() : READ_LINE;
       let at = sections[0]?.dataset.day ?? firstDay;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= READ_LINE) at = section.dataset.day ?? at;
+        if (section.getBoundingClientRect().top <= line) at = section.dataset.day ?? at;
       }
       setCurrent(at);
     };
@@ -376,15 +390,15 @@ export function DiaryPage() {
     // The ground behind the light is what its grain blends into; without it the grain shows as haze.
     <div className="relative isolate min-h-full bg-ground">
       <PageLight cover={null} />
-      <div className="@container relative z-10 px-14 pb-16">
+      <div className="@container relative z-10 px-14 pb-16 phone:px-4 phone:pb-10">
         {/* On a short window the word gives way by height too and the header tightens, so plays show in the first view. */}
-        <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
+        <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:pt-[calc(var(--phone-top)+24px)]">
           {t.diary.title}
         </h1>
-        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4]">
+        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4] phone:mt-3 phone:text-[15px] phone:leading-[1.4]">
           {t.diary.lead}
         </p>
-        <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5">
+        <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5 phone:mt-4">
           <span className="inline-flex h-9 items-center gap-2 pr-1 font-bold text-tint/80 [text-shadow:0_2px_16px_var(--color-haze)]">
             <Laptop className="size-[17px]" aria-hidden="true" />
             {t.diary.onlyHere}
@@ -406,12 +420,20 @@ export function DiaryPage() {
             onOpen={toggleMenu("place")}
           >
             {t.diary.light(place)}
-            {guessed && <span className="font-bold opacity-60">· {t.diary.zoneNote}</span>}
+            {guessed && (
+              <span className="font-bold opacity-60 phone:col-start-2">· {t.diary.zoneNote}</span>
+            )}
           </SettingChip>
         </div>
         <div className="h-3.5 [@media(max-height:700px)]:h-1.5" />
-        <StageActions jump={false}>
-          <FilterField value={query} onChange={setQuery} placeholder={t.diary.find} />
+        {/* On a phone the find well takes the width and the strip goes under it. */}
+        <StageActions jump={false} className="phone:flex-wrap phone:gap-y-2">
+          <FilterField
+            value={query}
+            onChange={setQuery}
+            placeholder={t.diary.find}
+            className="phone:w-full"
+          />
           <DayStrip days={days.data ?? []} today={today} current={current} onPick={setTarget} />
         </StageActions>
         {body}

@@ -21,13 +21,16 @@ export function CommandWell() {
       aria-expanded={open}
       aria-keyshortcuts={onMac ? "Meta+K" : "Control+K"}
       aria-label={searched ? t.command.nameWith(searched) : t.command.name}
-      className="ml-auto flex h-10 w-[340px] min-w-[180px] shrink items-center gap-2.5 rounded-[20px] bg-tint/[0.07] pr-1.5 pl-4 text-left text-fg-muted transition-colors hover:bg-tint/10"
+      // On a phone the well is a round: the line it opens takes the whole width anyway.
+      className="ml-auto flex h-10 w-[340px] min-w-[180px] shrink items-center gap-2.5 rounded-[20px] bg-tint/[0.07] pr-1.5 pl-4 text-left text-fg-muted transition-colors hover:bg-tint/10 phone:size-[38px] phone:min-w-0 phone:justify-center phone:p-0 phone:text-fg"
     >
-      <Search className="size-5 shrink-0" aria-hidden="true" />
-      <span className={`min-w-0 flex-1 truncate font-semibold ${searched ? "text-fg" : ""}`}>
+      <Search className="size-5 shrink-0 phone:size-[18px]" aria-hidden="true" />
+      <span
+        className={`min-w-0 flex-1 truncate font-semibold phone:hidden ${searched ? "text-fg" : ""}`}
+      >
         {searched ?? t.command.well}
       </span>
-      <kbd className="mr-2.5 shrink-0 rounded-md bg-tint/[0.08] px-[7px] py-1 font-bold font-sans text-[11px] leading-none">
+      <kbd className="mr-2.5 shrink-0 rounded-md bg-tint/[0.08] px-[7px] py-1 font-bold font-sans text-[11px] leading-none phone:hidden">
         {onMac ? "⌘K" : "Ctrl K"}
       </kbd>
     </button>

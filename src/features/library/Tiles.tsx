@@ -12,15 +12,16 @@ export function TileGrid({ label, children }: { label: string; children: ReactNo
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-x-[18px] gap-y-5"
+      className="grid grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-x-[18px] gap-y-5 phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] phone:gap-x-3 phone:gap-y-4"
     >
       {children}
     </ul>
   );
 }
 
+/** Shown on hover or focus; on a touch screen, which has no hover, always. */
 const playRound =
-  "absolute right-2 bottom-2 z-10 grid size-11 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_24px_-10px_var(--color-shadow)] transition-[opacity,translate,scale] duration-150 ease-out hover:scale-105 active:scale-95 focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100";
+  "absolute right-2 bottom-2 z-10 grid size-11 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_24px_-10px_var(--color-shadow)] transition-[opacity,translate,scale] duration-150 ease-out hover:scale-105 active:scale-95 focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 touch:translate-y-0 touch:opacity-100";
 
 export function PlaylistTile({
   playlist,
@@ -123,7 +124,7 @@ export function StationTile({
           <Artwork url={user.avatarUrl} size={300} className="aspect-square w-full rounded-xl" />
 
           <span
-            className={`absolute right-2 bottom-2 grid size-11 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_24px_-10px_var(--color-shadow)] transition-[opacity,translate] duration-150 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 ${busy ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+            className={`absolute right-2 bottom-2 grid size-11 place-content-center rounded-full bg-pill text-ink shadow-[0_10px_24px_-10px_var(--color-shadow)] transition-[opacity,translate] duration-150 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 touch:translate-y-0 touch:opacity-100 ${busy ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
           >
             {busy ? (
               <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
@@ -143,7 +144,7 @@ export function TileSkeleton({ count = 8, round = false }: { count?: number; rou
   return (
     <ul
       aria-hidden="true"
-      className="grid grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-x-[18px] gap-y-5"
+      className="grid grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-x-[18px] gap-y-5 phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] phone:gap-x-3 phone:gap-y-4"
     >
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity

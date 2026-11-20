@@ -118,9 +118,9 @@ export function LibraryPage({ me }: { me: Me }) {
     // The ground behind the light is what its grain blends into; without it the grain shows as haze.
     <div className="relative isolate min-h-full bg-ground">
       <PageLight cover={openedCover(view)} />
-      <div className="@container relative z-10 px-14 pb-12">
+      <div className="@container relative z-10 px-14 pb-12 phone:px-4 phone:pb-10">
         {view.kind === "section" && (
-          <h1 className="whitespace-nowrap pt-[clamp(88px,13vh,104px)] pb-6 font-display font-extrabold text-[length:min(108px,12.5cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]">
+          <h1 className="whitespace-nowrap pt-[clamp(88px,13vh,104px)] pb-6 font-display font-extrabold text-[length:min(108px,12.5cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:pt-[calc(var(--phone-top)+24px)] phone:pb-4">
             {t.library.sections.all}
           </h1>
         )}

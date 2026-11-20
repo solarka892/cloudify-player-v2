@@ -64,7 +64,8 @@ function Sheet({ track }: { track: Track | null }) {
       role="dialog"
       aria-label={t.lyrics.name}
       tabIndex={-1}
-      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
+      // On a phone it is a sheet across the width, from the mini player up to the top bar.
+      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none phone:inset-x-0 phone:bottom-[var(--phone-dock)] phone:h-[calc(100dvh-var(--phone-top)-var(--phone-dock)-8px)] phone:w-auto phone:rounded-b-none phone:border-b-0"
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
@@ -123,7 +124,12 @@ function Quiet({ title, text }: { title: string; text: string }) {
   );
 }
 
-function Body({ view }: { view: LyricsView }) {
+/**
+ * The words in every state: still shapes while they come, a quiet note when
+ * there are none, the lines (in time when they can be). `big` is the
+ * full-screen player's size, where a phone shows them in place of the cover.
+ */
+export function Body({ view, big = false }: { view: LyricsView; big?: boolean }) {
   const t = useT();
   switch (view.kind) {
     case "loading":
@@ -165,7 +171,7 @@ function Body({ view }: { view: LyricsView }) {
         </div>
       );
     case "synced":
-      return <Synced lines={view.lines} />;
+      return <Synced lines={view.lines} big={big} />;
   }
 }
 
@@ -208,6 +214,10 @@ export function Synced({
       onWheel={() => {
         pointing.current = Date.now();
       }}
+      // A finger reading ahead holds the list too.
+      onTouchMove={() => {
+        pointing.current = Date.now();
+      }}
       className="lyrics-fade relative flex-1 overflow-y-auto overscroll-contain px-3 pt-[30%] pb-[45%]"
     >
       {lines
@@ -226,14 +236,14 @@ export function Synced({
               className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-tint/[0.05] motion-reduce:transition-none ${
                 sung
                   ? big
-                    ? "text-[34px] text-fg"
+                    ? "text-[34px] text-fg phone:text-[26px]"
                     : "text-[21px] text-fg"
                   : past
                     ? big
-                      ? "text-[26px] text-tint/35"
+                      ? "text-[26px] text-tint/35 phone:text-[20px]"
                       : "text-[17px] text-fg-faint"
                     : big
-                      ? "text-[26px] text-tint/60"
+                      ? "text-[26px] text-tint/60 phone:text-[20px]"
                       : "text-[17px] text-fg-muted"
               }`}
             >

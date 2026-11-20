@@ -32,14 +32,15 @@ export function SectionTop({
   return (
     <>
       <StageActions loading={loading}>
+        {/* On a phone the pill is a white round, so the filter keeps the rest of the row. */}
         <button
           type="button"
           disabled={shuffle.disabled}
           onClick={shuffle.run}
-          className={primaryButton}
+          className={`${primaryButton} phone:w-[54px] phone:justify-center phone:p-0`}
         >
           <Shuffle className="size-5" aria-hidden="true" />
-          {shuffle.label}
+          <span className="phone:sr-only">{shuffle.label}</span>
         </button>
         <FilterField value={query} onChange={onQuery} placeholder={placeholder} found={found} />
       </StageActions>

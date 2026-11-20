@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import type { Me } from "@/api/types";
 import { useSavedTracks } from "@/features/downloads/store";
 import {
@@ -51,11 +52,21 @@ export function Chips({ me }: { me: Me }) {
   const open = useOpenView();
   const counts = useSectionCounts(me);
   const current = sectionOf(view);
+  const row = useRef<HTMLElement>(null);
+
+  // On a phone the chips are one row that scrolls sideways: the current one is brought into view.
+  useLayoutEffect(() => {
+    const nav = row.current;
+    const chip = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !chip || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
+  }, []);
 
   return (
     <nav
+      ref={row}
       aria-label={t.library.chips.label}
-      className="relative z-10 mt-1 mb-8 flex flex-wrap gap-2"
+      className="relative z-10 mt-1 mb-8 flex flex-wrap gap-2 phone:-mx-4 phone:mt-0 phone:mb-5 phone:flex-nowrap phone:overflow-x-auto phone:whitespace-nowrap phone:px-4 phone:py-1 phone:scrollbar-none"
     >
       {SECTION_IDS.map((id) => {
         const count = counts[id];

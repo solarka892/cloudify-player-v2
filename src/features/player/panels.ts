@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { isPhone } from "@/ui/phone";
 
 /**
  * What floats over the window from the player: the queue sheet, the lyrics,
@@ -40,7 +41,8 @@ export const usePanels = create<Panels>()((set) => ({
       const queue = open ?? !s.queue;
       return queue ? { queue, desk: false, sound: false, lyrics: false } : { queue };
     }),
-  showKeys: (open) => set((s) => ({ keys: open ?? !s.keys })),
+  // A phone has no keyboard to learn: the key help never opens there.
+  showKeys: (open) => set((s) => ({ keys: isPhone() ? false : (open ?? !s.keys) })),
   showDesk: (open) =>
     set((s) => {
       const desk = open ?? !s.desk;

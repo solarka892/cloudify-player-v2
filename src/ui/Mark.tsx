@@ -18,7 +18,8 @@ export function Logo() {
   return (
     <div data-tauri-drag-region className="flex items-center gap-2.5">
       <Mark className="pointer-events-none size-[30px] text-glow-1" />
-      <span className="pointer-events-none font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
+      {/* A phone's bar keeps only the mark: the rounds beside it need the room. */}
+      <span className="pointer-events-none font-bold font-display text-[19px] leading-none tracking-[-0.02em] phone:hidden">
         Cloudify
       </span>
     </div>

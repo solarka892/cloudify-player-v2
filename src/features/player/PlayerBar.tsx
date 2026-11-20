@@ -111,20 +111,38 @@ export function PlayerBar() {
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
 
   return (
+    // On a phone it is a mini player: the cover, the title and the artist, play and next, and
+    // a thin line of how far it has played. A press anywhere on the track opens «Сейчас
+    // играет», which holds the rest of the controls.
     <footer
       data-player-bar
-      className="relative z-30 grid h-[84px] shrink-0 grid-cols-[clamp(180px,24vw,320px)_minmax(0,1fr)_auto] items-center gap-[clamp(16px,2.2vw,30px)] border-line border-t bg-dock pr-7 pl-[18px] max-[1100px]:grid-cols-[180px_minmax(0,1fr)_auto]"
+      className="relative z-30 grid h-[84px] shrink-0 grid-cols-[clamp(180px,24vw,320px)_minmax(0,1fr)_auto] items-center gap-[clamp(16px,2.2vw,30px)] border-line border-t bg-dock pr-7 pl-[18px] max-[1100px]:grid-cols-[180px_minmax(0,1fr)_auto] phone:h-[var(--phone-player)] phone:grid-cols-[minmax(0,1fr)_auto] phone:gap-2 phone:pr-2 phone:pl-3"
     >
-      <div className="flex min-w-0 items-center gap-3.5">
+      {track && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 hidden h-0.5 phone:block"
+        >
+          <span
+            className="block h-full bg-linear-to-r from-glow-1 to-glow-2"
+            style={{ width: `${duration > 0 ? Math.min(100, (position / duration) * 100) : 0}%` }}
+          />
+        </span>
+      )}
+      <div className="flex min-w-0 items-center gap-3.5 phone:relative phone:gap-3">
         <button
           type="button"
           disabled={!track}
           onClick={() => usePanels.getState().showFull(true)}
           aria-label={t.player.bar.fullScreen}
           title={`${t.player.bar.fullScreen} (F)`}
-          className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default"
+          className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default phone:size-11 phone:rounded-[10px]"
         >
-          <Artwork url={track?.artworkUrl ?? null} size={100} className="size-14 rounded-xl" />
+          <Artwork
+            url={track?.artworkUrl ?? null}
+            size={100}
+            className="size-14 rounded-xl phone:size-11 phone:rounded-[10px]"
+          />
           {track && (
             <span
               aria-hidden="true"
@@ -149,15 +167,16 @@ export function PlayerBar() {
           ) : (
             <b className="block truncate font-extrabold text-[15px]">{words.nothing}</b>
           )}
-          {/* In a narrow window a notice keeps its words: its «Вернуть» moves to the line below. */}
+          {/* In a narrow window a notice keeps its words: its «Вернуть» moves to the line below.
+              On a phone there is room for one line: the short words, «Вернуть» beside them. */}
           <span
             role="status"
-            className={`flex min-w-0 font-bold text-[13px] max-[1100px]:flex-wrap ${notice ? "text-fg" : "text-fg-muted"}`}
+            className={`flex min-w-0 font-bold text-[13px] max-[1100px]:flex-wrap phone:flex-nowrap ${notice ? "text-fg" : "text-fg-muted"}`}
           >
             {notice ? (
               <>
                 <span
-                  className="truncate max-[1100px]:line-clamp-2 max-[1100px]:basis-full max-[1100px]:whitespace-normal max-[1100px]:leading-tight"
+                  className="truncate max-[1100px]:line-clamp-2 max-[1100px]:basis-full max-[1100px]:whitespace-normal max-[1100px]:leading-tight phone:line-clamp-1 phone:basis-auto"
                   title={notice}
                 >
                   {noticeShort ? (
@@ -176,7 +195,7 @@ export function PlayerBar() {
                       noticeAction.run();
                       say(null);
                     }}
-                    className="ml-2 shrink-0 font-extrabold text-glow-1 underline-offset-2 hover:underline max-[1100px]:ml-0"
+                    className="ml-2 shrink-0 font-extrabold text-glow-1 underline-offset-2 hover:underline max-[1100px]:ml-0 phone:relative phone:z-10 phone:ml-2"
                   >
                     {noticeAction.label}
                   </button>
@@ -206,16 +225,27 @@ export function PlayerBar() {
           {track && why && !notice && (
             <span
               title={why}
-              className="block truncate font-bold text-[12.5px] text-fg-faint leading-tight max-[1100px]:line-clamp-2 max-[1100px]:whitespace-normal"
+              className="block truncate font-bold text-[12.5px] text-fg-faint leading-tight max-[1100px]:line-clamp-2 max-[1100px]:whitespace-normal phone:hidden"
             >
               {why}
             </span>
           )}
         </div>
+        {/* On a phone the whole track is the way to «Сейчас играет» (the cover is that way for
+            the keyboard); only a notice's «Вернуть» stays its own. */}
+        {track && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => usePanels.getState().showFull(true)}
+            className="absolute inset-0 hidden phone:block"
+          />
+        )}
       </div>
 
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[22px]">
-        <div className="flex items-center gap-1.5">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[22px] phone:flex">
+        <div className="flex items-center gap-1.5 phone:gap-0">
           <button
             type="button"
             onClick={toggleShuffle}
@@ -223,7 +253,7 @@ export function PlayerBar() {
             aria-pressed={shuffled}
             aria-label={shuffleName}
             title={shuffleName}
-            className={`${iconButton} ${shuffled ? modeOn : ""} ${endless ? "max-[1100px]:hidden" : ""}`}
+            className={`${iconButton} ${shuffled ? modeOn : ""} ${endless ? "max-[1100px]:hidden" : ""} phone:hidden`}
           >
             <Shuffle className="size-[18px]" aria-hidden="true" />
           </button>
@@ -233,7 +263,7 @@ export function PlayerBar() {
             disabled={!track}
             aria-label={words.previous}
             title={`${words.previous} (Shift+←)`}
-            className={iconButton}
+            className={`${iconButton} phone:hidden`}
           >
             <SkipBack className="size-5" aria-hidden="true" />
           </button>
@@ -262,7 +292,7 @@ export function PlayerBar() {
             disabled={!track || !canNext}
             aria-label={words.next}
             title={`${words.next} (Shift+→)`}
-            className={iconButton}
+            className={`${iconButton} phone:size-11 phone:text-fg`}
           >
             <SkipForward className="size-5" aria-hidden="true" />
           </button>
@@ -272,12 +302,12 @@ export function PlayerBar() {
             disabled={!track}
             aria-label={repeatName}
             title={`${repeatName} (R)`}
-            className={`${iconButton} ${repeat !== "off" ? modeOn : ""}`}
+            className={`${iconButton} ${repeat !== "off" ? modeOn : ""} phone:hidden`}
           >
             <RepeatIcon className="size-[18px]" aria-hidden="true" />
           </button>
         </div>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-fg-faint tabular-nums">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-fg-faint tabular-nums phone:hidden">
           <span
             className={`min-w-[30px] text-right transition-colors duration-300 motion-reduce:transition-none ${mark ? "text-glow-1" : ""}`}
           >
@@ -297,7 +327,7 @@ export function PlayerBar() {
 
       {/* In a narrow window the waveform keeps its room: the gaps tighten, and the lyrics
           button that does not work yet steps out while the selection's presses are here. */}
-      <div className="flex items-center justify-end gap-2.5 max-[1100px]:gap-1.5">
+      <div className="flex items-center justify-end gap-2.5 max-[1100px]:gap-1.5 phone:hidden">
         {fromSelection && track && (
           <>
             <button

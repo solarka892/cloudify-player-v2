@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
 // A small panel that drops from the control it belongs to: the diary's
@@ -29,21 +30,30 @@ export function Panel({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const leaving = useLeaving();
-  const [place, setPlace] = useState<{ left: number; top: number; height: number } | null>(null);
+  const [place, setPlace] = useState<{
+    left: number;
+    top: number;
+    height: number;
+    width: number;
+  } | null>(null);
 
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
     const rect = anchor.getBoundingClientRect();
     const natural = node.scrollHeight;
-    const below = window.innerHeight - BOTTOM - (rect.bottom + 8);
-    const above = rect.top - 8 - TOP;
+    // A phone has a tab bar over the mini player, and may be narrower than the panel.
+    const room = isPhone() ? phoneRoom() : { top: TOP, bottom: window.innerHeight - BOTTOM };
+    const wide = Math.min(width, window.innerWidth - 32);
+    const below = room.bottom - (rect.bottom + 8);
+    const above = rect.top - 8 - room.top;
     const down = natural <= below || below >= above;
     const height = Math.min(natural, down ? below : above);
     setPlace({
-      left: Math.min(window.innerWidth - width - 16, Math.max(16, rect.left)),
+      left: Math.min(window.innerWidth - wide - 16, Math.max(16, rect.left)),
       top: down ? rect.bottom + 8 : rect.top - 8 - height,
       height,
+      width: wide,
     });
   }, [anchor, width]);
 
@@ -67,14 +77,19 @@ export function Panel({
       // Scrolling the panel's own list is not leaving it.
       if (!box.current?.contains(event.target as Node)) onClose();
     };
+    // A phone's keyboard coming up for the panel's own field is not leaving it either.
+    const wide = window.innerWidth;
+    const onResize = () => {
+      if (resizedFrom(wide)) onClose();
+    };
     window.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", onClose);
+    window.addEventListener("resize", onResize);
     document.addEventListener("scroll", onScroll, true);
     return () => {
       window.removeEventListener("pointerdown", onPointer, true);
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("resize", onClose);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("scroll", onScroll, true);
     };
   }, [anchor, onClose]);
@@ -86,7 +101,7 @@ export function Panel({
       aria-label={label}
       style={
         place
-          ? { left: place.left, top: place.top, maxHeight: place.height, width }
+          ? { left: place.left, top: place.top, maxHeight: place.height, width: place.width }
           : { left: -9999, top: 0, width }
       }
       data-leaving={leaving || undefined}

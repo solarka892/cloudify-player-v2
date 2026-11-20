@@ -15,6 +15,7 @@ import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { keysOf, type Place, useCoverMotion } from "@/features/library/motion";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Part } from "@/features/problems/Part";
+import { usePhone } from "@/ui/phone";
 
 // «Всё» as shelves: each section shows exactly one row, as much as fits the
 // window, and its title opens the whole section.
@@ -66,9 +67,10 @@ export function Shelf({
           type="button"
           onClick={onOpen}
           aria-expanded={unfolded}
-          className="group inline-flex items-center gap-2.5 rounded-lg pr-1"
+          className="group inline-flex items-center gap-2.5 rounded-lg pr-1 phone:text-left"
         >
-          <span className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
+          {/* A long name may take two lines on a phone. */}
+          <span className="font-bold font-display text-[19px] leading-none tracking-[-0.02em] phone:leading-[1.1]">
             {title}
           </span>
           {count && (
@@ -91,6 +93,9 @@ export function Shelf({
 }
 
 const ROW_GAP = 18;
+/** On a phone the cells are narrower and closer, so a row still holds two. */
+const PHONE_MIN = 140;
+const PHONE_GAP = 12;
 
 /**
  * One row of track tiles, as many as fit; pointing at one lends the light its
@@ -110,9 +115,11 @@ export function CoverRow({
   onPlay: (track: Track) => void;
 }) {
   const list = useRef<HTMLUListElement>(null);
-  const { count, cell } = useRowFit(list, 168, ROW_GAP);
+  const phone = usePhone();
+  const gap = phone ? PHONE_GAP : ROW_GAP;
+  const { count, cell } = useRowFit(list, phone ? PHONE_MIN : 168, gap);
   const keys = useMemo(() => keysOf(tracks), [tracks]);
-  const place = useCallback<Place>((index) => [index * (cell + ROW_GAP), 0], [cell]);
+  const place = useCallback<Place>((index) => [index * (cell + gap), 0], [cell, gap]);
   const { ghosts } = useCoverMotion(tracks, keys, place, { shown: count, list });
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
   const playing = usePlayer((s) => s.playing);
@@ -197,12 +204,13 @@ export function TileRow<T>({
   render: (item: T) => ReactNode;
 }) {
   const row = useRef<HTMLUListElement>(null);
-  const { count } = useRowFit(row, min, 18);
+  const phone = usePhone();
+  const { count } = useRowFit(row, phone ? Math.min(min, PHONE_MIN) : min, phone ? PHONE_GAP : 18);
   return (
     <ul
       ref={row}
       aria-label={label}
-      className="grid gap-x-[18px] gap-y-5"
+      className="grid gap-x-[18px] gap-y-5 phone:gap-x-3 phone:gap-y-4"
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
       {(all ? items : items.slice(0, count)).map(render)}
@@ -215,8 +223,7 @@ export function RowSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="grid h-[232px] auto-rows-[232px] gap-[18px] overflow-hidden"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))" }}
+      className="grid h-[232px] auto-rows-[232px] grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-[18px] overflow-hidden phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] phone:gap-3"
     >
       {["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"].map((key) => (
         <span key={key} className="rounded-xl bg-panel" />

@@ -92,10 +92,13 @@ export function FilterColumn({
   query,
   filters,
   onChange,
+  className = "",
 }: {
   query: string;
   filters: TrackFilters;
   onChange: (filters: TrackFilters) => void;
+  /** On a phone the column folds above the list: hidden until its button opens it. */
+  className?: string;
 }) {
   const t = useT();
   const words = t.search.filters;
@@ -111,7 +114,7 @@ export function FilterColumn({
   return (
     <aside
       aria-label={words.label}
-      className="sticky top-[140px] max-h-[calc(100vh-84px-156px)] overflow-y-auto overscroll-contain rounded-[22px] bg-panel p-3.5"
+      className={`sticky top-[140px] max-h-[calc(100vh-84px-156px)] overflow-y-auto overscroll-contain rounded-[22px] bg-panel p-3.5 phone:static phone:max-h-none phone:overflow-visible ${className}`}
     >
       <Group title={words.genre}>
         <div>

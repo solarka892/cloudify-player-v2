@@ -21,6 +21,7 @@ import { forgetCopies, useSavedTracks } from "@/features/downloads/store";
 import { usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 import { formatBytes } from "@/ui/format";
+import { phoneDrop } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 
 // «Хранилище»: everything Cloudify keeps on this computer, how much room each
@@ -113,7 +114,7 @@ function Panel() {
       role="dialog"
       aria-label={words.title}
       tabIndex={-1}
-      className="drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
+      className={`drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none phone:overflow-y-auto phone:overscroll-contain ${phoneDrop}`}
     >
       <header className="flex items-center gap-3 px-2 pb-1">
         <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">

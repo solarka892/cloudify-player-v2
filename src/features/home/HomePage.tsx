@@ -33,7 +33,7 @@ export function HomePage({
       <Part name={{ name: parts.mix, form: "f" }} frames={<div className="h-[560px] bg-ground" />}>
         <Hero me={me} />
       </Part>
-      <div className="home-grid px-14 pt-5 pb-8">
+      <div className="home-grid px-14 pt-5 pb-8 phone:px-4">
         <div className="[grid-area:resume]">
           <Part name={{ name: parts.resume, form: "n" }} frames={<Frame />}>
             <ResumeCard />
@@ -53,7 +53,7 @@ export function HomePage({
           </Part>
         </div>
       </div>
-      <div className="px-14 pt-2 pb-14">
+      <div className="px-14 pt-2 pb-14 phone:px-4 phone:pb-10">
         <Part name={{ name: parts.shelves, form: "pl" }} frames={<ShelvesSkeleton />}>
           <SoundCloudShelves />
         </Part>

@@ -77,6 +77,7 @@ import { useSelection } from "@/features/selection/useSelection";
 import { PRESETS, useSound } from "@/features/sound/settings";
 import { useT, type Words } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
+import { isPhone } from "@/ui/phone";
 
 // Every row the command line can offer, made from what the app holds: its own
 // commands (named as the player and the screens name them, saying how things
@@ -832,25 +833,28 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         run: () => opener.artist(user),
       });
     }
-    all.push({
-      id: "keys",
-      kind: "place",
-      title: words.places.keys,
-      line: words.places.keysLine,
-      aliases: [
-        ...names((w) => w.command.places.keys),
-        "клавиши",
-        "справка",
-        "помощь",
-        "hotkeys",
-        "help",
-        "keyboard",
-        "shortcuts",
-      ],
-      icon: Keyboard,
-      keys: ["?"],
-      run: () => usePanels.getState().showKeys(true),
-    });
+    // A phone has no keyboard to learn.
+    if (!isPhone()) {
+      all.push({
+        id: "keys",
+        kind: "place",
+        title: words.places.keys,
+        line: words.places.keysLine,
+        aliases: [
+          ...names((w) => w.command.places.keys),
+          "клавиши",
+          "справка",
+          "помощь",
+          "hotkeys",
+          "help",
+          "keyboard",
+          "shortcuts",
+        ],
+        icon: Keyboard,
+        keys: ["?"],
+        run: () => usePanels.getState().showKeys(true),
+      });
+    }
 
     // What fits now, for the empty line.
     const byId = new Map(all.map((row) => [row.id, row]));

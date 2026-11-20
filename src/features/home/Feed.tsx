@@ -204,7 +204,8 @@ function Reposted({ reposters }: { reposters: readonly User[] }) {
     <span className="flex min-w-0 items-center gap-1 font-bold text-[13px] text-fg-faint">
       <span aria-hidden="true">·</span>
       <Repeat2 className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="shrink-0 whitespace-nowrap">{words.repostedBy}</span>
+      {/* A phone's line is short: the repost sign says it, the words are left for the screen reader. */}
+      <span className="shrink-0 whitespace-nowrap phone:sr-only">{words.repostedBy}</span>
       {said.shown.map((user, i) => (
         <Fragment key={user.id}>
           {i > 0 && <span className="shrink-0">{words.and}</span>}
@@ -287,7 +288,9 @@ function FeedPlaylistRow({
         </span>
       </span>
       <span className={`pointer-events-none relative ${WHEN} ${cell}`}>{when}</span>
-      <span className={`pointer-events-none relative w-[110px] shrink-0 text-right ${cell}`}>
+      <span
+        className={`pointer-events-none relative w-[110px] shrink-0 text-right phone:w-auto ${cell}`}
+      >
         {count > 0 ? t.common.tracks(count) : ""}
       </span>
     </div>

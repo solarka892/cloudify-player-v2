@@ -88,8 +88,9 @@ export function PlayRow({
   const press = sounding ? t.diary.row.pause : now ? t.diary.row.resume : t.diary.row.playFrom;
 
   return (
+    // On a phone the row has two lines: how it ended goes under the track's name.
     <div
-      className={`group/row relative grid h-14 grid-cols-[46px_44px_minmax(0,1fr)_176px_32px] items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/[0.04] hover:bg-tint/[0.04] @4xl:grid-cols-[46px_44px_minmax(0,1fr)_minmax(0,0.62fr)_184px_32px]`}
+      className={`group/row relative grid h-14 grid-cols-[46px_44px_minmax(0,1fr)_176px_32px] items-center gap-3 rounded-xl px-2.5 transition-colors duration-150 focus-within:bg-tint/[0.04] hover:bg-tint/[0.04] @4xl:grid-cols-[46px_44px_minmax(0,1fr)_minmax(0,0.62fr)_184px_32px] phone:h-auto phone:min-h-14 phone:grid-cols-[36px_44px_minmax(0,1fr)_32px] phone:gap-x-2.5 phone:gap-y-1 phone:px-2 phone:py-2`}
     >
       {/* The whole row plays; the artist and × sit above this one. */}
       <button
@@ -98,11 +99,11 @@ export function PlayRow({
         aria-label={press(play.track.title)}
         className="absolute inset-0 rounded-xl"
       />
-      <span className="pointer-events-none relative text-right font-bold text-[12.5px] text-fg-faint tabular-nums">
+      <span className="pointer-events-none relative text-right font-bold text-[12.5px] text-fg-faint tabular-nums phone:row-span-2">
         {clockOf(play)}
       </span>
       <span
-        className={`pointer-events-none relative size-11 transition-opacity group-hover/row:opacity-100 ${left ? "opacity-[0.62]" : ""}`}
+        className={`pointer-events-none relative size-11 transition-opacity group-hover/row:opacity-100 phone:row-span-2 ${left ? "opacity-[0.62]" : ""}`}
       >
         <Artwork url={play.track.artworkUrl} size={100} className="size-11 rounded-[9px]" />
         <span
@@ -147,7 +148,7 @@ export function PlayRow({
           </>
         )}
       </span>
-      <span className="pointer-events-none relative min-w-0">
+      <span className="pointer-events-none relative min-w-0 phone:col-start-3 phone:row-start-2">
         {play.outcome === null && now ? (
           <LiveEnding play={play} />
         ) : (
@@ -159,7 +160,8 @@ export function PlayRow({
         onClick={onForget}
         aria-label={t.diary.row.forget(play.track.title)}
         title={t.diary.row.forgetHint}
-        className={`${round} relative opacity-0 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100`}
+        // A touch screen has no hover: there the × is always in reach.
+        className={`${round} relative opacity-0 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100 phone:col-start-4 phone:row-span-2 phone:row-start-1`}
       >
         <X className="size-[17px]" aria-hidden="true" />
       </button>

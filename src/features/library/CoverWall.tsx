@@ -25,6 +25,7 @@ import { currentTrack, type QueueSource, usePlayer } from "@/features/player/sto
 import { canPlay } from "@/features/selection/engine";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { usePhone } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 import { stateBadge } from "@/ui/trackState";
 
@@ -32,6 +33,10 @@ import { stateBadge } from "@/ui/trackState";
 const MIN_TILE = 196;
 const GAP_X = 24;
 const GAP_Y = 28;
+/** On a phone: two across, closer together. */
+const PHONE_TILE = 140;
+const PHONE_GAP_X = 12;
+const PHONE_GAP_Y = 20;
 /** Title and artist under each cover. */
 export const CAPTION = 48;
 
@@ -131,7 +136,8 @@ export function TrackTile({
           </span>
         )}
         <div
-          className={`absolute right-2 bottom-2 flex gap-1.5 transition-[opacity,translate] duration-150 group-focus-within/tile:translate-y-0 group-focus-within/tile:opacity-100 group-hover/tile:translate-y-0 group-hover/tile:opacity-100 ${menu ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+          // A touch screen has no hover: there the heart and «…» are always in sight.
+          className={`absolute right-2 bottom-2 flex gap-1.5 transition-[opacity,translate] duration-150 group-focus-within/tile:translate-y-0 group-focus-within/tile:opacity-100 group-hover/tile:translate-y-0 group-hover/tile:opacity-100 touch:translate-y-0 touch:opacity-100 ${menu ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
         >
           <DownloadButton track={track} look="tile" />
           <button
@@ -231,14 +237,18 @@ export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallPr
   const pointAt = usePointing();
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
+  const phone = usePhone();
+  const minTile = phone ? PHONE_TILE : MIN_TILE;
+  const gapX = phone ? PHONE_GAP_X : GAP_X;
+  const gapY = phone ? PHONE_GAP_Y : GAP_Y;
 
-  const columns = Math.max(1, Math.floor((width + GAP_X) / (MIN_TILE + GAP_X)));
-  const tile = width > 0 ? (width - GAP_X * (columns - 1)) / columns : MIN_TILE;
-  const rowHeight = tile + CAPTION + GAP_Y;
+  const columns = Math.max(1, Math.floor((width + gapX) / (minTile + gapX)));
+  const tile = width > 0 ? (width - gapX * (columns - 1)) / columns : minTile;
+  const rowHeight = tile + CAPTION + gapY;
   const keys = useMemo(() => keysOf(tracks), [tracks]);
   const place = useCallback<Place>(
-    (index) => [(index % columns) * (tile + GAP_X), Math.floor(index / columns) * rowHeight],
-    [columns, tile, rowHeight],
+    (index) => [(index % columns) * (tile + gapX), Math.floor(index / columns) * rowHeight],
+    [columns, tile, rowHeight, gapX],
   );
   const { list: wall, ghosts } = useCoverMotion(tracks, keys, place);
 
@@ -318,7 +328,7 @@ export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallPr
         onMouseLeave={() => pointAt(null)}
         onBlur={(event) => leavesGroup(event) && pointAt(null)}
         className="relative"
-        style={{ height: Math.max(0, rows.getTotalSize() - GAP_Y) }}
+        style={{ height: Math.max(0, rows.getTotalSize() - gapY) }}
       >
         {virtual.flatMap((row) =>
           tracks.slice(row.index * columns, row.index * columns + columns).map((track, column) => {
@@ -374,8 +384,7 @@ export function WallSkeleton({ count = 12 }: { count?: number }) {
   return (
     <ul
       aria-hidden="true"
-      className="grid gap-x-6 gap-y-7"
-      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE}px, 1fr))` }}
+      className="grid grid-cols-[repeat(auto-fill,minmax(196px,1fr))] gap-x-6 gap-y-7 phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] phone:gap-x-3 phone:gap-y-5"
     >
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity

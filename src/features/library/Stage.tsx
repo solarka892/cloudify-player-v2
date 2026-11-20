@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
 import { onEdges, onMac } from "@/features/player/hotkeys";
 import { tr, useT } from "@/i18n";
+import { isPhone } from "@/ui/phone";
 
 // The library's parts that every section shares: the opened name on the
 // light, a row of actions that sticks under the top bar, the filter, and the
@@ -18,6 +19,17 @@ import { tr, useT } from "@/i18n";
 
 /** The top bar and the stuck actions row (what covers the top of the page), plus a breath. */
 export const COVERED = 68 + 78 + 8;
+
+/**
+ * What covers the top of the page right now. On a phone the top bar is
+ * shorter and stands under the status bar, so it is measured; a wider window
+ * has the fixed `COVERED`.
+ */
+export function covered(row = 78): number {
+  if (!isPhone()) return COVERED - 78 + row;
+  const bar = document.querySelector<HTMLElement>("[data-top-bar]")?.offsetHeight ?? 56;
+  return bar + row + 8;
+}
 
 /** How wide `text` runs on one line in the title's face, at 100 px. */
 function measureTitle(text: string): number {
@@ -49,12 +61,22 @@ function FitTitle({ title, className = "" }: { title: string; className?: string
       const at100 = measureTitle(title);
       if (!room || !at100) return;
       const oneLine = (100 * room) / at100;
+      // A phone's column is a third as wide: the sizes step down with it, and one long word
+      // («Radiohead») stays whole on its line rather than breaking into two.
+      const phone = isPhone();
+      const whole = phone && !/\s/.test(title.trim()) && oneLine >= 24;
       const next =
-        oneLine >= 64
-          ? { size: Math.min(112, oneLine), lines: 1 }
-          : (200 * room * 0.88) / at100 >= 44
-            ? { size: Math.min(84, (200 * room * 0.88) / at100), lines: 2 }
-            : { size: Math.max(34, Math.min(60, (300 * room * 0.82) / at100)), lines: 3 };
+        oneLine >= (phone ? 40 : 64) || whole
+          ? { size: Math.min(phone ? 72 : 112, oneLine), lines: 1 }
+          : (200 * room * 0.88) / at100 >= (phone ? 32 : 44)
+            ? { size: Math.min(phone ? 56 : 84, (200 * room * 0.88) / at100), lines: 2 }
+            : {
+                size: Math.max(
+                  phone ? 26 : 34,
+                  Math.min(phone ? 44 : 60, (300 * room * 0.82) / at100),
+                ),
+                lines: 3,
+              };
       setFit((old) =>
         old.lines === next.lines && Math.abs(old.size - next.size) < 0.5 ? old : next,
       );
@@ -98,7 +120,7 @@ export function StageHeader({
   open?: { label: string; run: () => void };
 }) {
   return (
-    <header className="flex items-end gap-10 pt-[clamp(88px,13vh,112px)] pb-6">
+    <header className="flex items-end gap-10 pt-[clamp(88px,13vh,112px)] pb-6 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-5">
       <div className="min-w-0 flex-1">
         {back && (
           <button
@@ -127,10 +149,14 @@ export function StageHeader({
         ) : (
           <FitTitle title={title} />
         )}
-        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)]">
+        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-3 phone:text-[15px]">
           {lead}
         </p>
-        {actions && <div className="mt-[26px] flex items-center gap-3">{actions}</div>}
+        {actions && (
+          <div className="mt-[26px] flex items-center gap-3 phone:mt-5 phone:flex-wrap phone:gap-2.5">
+            {actions}
+          </div>
+        )}
       </div>
       {aside && (
         <div className="hidden shrink-0 @3xl:block">
@@ -170,26 +196,32 @@ export function StageActions({
   children,
   jump = true,
   loading = null,
+  className = "",
 }: {
   children: ReactNode;
   /** The round that jumps to the far end of a long list; a page with its own way around leaves it out. */
   jump?: boolean;
   /** A list still arriving: the round shows how much, and its end waits for the rest. */
   loading?: Loading | null;
+  /** A page's own way with the row (the diary's wraps on a phone). */
+  className?: string;
 }) {
   const scroller = useScrollRoot();
   const sentinel = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
     const node = sentinel.current;
     if (!node || !scroller) return;
+    // Where the row sticks: under the top bar, which on a phone stands under the status bar.
+    const under = row.current ? Number.parseFloat(getComputedStyle(row.current).top) || 68 : 68;
     // Stuck means the line just above the row has gone up under the top bar
     // (not merely out of sight below, before the page has scrolled at all).
     const watch = new IntersectionObserver(
       ([entry]) =>
         setStuck(entry?.rootBounds ? entry.boundingClientRect.top < entry.rootBounds.top : false),
-      { root: scroller, rootMargin: "-68px 0px 0px 0px" },
+      { root: scroller, rootMargin: `-${under}px 0px 0px 0px` },
     );
     watch.observe(node);
     return () => watch.disconnect();
@@ -198,8 +230,11 @@ export function StageActions({
   return (
     <>
       <div ref={sentinel} aria-hidden="true" className="h-px" />
+      {/* On a phone the row runs edge to edge and, when its buttons need more than the width,
+          scrolls sideways under the finger rather than wrapping into a taller header. */}
       <div
-        className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 ${stuck ? "bg-ground/80 backdrop-blur-xl" : ""}`}
+        ref={row}
+        className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 phone:top-[var(--phone-top)] phone:-mx-4 phone:gap-2 phone:overflow-x-auto phone:px-4 phone:scrollbar-none phone:[&>button]:shrink-0 ${stuck ? "bg-ground/80 backdrop-blur-xl" : ""} ${className}`}
       >
         {children}
       </div>
@@ -347,12 +382,14 @@ export function FilterField({
   onChange,
   placeholder,
   found = null,
+  className = "",
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   /** How much matched, said inside the field: «120 из 1 312». */
   found?: string | null;
+  className?: string;
 }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
@@ -373,7 +410,7 @@ export function FilterField({
     <label
       // Smoke, not the top bar's veil: the field sits on the light, and a white
       // wash vanishes into its brightest band.
-      className={`flex h-10 min-w-[150px] shrink items-center gap-2.5 rounded-[20px] bg-[var(--color-smoke)] pr-1.5 pl-4 text-tint/70 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors focus-within:bg-[var(--color-smoke-hover)] w-[340px]`}
+      className={`flex h-10 min-w-[150px] shrink items-center gap-2.5 rounded-[20px] bg-[var(--color-smoke)] pr-1.5 pl-4 text-tint/70 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors focus-within:bg-[var(--color-smoke-hover)] w-[340px] ${className}`}
     >
       <Search className="size-[18px] shrink-0" aria-hidden="true" />
       <input

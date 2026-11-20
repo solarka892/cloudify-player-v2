@@ -92,16 +92,20 @@ function Desk() {
       role="dialog"
       aria-labelledby="desk-title"
       tabIndex={-1}
-      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none"
+      // On a phone: from the mini player up to the top bar, in one column.
+      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none phone:bottom-[var(--phone-dock)] phone:max-h-[calc(100dvh-var(--phone-dock)-var(--phone-top)-8px)] phone:px-4 phone:pt-5 phone:pb-6"
     >
-      <header className="flex items-center gap-3.5">
+      <header className="flex items-center gap-3.5 phone:flex-wrap phone:gap-y-2">
         <h2
           id="desk-title"
           className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]"
         >
           {t.selection.desk.title}
         </h2>
-        <LearnBadge learning={selection.learning} plays={selection.plays} />
+        {/* On a phone the badge goes under the title, the × stays at the end of its line. */}
+        <div className="contents phone:order-last phone:block phone:basis-full">
+          <LearnBadge learning={selection.learning} plays={selection.plays} />
+        </div>
         <button
           type="button"
           onClick={close}
@@ -112,7 +116,7 @@ function Desk() {
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
-      <div className="mt-[18px] grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 max-[1179px]:grid-cols-2">
+      <div className="mt-[18px] grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 max-[1179px]:grid-cols-2 phone:grid-cols-1 phone:gap-7">
         <Balance
           picksOfPreview={selection.picks}
           newOffered={
@@ -214,7 +218,7 @@ function Balance({
   };
 
   return (
-    <div className="max-[1179px]:col-span-2">
+    <div className="max-[1179px]:col-span-2 phone:col-span-1">
       <h3 className={columnName}>{words.balance}</h3>
       <MixSlider value={balance} label={said} onChange={setBalance} />
       <p className="mt-2 font-bold text-[14px] text-fg">{said}</p>
@@ -223,7 +227,7 @@ function Balance({
       )}
       <ul
         ref={strip}
-        className="mt-[18px] grid grid-cols-6 gap-2.5 max-[1179px]:grid-cols-12"
+        className="mt-[18px] grid grid-cols-6 gap-2.5 max-[1179px]:grid-cols-12 phone:grid-cols-4"
         aria-label={words.next}
       >
         {next.map(({ track, pick }) => {

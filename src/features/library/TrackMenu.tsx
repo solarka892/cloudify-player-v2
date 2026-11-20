@@ -36,6 +36,7 @@ import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { useT } from "@/i18n";
+import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
 const WIDTH = 240;
@@ -110,16 +111,24 @@ export function TrackMenu({
         anchor.focus();
       }
     };
+    const wide = window.innerWidth;
+    const onResize = () => {
+      if (resizedFrom(wide)) onClose();
+    };
+    // A phone's menu may scroll inside itself: that is not leaving it.
+    const onScroll = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) onClose();
+    };
     window.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onClose);
-    document.addEventListener("scroll", onClose, true);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("scroll", onScroll, true);
     box.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     return () => {
       window.removeEventListener("pointerdown", onPointer, true);
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onClose);
-      document.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("scroll", onScroll, true);
     };
   }, [anchor, onClose, picking]);
 
@@ -127,9 +136,14 @@ export function TrackMenu({
 
   const rect = anchor.getBoundingClientRect();
   const left = Math.min(window.innerWidth - WIDTH - 12, Math.max(12, rect.right - WIDTH));
-  // Below the button when it fits above the player bar, otherwise above it.
-  const style =
-    rect.bottom + 8 + HEIGHT < window.innerHeight - 84
+  // Below the button when it fits above the player bar, otherwise above it. On a phone the
+  // room is between the top bar and the tab bar, and what does not fit there scrolls.
+  const room = isPhone() ? phoneRoom() : null;
+  const style = room
+    ? rect.bottom + 8 + HEIGHT <= room.bottom
+      ? { left, top: rect.bottom + 8, maxHeight: room.bottom - rect.bottom - 8 }
+      : { left, bottom: window.innerHeight - rect.top + 8, maxHeight: rect.top - 8 - room.top }
+    : rect.bottom + 8 + HEIGHT < window.innerHeight - 84
       ? { left, top: rect.bottom + 8 }
       : { left, bottom: window.innerHeight - rect.top + 8 };
 
@@ -147,7 +161,7 @@ export function TrackMenu({
       aria-label={words.label(track.title)}
       style={{ ...style, width: WIDTH }}
       data-leaving={leaving || undefined}
-      className="drop-in fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+      className="drop-in fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)] phone:overflow-y-auto phone:overscroll-contain"
     >
       {own ? (
         <>

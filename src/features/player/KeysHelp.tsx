@@ -135,13 +135,21 @@ const ARROWS: Record<Arrow, LucideIcon> = {
 const isArrow = (cap: Cap): cap is Arrow => Object.hasOwn(ARROWS, cap);
 
 /** Keycaps for a line of the map: «Shift ← →», «⌘ K», «0 … 9». */
-export function Keys({ caps, small = false }: { caps: readonly Cap[]; small?: boolean }) {
+export function Keys({
+  caps,
+  small = false,
+  className = "",
+}: {
+  caps: readonly Cap[];
+  small?: boolean;
+  className?: string;
+}) {
   const t = useT();
   const size = small
     ? "h-[22px] min-w-[22px] px-1.5 text-[11px]"
     : "h-[26px] min-w-[26px] px-[7px] text-[12px]";
   return (
-    <span className="inline-flex shrink-0 items-center gap-1">
+    <span className={`inline-flex shrink-0 items-center gap-1 ${className}`}>
       {/* A line never names one key twice, so a cap is its own key. */}
       {caps.map((cap) => {
         if (cap === "…")

@@ -258,9 +258,11 @@ function CommandSheet({ nav }: { nav: Nav }) {
         onMouseDown={(event) => {
           if (event.target !== field.current) event.preventDefault();
         }}
-        className="command-in absolute top-[max(76px,13vh)] left-1/2 flex max-h-[calc(100vh-max(76px,13vh)-104px)] w-[min(640px,calc(100vw-64px))] -translate-x-1/2 flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+        // On a phone the line takes the width at the top of the screen, where the keyboard
+        // leaves it in sight.
+        className="command-in absolute top-[max(76px,13vh)] left-1/2 flex max-h-[calc(100vh-max(76px,13vh)-104px)] w-[min(640px,calc(100vw-64px))] -translate-x-1/2 flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] phone:top-[calc(var(--safe-top)+8px)] phone:left-2 phone:max-h-[calc(100dvh-var(--safe-top)-16px)] phone:w-[calc(100vw-16px)] phone:translate-x-0"
       >
-        <div className="flex h-[60px] shrink-0 items-center gap-3.5 border-line border-b pr-4 pl-5 text-fg-muted">
+        <div className="flex h-[60px] shrink-0 items-center gap-3.5 border-line border-b pr-4 pl-5 text-fg-muted phone:gap-3 phone:pl-4">
           <Search
             className={`size-[22px] shrink-0 transition-colors duration-150 ${text.trim() ? "text-glow-1" : ""}`}
             aria-hidden="true"
@@ -305,7 +307,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
             autoComplete="off"
             className="h-full min-w-0 flex-1 bg-transparent font-bold text-[17px] text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
           />
-          <Keys caps={["Esc"]} small />
+          <Keys caps={["Esc"]} small className="phone:hidden" />
         </div>
 
         <div
@@ -373,7 +375,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
                   {scope}
                 </span>
               </span>
-              <span className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
+              <span className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap phone:hidden">
                 {/* The arrows speak for themselves; the room goes to where the line looks. */}
                 <span title={t.command.arrows}>
                   <Keys caps={["up", "down"]} small />
@@ -570,7 +572,7 @@ function RowView({
         ) : (
           <>
             {row.state && <span>{row.state}</span>}
-            {row.keys && <Keys caps={row.keys} small />}
+            {row.keys && <Keys caps={row.keys} small className="phone:hidden" />}
           </>
         )}
       </span>

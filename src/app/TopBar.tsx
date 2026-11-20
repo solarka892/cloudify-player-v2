@@ -31,7 +31,7 @@ import { Presence } from "@/ui/presence";
 
 export type Tab = "home" | "library" | "diary";
 
-const TABS: readonly Tab[] = ["home", "library", "diary"];
+export const TABS: readonly Tab[] = ["home", "library", "diary"];
 
 const THEME_ICONS: Record<Theme, typeof Moon> = { dark: Moon, light: Sun, system: Monitor };
 
@@ -201,7 +201,7 @@ function AccountMenu({ me }: { me: Me }) {
       <Presence show={open}>
         <div
           role="menu"
-          className="drop-in absolute top-12 right-0 w-60 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+          className="drop-in absolute top-12 right-0 w-60 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)] phone:max-h-[calc(100dvh-var(--phone-top)-16px)] phone:overflow-y-auto"
         >
           <div className="px-3 py-2.5">
             <b className="block truncate font-extrabold text-[14.5px]">{me.user.username}</b>
@@ -209,6 +209,7 @@ function AccountMenu({ me }: { me: Me }) {
               {plan ?? t.shell.freePlan}
             </span>
           </div>
+          {/* A phone has no keyboard to learn. */}
           <button
             type="button"
             role="menuitem"
@@ -216,7 +217,7 @@ function AccountMenu({ me }: { me: Me }) {
               setOpen(false);
               usePanels.getState().showKeys(true);
             }}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg phone:hidden"
           >
             <Keyboard className="size-[18px]" aria-hidden="true" />
             <span className="flex-1 text-left">{t.shell.keys}</span>
@@ -283,15 +284,21 @@ export function TopBar({
 }) {
   const t = useT();
   return (
-    // A narrow window tightens the bar's spacing, so the inbox rounds keep their room.
+    // A narrow window tightens the bar's spacing, so the inbox rounds keep their room. On a
+    // phone the bar is compact and sits under the status bar: the mark, the search round and
+    // the rounds at the right; the sections move to the tab bar at the bottom (`TabBar`).
     <header
       data-tauri-drag-region
-      className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 ${
+      data-top-bar
+      className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 phone:h-[var(--phone-top)] phone:gap-2 phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${
         roomForTrafficLights ? "pl-[94px]" : "pl-7"
       } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
       <Logo />
-      <nav aria-label={t.shell.sections} className="ml-[18px] flex gap-1 max-[1100px]:ml-0">
+      <nav
+        aria-label={t.shell.sections}
+        className="ml-[18px] flex gap-1 max-[1100px]:ml-0 phone:hidden"
+      >
         {TABS.map((id) => (
           <button
             key={id}

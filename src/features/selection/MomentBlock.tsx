@@ -106,7 +106,7 @@ export function MomentBlock() {
   };
 
   return (
-    <div className="mt-8 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 border-tint/[0.06] border-t pt-6 max-[1179px]:grid-cols-2">
+    <div className="mt-8 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)] gap-8 border-tint/[0.06] border-t pt-6 max-[1179px]:grid-cols-2 phone:mt-6 phone:grid-cols-1 phone:gap-7">
       <div className="min-w-0">
         <h3 className={columnName}>{words.mood}</h3>
         <StepSlider

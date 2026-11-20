@@ -331,7 +331,8 @@ function Sheet() {
           setFocusKey(firstRow);
         }
       }}
-      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none"
+      // On a phone it is a sheet across the width, from the mini player up to the top bar.
+      className="sheet-rise fixed right-4 bottom-24 z-40 flex h-[min(660px,calc(100vh-180px))] w-[min(430px,calc(100vw-32px))] flex-col rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none phone:inset-x-0 phone:bottom-[var(--phone-dock)] phone:h-[calc(100dvh-var(--phone-top)-var(--phone-dock)-8px)] phone:w-auto phone:rounded-b-none phone:border-b-0"
     >
       <header className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3.5 px-4 pt-4 pb-3.5">
         <button
@@ -629,11 +630,11 @@ function RowBody({
   const dim = heard
     ? "opacity-45 group-hover/row:opacity-80 group-focus-within/row:opacity-80"
     : "";
-  // A row in the list shows its grip on hover; the one being dragged always does.
+  // A row in the list shows its grip on hover (a touch screen, always); the one being dragged always does.
   const gripLook = !grip
     ? "opacity-0"
     : onGrip
-      ? "pointer-events-auto cursor-grab opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+      ? "pointer-events-auto cursor-grab opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100"
       : "opacity-100";
   return (
     <div className="pointer-events-none relative grid h-full grid-cols-[16px_44px_minmax(0,1fr)_auto] items-center gap-2.5 pr-2 pl-1">
@@ -689,7 +690,7 @@ function RowBody({
             onClick={onRemove}
             aria-label={t.player.queue.remove(track.title)}
             title={t.player.queue.removeHint}
-            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100"
           >
             <X className="size-[17px]" aria-hidden="true" />
           </button>

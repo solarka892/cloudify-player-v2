@@ -118,23 +118,26 @@ export function Hero({ me }: { me: Me }) {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-ground"
       />
-      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px]">
+      {/* On a phone it stacks: the word, its line, the actions (the pill across the width, the
+          rounds under it), the moods in one row that scrolls sideways, then what would play as
+          a small cover with its name. */}
+      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-8">
         <div className="@container min-w-0">
           <h1
             id="selection-title"
-            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)]"
+            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:text-[length:min(56px,15cqi)]"
           >
             {words.title}
           </h1>
-          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)]">
+          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-3 phone:text-[15px]">
             {selection.status === "loading" ? words.gathering : line}
           </p>
-          <div className="mt-[26px] flex items-center gap-3">
+          <div className="mt-[26px] flex items-center gap-3 phone:mt-5 phone:flex-wrap">
             <button
               type="button"
               onClick={onListen}
               disabled={!active && !ready}
-              className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+              className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 phone:w-full phone:justify-center"
             >
               {active && playing ? (
                 <Pause className="size-5 fill-current stroke-none" aria-hidden="true" />
@@ -176,7 +179,7 @@ export function Hero({ me }: { me: Me }) {
               <SlidersHorizontal className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <fieldset className="mt-[22px] flex flex-wrap items-center gap-2">
+          <fieldset className="mt-[22px] flex flex-wrap items-center gap-2 phone:-mx-4 phone:mt-5 phone:min-w-0 phone:flex-nowrap phone:overflow-x-auto phone:whitespace-nowrap phone:px-4 phone:scrollbar-none">
             <legend className="sr-only">{words.moods}</legend>
             {MOODS.filter(
               // «Бодрее» and «Спокойнее» gave way to the mood sliders; one chosen elsewhere still shows.
@@ -206,23 +209,26 @@ export function Hero({ me }: { me: Me }) {
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
         </div>
-        <figure className="-mt-1 -mb-[30px] w-[clamp(220px,21vw,300px)] min-w-0">
+        <figure className="-mt-1 -mb-[30px] w-[clamp(220px,21vw,300px)] min-w-0 phone:mt-6 phone:mb-0 phone:flex phone:w-full phone:items-center phone:gap-3.5">
           {shown ? (
             <Artwork
               url={shown.artworkUrl}
               size={500}
               eager
-              className="aspect-square w-full rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)]"
+              className="aspect-square w-full rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)] phone:w-16 phone:shrink-0 phone:rounded-[14px]"
             />
           ) : (
-            <div className="aspect-square w-full rounded-[26px] bg-panel/70" />
+            <div className="aspect-square w-full rounded-[26px] bg-panel/70 phone:w-16 phone:shrink-0 phone:rounded-[14px]" />
           )}
-          <figcaption key={shown?.id ?? "none"} className="text-in mt-4 min-h-[44px]">
+          <figcaption
+            key={shown?.id ?? "none"}
+            className="text-in mt-4 min-h-[44px] phone:mt-0 phone:min-w-0 phone:flex-1"
+          >
             {shown && (
               <Shown track={shown}>
                 {(name) => (
                   <>
-                    <b className="block truncate font-bold text-[19px] leading-tight">
+                    <b className="block truncate font-bold text-[19px] leading-tight phone:text-[16px]">
                       {name.title}
                     </b>
                     {shown.user && (

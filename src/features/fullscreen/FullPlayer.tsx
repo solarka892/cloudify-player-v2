@@ -16,6 +16,8 @@ import {
   SlidersVertical,
   Sparkles,
   SquareUserRound,
+  ThumbsDown,
+  ThumbsUp,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { roomForTrafficLights } from "@/app/chrome";
@@ -24,7 +26,7 @@ import { type FullLight, useFull } from "@/features/fullscreen/settings";
 import { Visualizer } from "@/features/fullscreen/Visualizer";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
-import { Source, Synced } from "@/features/lyrics/LyricsSheet";
+import { Body as LyricsBody, Source, Synced } from "@/features/lyrics/LyricsSheet";
 import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
@@ -33,6 +35,7 @@ import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
 import { WaveformSeek } from "@/features/player/WaveformSeek";
+import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection/session";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
 import { useT } from "@/i18n";
@@ -90,8 +93,16 @@ function Full() {
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
   const liked = track !== null && likedIds.has(track.id);
-  const lyrics = useLyrics(side === "lyrics" ? track : null);
+  // A phone has no room beside the cover: its words take the cover's place, behind a round.
+  const [lyricsHere, setLyricsHere] = useState(false);
+  const wordsShown = lyricsHere && track !== null;
+  const lyrics = useLyrics(side === "lyrics" || lyricsHere ? track : null);
   const [menu, setMenu] = useState(false);
+  // The selection's own two presses, which the phone's mini player has no room for.
+  const fromSelection = source?.kind === "selection";
+  const asked = useSelectionSession((s) =>
+    track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
+  );
   const close = () => usePanels.getState().showFull(false);
 
   // It takes the focus, so the window's keys keep working, and gives it back.
@@ -143,7 +154,7 @@ function Full() {
 
       <header
         data-tauri-drag-region
-        className={`relative z-10 flex h-[68px] shrink-0 items-center gap-3 pr-7 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
+        className={`relative z-10 flex h-[68px] shrink-0 items-center gap-3 pr-7 phone:h-[var(--phone-top)] phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
       >
         <button
           type="button"
@@ -173,23 +184,34 @@ function Full() {
         </div>
       </header>
 
-      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1">
-        <div className="flex min-w-0 flex-col">
+      {/* On a phone everything stacks: the cover (or its words), the name with the heart beside
+          it, then the seek and the transport at the thumb. */}
+      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1 phone:flex phone:flex-col phone:items-stretch phone:gap-0 phone:px-6">
+        <div className="flex min-w-0 flex-col phone:min-h-0 phone:flex-1 phone:justify-center">
           <Artwork
             url={track?.artworkUrl ?? null}
             size={500}
             eager
-            className="aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)]"
+            className={`aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)] phone:w-[min(100%,calc(100dvh-400px))] phone:self-center phone:rounded-[22px] ${wordsShown ? "phone:hidden" : ""}`}
           />
-          <div key={track?.id ?? "none"} className="text-in mt-6 w-[min(52vh,40vw,520px)] min-w-0">
+          {wordsShown && (
+            // The lines' own inset sits them flush with the name under them.
+            <div className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
+              <LyricsBody view={lyrics} big />
+            </div>
+          )}
+          <div
+            key={track?.id ?? "none"}
+            className="text-in mt-6 w-[min(52vh,40vw,520px)] min-w-0 phone:relative phone:mt-5 phone:w-full phone:pr-24"
+          >
             <h2
               title={name?.title}
-              className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_var(--color-haze)]"
+              className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_var(--color-haze)] phone:text-[22px]"
             >
               {name?.title ?? words.nothing}
             </h2>
             {track && name && (
-              <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-tint/70">
+              <p className="mt-1.5 flex min-w-0 font-bold text-[17px] text-tint/70 phone:text-[15px]">
                 <ArtistName
                   track={track}
                   name={name}
@@ -198,6 +220,23 @@ function Full() {
                 {where && <span className="ml-1 min-w-0 truncate text-tint/45"> · {where}</span>}
               </p>
             )}
+            {/* A phone keeps the heart by the name, where a thumb finds it. */}
+            <div className="absolute top-1/2 right-0 hidden -translate-y-1/2 items-center gap-1 phone:flex">
+              <button
+                type="button"
+                disabled={!track}
+                onClick={() => track && toggleLike(track, liked)}
+                aria-pressed={liked}
+                aria-label={liked ? words.unlike : words.like}
+                className={bare}
+              >
+                <Heart
+                  className={`size-6 ${liked ? "fill-glow-1 text-glow-1" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {track && <DownloadButton track={track} look="tile" />}
+            </div>
           </div>
         </div>
         <div className="h-full min-h-0 py-4 max-[1000px]:hidden">
@@ -209,8 +248,8 @@ function Full() {
         </div>
       </div>
 
-      <footer className="relative z-10 shrink-0 px-[clamp(28px,5vw,72px)] pt-2 pb-8">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-tint/60 tabular-nums">
+      <footer className="relative z-10 shrink-0 px-[clamp(28px,5vw,72px)] pt-2 pb-8 phone:px-6 phone:pt-4 phone:pb-[calc(var(--safe-bottom)+16px)]">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 font-bold text-[12.5px] text-tint/60 tabular-nums phone:gap-2">
           <span className="min-w-[36px] text-right">{formatSeconds(position)}</span>
           <WaveformSeek
             loudness={loudness}
@@ -222,9 +261,9 @@ function Full() {
           />
           <span className="min-w-[36px]">{formatSeconds(duration)}</span>
         </div>
-        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center">
-          <div />
-          <div className="flex items-center gap-2">
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center phone:flex">
+          <div className="phone:hidden" />
+          <div className="flex items-center gap-2 phone:w-full phone:justify-between phone:gap-0">
             <button
               type="button"
               onClick={toggleShuffle}
@@ -286,7 +325,7 @@ function Full() {
               <RepeatIcon className="size-5" aria-hidden="true" />
             </button>
           </div>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2 phone:hidden">
             <button
               type="button"
               disabled={!track}
@@ -303,6 +342,52 @@ function Full() {
             </button>
             {track && <DownloadButton track={track} look="tile" />}
           </div>
+        </div>
+        {/* What the phone's mini player has no room for: the words, the selection's two
+            presses, the queue. */}
+        <div className="mt-3 hidden items-center justify-between phone:flex">
+          <button
+            type="button"
+            disabled={!track}
+            onClick={() => setLyricsHere((on) => !on)}
+            aria-pressed={wordsShown}
+            aria-label={t.player.bar.lyrics}
+            className={`${bare} ${wordsShown ? "bg-tint/10 text-fg" : ""}`}
+          >
+            <MicVocal className="size-[22px]" aria-hidden="true" />
+          </button>
+          {fromSelection && track && (
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={notThis}
+                aria-label={t.player.bar.notThis}
+                className={bare}
+              >
+                <ThumbsDown className="size-[22px]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={moreLikeThis}
+                aria-pressed={asked}
+                aria-label={t.player.bar.more}
+                className={`${bare} ${asked ? modeOn : ""}`}
+              >
+                <ThumbsUp className="size-[22px]" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              usePanels.getState().showFull(false);
+              usePanels.getState().showQueue(true);
+            }}
+            aria-label={t.player.bar.queue}
+            className={bare}
+          >
+            <ListMusic className="size-[22px]" aria-hidden="true" />
+          </button>
         </div>
       </footer>
     </section>

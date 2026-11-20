@@ -3,6 +3,7 @@ import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
+import { TabBar } from "@/app/TabBar";
 import { type Tab, TopBar } from "@/app/TopBar";
 import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
@@ -70,7 +71,7 @@ const FORMS = {
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
   return (
-    <div className="px-14 pt-[164px] pb-14">
+    <div className="px-14 pt-[164px] pb-14 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)]">
       <WallSkeleton count={12} />
     </div>
   );
@@ -237,10 +238,14 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </div>
         <Part
           name={part("player")}
-          frames={<div className="h-[84px] shrink-0 border-line border-t bg-dock" />}
+          frames={
+            <div className="h-[84px] shrink-0 border-line border-t bg-dock phone:h-[var(--phone-player)]" />
+          }
         >
           <PlayerBar />
         </Part>
+        {/* A phone's sections, under the mini player, where the thumb is. */}
+        <TabBar tab={searching ? null : tab} onTab={open} />
         <Part name={part("queue")} frames={null}>
           <QueueSheet />
         </Part>

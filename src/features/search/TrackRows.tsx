@@ -148,10 +148,12 @@ export function TrackRow({
         <span className={`pointer-events-none relative ${WHEN} ${cell}`}>{when}</span>
       )}
       <span className="relative flex shrink-0 items-center gap-0.5">
+        {/* A touch screen has no hover: there the heart and «…» are always in reach, and on a
+            phone the download round only while the track is saved or on its way (the «…» has it). */}
         <span
-          className={`flex gap-0.5 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 ${menu || liked || saving ? "opacity-100" : "opacity-0"}`}
+          className={`flex gap-0.5 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100 ${menu || liked || saving ? "opacity-100" : "opacity-0"}`}
         >
-          <DownloadButton track={track} look="row" />
+          <DownloadButton track={track} look="row" className={saving ? "" : "phone:hidden"} />
           <button
             type="button"
             onClick={(event) => {
@@ -181,7 +183,7 @@ export function TrackRow({
             <Ellipsis className="size-[18px]" aria-hidden="true" />
           </button>
         </span>
-        <span className={`pointer-events-none w-11 text-right ${cell}`}>
+        <span className={`pointer-events-none w-11 text-right phone:hidden ${cell}`}>
           {formatDuration(track.fullDurationMs)}
         </span>
       </span>
@@ -226,7 +228,7 @@ export function TrackRowColumns({ tracks, label, source, onPlay }: ListProps) {
       aria-label={label}
       onMouseLeave={() => pointAt(null)}
       onBlur={(event) => leavesGroup(event) && pointAt(null)}
-      className="-mx-2.5 grid grid-flow-col grid-cols-2 gap-x-8"
+      className="-mx-2.5 grid grid-flow-col grid-cols-2 gap-x-8 phone:grid-flow-row phone:grid-cols-1"
       style={{ gridTemplateRows: `repeat(${perColumn}, ${ROW}px)` }}
     >
       {tracks.map((track) => {
@@ -259,7 +261,7 @@ export function TrackListHead() {
   return (
     <div
       aria-hidden="true"
-      className="-mx-2.5 mb-1.5 flex items-center gap-3 border-line border-b px-2.5 pb-2"
+      className="-mx-2.5 mb-1.5 flex items-center gap-3 border-line border-b px-2.5 pb-2 phone:hidden"
     >
       <span className={`ml-14 min-w-0 flex-1 ${head}`}>{words.track}</span>
       <span className={`${GENRE} ${head}`}>{words.genre}</span>
@@ -353,7 +355,7 @@ export function RowsSkeleton({ count = 8, columns = 1 }: { count?: number; colum
   return (
     <ul
       aria-hidden="true"
-      className={`-mx-2.5 grid gap-x-8 ${columns === 2 ? "grid-cols-2" : "grid-cols-1"}`}
+      className={`-mx-2.5 grid gap-x-8 ${columns === 2 ? "grid-cols-2 phone:grid-cols-1" : "grid-cols-1"}`}
     >
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: placeholders with no identity

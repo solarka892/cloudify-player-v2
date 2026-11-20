@@ -5,6 +5,7 @@ import { useInbox } from "@/features/inbox/store";
 import { useOpener } from "@/features/library/nav";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { phoneDrop } from "@/ui/phone";
 
 // What the two inbox panels share: the panel itself, in «Что не так»'s
 // material and place, its head, a person's face and name (both open their
@@ -16,7 +17,7 @@ export function DropPanel({ label, children }: { label: string; children: ReactN
     <section
       role="dialog"
       aria-label={label}
-      className="drop-in fixed top-[62px] right-[22px] z-40 flex max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+      className={`drop-in fixed top-[62px] right-[22px] z-40 flex max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] flex-col overflow-hidden rounded-[22px] border border-line bg-panel shadow-[0_18px_40px_-16px_var(--color-shadow)] ${phoneDrop}`}
     >
       {children}
     </section>

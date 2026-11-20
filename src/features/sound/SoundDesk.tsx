@@ -73,7 +73,8 @@ function Desk() {
       role="dialog"
       aria-labelledby="sound-title"
       tabIndex={-1}
-      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none"
+      // On a phone: from the mini player up to the top bar, in one column.
+      className="sheet-up fixed inset-x-0 bottom-[84px] z-[45] max-h-[calc(100vh-84px-76px)] overflow-y-auto overscroll-contain rounded-t-[22px] border border-line border-b-0 bg-panel px-8 pt-[22px] pb-[26px] shadow-[0_-24px_60px_-20px_var(--color-shadow)] outline-none phone:bottom-[var(--phone-dock)] phone:max-h-[calc(100dvh-var(--phone-dock)-var(--phone-top)-8px)] phone:px-4 phone:pt-5 phone:pb-6"
     >
       <header className="flex items-center gap-3.5">
         <h2
@@ -101,7 +102,7 @@ function Desk() {
         </button>
       </header>
       {direct && reason && <p className={`mt-2 ${note}`}>{t.sound.why(reason)}</p>}
-      <div className="mt-[18px] grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-8 max-[1179px]:grid-cols-2">
+      <div className="mt-[18px] grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-8 max-[1179px]:grid-cols-2 phone:grid-cols-1 phone:gap-7">
         <Equaliser />
         <Loudness />
         <Transitions />
@@ -232,7 +233,7 @@ function Equaliser() {
             strokeLinecap="round"
           />
         </svg>
-        <div className="relative flex items-end gap-1">
+        <div className="relative flex items-end gap-1 phone:gap-0.5">
           <BandSlider
             label={t.sound.preampShort}
             name={t.sound.preamp}
@@ -330,11 +331,11 @@ function BandSlider({
         onPointerMove={onPointerMove}
         onKeyDown={onKeyDown}
         onDoubleClick={() => set(0)}
-        className="group relative h-[124px] w-7 cursor-pointer touch-none rounded-full outline-offset-2"
+        className="group relative h-[124px] w-7 cursor-pointer touch-none rounded-full outline-offset-2 phone:w-6"
       >
         <div
           ref={rail}
-          className="absolute inset-x-[12px] inset-y-[6px] rounded-full bg-tint/[0.12]"
+          className="absolute inset-x-[12px] inset-y-[6px] rounded-full bg-tint/[0.12] phone:inset-x-[10px]"
         >
           <span
             className="absolute inset-x-0 rounded-full bg-gradient-to-t from-glow-2 to-glow-1"
