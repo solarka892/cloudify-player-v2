@@ -1,8 +1,10 @@
 import {
+  Blend,
   BookOpen,
   CornerDownLeft,
   Disc3,
   FastForward,
+  Gauge,
   Heart,
   History,
   House,
@@ -23,6 +25,7 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  SlidersVertical,
   Sparkles,
   Sun,
   Sunrise,
@@ -67,6 +70,7 @@ import { canPlay } from "@/features/selection/engine";
 import { MOODS } from "@/features/selection/moods";
 import { build, chooseMood, moreLikeThis, notThis, start } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
+import { PRESETS, useSound } from "@/features/sound/settings";
 import { formatCount, formatSeconds, plural } from "@/ui/format";
 
 // Every row the command line can offer, made from what the app holds: its own
@@ -127,6 +131,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
   const volume = usePlayer((s) => s.volume);
   const ahead = usePlayer((s) => Math.max(0, s.queue.length - s.index - 1));
   const fromSelection = usePlayer((s) => s.source?.kind === "selection" && s.index >= 0);
+  const soundSettings = useSound((s) => s.settings);
   const liked = useLikedIds();
   const opener = useOpener();
   const selection = useSelection();
@@ -349,6 +354,86 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       }
     }
 
+    // «Звук»: the desk, and its switches by name, so the line can set them without opening it.
+    const sound = useSound.getState();
+    const { equaliser, night, level, crossfade } = soundSettings;
+    all.push(
+      {
+        id: "sound",
+        kind: "command",
+        title: "Звук: эквалайзер и переходы",
+        aliases: ["звук", "эквалайзер", "эквалайзер настроить", "equalizer", "eq", "sound"],
+        icon: SlidersVertical,
+        keys: ["E"],
+        run: () => usePanels.getState().showSound(true),
+      },
+      {
+        id: "equaliser",
+        kind: "command",
+        title: equaliser.on ? "Выключить эквалайзер" : "Включить эквалайзер",
+        aliases: ["эквалайзер", "equalizer", "eq"],
+        icon: SlidersVertical,
+        state: equaliser.on ? "включён" : "выключен",
+        run: () => {
+          sound.setEqualiserOn(!equaliser.on);
+          say(equaliser.on ? "Эквалайзер выключен" : "Эквалайзер включён");
+        },
+      },
+      {
+        id: "night",
+        kind: "command",
+        title: night ? "Выключить ночной режим" : "Ночной режим",
+        line: "Тихое громче, громкое тише",
+        aliases: ["ночной режим", "ночь", "компрессор", "night mode"],
+        icon: Moon,
+        ...(night ? { state: "включён" } : {}),
+        run: () => {
+          sound.setNight(!night);
+          say(night ? "Ночной режим выключен" : "Ночной режим: тихое громче, громкое тише");
+        },
+      },
+      {
+        id: "level",
+        kind: "command",
+        title: level ? "Выключить одинаковую громкость" : "Одинаковая громкость",
+        aliases: ["одинаковая громкость", "выравнивание", "нормализация", "normalize", "loudness"],
+        icon: Gauge,
+        ...(level ? { state: "включена" } : {}),
+        run: () => {
+          sound.setLevel(!level);
+          say(level ? "Треки звучат как есть" : "Каждый трек — одинаково громко");
+        },
+      },
+      {
+        id: "crossfade",
+        kind: "command",
+        title: crossfade > 0 ? "Выключить плавный переход" : "Плавный переход",
+        line: crossfade > 0 ? `Сейчас ${crossfade} с` : "Треки перетекают друг в друга",
+        aliases: ["плавный переход", "кроссфейд", "crossfade", "переход"],
+        icon: Blend,
+        ...(crossfade > 0 ? { state: `${crossfade} с` } : {}),
+        run: () => {
+          sound.setCrossfade(crossfade > 0 ? 0 : 6);
+          say(crossfade > 0 ? "Плавный переход выключен" : "Плавный переход: 6 секунд");
+        },
+      },
+      ...PRESETS.filter((preset) => preset.id !== "flat").map(
+        (preset): Row => ({
+          id: `preset-${preset.id}`,
+          kind: "command",
+          title: `Эквалайзер: ${preset.name}`,
+          aliases: [preset.name.toLowerCase(), "эквалайзер", "equalizer"],
+          icon: SlidersVertical,
+          weight: 0.7,
+          ...(equaliser.on && equaliser.preset === preset.id ? { state: "сейчас" } : {}),
+          run: () => {
+            sound.pickPreset(preset.id);
+            say(`Эквалайзер: ${preset.name}`);
+          },
+        }),
+      ),
+    );
+
     if (!fromSelection && selection.status === "ready") {
       all.push({
         id: "selection",
@@ -531,6 +616,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     likedPlaylists.items,
     followings.items,
     nav,
+    soundSettings,
   ]);
 }
 
