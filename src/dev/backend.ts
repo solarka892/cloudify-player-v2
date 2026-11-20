@@ -4,7 +4,8 @@
 // The content is public SoundCloud data standing in for a real library; audio
 // is generated silence of the right length, since the browser has no backend.
 //
-// `?signed-out` shows the sign-in screen, `?offline` the unreachable one.
+// `?signed-out` shows the sign-in screen, `?offline` the unreachable one, `?offline=me`
+// the app opened without a network by the person signed in last.
 // `?fail=…` breaks commands on purpose, to see how the app tells it: see `planned`.
 
 import { ApiError } from "@/api/invoke";
@@ -569,6 +570,15 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
   const query = new URLSearchParams(location.search);
   switch (command) {
     case "session": {
+      // `?offline=me`: no network, but someone was signed in — the app opens on «Загрузки».
+      if (query.get("offline") === "me") {
+        const offline: SessionState = {
+          state: "offline",
+          me,
+          error: { kind: "network", message: "dev: offline", status: null, retryAfterSecs: null },
+        };
+        return offline;
+      }
       if (query.has("offline")) throw new ApiError("network", "dev: offline");
       const state: SessionState = query.has("signed-out")
         ? { state: query.get("signed-out") === "expired" ? "expired" : "signed-out" }

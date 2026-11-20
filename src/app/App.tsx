@@ -13,5 +13,7 @@ export function App() {
   }
   const state = session.data;
   if (state.state === "signed-in") return <Shell me={state.me} />;
+  // No network, but someone was signed in: the app opens with what is saved on this computer.
+  if (state.state === "offline") return <Shell me={state.me} offline={state.error} />;
   return <SignIn expired={state.state === "expired"} />;
 }

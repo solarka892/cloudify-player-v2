@@ -284,7 +284,18 @@ export interface Waveform {
 export type SessionState =
   | { state: "signed-out" }
   | { state: "expired" }
-  | { state: "signed-in"; me: Me };
+  | { state: "signed-in"; me: Me }
+  /** Signed in, but SoundCloud cannot be asked now: the app opens as the person signed in last. */
+  | {
+      state: "offline";
+      me: Me;
+      error: {
+        kind: ErrorKind;
+        message: string;
+        status: number | null;
+        retryAfterSecs: number | null;
+      };
+    };
 
 /** A browser Cloudify can name. Mirrored by `BrowserId` in `browser_signin/catalog.rs`. */
 export type BrowserId =

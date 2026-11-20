@@ -29,14 +29,15 @@ import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Part } from "@/features/problems/Part";
-import { useLightsOut } from "@/features/problems/store";
-import { watchConnection } from "@/features/problems/watch";
+import { useConnection, useLightsOut } from "@/features/problems/store";
+import { requestFailed, watchConnection } from "@/features/problems/watch";
 import type { Part as Named } from "@/features/problems/words";
 import { SearchPage } from "@/features/search/SearchPage";
 import { type Opened, useSearch } from "@/features/search/store";
 import { moodById } from "@/features/selection/moods";
 import { SelectionDesk } from "@/features/selection/SelectionDesk";
 import { useSelection, useSelectionFeed } from "@/features/selection/useSelection";
+import { sessionKey } from "@/features/session/useSession";
 
 const PAGE: Named = { name: "Страница", form: "f" };
 const PLAYER: Named = { name: "Плеер", form: "m" };
@@ -55,8 +56,13 @@ function PageFrames() {
 }
 
 /** The signed-in window: the page under the floating top bar, the player at the bottom. */
-export function Shell({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>("home");
+export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
+  // Opened without SoundCloud: straight to what plays without it.
+  const [tab, setTab] = useState<Tab>(() => {
+    if (!offline) return "home";
+    useLibraryNav.getState().open({ kind: "section", section: "downloads" });
+    return "library";
+  });
   const [scrolled, setScrolled] = useState(false);
   const page = useRef<HTMLElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -79,6 +85,16 @@ export function Shell({ me }: { me: Me }) {
   useEffect(() => startDiaryRecorder(), []);
   // A lost network is watched for its return; what could not load then loads by itself.
   useEffect(() => watchConnection(queryClient), []);
+  // Opened offline: the window says so, and asks who is signed in again once SoundCloud answers.
+  const startedOffline = useRef(offline);
+  useEffect(() => {
+    if (!startedOffline.current) return;
+    requestFailed(startedOffline.current);
+    return useConnection.subscribe((now, before) => {
+      if (before.offline && !now.offline)
+        void queryClient.invalidateQueries({ queryKey: sessionKey });
+    });
+  }, []);
   // Space, the arrows, M, S, R, Q and ? — the same everywhere in the window.
   useHotkeys();
   // Every like, loading from the start: the library and its shuffle need all of them.

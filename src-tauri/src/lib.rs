@@ -7,6 +7,7 @@ mod diary_file;
 mod downloads;
 mod error;
 mod keychain;
+mod me_file;
 mod resume_file;
 mod signin;
 mod state;
