@@ -4,6 +4,7 @@
 mod discovery;
 mod inbox;
 mod me;
+pub(crate) mod media;
 mod my_playlists;
 mod playlists;
 mod resolve;

@@ -81,6 +81,26 @@ pub(crate) fn is_waveform_url(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str() == Some(WAVEFORM_HOST) && url.port().is_none()
 }
 
+/// The domains SoundCloud's audio and images come from: `cf-media.sndcdn.com`,
+/// `i1.sndcdn.com`, `playback.media-streaming.soundcloud.cloud`…
+const MEDIA_DOMAINS: [&str; 2] = ["sndcdn.com", "soundcloud.cloud"];
+
+/// A URL that came out of a payload and may be fetched as media (a playlist,
+/// a segment, a file, a cover): https on SoundCloud's media domains, nothing
+/// else. Neither the key nor the session ever goes along.
+pub(crate) fn is_media_url(url: &Url) -> bool {
+    url.scheme() == "https"
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.host_str().is_some_and(|host| {
+            MEDIA_DOMAINS.iter().any(|domain| {
+                host.strip_suffix(domain)
+                    .is_some_and(|rest| rest.ends_with('.'))
+            })
+        })
+}
+
 /// Script bundles worth reading for the `client_id`: SoundCloud's own asset
 /// CDN, or the page's own host. The page also pulls in third-party scripts
 /// (consent banners, trackers), and the app talks to nobody but SoundCloud.
@@ -104,6 +124,28 @@ pub(crate) fn is_web_url(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn media_comes_only_from_soundclouds_media_domains() {
+        for good in [
+            "https://cf-media.sndcdn.com/a.mp3?Policy=x",
+            "https://i1.sndcdn.com/artworks-1-t500x500.jpg",
+            "https://playback.media-streaming.soundcloud.cloud/x/aac_160k/y/init.mp4",
+        ] {
+            assert!(is_media_url(&url(good)), "{good}");
+        }
+        for bad in [
+            "http://cf-media.sndcdn.com/a.mp3",
+            "https://sndcdn.com.evil.example/a.mp3",
+            "https://evilsndcdn.com/a.mp3",
+            "https://cf-media.sndcdn.com:8443/a.mp3",
+            "https://user@cf-media.sndcdn.com/a.mp3",
+            "https://api-v2.soundcloud.com/tracks/1",
+            "file:///etc/passwd",
+        ] {
+            assert!(!is_media_url(&url(bad)), "{bad}");
+        }
+    }
 
     fn url(text: &str) -> Url {
         Url::parse(text).unwrap()

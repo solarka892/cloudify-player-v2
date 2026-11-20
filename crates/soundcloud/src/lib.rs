@@ -24,6 +24,7 @@ mod raw;
 
 pub use auth::Token;
 pub use client::{Client, ClientBuilder};
+pub use endpoints::media::MediaBody;
 pub use endpoints::search::{
     CreatedWithin, DurationFilter, GenreCount, LicenseFilter, TrackFilters,
 };
