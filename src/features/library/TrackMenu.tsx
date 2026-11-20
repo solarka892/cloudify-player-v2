@@ -9,7 +9,9 @@ import {
   Pause,
   Radio,
   Trash2,
+  Undo2,
   UserRound,
+  WandSparkles,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,12 +28,13 @@ import {
 } from "@/features/downloads/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
+import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 
 const WIDTH = 240;
 /** The menu's height with its items, to decide whether it opens up or down. */
-const HEIGHT = 352;
+const HEIGHT = 392;
 
 function Item({
   icon: Icon,
@@ -82,6 +85,7 @@ export function TrackMenu({
   const [picking, setPicking] = useState(false);
   const download = useDownloadState(track.id);
   const never = neverSaved(track);
+  const name = useShownName(track);
 
   useEffect(() => {
     if (picking) return;
@@ -169,6 +173,14 @@ export function TrackMenu({
       {download.kind !== "none" && download.kind !== "saved" && (
         <Item icon={CircleX} onClick={done(() => cancelTrack(track.id))}>
           Отменить загрузку
+        </Item>
+      )}
+      {name.fixable && (
+        <Item
+          icon={name.fixed ? Undo2 : WandSparkles}
+          onClick={done(() => useNames.getState().setUploaded(track.id, name.fixed))}
+        >
+          {name.fixed ? "Как загружено" : "Настоящее имя"}
         </Item>
       )}
       <Item icon={Radio} onClick={done(() => void playRadio(track))}>

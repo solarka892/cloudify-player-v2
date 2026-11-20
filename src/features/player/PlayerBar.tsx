@@ -21,6 +21,8 @@ import {
 import { useEffect, useMemo } from "react";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
 import { from } from "@/features/player/source";
@@ -85,6 +87,7 @@ export function PlayerBar() {
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
   const open = useOpener();
+  const name = useNameOf(track);
   // Every like, not only the latest two hundred: a liked track deep in the list still shows.
   const liked = track !== null && likedIds.has(track.id);
 
@@ -124,10 +127,10 @@ export function PlayerBar() {
             <button
               type="button"
               onClick={() => open.track(track)}
-              title={`Открыть «${track.title}»`}
+              title={`Открыть «${name?.title ?? track.title}»`}
               className="block max-w-full truncate rounded text-left font-extrabold text-[15px] underline-offset-2 hover:underline"
             >
-              {track.title}
+              {name?.title ?? track.title}
             </button>
           ) : (
             <b className="block truncate font-extrabold text-[15px]">Ничего не играет</b>
@@ -167,14 +170,12 @@ export function PlayerBar() {
               </>
             ) : track ? (
               <>
-                {track.user && (
-                  <button
-                    type="button"
-                    onClick={() => track.user && open.artist(track.user)}
+                {track.user && name && (
+                  <ArtistName
+                    track={track}
+                    name={name}
                     className="max-w-full shrink-0 truncate rounded text-left transition-colors duration-150 hover:text-fg"
-                  >
-                    {track.user.username}
-                  </button>
+                  />
                 )}
                 {/* The artist keeps its room; where the queue came from gives way first. */}
                 {fromLabel && (

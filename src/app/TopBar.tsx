@@ -1,9 +1,10 @@
-import { Keyboard, LogOut } from "lucide-react";
+import { Keyboard, LogOut, WandSparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
+import { useNames } from "@/features/names/store";
 import { Keys } from "@/features/player/KeysHelp";
 import { usePanels } from "@/features/player/panels";
 import { StatusButton } from "@/features/problems/StatusButton";
@@ -28,6 +29,7 @@ const PLANS: Record<Plan, string | null> = {
 };
 
 function AccountMenu({ me }: { me: Me }) {
+  const realNames = useNames((s) => s.on);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const signOut = useSignOut();
@@ -87,6 +89,21 @@ function AccountMenu({ me }: { me: Me }) {
             <Keyboard className="size-[18px]" aria-hidden="true" />
             <span className="flex-1 text-left">Горячие клавиши</span>
             <Keys caps={["?"]} small />
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={realNames}
+            onClick={() => useNames.getState().setOn(!realNames)}
+            title="Перезаливы показываются с настоящим артистом и названием, без «ПРЕМЬЕРА» и «[HQ]»; на SoundCloud ничего не меняется"
+            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg"
+          >
+            <WandSparkles className="size-[18px]" aria-hidden="true" />
+            <span className="flex-1 text-left">Настоящие имена</span>
+            <span
+              aria-hidden="true"
+              className={`relative h-[18px] w-[30px] rounded-full transition-colors ${realNames ? "bg-glow-1" : "bg-white/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-white after:transition-transform ${realNames ? "after:translate-x-3" : ""}`}
+            />
           </button>
           <button
             type="button"

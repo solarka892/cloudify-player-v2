@@ -5,6 +5,7 @@ import { ApiError } from "@/api/invoke";
 import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
 import { savedCopy } from "@/features/downloads/store";
+import { shownName } from "@/features/names/store";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
@@ -461,9 +462,10 @@ export function startAudioEngine(): () => void {
       media.metadata = null;
       return;
     }
+    const name = shownName(track);
     media.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.user?.username ?? "",
+      title: name.title,
+      artist: name.artist,
       album: "Cloudify",
       artwork: track.artworkUrl
         ? [{ src: artworkUrl(track.artworkUrl, 500), sizes: "500x500" }]

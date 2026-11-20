@@ -8,8 +8,9 @@ import { useDownloadState } from "@/features/downloads/store";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { beat } from "@/features/library/motion";
-import { useOpener } from "@/features/library/nav";
 import { TrackMenu } from "@/features/library/TrackMenu";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
 import { Artwork } from "@/ui/Artwork";
@@ -62,7 +63,6 @@ export function TrackRow({
   onPoint,
   onLike,
 }: RowProps) {
-  const open = useOpener();
   const more = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const badge = stateBadge(track);
@@ -71,6 +71,7 @@ export function TrackRow({
   const cell = "font-bold text-[12.5px] text-fg-faint tabular-nums";
   // A saved or downloading track keeps its round in sight, as a liked one keeps its heart.
   const saving = isBusy(useDownloadState(track.id));
+  const name = useShownName(track);
 
   return (
     <div
@@ -107,10 +108,10 @@ export function TrackRow({
       </span>
       <span className={`pointer-events-none relative min-w-0 flex-1 ${off ? "opacity-40" : ""}`}>
         <b
-          title={track.title}
+          title={name.fixed ? `${name.title} · загружено как «${name.uploaded.title}»` : name.title}
           className={`block truncate font-extrabold text-[14.5px] leading-tight ${isNow ? "text-glow-1" : ""}`}
         >
-          {track.title}
+          {name.title}
         </b>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           {badge && (
@@ -119,13 +120,11 @@ export function TrackRow({
             </span>
           )}
           {artist && (
-            <button
-              type="button"
-              onClick={() => open.artist(artist)}
+            <ArtistName
+              track={track}
+              name={name}
               className={`pointer-events-auto min-w-0 truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors hover:text-fg ${byline ? "max-w-[55%] shrink-0" : ""}`}
-            >
-              {artist.username}
-            </button>
+            />
           )}
           {byline}
         </span>

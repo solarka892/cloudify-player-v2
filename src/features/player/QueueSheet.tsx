@@ -12,7 +12,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { useOpener } from "@/features/library/nav";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useNameOf, useShownName } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { type QueueEntry, split } from "@/features/player/queue";
 import { aheadFrom, fromTitle } from "@/features/player/source";
@@ -82,7 +83,6 @@ function Sheet() {
   const playing = usePlayer((s) => s.playing);
   const endless = usePlayer((s) => Boolean(s.options.refill));
   const { jump, remove, move, moveBy, clearAhead, toggleShuffle, toggle } = usePlayer.getState();
-  const open = useOpener();
   const [tab, setTab] = useState<"ahead" | "before">("ahead");
   const [drag, setDrag] = useState<Drag | null>(null);
   const [focusKey, setFocusKey] = useState<number | null>(null);
@@ -299,6 +299,7 @@ function Sheet() {
 
   const now = parts.now;
   const track = now?.track ?? null;
+  const nowName = useNameOf(track);
   const ahead = parts.ahead;
   const left = ahead.reduce((ms, e) => ms + e.track.durationMs, 0);
   const firstRow = items.find((item) => item.kind === "row")?.key ?? null;
@@ -346,19 +347,17 @@ function Sheet() {
         </button>
         <div className="min-w-0">
           <b
-            title={track?.title}
+            title={nowName?.title}
             className={`block truncate font-extrabold text-[15.5px] leading-tight ${track ? "text-glow-1" : ""}`}
           >
-            {track ? track.title : "Ничего не играет"}
+            {nowName ? nowName.title : "Ничего не играет"}
           </b>
-          {track?.user && (
-            <button
-              type="button"
-              onClick={() => track.user && open.artist(track.user)}
+          {track?.user && nowName && (
+            <ArtistName
+              track={track}
+              name={nowName}
               className="block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors hover:text-fg"
-            >
-              {track.user.username}
-            </button>
+            />
           )}
           {track && (
             <p className="mt-1.5 font-bold text-[12.5px] text-fg-faint leading-snug">
@@ -613,8 +612,8 @@ function RowBody({
   onGrip?: ((event: PointerEvent) => void) | undefined;
   onRemove?: (() => void) | undefined;
 }) {
-  const open = useOpener();
   const track = entry.track;
+  const name = useShownName(track);
   const badge = stateBadge(track);
   const artist = track.user;
   const dim = heard
@@ -646,11 +645,8 @@ function RowBody({
         </span>
       </span>
       <span className={`min-w-0 ${dim}`}>
-        <b
-          title={track.title}
-          className="block truncate font-extrabold text-[14.5px] leading-tight"
-        >
-          {track.title}
+        <b title={name.title} className="block truncate font-extrabold text-[14.5px] leading-tight">
+          {name.title}
         </b>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           {badge && (
@@ -664,14 +660,11 @@ function RowBody({
             </span>
           )}
           {artist && (
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => open.artist(artist)}
+            <ArtistName
+              track={track}
+              name={name}
               className="pointer-events-auto min-w-0 truncate rounded text-left font-semibold text-[13px] text-fg-muted transition-colors hover:text-fg"
-            >
-              {artist.username}
-            </button>
+            />
           )}
         </span>
       </span>

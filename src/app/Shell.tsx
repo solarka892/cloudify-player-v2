@@ -20,6 +20,7 @@ import {
   useLibraryNav,
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
+import { useLearnArtists } from "@/features/names/learn";
 import { useCoverGlow } from "@/features/player/coverGlow";
 import { startAudioEngine } from "@/features/player/engine";
 import { useHotkeys } from "@/features/player/hotkeys";
@@ -106,6 +107,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useLikesInBackground();
   // A like taken off just before the window goes is still sent.
   useUnlikesOnExit();
+  // The library's artists spell re-uploads' names.
+  useLearnArtists();
 
   // «Подборка» is gathered here once, from the library and the diary, for every screen.
   useSelectionFeed();

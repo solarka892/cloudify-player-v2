@@ -16,6 +16,8 @@ import {
 import { PersonTile, PlaylistTile } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useNames, useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
@@ -145,22 +147,52 @@ export function TrackView({
     );
   };
 
+  const name = useShownName(track);
   const year = yearOf(track);
   const facts = [year, track.genre, badge].filter((part) => part != null && part !== "");
   const lead = (
     <>
       {track.user ? (
-        <button
-          type="button"
-          onClick={() => track.user && open.artist(track.user)}
+        <ArtistName
+          track={track}
+          name={name}
           className="font-bold text-white underline-offset-4 hover:underline"
-        >
-          {track.user.username}
-        </button>
+        />
       ) : (
         "Трек на SoundCloud"
       )}
       {facts.map((fact) => ` · ${fact}`).join("")}
+      {name.fixable && (
+        <span className="mt-1.5 block font-bold text-[14px] text-white/60">
+          {name.fixed ? (
+            <>
+              Загружено как «{name.uploaded.title}»
+              {track.user && (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    onClick={() => track.user && open.artist(track.user)}
+                    className="underline-offset-4 hover:text-white hover:underline"
+                  >
+                    {track.user.username}
+                  </button>
+                </>
+              )}
+              {" · "}
+            </>
+          ) : (
+            "Показано как загружено · "
+          )}
+          <button
+            type="button"
+            onClick={() => useNames.getState().setUploaded(track.id, name.fixed)}
+            className="text-white underline underline-offset-4 hover:text-glow-1"
+          >
+            {name.fixed ? "показать как загружено" : "показать настоящее имя"}
+          </button>
+        </span>
+      )}
     </>
   );
   const stats = statsOf(track);
@@ -168,7 +200,7 @@ export function TrackView({
   return (
     <>
       <StageHeader
-        title={track.title}
+        title={name.title}
         lead={lead}
         back={back}
         aside={

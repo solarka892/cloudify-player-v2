@@ -1,7 +1,7 @@
 import type { Track } from "@/api/types";
 import { SectionHeader, SectionProblem } from "@/features/home/SectionHeader";
-import { useOpener } from "@/features/library/nav";
 import { useLikes } from "@/features/library/queries";
+import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { canPlay } from "@/features/selection/engine";
@@ -24,7 +24,6 @@ export function LikesPreview({
 }) {
   const likes = useLikes();
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
-  const open = useOpener();
   const tracks = likes.data?.items.map((item) => item.track) ?? [];
 
   const play = (track: Track) => {
@@ -73,20 +72,24 @@ export function LikesPreview({
                   className={`pointer-events-none relative size-11 rounded-[9px] ${off ? "opacity-40" : ""}`}
                 />
                 <span className={`pointer-events-none relative min-w-0 ${off ? "opacity-40" : ""}`}>
-                  <b
-                    className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
-                  >
-                    {track.title}
-                  </b>
-                  {artist && (
-                    <button
-                      type="button"
-                      onClick={() => open.artist(artist)}
-                      className="pointer-events-auto block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg"
-                    >
-                      {artist.username}
-                    </button>
-                  )}
+                  <Shown track={track}>
+                    {(name) => (
+                      <>
+                        <b
+                          className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
+                        >
+                          {name.title}
+                        </b>
+                        {artist && (
+                          <ArtistName
+                            track={track}
+                            name={name}
+                            className="pointer-events-auto block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg"
+                          />
+                        )}
+                      </>
+                    )}
+                  </Shown>
                 </span>
                 <span className="pointer-events-none relative">
                   {note && (

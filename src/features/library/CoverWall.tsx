@@ -16,10 +16,11 @@ import { useDownloadState } from "@/features/downloads/store";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { beat, keysOf, type Place, useCoverMotion } from "@/features/library/motion";
-import { useOpener } from "@/features/library/nav";
 import { COVERED } from "@/features/library/Stage";
 import { monthsOf, TimeHandle } from "@/features/library/TimeHandle";
 import { TrackMenu } from "@/features/library/TrackMenu";
+import { ArtistName } from "@/features/names/ArtistName";
+import { useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
 import { Artwork } from "@/ui/Artwork";
@@ -53,7 +54,6 @@ export function TrackTile({
   onPoint: () => void;
   onLike: () => void;
 }) {
-  const open = useOpener();
   const more = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const badge = stateBadge(track);
@@ -62,6 +62,7 @@ export function TrackTile({
   const round =
     "grid size-9 place-content-center rounded-full bg-[rgb(10_10_12/0.72)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.9)]";
   const download = useDownloadState(track.id);
+  const name = useShownName(track);
 
   return (
     <div className="group/tile">
@@ -162,21 +163,19 @@ export function TrackTile({
       </div>
       <div className={`pt-2.5 leading-tight ${off ? "opacity-45" : ""}`}>
         <b
-          title={track.title}
+          title={name.fixed ? `${name.title} · загружено как «${name.uploaded.title}»` : name.title}
           className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
         >
-          {track.title}
+          {name.title}
         </b>
         {off && badge ? (
           <span className="mt-0.5 block truncate font-bold text-[13px] text-fg-faint">{badge}</span>
         ) : artist ? (
-          <button
-            type="button"
-            onClick={() => open.artist(artist)}
+          <ArtistName
+            track={track}
+            name={name}
             className="mt-0.5 block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors hover:text-fg"
-          >
-            {artist.username}
-          </button>
+          />
         ) : null}
       </div>
       {menu && more.current && (

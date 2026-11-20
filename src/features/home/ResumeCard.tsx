@@ -1,6 +1,6 @@
 import { SectionHeader } from "@/features/home/SectionHeader";
-import { useOpener } from "@/features/library/nav";
 import { useHistory } from "@/features/library/queries";
+import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { useResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Artwork } from "@/ui/Artwork";
@@ -18,7 +18,6 @@ export function ResumeCard({ className = "" }: { className?: string }) {
   const position = usePlayer((s) => s.position);
   const stopped = useResume((s) => s.stopped);
   const last = history.data?.items[0];
-  const open = useOpener();
 
   const track = loaded ?? last?.track ?? null;
   const isLoaded = loaded !== null;
@@ -62,18 +61,22 @@ export function ResumeCard({ className = "" }: { className?: string }) {
             className="pointer-events-none relative size-[104px] rounded-[14px]"
           />
           <span className="pointer-events-none relative min-w-0">
-            <b className="line-clamp-2 font-extrabold text-[16.5px] leading-[1.25]">
-              {track.title}
-            </b>
-            {track.user && (
-              <button
-                type="button"
-                onClick={() => track.user && open.artist(track.user)}
-                className="pointer-events-auto block max-w-full truncate font-bold text-fg-muted rounded text-left transition-colors duration-150 hover:text-fg"
-              >
-                {track.user.username}
-              </button>
-            )}
+            <Shown track={track}>
+              {(name) => (
+                <>
+                  <b className="line-clamp-2 font-extrabold text-[16.5px] leading-[1.25]">
+                    {name.title}
+                  </b>
+                  {track.user && (
+                    <ArtistName
+                      track={track}
+                      name={name}
+                      className="pointer-events-auto block max-w-full truncate rounded text-left font-bold text-fg-muted transition-colors duration-150 hover:text-fg"
+                    />
+                  )}
+                </>
+              )}
+            </Shown>
             {when && (
               <small className="mt-2.5 block font-bold text-[12.5px] text-fg-faint tabular-nums">
                 {when}
