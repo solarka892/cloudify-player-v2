@@ -48,6 +48,7 @@ import { useSearch } from "@/features/search/store";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatDuration } from "@/ui/format";
+import { Presence } from "@/ui/presence";
 
 // The command line: ⌘K / Ctrl+K anywhere (or the top bar's field), one line in
 // the middle of the window for everything the app can do and everything that
@@ -74,7 +75,12 @@ export function CommandLine({ nav }: { nav: Nav }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return open ? createPortal(<CommandSheet nav={nav} />, document.body) : null;
+  return createPortal(
+    <Presence show={open}>
+      <CommandSheet nav={nav} />
+    </Presence>,
+    document.body,
+  );
 }
 
 /** Which verb the foot gives Enter: a row that plays music says «включить», as a track does. */

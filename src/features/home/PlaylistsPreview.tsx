@@ -59,7 +59,7 @@ export function PlaylistsPreview({
       ) : items.length === 0 ? (
         <SectionProblem text={words.empty} />
       ) : (
-        <div className="mt-[18px] grid grid-cols-2 gap-3.5">
+        <div className="fade-in mt-[18px] grid grid-cols-2 gap-3.5">
           {items.slice(0, SHOWN).map((item) => {
             const busy = open.isPending && open.variables?.id === item.id;
             return (

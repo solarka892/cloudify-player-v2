@@ -111,7 +111,7 @@ export function Comments({
       ) : comments.length === 0 ? (
         <StageNote text={t.track.noComments} />
       ) : (
-        <ul className="flex max-w-[860px] flex-col">
+        <ul className="fade-in flex max-w-[860px] flex-col">
           {comments.map((comment) => (
             <Row key={comment.id} comment={comment} onPlayFrom={onPlayFrom} />
           ))}

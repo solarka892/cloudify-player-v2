@@ -28,6 +28,7 @@ import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
 import { locale, useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
+import { Presence } from "@/ui/presence";
 
 // «Одно место»: whatever goes wrong gathers in one button in the top bar. It is
 // there only while something is wrong, says what in a few words, and opens
@@ -488,8 +489,12 @@ export function StatusButton() {
           {label}
         </button>
       )}
-      {open && !expired && <ProblemsPanel />}
-      {expired && asking && <ExpiredSheet />}
+      <Presence show={open && !expired}>
+        <ProblemsPanel />
+      </Presence>
+      <Presence show={expired && asking}>
+        <ExpiredSheet />
+      </Presence>
     </div>
   );
 }

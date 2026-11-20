@@ -27,6 +27,7 @@ import { useRepost } from "@/features/social/reposts";
 import { useT } from "@/i18n";
 import { formatLength } from "@/ui/format";
 import { Mosaic } from "@/ui/Mosaic";
+import { Presence, useLast } from "@/ui/presence";
 
 /** One playlist or album, opened: every track as a wall of covers, on its own cover's light. */
 export function PlaylistView({
@@ -61,6 +62,8 @@ export function PlaylistView({
   const [panel, setPanel] = useState<{ kind: "rename" | "delete"; anchor: HTMLElement } | null>(
     null,
   );
+  // A panel keeps drawing what it showed while it leaves.
+  const shownPanel = useLast(panel);
   const toggle = (kind: "rename" | "delete", anchor: HTMLElement) =>
     setPanel((open) => (open?.kind === kind ? null : { kind, anchor }));
   const copyLink = () => {
@@ -198,17 +201,25 @@ export function PlaylistView({
             </button>
           </>
         )}
-        {panel?.kind === "rename" && (
-          <RenamePanel anchor={panel.anchor} playlist={playlist} onClose={() => setPanel(null)} />
-        )}
-        {panel?.kind === "delete" && (
-          <DeletePanel
-            anchor={panel.anchor}
-            playlist={playlist}
-            onClose={() => setPanel(null)}
-            onGone={back.onClick}
-          />
-        )}
+        <Presence show={panel?.kind === "rename"}>
+          {shownPanel?.kind === "rename" && (
+            <RenamePanel
+              anchor={shownPanel.anchor}
+              playlist={playlist}
+              onClose={() => setPanel(null)}
+            />
+          )}
+        </Presence>
+        <Presence show={panel?.kind === "delete"}>
+          {shownPanel?.kind === "delete" && (
+            <DeletePanel
+              anchor={shownPanel.anchor}
+              playlist={playlist}
+              onClose={() => setPanel(null)}
+              onGone={back.onClick}
+            />
+          )}
+        </Presence>
         <FilterField
           value={query}
           onChange={onQuery}

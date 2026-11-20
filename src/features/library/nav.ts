@@ -4,6 +4,7 @@ import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { tr } from "@/i18n";
+import { crossFade } from "@/ui/transition";
 
 export type SectionId =
   | "all"
@@ -70,10 +71,11 @@ export const useLibraryNav = create<LibraryNav>()((set) => ({
 export function useOpenView(): (view: LibraryView) => void {
   const scroller = useScrollRoot();
   return useCallback(
-    (view: LibraryView) => {
-      useLibraryNav.getState().open(view);
-      scroller?.scrollTo({ top: 0 });
-    },
+    (view: LibraryView) =>
+      crossFade(() => {
+        useLibraryNav.getState().open(view);
+        scroller?.scrollTo({ top: 0 });
+      }),
     [scroller],
   );
 }

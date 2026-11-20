@@ -13,6 +13,7 @@ import { messagesDot, newestOf, saysUnread } from "@/features/inbox/seen";
 import { type InboxPanel, useInbox } from "@/features/inbox/store";
 import { Part } from "@/features/problems/Part";
 import { useT } from "@/i18n";
+import { Presence } from "@/ui/presence";
 
 // Two rounds in the top bar, before the account: «Уведомления» and «Сообщения».
 // Each drops its panel where «Что не так» drops, one panel there at a time. A
@@ -96,7 +97,7 @@ function InboxRound({
           />
         )}
       </button>
-      {open && children}
+      <Presence show={open}>{children}</Presence>
     </div>
   );
 }

@@ -217,7 +217,7 @@ export function Hero({ me }: { me: Me }) {
           ) : (
             <div className="aspect-square w-full rounded-[26px] bg-panel/70" />
           )}
-          <figcaption className="mt-4 min-h-[44px]">
+          <figcaption key={shown?.id ?? "none"} className="text-in mt-4 min-h-[44px]">
             {shown && (
               <Shown track={shown}>
                 {(name) => (

@@ -26,6 +26,7 @@ import { useSelection } from "@/features/selection/useSelection";
 import { whyParts } from "@/features/selection/why";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { Presence } from "@/ui/presence";
 
 // «Настроить подборку»: the selection's desk rises out of the player bar across
 // the window, like the key help. The balance with the next twelve covers that
@@ -46,7 +47,11 @@ const STRIP = 12;
 export function SelectionDesk() {
   // The key help covers the bar's width: the desk steps aside meanwhile and comes back after.
   const open = usePanels((s) => s.desk && !s.keys);
-  return open ? <Desk /> : null;
+  return (
+    <Presence show={open}>
+      <Desk />
+    </Presence>
+  );
 }
 
 function Desk() {

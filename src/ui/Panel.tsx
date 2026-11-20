@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLeaving } from "@/ui/presence";
 
 // A small panel that drops from the control it belongs to: the diary's
 // settings, and the playlist panels (new, add to, rename, delete).
@@ -27,6 +28,7 @@ export function Panel({
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const leaving = useLeaving();
   const [place, setPlace] = useState<{ left: number; top: number; height: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -87,6 +89,7 @@ export function Panel({
           ? { left: place.left, top: place.top, maxHeight: place.height, width }
           : { left: -9999, top: 0, width }
       }
+      data-leaving={leaving || undefined}
       className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)] drop-in"
     >
       {children}

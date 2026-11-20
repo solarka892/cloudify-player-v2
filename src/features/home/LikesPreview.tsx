@@ -49,7 +49,7 @@ export function LikesPreview({
       ) : tracks.length === 0 ? (
         <SectionProblem text={words.empty} />
       ) : (
-        <ul className="mt-3">
+        <ul className="fade-in mt-3">
           {tracks.slice(0, SHOWN).map((track) => {
             const note = stateBadge(track);
             const off = !canPlay(track);

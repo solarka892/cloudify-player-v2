@@ -27,6 +27,7 @@ import { useT } from "@/i18n";
 import { LANGS, useLang } from "@/i18n/lang";
 import { Artwork } from "@/ui/Artwork";
 import { Logo } from "@/ui/Mark";
+import { Presence } from "@/ui/presence";
 
 export type Tab = "home" | "library" | "diary";
 
@@ -197,10 +198,10 @@ function AccountMenu({ me }: { me: Me }) {
       >
         <Artwork url={me.user.avatarUrl} size={100} eager className="size-[38px] rounded-full" />
       </button>
-      {open && (
+      <Presence show={open}>
         <div
           role="menu"
-          className="absolute top-12 right-0 w-60 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+          className="drop-in absolute top-12 right-0 w-60 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
         >
           <div className="px-3 py-2.5">
             <b className="block truncate font-extrabold text-[14.5px]">{me.user.username}</b>
@@ -262,7 +263,7 @@ function AccountMenu({ me }: { me: Me }) {
             {t.shell.signOut}
           </button>
         </div>
-      )}
+      </Presence>
     </div>
   );
 }

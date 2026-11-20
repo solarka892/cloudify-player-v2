@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { crossFade } from "@/ui/transition";
 
 // The theme: dark (as the app was designed), light, or as the system is. The
 // choice is kept in the window's storage; the page itself always carries the
@@ -37,7 +38,7 @@ export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void 
   theme: read(),
   setTheme: (theme) => {
     set({ theme });
-    apply(theme);
+    crossFade(() => apply(theme));
     try {
       localStorage.setItem(KEY, theme);
     } catch {

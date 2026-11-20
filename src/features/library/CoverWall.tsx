@@ -25,6 +25,7 @@ import { currentTrack, type QueueSource, usePlayer } from "@/features/player/sto
 import { canPlay } from "@/features/selection/engine";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { Presence } from "@/ui/presence";
 import { stateBadge } from "@/ui/trackState";
 
 /** Narrowest tile on a wall: six across a 1440 px window, like soundcloud.com's grid. */
@@ -186,14 +187,16 @@ export function TrackTile({
           />
         ) : null}
       </div>
-      {menu && more.current && (
-        <TrackMenu
-          track={track}
-          anchor={more.current}
-          source={source}
-          onClose={() => setMenu(false)}
-        />
-      )}
+      <Presence show={menu}>
+        {more.current && (
+          <TrackMenu
+            track={track}
+            anchor={more.current}
+            source={source}
+            onClose={() => setMenu(false)}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

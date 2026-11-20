@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { crossFade } from "@/ui/transition";
 
 // The interface's language. Chosen in the account menu («Язык»); until then
 // Russian whenever the system lists Russian among its languages (the app was
@@ -35,7 +36,12 @@ function read(): Lang {
 export const useLang = create<{ lang: Lang; setLang: (lang: Lang) => void }>()((set) => ({
   lang: read(),
   setLang: (lang) => {
-    set({ lang });
+    // The words change under a cross-fade where the window can do one.
+    if (typeof document !== "undefined" && "startViewTransition" in document) {
+      crossFade(() => set({ lang }));
+    } else {
+      set({ lang });
+    }
     if (typeof document !== "undefined") document.documentElement.lang = lang;
     try {
       localStorage.setItem(KEY, lang);

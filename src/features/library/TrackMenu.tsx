@@ -36,6 +36,7 @@ import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { useT } from "@/i18n";
+import { useLeaving } from "@/ui/presence";
 
 const WIDTH = 240;
 /** The menu's height with its items, to decide whether it opens up or down. */
@@ -85,6 +86,7 @@ export function TrackMenu({
 }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
+  const leaving = useLeaving();
   const open = useOpener();
   const say = usePlayer((s) => s.say);
   // «Добавить в плейлист…» turns the menu into the list of your playlists.
@@ -144,7 +146,8 @@ export function TrackMenu({
       role="menu"
       aria-label={words.label(track.title)}
       style={{ ...style, width: WIDTH }}
-      className="fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
+      data-leaving={leaving || undefined}
+      className="drop-in fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
       {own ? (
         <>

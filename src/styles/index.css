@@ -407,6 +407,131 @@
     }
   }
 
+  /* Something that arrives where a placeholder stood: it fades in, it doesn't pop. */
+  .fade-in {
+    animation: fade-in 220ms ease-out;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /*
+   * A press: round buttons, pills and chips give a little under the pointer.
+   * An animation rather than a transition, so it works whatever transitions a
+   * button already has; it lets go the moment the press does.
+   */
+  :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+    animation: press 110ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes press {
+    to {
+      scale: 0.95;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+      animation: none;
+    }
+  }
+
+  /* A new track's title and artist rise in a little, as its cover fades in. */
+  .text-in {
+    animation: text-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes text-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  /* A cover fades in once its picture has arrived (src/ui/Artwork.tsx). */
+  .art-in {
+    animation: fade-in 260ms ease-out;
+  }
+  /* Under reduced motion nothing fades, and nothing waits to leave (presence.tsx). */
+  @media (prefers-reduced-motion: reduce) {
+    .fade-in,
+    .art-in,
+    .text-in {
+      animation: none;
+    }
+  }
+
+  /*
+   * Exits: what came in leaves the way it came, a little quicker (src/ui/presence.tsx
+   * keeps it on screen meanwhile). Nothing that is leaving can be pressed.
+   */
+  [data-presence="leaving"] > *,
+  [data-leaving] {
+    pointer-events: none;
+  }
+  [data-presence="leaving"] > .drop-in,
+  [data-presence="leaving"] > * > .drop-in,
+  .drop-in[data-leaving] {
+    animation: drop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .sheet-rise,
+  [data-presence="leaving"] > * > .sheet-rise {
+    animation: sheet-fall 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .sheet-up,
+  [data-presence="leaving"] > * > .sheet-up {
+    animation: sheet-down 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .command-scrim,
+  [data-presence="leaving"] .command-in {
+    animation: command-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .full-in {
+    animation: full-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .fade-in {
+    animation: fade-out 140ms ease-in forwards;
+  }
+  @keyframes drop-out {
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes sheet-fall {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes sheet-down {
+    to {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+  @keyframes command-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.99);
+    }
+  }
+  @keyframes full-out {
+    to {
+      opacity: 0;
+      transform: scale(0.985) translateY(12px);
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Going somewhere else in the window is a short cross-fade (src/ui/transition.ts). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
   /* Your music under the light: three columns, two rows in a narrow window. */
   .home-grid {
     display: grid;

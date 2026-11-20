@@ -39,6 +39,7 @@ import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { artworkUrl } from "@/ui/artworkUrl";
 import { formatSeconds } from "@/ui/format";
+import { Presence } from "@/ui/presence";
 import { Ribbon } from "@/ui/Ribbon";
 
 // «Сейчас играет»: the playing track across the whole window. A big cover on
@@ -48,7 +49,11 @@ import { Ribbon } from "@/ui/Ribbon";
 
 export function FullPlayer() {
   const open = usePanels((s) => s.full);
-  return open ? <Full /> : null;
+  return (
+    <Presence show={open}>
+      <Full />
+    </Presence>
+  );
 }
 
 const round =
@@ -162,7 +167,9 @@ function Full() {
           >
             <Ellipsis className="size-5" aria-hidden="true" />
           </button>
-          {menu && <FullMenu onClose={() => setMenu(false)} />}
+          <Presence show={menu}>
+            <FullMenu onClose={() => setMenu(false)} />
+          </Presence>
         </div>
       </header>
 
@@ -174,7 +181,7 @@ function Full() {
             eager
             className="aspect-square w-[min(52vh,40vw,520px)] rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)]"
           />
-          <div className="mt-6 w-[min(52vh,40vw,520px)] min-w-0">
+          <div key={track?.id ?? "none"} className="text-in mt-6 w-[min(52vh,40vw,520px)] min-w-0">
             <h2
               title={name?.title}
               className="line-clamp-2 font-extrabold text-[clamp(24px,3vw,36px)] leading-[1.15] [text-shadow:0_2px_16px_var(--color-haze)]"

@@ -13,6 +13,7 @@ import { curveDb, logFrequencies } from "@/features/sound/curve";
 import { useRouting } from "@/features/sound/graph";
 import { BANDS, EQ_RANGE, MAX_CROSSFADE, PRESETS, useSound } from "@/features/sound/settings";
 import { locale, useT } from "@/i18n";
+import { Presence } from "@/ui/presence";
 import { StepSlider } from "@/ui/StepSlider";
 
 // «Звук»: the sound desk rises out of the player bar across the window, in
@@ -22,7 +23,11 @@ import { StepSlider } from "@/ui/StepSlider";
 export function SoundDesk() {
   // The key help covers the bar's width: the desk steps aside meanwhile and comes back after.
   const open = usePanels((s) => s.sound && !s.keys);
-  return open ? <Desk /> : null;
+  return (
+    <Presence show={open}>
+      <Desk />
+    </Presence>
+  );
 }
 
 const columnName = "mb-3 font-extrabold text-[13px] text-fg-faint";

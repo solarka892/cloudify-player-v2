@@ -47,6 +47,7 @@ import { sessionKey } from "@/features/session/useSession";
 import { SoundDesk } from "@/features/sound/SoundDesk";
 import { StoragePanel } from "@/features/storage/StoragePanel";
 import { useT } from "@/i18n";
+import { crossFade } from "@/ui/transition";
 
 /**
  * The window's parts that may break on their own, each with the form its
@@ -146,11 +147,13 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   );
 
   const open = useCallback((next: Tab) => {
-    // A tab leaves the search; the field's recent searches bring it back.
-    useSearch.getState().close();
-    setTab(next);
-    // A section always opens at its top.
-    page.current?.scrollTo({ top: 0 });
+    crossFade(() => {
+      // A tab leaves the search; the field's recent searches bring it back.
+      useSearch.getState().close();
+      setTab(next);
+      // A section always opens at its top.
+      page.current?.scrollTo({ top: 0 });
+    });
   }, []);
   const openLibrary = useCallback(
     (section: SectionId) => {
@@ -168,24 +171,25 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
    * «Поиск» brings them back), else in the library, from its open section.
    */
   const opener = useMemo<Opener>(() => {
-    const show = (item: Opened) => {
-      const search = useSearch.getState();
-      if (search.query !== null) {
-        search.open(item);
-        return;
-      }
-      const nav = useLibraryNav.getState();
-      const from = sectionOf(nav.view);
-      nav.open(
-        item.kind === "artist"
-          ? { kind: "artist", user: item.user, from }
-          : item.kind === "playlist"
-            ? { kind: "playlist", playlist: item.playlist, from }
-            : { kind: "track", track: item.track, from },
-      );
-      setTab("library");
-      page.current?.scrollTo({ top: 0 });
-    };
+    const show = (item: Opened) =>
+      crossFade(() => {
+        const search = useSearch.getState();
+        if (search.query !== null) {
+          search.open(item);
+          return;
+        }
+        const nav = useLibraryNav.getState();
+        const from = sectionOf(nav.view);
+        nav.open(
+          item.kind === "artist"
+            ? { kind: "artist", user: item.user, from }
+            : item.kind === "playlist"
+              ? { kind: "playlist", playlist: item.playlist, from }
+              : { kind: "track", track: item.track, from },
+        );
+        setTab("library");
+        page.current?.scrollTo({ top: 0 });
+      });
     return {
       artist: (user) => show({ kind: "artist", user }),
       playlist: (playlist) => show({ kind: "playlist", playlist }),

@@ -21,6 +21,7 @@ import { type Repeat, usePlayer } from "@/features/player/store";
 import { useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration, formatLength } from "@/ui/format";
+import { Presence } from "@/ui/presence";
 import { stateBadge } from "@/ui/trackState";
 
 // «Дальше»: the queue rises out of the player's queue button over whatever is
@@ -66,7 +67,11 @@ interface Drag {
 export function QueueSheet() {
   // The key help covers the bar's width: the queue steps aside meanwhile and comes back after.
   const open = usePanels((s) => s.queue && !s.keys);
-  return open ? <Sheet /> : null;
+  return (
+    <Presence show={open}>
+      <Sheet />
+    </Presence>
+  );
 }
 
 function Sheet() {

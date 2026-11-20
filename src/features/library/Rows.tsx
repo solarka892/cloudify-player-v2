@@ -60,7 +60,7 @@ export function Shelf({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="mb-10">
+    <section aria-labelledby={id} className="fade-in mb-10">
       <h2 id={id} className="mb-[18px]">
         <button
           type="button"

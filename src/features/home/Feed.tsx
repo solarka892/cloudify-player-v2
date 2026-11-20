@@ -82,7 +82,9 @@ export function Feed() {
       ) : feed.rows.length === 0 ? (
         <SectionProblem text={t.home.feed.empty} />
       ) : (
-        <FeedList rows={feed.rows} tracks={tracks} />
+        <div className="fade-in">
+          <FeedList rows={feed.rows} tracks={tracks} />
+        </div>
       )}
       {feed.error && feed.rows.length > 0 ? <Held error={feed.error} rest /> : null}
       <div ref={end} />

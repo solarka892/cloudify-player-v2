@@ -134,7 +134,8 @@ export function PlayerBar() {
             </span>
           )}
         </button>
-        <div className="min-w-0">
+        {/* A new track's words come in softly, with its cover. */}
+        <div key={track?.id ?? "none"} className="text-in min-w-0">
           {track ? (
             // The title is the way to the track's own page.
             <button

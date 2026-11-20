@@ -10,6 +10,7 @@ import {
 } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import { useT } from "@/i18n";
+import { Presence } from "@/ui/presence";
 
 // The key help: a keyboard drawn above the player, every key that does
 // something lit in the playing cover's colour. Point at a key or press it and
@@ -173,7 +174,11 @@ export function Keys({ caps, small = false }: { caps: readonly Cap[]; small?: bo
 
 export function KeysHelp() {
   const open = usePanels((s) => s.keys);
-  return open ? <KeysSheet /> : null;
+  return (
+    <Presence show={open}>
+      <KeysSheet />
+    </Presence>
+  );
 }
 
 function KeysSheet() {

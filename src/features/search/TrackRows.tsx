@@ -16,6 +16,7 @@ import { canPlay } from "@/features/selection/engine";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration, shortDate } from "@/ui/format";
+import { Presence } from "@/ui/presence";
 import { stateBadge } from "@/ui/trackState";
 
 // Search shows tracks as rows: a found title is read before it is played, and
@@ -184,14 +185,16 @@ export function TrackRow({
           {formatDuration(track.fullDurationMs)}
         </span>
       </span>
-      {menu && more.current && (
-        <TrackMenu
-          track={track}
-          anchor={more.current}
-          source={source}
-          onClose={() => setMenu(false)}
-        />
-      )}
+      <Presence show={menu}>
+        {more.current && (
+          <TrackMenu
+            track={track}
+            anchor={more.current}
+            source={source}
+            onClose={() => setMenu(false)}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

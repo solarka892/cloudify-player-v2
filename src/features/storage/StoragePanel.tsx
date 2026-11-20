@@ -21,6 +21,7 @@ import { forgetCopies, useSavedTracks } from "@/features/downloads/store";
 import { usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 import { formatBytes } from "@/ui/format";
+import { Presence } from "@/ui/presence";
 
 // «Хранилище»: everything Cloudify keeps on this computer, how much room each
 // part takes, and a way to let each go. It drops from the account menu in the
@@ -35,7 +36,11 @@ const SUMMARY = ["storage", "summary"] as const;
 
 export function StoragePanel() {
   const open = useStorage((s) => s.open);
-  return open ? <Panel /> : null;
+  return (
+    <Presence show={open}>
+      <Panel />
+    </Presence>
+  );
 }
 
 function Row({

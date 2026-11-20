@@ -34,6 +34,7 @@ import { useLoadMore } from "@/features/search/useLoadMore";
 import { useSelection } from "@/features/selection/useSelection";
 import { useT, type Words } from "@/i18n";
 import { formatLength } from "@/ui/format";
+import { Presence, useLast } from "@/ui/presence";
 
 /** Rows a part shows before «Ещё N треков». */
 const PART_ROWS = 7;
@@ -279,6 +280,8 @@ export function DiaryPage() {
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<{ kind: "keep" | "place"; anchor: HTMLElement } | null>(null);
+  // A menu keeps drawing what it showed while it leaves.
+  const shownMenu = useLast(menu);
   const [current, setCurrent] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const scroller = useScrollRoot();
@@ -413,12 +416,16 @@ export function DiaryPage() {
         </StageActions>
         {body}
       </div>
-      {menu?.kind === "keep" && data && (
-        <KeepMenu anchor={menu.anchor} settings={data} onClose={() => setMenu(null)} />
-      )}
-      {menu?.kind === "place" && data && (
-        <PlaceMenu anchor={menu.anchor} settings={data} onClose={() => setMenu(null)} />
-      )}
+      <Presence show={menu?.kind === "keep" && Boolean(data)}>
+        {shownMenu?.kind === "keep" && data && (
+          <KeepMenu anchor={shownMenu.anchor} settings={data} onClose={() => setMenu(null)} />
+        )}
+      </Presence>
+      <Presence show={menu?.kind === "place" && Boolean(data)}>
+        {shownMenu?.kind === "place" && data && (
+          <PlaceMenu anchor={shownMenu.anchor} settings={data} onClose={() => setMenu(null)} />
+        )}
+      </Presence>
     </div>
   );
 }

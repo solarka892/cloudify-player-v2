@@ -9,6 +9,7 @@ import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
+import { Presence } from "@/ui/presence";
 
 // «Текст»: the playing song's words, rising out of the lyrics round like the
 // queue does. Synced lyrics follow the song: the line being sung is white
@@ -18,7 +19,11 @@ import { describeError } from "@/ui/errors";
 export function LyricsSheet() {
   const open = usePanels((s) => s.lyrics && !s.keys);
   const track = usePlayer(currentTrack);
-  return open ? <Sheet track={track} /> : null;
+  return (
+    <Presence show={open}>
+      <Sheet track={track} />
+    </Presence>
+  );
 }
 
 function Sheet({ track }: { track: Track | null }) {

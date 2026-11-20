@@ -19,6 +19,7 @@ import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { tr, useT } from "@/i18n";
+import { Presence, useLast } from "@/ui/presence";
 
 const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?.username ?? ""}`;
 
@@ -142,6 +143,7 @@ function CollectionView({
 function NewPlaylistButton() {
   const t = useT();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const shownAnchor = useLast(anchor);
   const open = useOpenView();
   return (
     <>
@@ -154,13 +156,15 @@ function NewPlaylistButton() {
         <Plus className="size-4" aria-hidden="true" />
         {t.playlists.newPlaylist.title}
       </button>
-      {anchor && (
-        <NewPlaylistPanel
-          anchor={anchor}
-          onClose={() => setAnchor(null)}
-          onMade={(playlist) => open({ kind: "playlist", playlist, from: "playlists" })}
-        />
-      )}
+      <Presence show={anchor !== null}>
+        {shownAnchor && (
+          <NewPlaylistPanel
+            anchor={shownAnchor}
+            onClose={() => setAnchor(null)}
+            onMade={(playlist) => open({ kind: "playlist", playlist, from: "playlists" })}
+          />
+        )}
+      </Presence>
     </>
   );
 }
