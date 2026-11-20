@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 /// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
 const SCHEMA_V2: &str = "
@@ -15,6 +15,16 @@ CREATE TABLE lyrics (
     track_id INTEGER PRIMARY KEY,
     found    TEXT,
     asked_at INTEGER NOT NULL
+) STRICT;
+";
+
+/// The library as it last came from SoundCloud (likes, playlists, followings),
+/// so it reads — and is searched — without a network.
+const SCHEMA_V3: &str = "
+CREATE TABLE mirror (
+    key      TEXT PRIMARY KEY,
+    json     TEXT NOT NULL,
+    saved_at INTEGER NOT NULL
 ) STRICT;
 ";
 
@@ -128,6 +138,12 @@ impl Stash {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V2)?;
             tx.pragma_update(None, "user_version", 2)?;
+            tx.commit()?;
+        }
+        if version < 3 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V3)?;
+            tx.pragma_update(None, "user_version", 3)?;
             tx.commit()?;
         }
         Ok(())
@@ -374,6 +390,41 @@ impl Stash {
         Ok(self.conn.execute("DELETE FROM lyrics", [])? as u64)
     }
 
+    // The library's mirror ------------------------------------------------
+
+    /// What was kept under these keys, with when; keys never kept are left out.
+    pub fn mirror(&self, keys: &[String]) -> Result<Vec<(String, Value, i64)>> {
+        let mut statement = self
+            .conn
+            .prepare_cached("SELECT json, saved_at FROM mirror WHERE key = ?1")?;
+        let mut found = Vec::new();
+        for key in keys {
+            let row = statement
+                .query_row([key], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                })
+                .optional()?;
+            if let Some((json, saved_at)) = row {
+                found.push((key.clone(), serde_json::from_str(&json)?, saved_at));
+            }
+        }
+        Ok(found)
+    }
+
+    pub fn keep_mirror(&mut self, key: &str, value: &Value, saved_at: i64) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO mirror (key, json, saved_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT (key) DO UPDATE SET json = excluded.json, saved_at = excluded.saved_at",
+            params![key, value.to_string(), saved_at],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets the whole mirror (another account signed in, or asked to).
+    pub fn forget_mirror(&mut self) -> Result<u64> {
+        Ok(self.conn.execute("DELETE FROM mirror", [])? as u64)
+    }
+
     /// How many lookups are kept, and how many found lyrics.
     pub fn lyrics_count(&self) -> Result<(u64, u64)> {
         let (all, found): (i64, i64) =
@@ -527,6 +578,21 @@ mod tests {
         assert_eq!(stash.lyrics(2).unwrap(), Some((None, 20)));
         assert_eq!(stash.lyrics_count().unwrap(), (2, 1));
         assert_eq!(stash.forget_lyrics().unwrap(), 2);
+    }
+
+    #[test]
+    fn mirrors_the_library() {
+        let mut stash = Stash::in_memory().unwrap();
+        stash
+            .keep_mirror("likes", &json!({ "pages": [1, 2] }), 5)
+            .unwrap();
+        stash
+            .keep_mirror("likes", &json!({ "pages": [3] }), 6)
+            .unwrap();
+        let found = stash.mirror(&["likes".into(), "never".into()]).unwrap();
+        assert_eq!(found, [("likes".to_owned(), json!({ "pages": [3] }), 6)]);
+        assert_eq!(stash.forget_mirror().unwrap(), 1);
+        assert!(stash.mirror(&["likes".into()]).unwrap().is_empty());
     }
 
     #[test]

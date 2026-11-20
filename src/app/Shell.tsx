@@ -13,6 +13,7 @@ import { HomePage } from "@/features/home/HomePage";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import { LibraryPage } from "@/features/library/LibraryPage";
 import { useUnlikesOnExit } from "@/features/library/likes";
+import { mirrorLibrary } from "@/features/library/mirror";
 import {
   type Opener,
   OpenerContext,
@@ -91,6 +92,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.
   useLayoutEffect(() => startResume(me.user.id), [me.user.id]);
+  // The library as it last came: shown without a network, searched offline, kept as it changes.
+  useLayoutEffect(() => mirrorLibrary(queryClient, me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.
   useEffect(() => startDiaryRecorder(), []);
   // A lost network is watched for its return; what could not load then loads by itself.

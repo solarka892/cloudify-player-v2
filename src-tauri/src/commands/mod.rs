@@ -9,6 +9,7 @@ pub mod inbox;
 pub mod library;
 pub mod links;
 pub mod lyrics;
+pub mod mirror;
 pub mod my_playlists;
 pub mod people;
 pub mod player;

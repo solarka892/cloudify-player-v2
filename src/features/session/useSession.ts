@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { forgetMirror } from "@/api/mirror";
 import {
   session,
   signInWays,
@@ -88,6 +89,8 @@ export function useSignOut() {
     mutationFn: async () => {
       await sendUnlikesNow(client);
       await signOut();
+      // The library kept for offline was this account's; the next one starts clean.
+      await forgetMirror().catch(() => 0);
     },
     onSuccess: () => {
       usePlayer.getState().stop();

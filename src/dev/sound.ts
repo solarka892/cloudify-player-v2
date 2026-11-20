@@ -81,3 +81,26 @@ export async function answerSound(
       return undefined;
   }
 }
+
+const mirrored = new Map<string, { value: unknown; savedAt: number }>();
+
+/** The mirror's commands, kept in memory in a browser tab; `undefined` for any other. */
+export function answerMirror(command: string, args: Record<string, unknown>): unknown {
+  switch (command) {
+    case "mirror_read":
+      return ((args.keys as string[]) ?? []).flatMap((key) => {
+        const kept = mirrored.get(key);
+        return kept ? [{ key, value: kept.value, savedAt: kept.savedAt }] : [];
+      });
+    case "mirror_keep":
+      mirrored.set(String(args.key), { value: args.value, savedAt: Date.now() });
+      return null;
+    case "mirror_forget": {
+      const count = mirrored.size;
+      mirrored.clear();
+      return count;
+    }
+    default:
+      return undefined;
+  }
+}
