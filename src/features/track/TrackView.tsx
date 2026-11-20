@@ -1,6 +1,7 @@
 import { Heart, Link, Pause, Play, Radio, Repeat2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Me, Track } from "@/api/types";
+import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
@@ -228,6 +229,7 @@ export function TrackView({
         >
           <Radio className="size-5" aria-hidden="true" />
         </button>
+        <DownloadButton track={track} look="page" />
         <button
           type="button"
           onClick={copyLink}

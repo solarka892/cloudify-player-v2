@@ -1,5 +1,6 @@
 import type { Me } from "@/api/types";
 import { ArtistView } from "@/features/artist/ArtistView";
+import { DownloadsView } from "@/features/downloads/DownloadsView";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import {
   type LibraryView,
@@ -81,6 +82,8 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
           return <StationsView me={me} />;
         case "history":
           return <HistoryView me={me} />;
+        case "downloads":
+          return <DownloadsView me={me} />;
       }
   }
 }

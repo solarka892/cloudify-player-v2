@@ -316,6 +316,8 @@ export function sourceWords(source: PlaySource): string {
       return "из уведомлений";
     case "messages":
       return source.title ? `из переписки с ${source.title}` : "из сообщений";
+    case "downloads":
+      return "из загрузок";
     case "other":
       return "";
   }

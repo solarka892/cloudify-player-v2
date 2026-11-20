@@ -1,4 +1,5 @@
 import type { Me } from "@/api/types";
+import { useSavedTracks } from "@/features/downloads/store";
 import {
   SECTION_NAMES,
   type SectionId,
@@ -25,6 +26,7 @@ const ORDER: SectionId[] = [
   "followings",
   "stations",
   "history",
+  "downloads",
 ];
 
 /** How much each section holds, as each list arrives. Stations and history have no count. */
@@ -36,7 +38,9 @@ export function useSectionCounts(me: Me): Partial<Record<SectionId, number | nul
   const reposts = useAllReposts();
   const followings = useAllFollowings();
   const likedAlbums = liked.items.filter((playlist) => playlist.isAlbum).length;
+  const saved = useSavedTracks().length;
   return {
+    downloads: saved > 0 ? saved : null,
     likes: likes.complete ? likes.items.length : me.user.likesCount,
     playlists:
       own.complete && liked.complete

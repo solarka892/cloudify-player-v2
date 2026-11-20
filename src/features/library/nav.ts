@@ -11,7 +11,8 @@ export type SectionId =
   | "reposts"
   | "followings"
   | "stations"
-  | "history";
+  | "history"
+  | "downloads";
 
 export const SECTION_NAMES: Record<SectionId, string> = {
   all: "Библиотека",
@@ -22,6 +23,7 @@ export const SECTION_NAMES: Record<SectionId, string> = {
   followings: "Подписки",
   stations: "Станции",
   history: "История",
+  downloads: "Загрузки",
 };
 
 /**

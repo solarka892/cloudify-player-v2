@@ -24,6 +24,7 @@ import type {
   Waveform,
 } from "@/api/types";
 import { answerDiary } from "@/dev/diary";
+import { answerDownloads } from "@/dev/downloads";
 import { answerHome, type HomePools, ROW_PLAYLISTS } from "@/dev/home";
 import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
@@ -814,6 +815,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (written !== undefined) return written;
       const kept = answerResume(command, args);
       if (kept !== undefined) return kept;
+      const saved = answerDownloads(command, args);
+      if (saved !== undefined) return saved;
       const home = answerHome(command, args, homePools);
       if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);

@@ -359,6 +359,7 @@ export interface PlaySource {
     | "feed"
     | "notifications"
     | "messages"
+    | "downloads"
     | "other";
   /** A playlist's title, the search query, the artist, who a conversation is with. */
   title: string | null;
@@ -517,4 +518,62 @@ export interface DiaryTaste {
   kept: Track[];
   /** Every artist the plays name, so what was learned can be told in names. */
   artists: { id: number; name: string }[];
+}
+
+// --- saved tracks (src-tauri/src/downloads) ------------------------------------------
+
+/** A track saved on this computer. Mirrors `downloads::Saved`. */
+export interface SavedTrack {
+  /** The track as the app showed it when it was saved. */
+  track: Track;
+  format: "m4a" | "mp3";
+  bytes: number;
+  seconds: number;
+  /** Milliseconds since 1970, UTC. */
+  addedAt: number;
+}
+
+/** Why a download stopped: the app's error kinds, plus what only saving has. */
+export interface DownloadReason {
+  kind: ErrorKind | "go-plus" | "encrypted";
+  message: string;
+}
+
+export type DownloadStatus =
+  | { kind: "queued" }
+  | { kind: "running" }
+  | { kind: "paused" }
+  | { kind: "failed"; reason: DownloadReason };
+
+/** A download not finished yet. Mirrors `downloads::JobView`. */
+export interface DownloadJob {
+  track: Track;
+  status: DownloadStatus;
+  /** 0…1. */
+  progress: number;
+}
+
+/** What changed, as the `downloads` event says. Mirrors `downloads::Event`. */
+export type DownloadEvent =
+  | { kind: "job"; job: DownloadJob }
+  | { kind: "saved"; saved: SavedTrack }
+  | { kind: "gone"; trackId: number };
+
+export interface DownloadsListing {
+  /** Newest first. */
+  saved: SavedTrack[];
+  /** In the order they were asked for. */
+  jobs: DownloadJob[];
+}
+
+/** What became of a request to save some tracks. */
+export interface DownloadAsked {
+  queued: number;
+  already: number;
+  refused: { trackId: number; reason: DownloadReason }[];
+}
+
+export interface DownloadsSize {
+  tracks: number;
+  bytes: number;
 }

@@ -1,7 +1,9 @@
 import type Hls from "hls.js";
+import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
 import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
+import { savedCopy } from "@/features/downloads/store";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
@@ -31,6 +33,8 @@ export function startAudioEngine(): () => void {
   /** Each load gets a number; an answer for an older one is dropped. */
   let loadToken = 0;
   let failures = 0;
+  /** The element plays the track's saved copy, not its stream. */
+  let fromCopy = false;
   const media = "mediaSession" in navigator ? navigator.mediaSession : null;
   const state = () => usePlayer.getState();
   const keyOf = (s: State) => `${s.loadId}:${currentTrack(s)?.id ?? "-"}`;
@@ -149,14 +153,32 @@ export function startAudioEngine(): () => void {
     }
   };
 
-  const load = async (track: Track, key: string, startAt: number) => {
+  /**
+   * Loads a track: its saved copy when there is one (no network needed), or
+   * its stream, resolved now. `copy: false` skips the copy (it failed to read).
+   */
+  const load = async (track: Track, key: string, startAt: number, copy = true) => {
     empty();
     const token = loadToken;
     loadedKey = key;
+    fromCopy = false;
     state().report({ buffering: true, position: startAt });
     try {
-      const source = await resolveStream(track.id);
-      requestSucceeded();
+      const saved = copy ? savedCopy(track.id) : null;
+      const local = saved ? savedTrackUrl(track.id) : null;
+      let source: Stream;
+      if (saved && local) {
+        source = {
+          url: local,
+          protocol: "progressive",
+          mimeType: saved.format === "mp3" ? "audio/mpeg" : "audio/mp4",
+          preview: false,
+        };
+        fromCopy = true;
+      } else {
+        source = await resolveStream(track.id);
+        requestSucceeded();
+      }
       if (token !== loadToken) return;
       await attach(source);
       if (token !== loadToken) return;
@@ -243,6 +265,13 @@ export function startAudioEngine(): () => void {
       () => {
         // Emptying the element is not a failure; only a real source failing is.
         if (!loadedKey || (!audio.currentSrc && !hls)) return;
+        const s = state();
+        const track = currentTrack(s);
+        if (fromCopy && track && loadedKey === keyOf(s)) {
+          // The saved copy would not read (deleted behind the app's back): stream it instead.
+          void load(track, loadedKey, audio.currentTime || s.position, false);
+          return;
+        }
         fail(new ApiError("not-available", audio.error?.message || "the audio failed to load"));
       },
     ],

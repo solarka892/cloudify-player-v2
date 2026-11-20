@@ -1,23 +1,37 @@
 import {
+  ArrowDownToLine,
   AudioLines,
+  CircleX,
   Link,
   ListPlus,
   ListStart,
   type LucideIcon,
+  Pause,
   Radio,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Track } from "@/api/types";
+import { neverSaved } from "@/features/downloads/DownloadButton";
+import {
+  cancelTrack,
+  canRetry,
+  forgetCopies,
+  pauseTrack,
+  resumeTrack,
+  saveTracks,
+  useDownloadState,
+} from "@/features/downloads/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 
 const WIDTH = 240;
-/** The menu's height with its six items, to decide whether it opens up or down. */
-const HEIGHT = 272;
+/** The menu's height with its items, to decide whether it opens up or down. */
+const HEIGHT = 352;
 
 function Item({
   icon: Icon,
@@ -66,6 +80,8 @@ export function TrackMenu({
   const say = usePlayer((s) => s.say);
   // «Добавить в плейлист…» turns the menu into the list of your playlists.
   const [picking, setPicking] = useState(false);
+  const download = useDownloadState(track.id);
+  const never = neverSaved(track);
 
   useEffect(() => {
     if (picking) return;
@@ -126,6 +142,35 @@ export function TrackMenu({
       <Item icon={ListPlus} onClick={() => setPicking(true)}>
         Добавить в плейлист…
       </Item>
+      {download.kind === "saved" ? (
+        <Item icon={Trash2} onClick={done(() => forgetCopies([track]))}>
+          Удалить скачанное
+        </Item>
+      ) : download.kind === "running" || download.kind === "queued" ? (
+        <Item icon={Pause} onClick={done(() => pauseTrack(track.id))}>
+          {download.kind === "running"
+            ? `Пауза · скачано ${Math.round(download.progress * 100)} %`
+            : "Пауза · ждёт очереди"}
+        </Item>
+      ) : download.kind === "paused" ||
+        (download.kind === "failed" && canRetry(download.reason)) ? (
+        <Item icon={ArrowDownToLine} onClick={done(() => resumeTrack(track.id))}>
+          {download.kind === "paused" ? "Продолжить загрузку" : "Скачать снова"}
+        </Item>
+      ) : (
+        <Item
+          icon={ArrowDownToLine}
+          disabled={never !== null || download.kind === "failed"}
+          onClick={done(() => void saveTracks([track]))}
+        >
+          {never ?? "Скачать"}
+        </Item>
+      )}
+      {download.kind !== "none" && download.kind !== "saved" && (
+        <Item icon={CircleX} onClick={done(() => cancelTrack(track.id))}>
+          Отменить загрузку
+        </Item>
+      )}
       <Item icon={Radio} onClick={done(() => void playRadio(track))}>
         Радио по треку
       </Item>

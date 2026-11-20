@@ -36,7 +36,9 @@ export type QueueSource =
   /** The tracks the notifications are about, newest first. */
   | { kind: "notifications" }
   /** The tracks sent in a conversation; the title is who it is with. */
-  | { kind: "messages"; title: string };
+  | { kind: "messages"; title: string }
+  /** The tracks saved on this computer. */
+  | { kind: "downloads" };
 
 export type SkipReason = "skip" | "dislike" | "ended" | "unavailable";
 
@@ -197,6 +199,8 @@ function orderOf(source: QueueSource | null): string {
       return "уведомлений";
     case "messages":
       return "переписки";
+    case "downloads":
+      return "загрузок";
     default:
       return "списка";
   }

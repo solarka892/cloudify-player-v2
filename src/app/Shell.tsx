@@ -7,6 +7,7 @@ import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
+import { startDownloads } from "@/features/downloads/store";
 import { HomePage } from "@/features/home/HomePage";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import { LibraryPage } from "@/features/library/LibraryPage";
@@ -70,6 +71,8 @@ export function Shell({ me }: { me: Me }) {
   }, []);
 
   useEffect(() => startAudioEngine(), []);
+  // Saved tracks and the download queue: the picture once, then every change.
+  useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.
   useLayoutEffect(() => startResume(me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.

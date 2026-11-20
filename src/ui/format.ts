@@ -83,3 +83,17 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} ч назад`;
   return shortDate(iso, now);
 }
+
+/** A size on disk the Russian way: «340 МБ», «1,2 ГБ». */
+export function formatBytes(bytes: number): string {
+  const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"] as const;
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const digits = value >= 10 || unit === 0 ? 0 : 1;
+  const shown = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(value);
+  return `${shown} ${units[unit]}`;
+}

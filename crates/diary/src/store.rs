@@ -92,6 +92,8 @@ pub enum SourceKind {
     Notifications,
     /// The tracks sent in a conversation; the title is who it is with.
     Messages,
+    /// The tracks saved on this computer («Загрузки»).
+    Downloads,
     /// A kind this version does not know (written by a newer one).
     #[serde(other)]
     Other,
@@ -113,6 +115,7 @@ impl SourceKind {
             Self::Feed => "feed",
             Self::Notifications => "notifications",
             Self::Messages => "messages",
+            Self::Downloads => "downloads",
             Self::Other => "other",
         }
     }
@@ -1166,7 +1169,11 @@ mod tests {
             SourceKind::Feed
         );
         // The inbox's kinds read back as themselves.
-        for kind in [SourceKind::Notifications, SourceKind::Messages] {
+        for kind in [
+            SourceKind::Notifications,
+            SourceKind::Messages,
+            SourceKind::Downloads,
+        ] {
             assert_eq!(SourceKind::parse(kind.as_str()), kind);
         }
     }

@@ -1,0 +1,317 @@
+import { ArrowDownToLine, CircleArrowDown, Pause, Trash2, TriangleAlert } from "lucide-react";
+import type { Track } from "@/api/types";
+import {
+  canRetry,
+  type DownloadState,
+  forgetCopies,
+  pauseTrack,
+  reasonWords,
+  resumeTrack,
+  saveTracks,
+  useDownloadState,
+  useDownloads,
+} from "@/features/downloads/store";
+import { canPlay } from "@/features/selection/engine";
+import { formatCount } from "@/ui/format";
+
+/** Why a track can never be saved, if it cannot. */
+export function neverSaved(track: Track): string | null {
+  if (track.access.goPlus || track.access.preview) return "Go+ не скачивается";
+  if (!canPlay(track)) return "Этот трек здесь не играет — скачать его нельзя";
+  return null;
+}
+
+/** What a press does, said in the button's title. */
+function titleOf(state: DownloadState): string {
+  switch (state.kind) {
+    case "none":
+      return "Скачать — будет играть без интернета";
+    case "queued":
+      return "Ждёт своей очереди — нажми, чтобы поставить на паузу";
+    case "running":
+      return `Скачивается · ${Math.round(state.progress * 100)} % — нажми, чтобы поставить на паузу`;
+    case "paused":
+      return `На паузе · ${Math.round(state.progress * 100)} % — нажми, чтобы продолжить`;
+    case "failed":
+      return canRetry(state.reason)
+        ? `${reasonWords(state.reason)}. Нажми, чтобы попробовать снова`
+        : reasonWords(state.reason);
+    case "saved":
+      return "Скачано — играет без интернета. Нажми, чтобы удалить копию";
+  }
+}
+
+export function pressDownload(track: Track, state: DownloadState) {
+  switch (state.kind) {
+    case "none":
+      void saveTracks([track]);
+      return;
+    case "queued":
+    case "running":
+      pauseTrack(track.id);
+      return;
+    case "paused":
+      resumeTrack(track.id);
+      return;
+    case "failed":
+      if (canRetry(state.reason)) resumeTrack(track.id);
+      return;
+    case "saved":
+      forgetCopies([track]);
+  }
+}
+
+/** How far a download got: a thin ring that fills in the music's colour. */
+export function Ring({
+  progress,
+  size,
+  quiet = false,
+}: {
+  progress: number;
+  size: number;
+  /** Paused: the filled part in white, not the music's colour. */
+  quiet?: boolean;
+}) {
+  const stroke = Math.max(2, size / 12);
+  const radius = (size - stroke) / 2;
+  const length = 2 * Math.PI * radius;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden="true"
+      className="absolute inset-0 m-auto -rotate-90"
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        strokeWidth={stroke}
+        className="stroke-white/[0.16]"
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={length}
+        strokeDashoffset={length * (1 - Math.max(0.02, Math.min(1, progress)))}
+        className={`transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none ${quiet ? "stroke-white/45" : "stroke-glow-1"}`}
+      />
+    </svg>
+  );
+}
+
+/** The glyph inside the button, for every state; `hover` is the group that swaps it on pointing. */
+function Glyph({ state, icon, ring }: { state: DownloadState; icon: string; ring: number }) {
+  switch (state.kind) {
+    case "none":
+      return <ArrowDownToLine className={icon} aria-hidden="true" />;
+    case "queued":
+      return (
+        <>
+          <Ring progress={0} size={ring} />
+          <ArrowDownToLine className={`${icon} scale-75 opacity-60`} aria-hidden="true" />
+        </>
+      );
+    case "running":
+      return (
+        <>
+          <Ring progress={state.progress} size={ring} />
+          <span
+            aria-hidden="true"
+            className="font-extrabold text-[9.5px] text-fg tabular-nums leading-none group-hover/dl:hidden group-focus-visible/dl:hidden"
+          >
+            {Math.round(state.progress * 100)}
+          </span>
+          <Pause
+            className="hidden size-3 fill-current stroke-none group-hover/dl:block group-focus-visible/dl:block"
+            aria-hidden="true"
+          />
+        </>
+      );
+    case "paused":
+      return (
+        <>
+          <Ring progress={state.progress} size={ring} quiet />
+          <ArrowDownToLine className={`${icon} scale-75`} aria-hidden="true" />
+        </>
+      );
+    case "failed":
+      return <TriangleAlert className={`${icon} text-glow-1`} aria-hidden="true" />;
+    case "saved":
+      return (
+        <>
+          <CircleArrowDown
+            className={`${icon} fill-glow-1 text-ink group-hover/dl:hidden group-focus-visible/dl:hidden`}
+            aria-hidden="true"
+          />
+          <Trash2
+            className={`${icon} hidden group-hover/dl:block group-focus-visible/dl:block`}
+            aria-hidden="true"
+          />
+        </>
+      );
+  }
+}
+
+/** Whether the button should stay in sight without pointing at the row: something is going on. */
+export function isBusy(state: DownloadState): boolean {
+  return state.kind !== "none";
+}
+
+const LOOKS = {
+  /** In a row, beside the heart: a bare 32 px round. */
+  row: {
+    button:
+      "pointer-events-auto relative grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-white/[0.08] hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent",
+    icon: "size-[18px]",
+    ring: 26,
+  },
+  /** Over a cover, beside its heart and «…»: deep smoke with the rim. */
+  tile: {
+    button:
+      "relative grid size-9 place-content-center rounded-full bg-[rgb(10_10_12/0.72)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.9)] disabled:opacity-50",
+    icon: "size-[18px]",
+    ring: 28,
+  },
+  /** Among a page's 54 px rounds on the light. */
+  page: {
+    button:
+      "relative grid size-[54px] place-content-center rounded-full bg-[rgb(10_10_12/0.62)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-[rgb(40_40_46/0.72)] active:scale-[0.97] disabled:opacity-50",
+    icon: "size-[22px]",
+    ring: 38,
+  },
+} as const;
+
+/** One track's download, in every state, as a round that does the next sensible thing. */
+export function DownloadButton({
+  track,
+  look,
+  className = "",
+}: {
+  track: Track;
+  look: keyof typeof LOOKS;
+  className?: string;
+}) {
+  const state = useDownloadState(track.id);
+  const never = neverSaved(track);
+  const { button, icon, ring } = LOOKS[look];
+  const title = never && state.kind === "none" ? never : titleOf(state);
+  const stuck = state.kind === "failed" && !canRetry(state.reason);
+  return (
+    <button
+      type="button"
+      disabled={(never !== null && state.kind === "none") || stuck}
+      onClick={() => pressDownload(track, state)}
+      aria-label={`${title}: ${track.title}`}
+      title={title}
+      className={`group/dl ${button} ${className}`}
+    >
+      <Glyph state={state} icon={icon} ring={ring} />
+    </button>
+  );
+}
+
+/**
+ * A whole list's download (a playlist, an album), as one round among the
+ * page's: «Скачать» while nothing is saved, a ring while it comes in (a press
+ * pauses it), the music's colour once every track that can be saved is.
+ */
+export function ListDownloadButton({
+  tracks,
+  what,
+  ready,
+}: {
+  tracks: readonly Track[];
+  /** «из «Ночной плейлист»», for the player's notice. */
+  what: string;
+  /** Every track of the list is in (a playlist pages in the background). */
+  ready: boolean;
+}) {
+  const saved = useDownloads((s) => s.saved);
+  const jobs = useDownloads((s) => s.jobs);
+  const leaving = useDownloads((s) => s.leaving);
+  const savable = tracks.filter((track) => neverSaved(track) === null);
+  let have = 0;
+  let coming = 0;
+  let going = 0;
+  const active: number[] = [];
+  for (const track of savable) {
+    if (saved.has(track.id) && !leaving.has(track.id)) {
+      have += 1;
+      continue;
+    }
+    const job = jobs.get(track.id);
+    if (job && (job.status.kind === "running" || job.status.kind === "queued")) {
+      coming += job.progress;
+      going += 1;
+      active.push(track.id);
+    }
+  }
+  const all = savable.length > 0 && have === savable.length;
+  const progress = savable.length > 0 ? (have + coming) / savable.length : 0;
+  const { button, icon, ring } = LOOKS.page;
+  const title = !ready
+    ? "Список ещё загружается"
+    : savable.length === 0
+      ? "Здесь нечего скачать: только Go+ или то, что здесь не играет"
+      : all
+        ? "Всё скачано — играет без интернета. Нажми, чтобы удалить копии"
+        : going > 0
+          ? `Скачивается · ${Math.round(progress * 100)} % — нажми, чтобы поставить на паузу`
+          : have > 0
+            ? `Скачано ${formatCount(have)} из ${formatCount(savable.length)} — скачать остальное`
+            : "Скачать — будет играть без интернета";
+  const press = () => {
+    if (all) forgetCopies(savable.filter((track) => saved.has(track.id)));
+    else if (going > 0) for (const id of active) pauseTrack(id);
+    else void saveTracks(tracks, what);
+  };
+  return (
+    <button
+      type="button"
+      disabled={!ready || savable.length === 0}
+      onClick={press}
+      aria-label={title}
+      title={title}
+      className={`group/dl ${button}`}
+    >
+      {all ? (
+        <>
+          <CircleArrowDown
+            className={`${icon} fill-glow-1 text-ink group-hover/dl:hidden group-focus-visible/dl:hidden`}
+            aria-hidden="true"
+          />
+          <Trash2
+            className={`${icon} hidden group-hover/dl:block group-focus-visible/dl:block`}
+            aria-hidden="true"
+          />
+        </>
+      ) : going > 0 ? (
+        <>
+          <Ring progress={progress} size={ring} />
+          <span
+            aria-hidden="true"
+            className="font-extrabold text-[11px] tabular-nums leading-none group-hover/dl:hidden"
+          >
+            {Math.round(progress * 100)}
+          </span>
+          <Pause
+            className="hidden size-4 fill-current stroke-none group-hover/dl:block"
+            aria-hidden="true"
+          />
+        </>
+      ) : (
+        <>
+          {have > 0 && <Ring progress={progress} size={ring} quiet />}
+          <ArrowDownToLine className={have > 0 ? `${icon} scale-90` : icon} aria-hidden="true" />
+        </>
+      )}
+    </button>
+  );
+}

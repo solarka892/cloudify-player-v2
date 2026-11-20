@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { artworkUrl } from "@/ui/artworkUrl";
 import {
   formatAgo,
+  formatBytes,
   formatCount,
   formatLength,
   formatSeconds,
@@ -16,6 +17,14 @@ describe("format", () => {
     expect(formatSeconds(246.9)).toBe("4:06");
     expect(formatSeconds(3753)).toBe("1:02:33");
     expect(formatSeconds(Number.NaN)).toBe("0:00");
+  });
+
+  it("writes sizes on disk", () => {
+    expect(formatBytes(0)).toBe("0 Б");
+    expect(formatBytes(512)).toBe("512 Б");
+    expect(formatBytes(5 * 1024 * 1024)).toBe("5 МБ");
+    expect(formatBytes(340 * 1024 * 1024)).toBe("340 МБ");
+    expect(formatBytes(1.24 * 1024 ** 3)).toBe("1,2 ГБ");
   });
 
   it("groups thousands the Russian way", () => {

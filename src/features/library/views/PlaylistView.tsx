@@ -2,6 +2,7 @@ import { Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-reac
 import { useMemo, useRef, useState } from "react";
 import { isSystemPlaylist } from "@/api/home";
 import type { Me, Playlist } from "@/api/types";
+import { ListDownloadButton } from "@/features/downloads/DownloadButton";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpener } from "@/features/library/nav";
 import { playInOrder, playlistSource, playShuffled, trackText } from "@/features/library/play";
@@ -125,6 +126,11 @@ export function PlaylistView({
         >
           <Shuffle className="size-5" aria-hidden="true" />
         </button>
+        <ListDownloadButton
+          tracks={tracks}
+          what={`из «${playlist.title}»`}
+          ready={full.data !== undefined}
+        />
         {/* Your own playlist is yours already: a heart and a repost are for someone else's. */}
         {!mine && !system && (
           <>

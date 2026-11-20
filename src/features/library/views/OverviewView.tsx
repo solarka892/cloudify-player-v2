@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import type { Me, Playlist, Track, TrackOrPlaylist } from "@/api/types";
+import { useSavedTracks } from "@/features/downloads/store";
 import { useSectionCounts } from "@/features/library/Chips";
 import { CoverWall } from "@/features/library/CoverWall";
 import { makeFilter, queryWords } from "@/features/library/filter";
@@ -60,6 +61,8 @@ export function OverviewView({ me }: { me: Me }) {
   );
   const repostTracks = useMemo(() => reposts.items.filter(isTrack), [reposts.items]);
   const recent = useMemo(() => plays.items.map((play) => play.track), [plays.items]);
+  const saved = useSavedTracks();
+  const savedTracks = useMemo(() => saved.map((one) => one.track), [saved]);
   const stations = useMemo(() => topArtists(likeTracks, 24), [likeTracks]);
   // A shelf SoundCloud did not fill keeps its place, as quiet frames: nothing jumps.
   const failedPlaylists = playlists.length === 0 ? (own.error ?? liked.error) : null;
@@ -326,6 +329,22 @@ export function OverviewView({ me }: { me: Me }) {
                   onPlay={(track: Track) => playInOrder(recent, { kind: "history" }, track)}
                 />
               )}
+            </Shelf>
+          )}
+          {/* Saved music: there only once something is saved, and it plays without a network. */}
+          {savedTracks.length > 0 && (
+            <Shelf
+              id="shelf-downloads"
+              title="Загрузки"
+              count={count("downloads")}
+              onOpen={() => openSection("downloads")}
+            >
+              <CoverRow
+                tracks={savedTracks}
+                label="Скачанные треки"
+                source={{ kind: "downloads" }}
+                onPlay={(track: Track) => playInOrder(savedTracks, { kind: "downloads" }, track)}
+              />
             </Shelf>
           )}
         </>

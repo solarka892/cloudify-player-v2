@@ -3,6 +3,8 @@ import { Ellipsis, Heart, Pause, Play } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import { DownloadButton, isBusy } from "@/features/downloads/DownloadButton";
+import { useDownloadState } from "@/features/downloads/store";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { beat } from "@/features/library/motion";
@@ -67,6 +69,8 @@ export function TrackRow({
   const off = !canPlay(track);
   const artist = track.user;
   const cell = "font-bold text-[12.5px] text-fg-faint tabular-nums";
+  // A saved or downloading track keeps its round in sight, as a liked one keeps its heart.
+  const saving = isBusy(useDownloadState(track.id));
 
   return (
     <div
@@ -142,8 +146,9 @@ export function TrackRow({
       )}
       <span className="relative flex shrink-0 items-center gap-0.5">
         <span
-          className={`flex gap-0.5 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 ${menu || liked ? "opacity-100" : "opacity-0"}`}
+          className={`flex gap-0.5 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 ${menu || liked || saving ? "opacity-100" : "opacity-0"}`}
         >
+          <DownloadButton track={track} look="row" />
           <button
             type="button"
             onClick={(event) => {

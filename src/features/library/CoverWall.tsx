@@ -1,8 +1,18 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { AudioLines, Ellipsis, Heart, Pause, Play } from "lucide-react";
+import {
+  AudioLines,
+  CircleArrowDown,
+  Ellipsis,
+  Heart,
+  Pause,
+  Play,
+  TriangleAlert,
+} from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import { DownloadButton, Ring } from "@/features/downloads/DownloadButton";
+import { useDownloadState } from "@/features/downloads/store";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { beat, keysOf, type Place, useCoverMotion } from "@/features/library/motion";
@@ -51,6 +61,7 @@ export function TrackTile({
   const artist = track.user;
   const round =
     "grid size-9 place-content-center rounded-full bg-[rgb(10_10_12/0.72)] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:bg-[rgb(40_40_46/0.9)]";
+  const download = useDownloadState(track.id);
 
   return (
     <div className="group/tile">
@@ -95,6 +106,21 @@ export function TrackTile({
             Go+ · 30 с
           </span>
         )}
+        {/* Saved or on its way: a small mark in the corner, always in sight (Go+, which owns that corner, is never saved). */}
+        {download.kind !== "none" && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 left-2 grid size-7 place-content-center rounded-full bg-black/60 text-white"
+          >
+            {download.kind === "saved" ? (
+              <CircleArrowDown className="size-4 fill-glow-1 text-ink" />
+            ) : download.kind === "failed" ? (
+              <TriangleAlert className="size-3.5 text-glow-1" />
+            ) : (
+              <Ring progress={download.progress} size={20} quiet={download.kind !== "running"} />
+            )}
+          </span>
+        )}
         {isNow && (
           <span className="pointer-events-none absolute top-2 right-2 grid size-7 place-content-center rounded-full bg-black/60 text-glow-1">
             <AudioLines className={`size-4 ${playing ? "" : "opacity-60"}`} aria-hidden="true" />
@@ -103,6 +129,7 @@ export function TrackTile({
         <div
           className={`absolute right-2 bottom-2 flex gap-1.5 transition-[opacity,translate] duration-150 group-focus-within/tile:translate-y-0 group-focus-within/tile:opacity-100 group-hover/tile:translate-y-0 group-hover/tile:opacity-100 ${menu ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
         >
+          <DownloadButton track={track} look="tile" />
           <button
             type="button"
             onClick={(event) => {

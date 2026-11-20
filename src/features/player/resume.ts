@@ -178,7 +178,15 @@ export function isTrack(value: unknown): value is Track {
   );
 }
 
-const BARE_SOURCES = new Set(["selection", "likes", "history", "reposts", "feed", "notifications"]);
+const BARE_SOURCES = new Set([
+  "selection",
+  "likes",
+  "history",
+  "reposts",
+  "feed",
+  "notifications",
+  "downloads",
+]);
 const TITLED_SOURCES = new Set(["artist", "station", "search", "diary", "messages"]);
 
 /** Whether a kept source is one this player knows; an unknown one is simply left unnamed. */
