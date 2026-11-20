@@ -19,6 +19,7 @@ import { type ArtistFact, sayMix, sourceRows, whatItKnows } from "@/features/sel
 import { LEARNING_PLAYS, type Pick, SIDE, type SourceId } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MixSlider } from "@/features/selection/MixSlider";
+import { MomentBlock } from "@/features/selection/MomentBlock";
 import { balanceOf, setBalance, takeBack, useSelectionSession } from "@/features/selection/session";
 import { useSelectionSettings, WEIGHTS } from "@/features/selection/settings";
 import { useSelection } from "@/features/selection/useSelection";
@@ -118,6 +119,7 @@ function Desk() {
         <Sources />
         <Known />
       </div>
+      <MomentBlock />
     </section>
   );
 }

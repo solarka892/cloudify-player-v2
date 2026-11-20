@@ -175,6 +175,13 @@ const OUTCOME_CODE: Record<PlayOutcome, number> = {
   stopped: 4,
 };
 
+/** The packed setting a dev play would have: its part of the day, and whether the selection played it. */
+function devCtx(at: number, fromSelection: boolean): number {
+  const hour = new Date(at).getHours();
+  const part = hour < 6 ? 0 : hour < 12 ? 1 : hour < 18 ? 2 : 3;
+  return part | (fromSelection ? 1 << 11 : 0);
+}
+
 /** «Подборка»'s view of the diary, as Rust works it out (roughly: the windows by days). */
 function taste(now: number): DiaryTaste {
   const closed = plays
@@ -189,6 +196,7 @@ function taste(now: number): DiaryTaste {
     Math.floor(p.positionMs / 1000),
     Math.floor(p.durationMs / 1000),
     (p.liked ? 1 : 0) | (p.more ? 2 : 0) | (p.added ? 4 : 0),
+    devCtx(p.startedAt, p.source.kind === "selection"),
   ]);
   const sentAway = new Set(closed.filter((p) => p.outcome === "rejected").map((p) => p.track.id));
   const heardOut = closed.filter(

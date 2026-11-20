@@ -22,6 +22,13 @@ export interface StartPlay {
   added: boolean;
   /** Where in the track the sound began. */
   fromMs: number;
+  /** What the person chose that the play's setting keeps (none in older callers). */
+  extra?: {
+    activity: string | null;
+    weather: { kind: string; temp: number } | null;
+    mood: { hard: number; dark: number } | null;
+    context: boolean | null;
+  };
 }
 
 /** Writes down a play that has just started sounding; resolves to its id. */

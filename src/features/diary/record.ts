@@ -16,6 +16,7 @@ import {
 } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { playExtra } from "@/features/selection/context";
 
 // The listening diary's pen. It watches the player and tells the diary (a file
 // Rust keeps on this computer) about every play: when its sound started and
@@ -213,8 +214,10 @@ export function startDiaryRecorder(clock: () => number = Date.now): () => void {
     p.started = true;
     p.savedAt = clock();
     const fromMs = Math.round(from * 1000);
+    // The moment as it was when the sound started: what you were doing, the weather, the mood.
+    const extra = playExtra(clock(), p.source.kind === "selection");
     later(async () => {
-      p.id = await diaryStart({ track: p.track, source: p.source, added: p.added, fromMs });
+      p.id = await diaryStart({ track: p.track, source: p.source, added: p.added, fromMs, extra });
       if (p.liked !== null) await diaryLiked(p.id, p.liked);
       if (p.more !== null) await diaryMore(p.id, p.more);
     });

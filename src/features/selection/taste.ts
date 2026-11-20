@@ -23,6 +23,8 @@ export type PlayRow = readonly [
   positionS: number,
   durationS: number,
   flags: number,
+  /** Part of the day, activity, weather and the check's flags (`CTX`); missing in older rows. */
+  ctx?: number,
 ];
 
 /** Leaving a track this early says "not for me"; the selection already treats 30 s that way. */

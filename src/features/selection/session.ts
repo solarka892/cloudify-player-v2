@@ -41,6 +41,8 @@ export interface BaseInput {
   pools: SelectionInput["pools"];
   taste: SelectionInput["taste"];
   sounds?: SelectionInput["sounds"];
+  moment?: SelectionInput["moment"];
+  momentTaste?: SelectionInput["momentTaste"];
 }
 
 /** How long a SoundCloud list stays fresh for the selection. */
@@ -308,6 +310,11 @@ export function resumeSelection(saved: unknown, tracks: readonly Track[]): Queue
 /** A new mood: a playing selection keeps its track and changes what follows. */
 export function chooseMood(mood: MoodId) {
   useSelectionSession.setState({ mood });
+  rebuild();
+}
+
+/** What you are doing or the mood sliders changed: what comes next is picked again. */
+export function momentChanged() {
   rebuild();
 }
 

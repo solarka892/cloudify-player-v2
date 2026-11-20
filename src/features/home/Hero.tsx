@@ -1,10 +1,11 @@
 import { Pause, Play, SkipForward, SlidersHorizontal, ThumbsDown } from "lucide-react";
 import { ApiError } from "@/api/invoke";
 import type { Me } from "@/api/types";
-import { useOpener } from "@/features/library/nav";
+import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
+import { ACTIVITIES, useMoment } from "@/features/selection/context";
 import { LEARNING_PLAYS } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MOODS, moodById } from "@/features/selection/moods";
@@ -48,11 +49,23 @@ export function Hero({ me }: { me: Me }) {
   const nowPlaying = usePlayer(currentTrack);
   const mood = moodById(selection.mood);
   const shown = active ? nowPlaying : selection.preview;
-  const open = useOpener();
   const loudness = useLoudness(nowPlaying ?? shown);
   const dancing = useSound((s) => s.settings.dancing);
   const likes = me.user.likesCount;
   const deskOpen = usePanels((s) => s.desk);
+  const activity = useMoment((s) => s.activity);
+  const hard = useMoment((s) => (s.hard ? s.hard.value : 0));
+  const dark = useMoment((s) => (s.dark ? s.dark.value : 0));
+  const momentSet = activity !== null || hard !== 0 || dark !== 0;
+  const momentLabel = momentSet
+    ? [
+        activity ? ACTIVITIES.find((one) => one.id === activity)?.name : null,
+        hard !== 0 ? (hard > 0 ? "жёстче" : "спокойнее") : null,
+        dark !== 0 ? (dark > 0 ? "темнее" : "светлее") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Настроение…";
 
   let line =
     selection.mood === "usual"
@@ -63,9 +76,11 @@ export function Hero({ me }: { me: Me }) {
     line =
       selection.mood === "usual" || selection.mood === "fav"
         ? "Пока не из чего собрать: поставь пару лайков на SoundCloud — и подборка появится."
-        : active
-          ? "Такого не нашлось среди твоих лайков и похожих треков — подборка играет как раньше."
-          : "Не нашлось такого среди твоих лайков и похожих треков. Попробуй другое настроение.";
+        : activity === "running" || activity === "sleep"
+          ? `Для «${ACTIVITIES.find((one) => one.id === activity)?.name}» нужны треки с измеренным темпом и громкостью — пока таких мало. Приложение меряет каждый трек, который играет.`
+          : active
+            ? "Такого не нашлось среди твоих лайков и похожих треков — подборка играет как раньше."
+            : "Не нашлось такого среди твоих лайков и похожих треков. Попробуй другое настроение.";
   }
 
   const ready = selection.status === "ready";
@@ -158,7 +173,11 @@ export function Hero({ me }: { me: Me }) {
           </div>
           <fieldset className="mt-[22px] flex flex-wrap items-center gap-2">
             <legend className="sr-only">Настроение подборки</legend>
-            {MOODS.map((option) => (
+            {MOODS.filter(
+              // «Бодрее» and «Спокойнее» gave way to the mood sliders; one chosen elsewhere still shows.
+              (option) =>
+                (option.id !== "up" && option.id !== "calm") || option.id === selection.mood,
+            ).map((option) => (
               <button
                 key={option.id}
                 type="button"
@@ -169,6 +188,16 @@ export function Hero({ me }: { me: Me }) {
                 {option.label}
               </button>
             ))}
+            <button
+              type="button"
+              data-desk-toggle
+              onClick={() => usePanels.getState().showDesk(true)}
+              aria-pressed={momentSet}
+              title="Настроение и чем занят — в «Настроить подборку»"
+              className="h-9 rounded-full bg-[rgb(10_10_12/0.66)] px-[15px] font-bold text-white/90 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition-colors duration-150 hover:text-white aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-none"
+            >
+              {momentLabel}
+            </button>
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
         </div>
@@ -185,18 +214,22 @@ export function Hero({ me }: { me: Me }) {
           )}
           <figcaption className="mt-4 min-h-[44px]">
             {shown && (
-              <>
-                <b className="block truncate font-bold text-[19px] leading-tight">{shown.title}</b>
-                {shown.user && (
-                  <button
-                    type="button"
-                    onClick={() => shown.user && open.artist(shown.user)}
-                    className="block max-w-full truncate font-bold text-fg-muted rounded text-left transition-colors duration-150 hover:text-fg"
-                  >
-                    {shown.user.username}
-                  </button>
+              <Shown track={shown}>
+                {(name) => (
+                  <>
+                    <b className="block truncate font-bold text-[19px] leading-tight">
+                      {name.title}
+                    </b>
+                    {shown.user && (
+                      <ArtistName
+                        track={shown}
+                        name={name}
+                        className="block max-w-full truncate rounded text-left font-bold text-fg-muted transition-colors duration-150 hover:text-fg"
+                      />
+                    )}
+                  </>
                 )}
-              </>
+              </Shown>
             )}
           </figcaption>
         </figure>

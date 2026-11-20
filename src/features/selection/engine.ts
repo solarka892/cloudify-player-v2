@@ -1,5 +1,13 @@
 import type { Track } from "@/api/types";
 import { shuffled } from "@/features/library/shuffle";
+import {
+  fitsActivity,
+  type Moment,
+  type MomentTaste,
+  momentLean,
+  soundMoodLean,
+  strictActivity,
+} from "@/features/selection/context";
 import { isCalm, isUpbeat, type MoodId } from "@/features/selection/moods";
 import { placeOf, random } from "@/features/selection/random";
 import {
@@ -164,6 +172,10 @@ export interface SelectionInput {
   before?: readonly Track[] | undefined;
   /** How tracks sound, where it was measured: moods judge by it, a learned selection leans by it. */
   sounds?: Sounds | undefined;
+  /** The moment: part of the day, what you are doing, the weather, the mood sliders. */
+  moment?: Moment | undefined;
+  /** The diary's plays at moments like this one. */
+  momentTaste?: MomentTaste | null | undefined;
 }
 
 export interface SourceCount {
@@ -211,6 +223,8 @@ const SOUND_SHARE = 0.6;
 /** A lean by sound this strong is worth saying in the «почему» line. */
 const SOUND_SAYS = 0.25;
 const NO_SOUNDS: Sounds = new Map();
+/** How much heard-out-at-times-like-this leans, against a track's own record (1). */
+const MOMENT_SHARE = 0.7;
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -254,6 +268,7 @@ export function select(input: SelectionInput): Selection {
   const cold = learned === 0 && steers.length === 0;
   const sounds = input.sounds ?? NO_SOUNDS;
   const heard = soundTaste(taste, sounds);
+  const moment = input.moment;
   const exclude = input.exclude ?? NONE;
   const on = (source: SourceId) => settings.sources[source].on;
   const evidence = (id: number) => taste?.tracks.get(id);
@@ -367,8 +382,12 @@ export function select(input: SelectionInput): Selection {
     const artist = artistEvidence(track);
     if (artist) score += ARTIST_SHARE * affinity(artist, ARTIST_PRIOR);
     score += SOUND_SHARE * soundLean(sounds.get(track.id), heard);
+    if (moment?.lean) score += MOMENT_SHARE * momentLean(track.id, input.momentTaste ?? null);
     return learned * score;
   };
+  // The mood sliders and a soft activity are asked for now: they lean from the first play.
+  const asked = (track: Track): number =>
+    moment ? soundMoodLean(track, sounds.get(track.id), moment) : 0;
   const steered = (track: Track, seed: Seed | null): number => {
     let score = 0;
     const artist = artistOf(track);
@@ -385,12 +404,15 @@ export function select(input: SelectionInput): Selection {
   };
   const candidate = (track: Track, source: SourceId, seed: Seed | null): Candidate => {
     const place = places.get(track.id) ?? placeFor(track.id);
-    const value = place + (recent.has(track.id) ? BACK : 0) - lean(track) - steered(track, seed);
+    const value =
+      place + (recent.has(track.id) ? BACK : 0) - lean(track) - steered(track, seed) - asked(track);
     return { track, source, seed, place, value };
   };
 
+  // Running and falling asleep keep strictly to the measured sound; nothing unmeasured passes.
+  const strict = moment && strictActivity(moment.activity) ? moment.activity : null;
   // «Бодрее» and «Спокойнее» judge by the sound where it is known, by tags and genre elsewhere.
-  const fits =
+  const moodFits =
     input.mood === "up"
       ? (track: Track) => {
           const sound = sounds.get(track.id);
@@ -402,6 +424,9 @@ export function select(input: SelectionInput): Selection {
             return sound ? soundsCalm(sound) : isCalm(track);
           }
         : () => true;
+  const fits = strict
+    ? (track: Track) => fitsActivity(strict, sounds.get(track.id)) && moodFits(track)
+    : moodFits;
   const lists = new Map<SourceId, Candidate[]>();
   const push = (c: Candidate) => {
     if (!fits(c.track)) return;
@@ -511,7 +536,7 @@ export function select(input: SelectionInput): Selection {
     lastArtists.push(artistOf(c.track));
     counts[c.source].picked += 1;
   }
-  if ((input.mood === "up" || input.mood === "calm") && chosen.length < MIN_MOOD_TRACKS) {
+  if ((input.mood === "up" || input.mood === "calm" || strict) && chosen.length < MIN_MOOD_TRACKS) {
     return { picks: [], places, learned, sources: counts };
   }
 

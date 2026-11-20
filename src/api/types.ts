@@ -501,6 +501,8 @@ export type DiaryPlayRow = [
   positionS: number,
   durationS: number,
   flags: number,
+  /** The play's setting packed into one number: see `CTX` in features/selection/context.ts. */
+  ctx: number,
 ];
 
 /** A track heard to the end, and when last. */

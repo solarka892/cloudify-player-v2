@@ -1,12 +1,21 @@
 import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { diaryTaste } from "@/api/diary";
 import { relatedTracks, trackStation } from "@/api/player";
 import { soundProfilesKnown } from "@/api/sound";
 import type { DiaryTaste, Track } from "@/api/types";
+import { weatherNow } from "@/api/weather";
+import { useDiarySettings } from "@/features/diary/queries";
 import { onDiaryWritten } from "@/features/diary/record";
 import { useAllLikes, useLikes, useRecentPlays } from "@/features/library/queries";
+import {
+  type CheckResult,
+  checkResult,
+  momentNow,
+  momentTaste,
+  useMoment,
+} from "@/features/selection/context";
 import {
   canPlay,
   LEARNING_PLAYS,
@@ -73,6 +82,10 @@ interface Feed {
   /** The diary reaches back to: when last winter and a year ago will have something. */
   since: number | null;
   windows: { winter: { from: number; to: number }; yearAgo: { from: number; to: number } } | null;
+  /** The diary's plays at moments like this one. */
+  momentPlays: number;
+  /** The check «does the setting help?» as the diary has it now. */
+  check: CheckResult | null;
   retry: () => void;
 }
 
@@ -90,8 +103,49 @@ const useFeed = create<Feed>()(() => ({
   learning: "rules",
   since: null,
   windows: null,
+  momentPlays: 0,
+  check: null,
   retry: () => {},
 }));
+
+/** The moment, worked out again every minute (the sliders fade, the day turns) and on every change. */
+function useMomentOf(diary: DiaryTaste | undefined) {
+  const activity = useMoment((s) => s.activity);
+  const hard = useMoment((s) => s.hard);
+  const dark = useMoment((s) => s.dark);
+  const weatherOn = useMoment((s) => s.weatherOn);
+  const weather = useMoment((s) => s.weather);
+  const checking = useMoment((s) => s.checking);
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    const timer = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  // The weather, only when turned on and a city is named in the diary.
+  const settings = useDiarySettings();
+  const city = settings.data?.city ?? null;
+  const asked = useQuery({
+    queryKey: ["weather", city?.lat, city?.lon],
+    queryFn: () => weatherNow(city?.lat ?? 0, city?.lon ?? 0),
+    enabled: weatherOn && city !== null,
+    staleTime: 30 * 60_000,
+    refetchInterval: 30 * 60_000,
+    retry: false,
+  });
+  useEffect(() => {
+    useMoment.getState().setWeather(weatherOn ? (asked.data ?? null) : null);
+  }, [weatherOn, asked.data]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each of these changes the moment
+  const moment = useMemo(
+    () => momentNow(Date.now()),
+    [activity, hard, dark, weatherOn, weather, checking, minute],
+  );
+  const atMoments = useMemo(
+    () => (diary ? momentTaste(diary.plays, moment, Date.now()) : null),
+    [diary, moment],
+  );
+  return { moment, atMoments };
+}
 
 /** The most track ids asked about at once. */
 const SOUND_IDS = 6000;
@@ -253,10 +307,20 @@ export function useSelectionFeed() {
 
   // How the tracks it could pick and the ones it learned from sound, where that was measured.
   const sounds = useKnownSounds(likes, pools, learned);
+  // The moment: the part of the day, what you are doing, the weather, the fading mood sliders.
+  const { moment, atMoments } = useMomentOf(taste.data);
 
   useEffect(() => {
-    provide({ likes, history: played, pools, taste: learned, sounds });
-  }, [likes, played, pools, learned, sounds]);
+    provide({
+      likes,
+      history: played,
+      pools,
+      taste: learned,
+      sounds,
+      moment,
+      momentTaste: atMoments,
+    });
+  }, [likes, played, pools, learned, sounds, moment, atMoments]);
 
   // What would play now: rebuilt when the library, the diary, the mood or a setting changes.
   const base = useSelectionSession((s) => s.base);
@@ -314,8 +378,22 @@ export function useSelectionFeed() {
             yearAgo: { from: diary.yearAgo.from, to: diary.yearAgo.to },
           }
         : null,
+      momentPlays: atMoments?.plays ?? 0,
+      check: diary ? checkResult(diary.plays) : null,
     });
-  }, [status, firstLikes.error, preview, seeds, likes, learned, names, plays, learning, diary]);
+  }, [
+    status,
+    firstLikes.error,
+    preview,
+    seeds,
+    likes,
+    learned,
+    names,
+    plays,
+    learning,
+    diary,
+    atMoments,
+  ]);
   useEffect(() => {
     useFeed.setState({ retry: () => again.current() });
   }, []);
@@ -353,6 +431,8 @@ export function useSelection() {
     likesCount: feed.likes,
     taste: feed.taste,
     names: feed.names,
+    momentPlays: feed.momentPlays,
+    check: feed.check,
     start: (index = 0) => {
       if (feed.preview) start(feed.preview, index);
     },
