@@ -41,6 +41,37 @@ export async function answerSound(
         const found = known.get(id);
         return found ? [found] : [];
       });
+    case "lyrics": {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const id = Number(args.trackId);
+      if (id % 4 === 0) return null;
+      const seconds = Number(args.seconds) || 200;
+      const words = [
+        "Где-то в городе ночь",
+        "Фонари за окном",
+        "Мы идём не спеша",
+        "И молчим об одном",
+        "",
+        "Припев звучит опять",
+        "Пусть играет вот так",
+      ];
+      const synced = Array.from({ length: Math.floor(seconds / 6) }, (_, i) => {
+        const at = 8 + i * 5.5;
+        const mm = String(Math.floor(at / 60)).padStart(2, "0");
+        const ss = (at % 60).toFixed(2).padStart(5, "0");
+        return `[${mm}:${ss}] ${words[i % words.length]}`;
+      }).join("\n");
+      return {
+        synced: id % 3 === 0 ? null : synced,
+        plain: words.join("\n"),
+        instrumental: false,
+        artist: String(args.artist),
+        title: String(args.title),
+        duration: seconds,
+      };
+    }
+    case "lyrics_forget":
+      return 0;
     case "sound_forget": {
       const count = known.size;
       known.clear();

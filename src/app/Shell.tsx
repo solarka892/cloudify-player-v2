@@ -20,6 +20,7 @@ import {
   useLibraryNav,
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
+import { LyricsSheet } from "@/features/lyrics/LyricsSheet";
 import { useLearnArtists } from "@/features/names/learn";
 import { useCoverGlow } from "@/features/player/coverGlow";
 import { startAudioEngine } from "@/features/player/engine";
@@ -44,6 +45,7 @@ import { SoundDesk } from "@/features/sound/SoundDesk";
 const PAGE: Named = { name: "Страница", form: "f" };
 const PLAYER: Named = { name: "Плеер", form: "m" };
 const QUEUE: Named = { name: "Очередь", form: "f" };
+const LYRICS: Named = { name: "Текст песни", form: "m" };
 const KEYS: Named = { name: "Справка по клавишам", form: "f" };
 const DESK: Named = { name: "«Настроить подборку»", form: "n" };
 const SOUND: Named = { name: "«Звук»", form: "m" };
@@ -208,6 +210,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </Part>
         <Part name={QUEUE} frames={null}>
           <QueueSheet />
+        </Part>
+        <Part name={LYRICS} frames={null}>
+          <LyricsSheet />
         </Part>
         <Part name={KEYS} frames={null}>
           <KeysHelp />

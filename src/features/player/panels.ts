@@ -1,9 +1,9 @@
 import { create } from "zustand";
 
 /**
- * What floats over the window from the player: the queue sheet, the key help,
- * the selection's desk and the sound desk. The queue and the two desks take
- * turns (opening one closes the others); the key help covers them while it
+ * What floats over the window from the player: the queue sheet, the lyrics,
+ * the key help, the selection's desk and the sound desk. The queue, the
+ * lyrics and the two desks take turns (opening one closes the others); the key help covers them while it
  * is open, and they come back after.
  */
 interface Panels {
@@ -11,6 +11,7 @@ interface Panels {
   keys: boolean;
   desk: boolean;
   sound: boolean;
+  lyrics: boolean;
   /** Opens or closes the queue; without an argument, flips it. */
   showQueue: (open?: boolean) => void;
   /** Opens or closes the key help; without an argument, flips it. */
@@ -19,6 +20,8 @@ interface Panels {
   showDesk: (open?: boolean) => void;
   /** Opens or closes «Звук»; without an argument, flips it. */
   showSound: (open?: boolean) => void;
+  /** Opens or closes «Текст»; without an argument, flips it. */
+  showLyrics: (open?: boolean) => void;
 }
 
 export const usePanels = create<Panels>()((set) => ({
@@ -26,20 +29,26 @@ export const usePanels = create<Panels>()((set) => ({
   keys: false,
   desk: false,
   sound: false,
+  lyrics: false,
   showQueue: (open) =>
     set((s) => {
       const queue = open ?? !s.queue;
-      return queue ? { queue, desk: false, sound: false } : { queue };
+      return queue ? { queue, desk: false, sound: false, lyrics: false } : { queue };
     }),
   showKeys: (open) => set((s) => ({ keys: open ?? !s.keys })),
   showDesk: (open) =>
     set((s) => {
       const desk = open ?? !s.desk;
-      return desk ? { desk, queue: false, sound: false } : { desk };
+      return desk ? { desk, queue: false, sound: false, lyrics: false } : { desk };
     }),
   showSound: (open) =>
     set((s) => {
       const sound = open ?? !s.sound;
-      return sound ? { sound, queue: false, desk: false } : { sound };
+      return sound ? { sound, queue: false, desk: false, lyrics: false } : { sound };
+    }),
+  showLyrics: (open) =>
+    set((s) => {
+      const lyrics = open ?? !s.lyrics;
+      return lyrics ? { lyrics, queue: false, desk: false, sound: false } : { lyrics };
     }),
 }));

@@ -13,6 +13,7 @@ import {
   Link,
   ListMusic,
   ListX,
+  MicVocal,
   Moon,
   Pause,
   Play,
@@ -302,6 +303,15 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
           },
         );
       }
+      all.push({
+        id: "lyrics",
+        kind: "command",
+        title: "Текст песни",
+        aliases: ["текст", "слова", "lyrics", "караоке"],
+        icon: MicVocal,
+        keys: ["L"],
+        run: () => usePanels.getState().showLyrics(true),
+      });
       all.push({
         id: "queue",
         kind: "command",

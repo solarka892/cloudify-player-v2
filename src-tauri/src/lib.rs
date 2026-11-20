@@ -7,6 +7,7 @@ mod diary_file;
 mod downloads;
 mod error;
 mod keychain;
+mod lyrics_cache;
 mod me_file;
 mod resume_file;
 mod signin;
@@ -18,6 +19,7 @@ use tauri::{Manager, WindowEvent};
 
 use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
+use crate::lyrics_cache::LyricsState;
 use crate::resume_file::ResumeFiles;
 use crate::sounds::SoundsState;
 use crate::stash_file::SharedStash;
@@ -58,7 +60,8 @@ pub fn run() {
                 Err(reason) => DownloadsState::unavailable(reason.clone()),
             };
             app.manage(downloads);
-            app.manage(SoundsState::new(stash));
+            app.manage(SoundsState::new(stash.clone()));
+            app.manage(LyricsState::new(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
                 Ok(folder) => ResumeFiles::at(folder.join(resume_file::FOLDER)),
@@ -176,6 +179,8 @@ pub fn run() {
             commands::sound::sound_profile,
             commands::sound::sound_profiles_known,
             commands::sound::sound_forget,
+            commands::lyrics::lyrics,
+            commands::lyrics::lyrics_forget,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

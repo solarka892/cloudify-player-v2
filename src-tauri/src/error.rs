@@ -20,6 +20,9 @@ pub enum CommandError {
     /// The app itself could not do it (a window would not open, sign-in already running).
     #[error("{0}")]
     App(String),
+    /// LRCLIB, where lyrics come from, could not answer.
+    #[error(transparent)]
+    Lyrics(#[from] lyrics::Error),
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;
@@ -31,6 +34,14 @@ impl Serialize for CommandError {
             Self::Keychain(message) => ("keychain", message),
             Self::Storage(message) => ("storage", message),
             Self::App(message) => ("app", message),
+            Self::Lyrics(error) => {
+                let kind = match error {
+                    lyrics::Error::Network(_) => "network",
+                    lyrics::Error::Status(_) => "api",
+                    lyrics::Error::Decode(_) => "decode",
+                };
+                return serialize_plain(serializer, kind, &error.to_string());
+            }
         };
         let mut out = serializer.serialize_struct("Error", 4)?;
         out.serialize_field("kind", kind)?;
@@ -39,6 +50,19 @@ impl Serialize for CommandError {
         out.serialize_field("retryAfterSecs", &None::<u64>)?;
         out.end()
     }
+}
+
+fn serialize_plain<S: Serializer>(
+    serializer: S,
+    kind: &str,
+    message: &str,
+) -> Result<S::Ok, S::Error> {
+    let mut out = serializer.serialize_struct("Error", 4)?;
+    out.serialize_field("kind", kind)?;
+    out.serialize_field("message", message)?;
+    out.serialize_field("status", &None::<u16>)?;
+    out.serialize_field("retryAfterSecs", &None::<u64>)?;
+    out.end()
 }
 
 #[cfg(test)]

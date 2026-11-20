@@ -7,7 +7,16 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 1;
+const SCHEMA_VERSION: i32 = 2;
+
+/// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
+const SCHEMA_V2: &str = "
+CREATE TABLE lyrics (
+    track_id INTEGER PRIMARY KEY,
+    found    TEXT,
+    asked_at INTEGER NOT NULL
+) STRICT;
+";
 
 const SCHEMA_V1: &str = "
 CREATE TABLE downloads (
@@ -112,7 +121,13 @@ impl Stash {
         if version < 1 {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V1)?;
-            tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+            tx.pragma_update(None, "user_version", 1)?;
+            tx.commit()?;
+        }
+        if version < 2 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V2)?;
+            tx.pragma_update(None, "user_version", 2)?;
             tx.commit()?;
         }
         Ok(())
@@ -320,6 +335,54 @@ impl Stash {
     pub fn forget_sounds(&mut self) -> Result<u64> {
         Ok(self.conn.execute("DELETE FROM sounds", [])? as u64)
     }
+
+    // Lyrics --------------------------------------------------------------
+
+    /// What a lookup found (`None` inside: nothing), and when it asked; `None` if never asked.
+    pub fn lyrics(&self, track_id: u64) -> Result<Option<(Option<Value>, i64)>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT found, asked_at FROM lyrics WHERE track_id = ?1",
+                [id(track_id)],
+                |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .optional()?;
+        row.map(|(found, asked_at)| {
+            let found = found.map(|text| serde_json::from_str(&text)).transpose()?;
+            Ok((found, asked_at))
+        })
+        .transpose()
+    }
+
+    pub fn save_lyrics(
+        &mut self,
+        track_id: u64,
+        found: Option<&Value>,
+        asked_at: i64,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO lyrics (track_id, found, asked_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT (track_id) DO UPDATE SET found = excluded.found, asked_at = excluded.asked_at",
+            params![id(track_id), found.map(Value::to_string), asked_at],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets every lookup; returns how many there were.
+    pub fn forget_lyrics(&mut self) -> Result<u64> {
+        Ok(self.conn.execute("DELETE FROM lyrics", [])? as u64)
+    }
+
+    /// How many lookups are kept, and how many found lyrics.
+    pub fn lyrics_count(&self) -> Result<(u64, u64)> {
+        let (all, found): (i64, i64) =
+            self.conn
+                .query_row("SELECT COUNT(*), COUNT(found) FROM lyrics", [], |row| {
+                    Ok((row.get(0)?, row.get(1)?))
+                })?;
+        Ok((all as u64, found as u64))
+    }
 }
 
 /// SQLite integers are signed; track ids fit with room to spare.
@@ -447,6 +510,23 @@ mod tests {
         assert_eq!(stash.sounds_count().unwrap(), 1);
         assert_eq!(stash.forget_sounds().unwrap(), 1);
         assert_eq!(stash.sound(7).unwrap(), None);
+    }
+
+    #[test]
+    fn remembers_lyrics_and_lookups_that_found_nothing() {
+        let mut stash = Stash::in_memory().unwrap();
+        assert_eq!(stash.lyrics(1).unwrap(), None);
+        stash
+            .save_lyrics(1, Some(&json!({ "plain": "строка" })), 10)
+            .unwrap();
+        stash.save_lyrics(2, None, 20).unwrap();
+        assert_eq!(
+            stash.lyrics(1).unwrap(),
+            Some((Some(json!({ "plain": "строка" })), 10))
+        );
+        assert_eq!(stash.lyrics(2).unwrap(), Some((None, 20)));
+        assert_eq!(stash.lyrics_count().unwrap(), (2, 1));
+        assert_eq!(stash.forget_lyrics().unwrap(), 2);
     }
 
     #[test]

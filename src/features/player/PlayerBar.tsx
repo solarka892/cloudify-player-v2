@@ -68,6 +68,7 @@ export function PlayerBar() {
   const queueOpen = usePanels((s) => s.queue);
   const deskOpen = usePanels((s) => s.desk);
   const soundOpen = usePanels((s) => s.sound);
+  const lyricsOpen = usePanels((s) => s.lyrics);
   const fromSelection = source?.kind === "selection";
   const pick = usePickOf(fromSelection ? (track?.id ?? null) : null);
   // «Больше такого» already pressed on this track: the round stays lit, like a mode that is on.
@@ -327,10 +328,14 @@ export function PlayerBar() {
         </button>
         <button
           type="button"
-          disabled
-          aria-label="Текст песни — скоро"
-          title="Текст песни — скоро"
-          className={`${iconButton} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
+          data-lyrics-toggle
+          disabled={!track}
+          onClick={() => usePanels.getState().showLyrics()}
+          aria-expanded={lyricsOpen}
+          aria-controls="lyrics-sheet"
+          aria-label="Текст песни"
+          title="Текст песни (L)"
+          className={`${iconButton} ${lyricsOpen ? "bg-white/10 text-fg" : ""} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
         >
           <MicVocal className="size-5" aria-hidden="true" />
         </button>
