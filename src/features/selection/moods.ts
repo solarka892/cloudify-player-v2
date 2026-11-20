@@ -1,5 +1,4 @@
 import type { Track } from "@/api/types";
-import { tr } from "@/i18n";
 
 export type MoodId = "usual" | "fav" | "new" | "up" | "calm";
 
@@ -8,19 +7,12 @@ export type MoodId = "usual" | "fav" | "new" | "up" | "calm";
 
 export interface Mood {
   id: MoodId;
-  /** Its name in the chosen language, read when it is asked for. */
-  readonly label: string;
   /** How the light moves: height of the swell, speed, and a turn of the cover's hues. */
   light: { energy: number; pace: number; hueShift: number };
 }
 
-const moodOf = (id: MoodId, light: Mood["light"]): Mood => ({
-  id,
-  get label() {
-    return tr().selection.moods[id];
-  },
-  light,
-});
+/** A mood's name is `t.selection.moods[id]`. */
+const moodOf = (id: MoodId, light: Mood["light"]): Mood => ({ id, light });
 
 export const MOODS: readonly Mood[] = [
   moodOf("usual", { energy: 1, pace: 1, hueShift: 0 }),

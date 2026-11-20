@@ -28,6 +28,8 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
+    // ActivityResult, for the sign-in activity's answer (as Tauri's own plugins do).
+    implementation("androidx.appcompat:appcompat:1.7.1")
     // MediaSessionCompat, the media notification and its buttons.
     implementation("androidx.media:media:1.7.0")
     implementation(project(":tauri-android"))

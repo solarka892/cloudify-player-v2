@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
-import { tr } from "@/i18n";
 import { crossFade } from "@/ui/transition";
 
 export type SectionId =
@@ -31,17 +30,6 @@ export const SECTION_IDS: readonly SectionId[] = [
   "downloads",
   "files",
 ];
-
-/**
- * Each section's name in the chosen language, read the moment it is asked
- * for, for code outside components; a component reads `t.library.sections`.
- */
-export const SECTION_NAMES: Readonly<Record<SectionId, string>> = Object.defineProperties(
-  {} as Record<SectionId, string>,
-  Object.fromEntries(
-    SECTION_IDS.map((id) => [id, { enumerable: true, get: () => tr().library.sections[id] }]),
-  ),
-);
 
 /**
  * What the library shows: one of its sections, or one thing opened from it.
