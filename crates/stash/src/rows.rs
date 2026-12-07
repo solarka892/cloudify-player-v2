@@ -287,7 +287,8 @@ mod tests {
     fn an_own_files_extra_columns_ride_along() {
         let mut stash = Stash::in_memory().unwrap();
         let id = stash.add_local("/a.mp3", 1).unwrap().unwrap();
-        assert!(stash.local_extras(id).unwrap().is_empty());
+        // Columns added after the base ones (an own file's sound edit) already ride along.
+        assert!(!stash.local_extras(id).unwrap().contains_key("crop"));
         stash
             .conn
             .execute_batch("ALTER TABLE locals ADD COLUMN crop TEXT")
