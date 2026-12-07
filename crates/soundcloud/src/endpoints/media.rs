@@ -51,7 +51,7 @@ impl Client {
     /// A playlist or a segment from SoundCloud's media CDN.
     pub async fn media(&self, url: &str) -> Result<Vec<u8>> {
         let url = media_url(url)?;
-        http::fetch_plain(&self.inner.http, url, "*/*", Some(PIECE_TIMEOUT)).await
+        http::fetch_plain(&self.http(), url, "*/*", Some(PIECE_TIMEOUT)).await
     }
 
     /// A progressive file from the CDN, from byte `from` on (a paused
@@ -59,8 +59,7 @@ impl Client {
     pub async fn media_body(&self, url: &str, from: u64) -> Result<MediaBody> {
         let url = media_url(url)?;
         let mut request = self
-            .inner
-            .http
+            .http()
             .get(url)
             .header(ACCEPT, "*/*")
             .timeout(FILE_TIMEOUT);
@@ -112,7 +111,7 @@ impl Client {
     /// A track's or a person's picture at 500×500, for a saved file's cover.
     pub async fn cover(&self, artwork: &str) -> Result<Vec<u8>> {
         let url = media_url(&artwork_url(artwork, ArtworkSize::Px500))?;
-        http::fetch_plain(&self.inner.http, url, "image/*", Some(PIECE_TIMEOUT)).await
+        http::fetch_plain(&self.http(), url, "image/*", Some(PIECE_TIMEOUT)).await
     }
 }
 

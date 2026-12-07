@@ -108,7 +108,7 @@ impl Client {
         if !links::is_waveform_url(&url) {
             return Err(Error::invalid("waveforms only come from wave.sndcdn.com"));
         }
-        let body = http::fetch_plain(&self.inner.http, url, "application/json", None).await?;
+        let body = http::fetch_plain(&self.http(), url, "application/json", None).await?;
         let raw: raw::Waveform =
             serde_json::from_slice(&body).map_err(|err| Error::decode("waveform", &err))?;
         Ok(Waveform::from_raw(raw))

@@ -1488,3 +1488,27 @@ async fn a_genres_popular_tracks_are_any_track_narrowed_by_genre_or_tag() {
         .unwrap_err();
     assert_eq!(error.kind(), ErrorKind::InvalidInput);
 }
+
+#[tokio::test]
+async fn reconnecting_keeps_the_session_and_the_key() {
+    let world = World::new().await;
+    // The page is read once: new connections do not look the key up again.
+    world.serve_key(KEY_A).await;
+    Mock::given(method("GET"))
+        .and(path("/tracks/1"))
+        .and(query_param("client_id", KEY_A))
+        .and(header("authorization", format!("OAuth {TOKEN}").as_str()))
+        .respond_with(ok_json(track(1)))
+        .expect(3)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    let clone = client.clone();
+    client.track(1).await.unwrap();
+    client.reconnect().unwrap();
+    assert!(client.is_signed_in());
+    client.track(1).await.unwrap();
+    // Every clone shares the new connections.
+    clone.track(1).await.unwrap();
+}

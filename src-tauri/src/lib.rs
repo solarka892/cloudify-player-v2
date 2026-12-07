@@ -20,6 +20,7 @@ mod local_files;
 mod lyrics_cache;
 mod me_file;
 mod mini;
+mod network_watch;
 mod proxy_state;
 mod resume_file;
 mod signin;
@@ -133,6 +134,8 @@ pub fn run() {
                     eprintln!("cloudify: SoundCloud is not reachable yet: {error}");
                 }
             });
+            // A VPN switched on or off while the app runs: new connections, and the lists again.
+            network_watch::start(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {

@@ -667,6 +667,8 @@ dependencies = [
  "diary",
  "discord-rich-presence",
  "gethostname",
+ "http",
+ "hyper-util",
  "keyring",
  "lastfm",
  "lyrics",

@@ -83,7 +83,7 @@ impl Client {
         if matches!(kind, Kind::PrivateRead | Kind::Write) && token.is_none() {
             return Err(Error::SignInRequired);
         }
-        let key = inner.client_id.get(&inner.http, &inner.web_base).await?;
+        let key = inner.client_id.get(&self.http(), &inner.web_base).await?;
         let mut reply = self
             .attempt(&method, &url, kind, &key, token.as_ref(), body.as_deref())
             .await?;
@@ -95,7 +95,7 @@ impl Client {
             );
             let fresh = inner
                 .client_id
-                .refresh(&inner.http, &inner.web_base, &key)
+                .refresh(&self.http(), &inner.web_base, &key)
                 .await?;
             // The same key again means the refusal was about something else
             // (usually the session); asking twice would not change the answer.
@@ -129,8 +129,8 @@ impl Client {
         let mut target = paging::without_client_id(url);
         target.query_pairs_mut().append_pair("client_id", key);
 
-        let mut request = inner
-            .http
+        let mut request = self
+            .http()
             .request(method.clone(), target)
             .header(ACCEPT, "application/json");
         // The rule that matters most: the token goes to the API host and

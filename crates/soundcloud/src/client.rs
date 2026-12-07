@@ -29,14 +29,54 @@ pub struct Client {
 }
 
 pub(crate) struct Inner {
-    pub(crate) http: reqwest::Client,
-    /// Never follows redirects: a short link's target is read from its
-    /// `Location` and checked before anything is sent there.
-    pub(crate) no_redirects: reqwest::Client,
+    /// The open connections; [`Client::reconnect`] replaces them.
+    http: RwLock<Http>,
+    /// What they are made with, to make them again.
+    recipe: Recipe,
     pub(crate) api_base: Url,
     pub(crate) web_base: Url,
     pub(crate) client_id: ClientIdCache,
     session: RwLock<Session>,
+}
+
+/// The two HTTP clients, made together and replaced together; each keeps its
+/// own pool of open connections.
+struct Http {
+    follow: reqwest::Client,
+    /// Never follows redirects: a short link's target is read from its
+    /// `Location` and checked before anything is sent there.
+    no_redirects: reqwest::Client,
+}
+
+/// How the HTTP clients are made.
+struct Recipe {
+    user_agent: String,
+    timeout: Duration,
+    proxy: Option<reqwest::Proxy>,
+}
+
+impl Recipe {
+    /// Without a proxy of its own, reqwest reads the system's proxy settings
+    /// (the environment's, macOS's, Windows') here, once per client.
+    fn make(&self) -> Result<Http> {
+        let builder = || {
+            let builder = reqwest::Client::builder()
+                .user_agent(self.user_agent.as_str())
+                .timeout(self.timeout)
+                .connect_timeout(CONNECT_TIMEOUT.min(self.timeout));
+            match &self.proxy {
+                Some(proxy) => builder.proxy(proxy.clone()),
+                None => builder,
+            }
+        };
+        Ok(Http {
+            follow: builder().build().map_err(Error::network)?,
+            no_redirects: builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .map_err(Error::network)?,
+        })
+    }
 }
 
 /// The token, and what was learnt with it. `generation` changes with every
@@ -83,15 +123,48 @@ impl Client {
         self.session().token.is_some()
     }
 
+    /// Starts over with new connections, reading the system's proxy settings
+    /// again: for when the way to the internet changed under the app (a VPN
+    /// came up or went down, another Wi-Fi, a proxy set). What SoundCloud
+    /// lets play depends on where a request comes from, and connections
+    /// opened the old way would go on coming from there. Requests already
+    /// under way finish on the old ones; the session and the `client_id` stay.
+    pub fn reconnect(&self) -> Result<()> {
+        let fresh = self.inner.recipe.make()?;
+        *self
+            .inner
+            .http
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = fresh;
+        Ok(())
+    }
+
     /// Looks up the `client_id` now rather than on the first real request, so
     /// a broken connection shows up at start-up.
     pub async fn warm_up(&self) -> Result<()> {
         let inner = &self.inner;
         inner
             .client_id
-            .get(&inner.http, &inner.web_base)
+            .get(&self.http(), &inner.web_base)
             .await
             .map(drop)
+    }
+
+    /// The HTTP client for every ordinary request (it follows redirects).
+    pub(crate) fn http(&self) -> reqwest::Client {
+        self.connections().follow.clone()
+    }
+
+    /// The HTTP client that never follows a redirect.
+    pub(crate) fn no_redirects(&self) -> reqwest::Client {
+        self.connections().no_redirects.clone()
+    }
+
+    fn connections(&self) -> RwLockReadGuard<'_, Http> {
+        self.inner
+            .http
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The session's token, for a second client that must act as the same person.
@@ -236,29 +309,20 @@ impl ClientBuilder {
     pub fn build(self) -> Result<Client> {
         let api_base = origin(self.api_base, API_BASE)?;
         let web_base = origin(self.web_base, WEB_BASE)?;
-        let http_client = || {
-            let builder = reqwest::Client::builder()
-                .user_agent(self.user_agent.as_str())
-                .timeout(self.timeout)
-                .connect_timeout(CONNECT_TIMEOUT.min(self.timeout));
-            match &self.proxy {
-                Some(proxy) => builder.proxy(proxy.clone()),
-                None => builder,
-            }
+        let recipe = Recipe {
+            user_agent: self.user_agent,
+            timeout: self.timeout,
+            proxy: self.proxy,
         };
-        let http = http_client().build().map_err(Error::network)?;
-        let no_redirects = http_client()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(Error::network)?;
+        let http = recipe.make()?;
         let session = Session {
             token: self.token,
             ..Session::default()
         };
         Ok(Client {
             inner: Arc::new(Inner {
-                http,
-                no_redirects,
+                http: RwLock::new(http),
+                recipe,
                 api_base,
                 web_base,
                 client_id: ClientIdCache::default(),

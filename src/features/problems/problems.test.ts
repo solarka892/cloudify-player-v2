@@ -1,8 +1,9 @@
 import { QueryObserver } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/invoke";
 import { queryClient } from "@/app/queryClient";
 import { isActive, useConnection, useProblems } from "@/features/problems/store";
+import { watchConnection } from "@/features/problems/watch";
 import {
   crashWords,
   detailsOf,
@@ -15,6 +16,17 @@ import {
 } from "@/features/problems/words";
 import { useLang } from "@/i18n/lang";
 import { describeError } from "@/ui/errors";
+
+// Rust's word that the way to the internet changed, said by the test instead.
+const network = vi.hoisted(() => ({ changed: null as (() => void) | null }));
+vi.mock("@/api/network", () => ({
+  onNetworkChange: (then: () => void) => {
+    network.changed = then;
+    return () => {
+      network.changed = null;
+    };
+  },
+}));
 
 const playlists = { name: "Плейлисты", form: "pl" } as const;
 const history = { name: "История", form: "f" } as const;
@@ -208,6 +220,22 @@ describe("the connection", () => {
     expect(useConnection.getState().asking).toBe(false);
     useConnection.getState().renewed();
     expect(useConnection.getState().expired).toBe(false);
+  });
+
+  it("asks for every list again when a VPN is switched on or off", async () => {
+    vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+    const likes = ["library", "likes", "all"];
+    queryClient.setQueryData(likes, { pages: [], pageParams: [] });
+    const stop = watchConnection(queryClient);
+    expect(queryClient.getQueryState(likes)?.isInvalidated).toBe(false);
+
+    network.changed?.();
+    await vi.waitFor(() => expect(queryClient.getQueryState(likes)?.isInvalidated).toBe(true));
+
+    stop();
+    expect(network.changed).toBeNull();
+    vi.unstubAllGlobals();
+    queryClient.clear();
   });
 });
 

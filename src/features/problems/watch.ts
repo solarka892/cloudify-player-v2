@@ -1,5 +1,6 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
 import { ApiError, isRetryable } from "@/api/invoke";
+import { onNetworkChange } from "@/api/network";
 import { session } from "@/api/session";
 import { isActive, useConnection, useProblems } from "@/features/problems/store";
 import { expiredWords, loadWords, partOf, type Words } from "@/features/problems/words";
@@ -138,7 +139,9 @@ function probe() {
 
 /**
  * Keeps an eye on the network while it is gone: failed parts ask again every
- * few seconds and when the system says it is back. Returns the function that stops it.
+ * few seconds and when the system says it is back. When the way out changes
+ * instead (a VPN on or off), every list is asked for again. Returns the
+ * function that stops it.
  */
 export function watchConnection(client: QueryClient): () => void {
   const retryOffline = () => {
@@ -159,9 +162,14 @@ export function watchConnection(client: QueryClient): () => void {
         problems.resolve(problem.id);
     }
   });
+  // SoundCloud answers by the country a request comes from: after a VPN is
+  // switched on or off, a track marked closed here may be open, and the other
+  // way round. Rust already opened new connections; every list is asked again.
+  const offWay = onNetworkChange(() => void client.invalidateQueries());
   return () => {
     clearInterval(timer);
     window.removeEventListener("online", retryOffline);
     stop();
+    offWay();
   };
 }
