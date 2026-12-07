@@ -57,7 +57,10 @@ export function SettingsPage() {
         </p>
         <div ref={top} className="h-[22px] phone:h-4" />
         <StageActions jump={false}>
-          <nav aria-label={t.settings.sectionsLabel} className="flex shrink-0 gap-2">
+          <nav
+            aria-label={t.settings.sectionsLabel}
+            className="flex min-w-0 flex-wrap gap-2 phone:shrink-0 phone:flex-nowrap"
+          >
             {SETTINGS_SECTIONS.map((section) => {
               const Icon = section.icon;
               return (
