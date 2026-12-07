@@ -15,7 +15,7 @@ export const later = area({
     find: "Найти в «Слушать позже»",
     title: "Слушать позже",
     empty:
-      "Здесь будут треки, которые ты отложил: «…» у любого трека → «Слушать позже». Список хранится только на этом компьютере.",
+      "Здесь будут треки, которые ты отложил: «…» у любого трека → «Слушать позже». Список хранится на этом компьютере — и в облаке, если включена синхронизация.",
   },
   en: {
     add: "Listen later",
@@ -29,6 +29,6 @@ export const later = area({
     find: "Find in Listen later",
     title: "Listen later",
     empty:
-      "Tracks you put aside show up here: «…» on any track → Listen later. The list is kept on this computer only.",
+      "Tracks you put aside show up here: «…» on any track → Listen later. The list is kept on this computer — and in your cloud, if Sync is on.",
   },
 });

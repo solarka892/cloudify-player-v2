@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 
 mod error;
+mod rows;
 mod store;
 
 pub use error::{Error, Result};

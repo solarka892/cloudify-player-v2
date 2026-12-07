@@ -76,7 +76,7 @@ export const settings = area({
       privacy: "Приватность",
       whereTo: "Куда ходит Cloudify",
       whereToText:
-        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты включил погоду в «Сейчас» — в Open-Meteo. Своего сервера у приложения нет, разработчику ничего не отправляется.",
+        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты включил погоду в «Сейчас» — в Open-Meteo. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал.",
       signIn: "Вход",
       signInText:
         "Ключ входа лежит в защищённом хранилище системы (на Mac — в Связке ключей), а не в файлах. Выход из аккаунта его стирает.",
@@ -188,7 +188,7 @@ export const settings = area({
       privacy: "Privacy",
       whereTo: "Where Cloudify goes",
       whereToText:
-        "Only to SoundCloud, to LRCLIB for lyrics and — if you turned on the weather in “Now” — to Open-Meteo. The app has no server of its own; nothing is sent to the developer.",
+        "Only to SoundCloud, to LRCLIB for lyrics and — if you turned on the weather in “Now” — to Open-Meteo. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose.",
       signIn: "Sign-in",
       signInText:
         "The sign-in key is kept in the system's secure storage (the Keychain on a Mac), not in files. Signing out erases it.",

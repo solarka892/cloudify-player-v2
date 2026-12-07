@@ -39,6 +39,11 @@ impl DiaryState {
         Self(Err(reason.into()))
     }
 
+    /// The open diary itself, for sync (which already runs on a blocking thread).
+    pub fn shared(&self) -> Option<Arc<Mutex<Diary>>> {
+        self.0.as_ref().ok().cloned()
+    }
+
     /// Runs `job` on the diary on a blocking thread: the file is quick, but
     /// it is still a disk, and the async threads serve SoundCloud.
     pub async fn with<T, F>(&self, job: F) -> CommandResult<T>

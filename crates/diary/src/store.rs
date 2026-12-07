@@ -26,7 +26,17 @@ const SCHEMA_VERSION: i32 = 1;
 const LATER_COLUMNS: &[(&str, &str)] = &[
     // «Больше такого» was pressed while the play went on.
     ("more", "INTEGER NOT NULL DEFAULT 0"),
+    // The computer a play was carried over from by sync; `NULL`: played on this one.
+    ("origin", "TEXT"),
 ];
+
+/// Tables added after version 1 that older versions ignore.
+const LATER_TABLES: &str = "
+CREATE TABLE IF NOT EXISTS gone (
+    key TEXT PRIMARY KEY,
+    at  INTEGER NOT NULL
+) STRICT;
+";
 
 const SCHEMA_V1: &str = "
 CREATE TABLE tracks (
@@ -534,20 +544,47 @@ impl Diary {
         Ok(gone)
     }
 
-    /// Takes one play out of the diary.
+    /// Takes one play out of the diary. Its name (a fingerprint, not the
+    /// track) is kept in `gone`, so sync can take it out on the other computers too.
     pub fn forget(&mut self, id: i64) -> Result<()> {
         let tx = self.db.transaction()?;
+        let named: Option<(String, i64)> = tx
+            .query_row(
+                "SELECT track, started_at FROM plays WHERE id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        if let Some((track, started_at)) = named {
+            tx.execute(
+                "INSERT OR IGNORE INTO gone (key, at) VALUES (?1, ?2)",
+                params![
+                    crate::shared::play_key(&track, started_at),
+                    crate::shared::now_ms()
+                ],
+            )?;
+        }
         tx.execute("DELETE FROM plays WHERE id = ?1", [id])?;
         forget_lonely_tracks(&tx)?;
         tx.commit()?;
         Ok(())
     }
 
-    /// Erases every play and track. The settings stay.
+    /// Erases every play and track. The settings stay, and the moment it
+    /// happened, so sync erases what started before it on the other computers too.
     pub fn clear(&mut self) -> Result<()> {
         let tx = self.db.transaction()?;
         tx.execute("DELETE FROM plays", [])?;
         tx.execute("DELETE FROM tracks", [])?;
+        tx.execute("DELETE FROM gone", [])?;
+        tx.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            params![
+                crate::shared::CLEARED_AT,
+                crate::shared::now_ms().to_string()
+            ],
+        )?;
         tx.commit()?;
         // Nothing of it is left in the write-ahead log either.
         self.db
@@ -555,7 +592,7 @@ impl Diary {
         Ok(())
     }
 
-    fn keep_days(&self) -> Result<Option<u32>> {
+    pub(crate) fn keep_days(&self) -> Result<Option<u32>> {
         Ok(self
             .get(KEEP_DAYS)?
             .and_then(|value| value.parse::<u32>().ok()))
@@ -568,7 +605,7 @@ impl Diary {
         })
     }
 
-    fn get(&self, key: &str) -> Result<Option<String>> {
+    pub(crate) fn get(&self, key: &str) -> Result<Option<String>> {
         Ok(self
             .db
             .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
@@ -614,6 +651,7 @@ fn add_missing_columns(db: &Connection) -> Result<()> {
             db.execute_batch(&format!("ALTER TABLE plays ADD COLUMN {name} {definition}"))?;
         }
     }
+    db.execute_batch(LATER_TABLES)?;
     Ok(())
 }
 
@@ -625,7 +663,7 @@ fn close_strays(db: &Connection) -> Result<usize> {
     )?)
 }
 
-fn forget_lonely_tracks(db: &Connection) -> Result<()> {
+pub(crate) fn forget_lonely_tracks(db: &Connection) -> Result<()> {
     db.execute(
         "DELETE FROM tracks WHERE NOT EXISTS (SELECT 1 FROM plays WHERE plays.track = tracks.urn)",
         [],

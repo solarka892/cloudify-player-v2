@@ -4,6 +4,7 @@
 mod ai_audio;
 mod ai_state;
 mod browser_signin;
+mod cloud_sync;
 mod commands;
 mod diary_file;
 mod dock_icon;
@@ -86,6 +87,8 @@ pub fn run() {
             app.manage(ai_state::AiState::open(data.as_deref().ok()));
             app.manage(commands::mirror::MirrorState(stash.clone()));
             app.manage(LocalFilesState::new(stash.clone(), data.as_deref().ok()));
+            // «Синхронизация»: this computer's side of it in `data/sync/`; the window drives it.
+            app.manage(cloud_sync::SyncState::open(data.as_deref().ok()));
             app.manage(commands::storage::StorageState(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
@@ -271,6 +274,12 @@ pub fn run() {
             commands::local_files::local_picture,
             commands::storage::storage_summary,
             commands::storage::reveal_data_folder,
+            commands::sync::sync_clouds,
+            commands::sync::sync_status,
+            commands::sync::sync_connect,
+            commands::sync::sync_disconnect,
+            commands::sync::sync_run,
+            commands::sync::sync_reveal_folder,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

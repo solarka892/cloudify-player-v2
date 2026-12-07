@@ -1,4 +1,5 @@
 import {
+  CloudUpload,
   HardDrive,
   Info,
   Keyboard,
@@ -14,6 +15,7 @@ import { AppSettings } from "@/features/settings/AppSettings";
 import { LookSettings } from "@/features/settings/LookSettings";
 import { SoundSettings } from "@/features/settings/SoundSettings";
 import { StorageSettings } from "@/features/settings/StorageSettings";
+import { SyncSettings } from "@/features/sync/SyncSettings";
 import type { Words } from "@/i18n";
 
 // The settings page's sections, in the order their chips stand. Adding one is
@@ -55,6 +57,23 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: HardDrive,
     Component: StorageSettings,
     aliases: ["хранилище", "место", "приватность", "storage", "privacy", "disk"],
+  },
+  {
+    id: "sync",
+    title: (t) => t.sync.title,
+    icon: CloudUpload,
+    Component: SyncSettings,
+    aliases: [
+      "синхронизация",
+      "облако",
+      "icloud",
+      "google drive",
+      "dropbox",
+      "onedrive",
+      "яндекс диск",
+      "sync",
+      "cloud",
+    ],
   },
   {
     id: "app",
