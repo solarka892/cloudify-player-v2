@@ -7,7 +7,10 @@ mod browser_signin;
 mod catalog_cache;
 mod cloud_sync;
 mod commands;
+mod connect_state;
 mod diary_file;
+#[cfg(desktop)]
+mod discord;
 mod dock_icon;
 mod downloads;
 mod error;
@@ -28,6 +31,7 @@ mod weather;
 use tauri::{Manager, WindowEvent};
 
 use crate::catalog_cache::CatalogState;
+use crate::connect_state::ConnectState;
 use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
 use crate::local_files::LocalFilesState;
@@ -94,6 +98,7 @@ pub fn run() {
             app.manage(SoundsState::new(stash.clone()));
             app.manage(LyricsState::new(stash.clone()));
             app.manage(CatalogState::new(stash.clone()));
+            app.manage(ConnectState::default());
             // The optional AI layer: its setup, this month's cost and its answers, in `data/ai/`.
             app.manage(ai_state::AiState::open(data.as_deref().ok()));
             app.manage(commands::mirror::MirrorState(stash.clone()));
@@ -261,6 +266,15 @@ pub fn run() {
             commands::lyrics::lyrics_forget,
             commands::catalog::catalog_original,
             commands::catalog::catalog_forget,
+            commands::connect::lastfm_status,
+            commands::connect::lastfm_save_keys,
+            commands::connect::lastfm_begin,
+            commands::connect::lastfm_finish,
+            commands::connect::lastfm_disconnect,
+            commands::connect::lastfm_now_playing,
+            commands::connect::lastfm_scrobble,
+            commands::connect::discord_set,
+            commands::connect::discord_clear,
             commands::ai::ai_settings,
             commands::ai::ai_save_settings,
             commands::ai::ai_set_key,

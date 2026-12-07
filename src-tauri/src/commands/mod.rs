@@ -5,6 +5,7 @@ pub mod ai;
 pub mod app;
 pub mod catalog;
 pub mod clipboard;
+pub mod connect;
 pub mod diary;
 pub mod downloads;
 pub mod genres;

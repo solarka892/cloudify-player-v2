@@ -3,6 +3,7 @@ import {
   HardDrive,
   Info,
   Keyboard,
+  Link2,
   type LucideIcon,
   Palette,
   SlidersVertical,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { AiSettings } from "@/features/ai/AiSettings";
+import { ConnectSettings } from "@/features/connect/ConnectSettings";
 import { AboutSettings } from "@/features/settings/AboutSettings";
 import { AppSettings } from "@/features/settings/AppSettings";
 import { LookSettings } from "@/features/settings/LookSettings";
@@ -81,6 +83,22 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     icon: Keyboard,
     Component: AppSettings,
     aliases: ["клавиши", "мини-плеер", "сброс", "keys", "mini player", "reset"],
+  },
+  {
+    id: "connect",
+    title: (t) => t.connect.title,
+    icon: Link2,
+    Component: ConnectSettings,
+    aliases: [
+      "last.fm",
+      "lastfm",
+      "скробблинг",
+      "scrobble",
+      "discord",
+      "дискорд",
+      "статус",
+      "status",
+    ],
   },
   {
     id: "ai",

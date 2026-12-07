@@ -2,6 +2,7 @@ import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
+import { connect } from "@/i18n/connect";
 import { words as de } from "@/i18n/de";
 import { diary } from "@/i18n/diary";
 import { downloads } from "@/i18n/downloads";
@@ -73,6 +74,7 @@ const AREAS = {
   search,
   genres,
   ai,
+  connect,
 };
 
 type Areas = typeof AREAS;

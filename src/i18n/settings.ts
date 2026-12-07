@@ -76,7 +76,7 @@ export const settings = area({
       privacy: "Приватность",
       whereTo: "Куда ходит Cloudify",
       whereToText:
-        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты сам включил — в Open-Meteo за погодой и в iTunes, Deezer и MusicBrainz за оригиналами перезаливов. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал.",
+        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты сам включил — в Open-Meteo за погодой и в iTunes, Deezer и MusicBrainz за оригиналами перезаливов, в Last.fm за записью прослушиваний и (через приложение Discord на этом компьютере) в Discord. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал.",
       catalog: "Искать оригинал перезаливов",
       catalogHint:
         "Для перезалива спрашивает каталоги iTunes (Apple), Deezer и MusicBrainz: настоящее имя, альбом и обложку. Уходят только название, артист и длина трека — без тебя и без твоего аккаунта. Выключено, пока не включишь.",
@@ -191,7 +191,7 @@ export const settings = area({
       privacy: "Privacy",
       whereTo: "Where Cloudify goes",
       whereToText:
-        "Only to SoundCloud, to LRCLIB for lyrics and — if you turn them on yourself — to Open-Meteo for the weather and to iTunes, Deezer and MusicBrainz for the originals of re-uploads. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose.",
+        "Only to SoundCloud, to LRCLIB for lyrics and — if you turn them on yourself — to Open-Meteo for the weather and to iTunes, Deezer and MusicBrainz for the originals of re-uploads, to Last.fm to record your plays and (through the Discord app on this computer) to Discord. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose.",
       catalog: "Look up the original of re-uploads",
       catalogHint:
         "For a re-upload, asks the catalogs of iTunes (Apple), Deezer and MusicBrainz for the real name, album and cover. Only the title, the artist and the length go out — nothing about you or your account. Off until you turn it on.",

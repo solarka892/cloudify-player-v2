@@ -26,6 +26,9 @@ pub enum CommandError {
     /// The public catalogs, where an upload's original is looked up, could not answer.
     #[error(transparent)]
     Catalog(#[from] catalog::Error),
+    /// Last.fm, where plays are scrobbled, would not take them.
+    #[error(transparent)]
+    Lastfm(#[from] lastfm::Error),
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;
@@ -42,6 +45,14 @@ impl Serialize for CommandError {
                     lyrics::Error::Network(_) => "network",
                     lyrics::Error::Status(_) => "api",
                     lyrics::Error::Decode(_) => "decode",
+                };
+                return serialize_plain(serializer, kind, &error.to_string());
+            }
+            Self::Lastfm(error) => {
+                let kind = match error {
+                    lastfm::Error::Network(_) => "network",
+                    lastfm::Error::Decode(_) => "decode",
+                    _ => "api",
                 };
                 return serialize_plain(serializer, kind, &error.to_string());
             }

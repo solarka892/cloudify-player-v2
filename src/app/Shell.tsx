@@ -9,6 +9,7 @@ import { TopBar } from "@/app/TopBar";
 import { useDescribeInBackground } from "@/features/ai/describe";
 import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
+import { startConnectWatcher } from "@/features/connect/watch";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
 import { startDownloads } from "@/features/downloads/store";
@@ -133,6 +134,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useLayoutEffect(() => mirrorLibrary(queryClient, me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.
   useEffect(() => startDiaryRecorder(), []);
+  useEffect(() => startConnectWatcher(), []);
   // A lost network is watched for its return; what could not load then loads by itself.
   useEffect(() => watchConnection(queryClient), []);
   // Opened offline: the window says so, and asks who is signed in again once SoundCloud answers.

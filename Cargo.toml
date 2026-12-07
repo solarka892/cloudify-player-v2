@@ -17,6 +17,7 @@ sound = { path = "crates/sound" }
 stash = { path = "crates/stash" }
 lyrics = { path = "crates/lyrics" }
 catalog = { path = "crates/catalog" }
+lastfm = { path = "crates/lastfm" }
 ai = { path = "crates/ai" }
 cloudsync = { path = "crates/cloudsync" }
 tauri-plugin-cloudify-mobile = { path = "plugins/mobile" }

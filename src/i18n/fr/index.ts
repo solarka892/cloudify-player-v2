@@ -3,6 +3,7 @@ import { ai } from "@/i18n/fr/ai";
 import { artist } from "@/i18n/fr/artist";
 import { command } from "@/i18n/fr/command";
 import { common } from "@/i18n/fr/common";
+import { connect } from "@/i18n/fr/connect";
 import { diary } from "@/i18n/fr/diary";
 import { downloads } from "@/i18n/fr/downloads";
 import { fullscreen } from "@/i18n/fr/fullscreen";
@@ -60,4 +61,5 @@ export const words: Words = {
   search,
   genres,
   ai,
+  connect,
 };
