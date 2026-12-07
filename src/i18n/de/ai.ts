@@ -61,7 +61,7 @@ export const ai: Words["ai"] = {
       names: {
         name: "Echte Namen",
         sends: "Der Titel, wie er hochgeladen wurde, und der Name des Uploaders.",
-        when: "Bei Re-Uploads, bei denen sich die Regeln nicht sicher sind – 20 auf einmal, jeder einmal.",
+        when: "Bei Re-Uploads, deren Titel die Regeln ändern oder anzweifeln – 20 auf einmal, jeder einmal. Eine sichere Antwort des Modells geht den Regeln vor.",
       },
       describe: {
         name: "Titelbeschreibungen",

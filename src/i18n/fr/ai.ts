@@ -60,7 +60,7 @@ export const ai: Words["ai"] = {
       names: {
         name: "Vrais noms",
         sends: "Le titre tel que mis en ligne et le nom de celui qui l’a mis en ligne.",
-        when: "Pour les ré-uploads dont les règles ne sont pas sûres — 20 à la fois, chacun une seule fois.",
+        when: "Pour les ré-uploads dont les règles modifient ou doutent du titre — 20 à la fois, chacun une seule fois. Une réponse sûre du modèle prime sur les règles.",
       },
       describe: {
         name: "Descriptions de titres",

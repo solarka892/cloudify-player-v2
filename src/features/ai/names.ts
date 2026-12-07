@@ -6,11 +6,13 @@ import { aiReady, ensureAi, useAi } from "@/features/ai/store";
 import type { CleanName } from "@/features/names/clean";
 
 // «Настоящие имена» with a model's help. The rules (`names/clean.ts`) read
-// «Artist - Title» well; where they cannot be sure — no dash, an uploader
-// that looks like a re-upload channel, a title split some other way — the
-// model is asked, in batches, once per upload: only the title as uploaded
-// and the uploader's name go out. Its guess is shown only when it is sure
-// enough, never over «как загружено», and it shows like any real name, so
+// «Artist - Title» well, but some titles do not yield to rules. When the
+// person allowed it, the model is asked about every upload whose name the
+// rules change or doubt (no dash, an uploader that looks like a re-upload
+// channel, a title split some other way, an artist taken from before a
+// dash), in batches, once per upload: only the title as uploaded and the
+// uploader's name go out. Its guess beats the rules' when it is sure enough,
+// is never shown over «как загружено», and shows like any real name, so
 // «как загружено» takes it back the same way.
 
 /** Below this the guess is kept but not shown. */
@@ -35,6 +37,16 @@ export function doubtful(title: string, uploader: string, clean: CleanName): boo
   const foundArtist = clean.artist !== uploader;
   if (foundArtist) return false;
   return CHANNEL.test(uploader) || OTHER_SPLIT.test(title);
+}
+
+/**
+ * Whether the model is worth asking: the rules are unsure, or they changed the
+ * name (an artist taken from the title may be a part number or a year, a
+ * cleaned title may have lost something that belonged). An upload by the
+ * artist themself that the rules leave alone has nothing to check.
+ */
+export function worthAsking(title: string, uploader: string, clean: CleanName): boolean {
+  return clean.changed || clean.artist !== uploader || doubtful(title, uploader, clean);
 }
 
 const askedOf = (title: string, uploader: string) => `${title}\u001f${uploader}`;
@@ -93,12 +105,12 @@ let flushing = false;
 
 /**
  * The names store tells this about every name the rules made (once per
- * upload): a doubtful one is asked about soon, if the model may be asked.
+ * upload): one worth asking about is asked soon, if the model may be asked.
  * Never waits for anything and never asks during playback's own work.
  */
 export function noticeName(track: Track, uploader: string, clean: CleanName) {
   if (isLocal(track) || doubts.has(track.id)) return;
-  if (!doubtful(track.title, uploader, clean)) return;
+  if (!worthAsking(track.title, uploader, clean)) return;
   if (doubts.size >= REMEMBERED) {
     const oldest = doubts.keys().next().value;
     if (oldest !== undefined) doubts.delete(oldest);

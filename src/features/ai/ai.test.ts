@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { AiView } from "@/api/ai";
 import type { Track } from "@/api/types";
 import { askOf, FRESH_PLAYS, freshCandidates } from "@/features/ai/describe";
-import { doubtful, TRUST, trusted, useAiNames } from "@/features/ai/names";
+import { doubtful, TRUST, trusted, useAiNames, worthAsking } from "@/features/ai/names";
 import { aiReady } from "@/features/ai/store";
 import { applyIntent, balanceFor, intentParts, ruleIntent, usable } from "@/features/ai/words";
 import { wishIn, wordsRows } from "@/features/ai/wordsRow";
@@ -136,6 +136,19 @@ describe("real names with a model", () => {
     expect(doubtful("Баста «Вязки»", "someone", quoted)).toBe(true);
     const artist = cleanName("Вязки", "Баста");
     expect(doubtful("Вязки", "Баста", artist)).toBe(false);
+  });
+
+  it("asks about every name the rules change, and leaves an artist's own upload alone", () => {
+    const ask = (title: string, uploader: string) =>
+      worthAsking(title, uploader, cleanName(title, uploader));
+    // Sure of itself, but the model may know better (an artist taken from before a dash).
+    expect(ask("Bаста - Вязки (ПРЕМЬЕРА)", "music lover 2019")).toBe(true);
+    expect(ask("2019 - Вязки", "someone")).toBe(true);
+    expect(ask("Вязки (Official Audio)", "Баста")).toBe(true);
+    // Unsure.
+    expect(ask("Вязки", "music lover 2019")).toBe(true);
+    // Nothing to check: the artist's own upload, left as it is.
+    expect(ask("Вязки", "Баста")).toBe(false);
   });
 
   it("shows a guess only when sure, and only for the title it was asked about", () => {

@@ -68,7 +68,7 @@ export const ai = area({
         names: {
           name: "Настоящие имена",
           sends: "Название трека, как его загрузили, и имя того, кто загрузил.",
-          when: "Для перезаливов, в которых правила не уверены, — по 20 за раз, каждый один раз.",
+          when: "Для перезаливов, в названии которых правила что-то меняют или сомневаются, — по 20 за раз, каждый один раз. Уверенный ответ модели главнее правил.",
         },
         describe: {
           name: "Описание треков",
@@ -197,7 +197,7 @@ export const ai = area({
         names: {
           name: "Real names",
           sends: "The track's title as uploaded and the uploader's name.",
-          when: "For re-uploads the rules aren't sure about — 20 at a time, each once.",
+          when: "For re-uploads whose titles the rules change or doubt — 20 at a time, each once. A sure answer from the model beats the rules.",
         },
         describe: {
           name: "Track descriptions",

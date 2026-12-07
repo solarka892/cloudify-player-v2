@@ -61,7 +61,7 @@ export const ai: Words["ai"] = {
       names: {
         name: "Nombres reales",
         sends: "El título de la pista tal como se subió y el nombre de quien la subió.",
-        when: "Para las resubidas de las que las reglas no están seguras: 20 a la vez, cada una una sola vez.",
+        when: "Para las resubidas cuyo título las reglas cambian o ponen en duda: 20 a la vez, cada una una sola vez. Una respuesta segura del modelo manda sobre las reglas.",
       },
       describe: {
         name: "Descripciones de pistas",
