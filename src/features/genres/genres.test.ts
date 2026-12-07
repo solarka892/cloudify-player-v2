@@ -113,6 +113,7 @@ describe("a genre page", () => {
     const place = (tag: string) => ({
       tab: "library" as const,
       library: { kind: "genre" as const, genre: { tag }, from: "all" as const },
+      settings: "look",
       search: { query: null, category: "all" as const, filters: {}, opened: null },
     });
     expect(placeKey(place("Хаус"))).toBe(placeKey(place("house")));
@@ -120,6 +121,7 @@ describe("a genre page", () => {
     const found = {
       tab: "home" as const,
       library: { kind: "section" as const, section: "all" as const },
+      settings: "look",
       search: {
         query: "rain",
         category: "all" as const,

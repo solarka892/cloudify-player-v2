@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
 } from "react";
@@ -15,10 +16,13 @@ import { BANDS, EQ_RANGE, MAX_CROSSFADE, PRESETS, useSound } from "@/features/so
 import { locale, useT } from "@/i18n";
 import { Presence } from "@/ui/presence";
 import { StepSlider } from "@/ui/StepSlider";
+import { Switch } from "@/ui/Switch";
 
 // «Звук»: the sound desk rises out of the player bar across the window, in
 // the selection desk's material. The equaliser with its curve, levelling and
-// the night mode, the balance, the crossfade and the dancing light.
+// the night mode, the balance, the crossfade and the dancing light. Its three
+// columns are also the settings page's «Звук и воспроизведение»: one set of
+// controls on the same store, in two places.
 
 export function SoundDesk() {
   // The key help covers the bar's width: the desk steps aside meanwhile and comes back after.
@@ -111,27 +115,6 @@ function Desk() {
   );
 }
 
-function Switch({
-  on,
-  label,
-  onChange,
-}: {
-  on: boolean;
-  label: string;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-tint/[0.16] transition-colors after:absolute after:top-[3px] after:left-[3px] after:size-4 after:rounded-full after:bg-pill after:transition-transform after:duration-200 aria-checked:bg-glow-1 aria-checked:after:translate-x-4 motion-reduce:after:transition-none"
-    />
-  );
-}
-
 /** A setting with its switch: the name, then one line of what it does now. */
 function Toggle({
   name,
@@ -162,9 +145,12 @@ const signed = (db: number) => {
   return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toLocaleString(locale())}`;
 };
 
-function Equaliser() {
+/** The equaliser with its curve; the settings page shows it too. */
+export function Equaliser() {
   const t = useT();
   const eq = useSound((s) => s.settings.equaliser);
+  // The desk and the settings page may both draw it: each curve has its own gradient.
+  const gradient = `eq-${useId().replace(/[^\w-]/g, "")}`;
   const { setEqualiserOn, setBand, setPreamp, pickPreset } = useSound.getState();
   const frequencies = useMemo(() => logFrequencies(96), []);
   const curve = useMemo(
@@ -218,7 +204,7 @@ function Equaliser() {
           className="pointer-events-none absolute inset-x-[52px] top-0 h-[150px] w-[calc(100%-52px)]"
         >
           <defs>
-            <linearGradient id="eq-curve" x1="0" x2="1" y1="0" y2="0">
+            <linearGradient id={gradient} x1="0" x2="1" y1="0" y2="0">
               <stop offset="0" stopColor="var(--glow-1)" />
               <stop offset="1" stopColor="var(--glow-2)" />
             </linearGradient>
@@ -227,7 +213,7 @@ function Equaliser() {
           <path
             d={path}
             fill="none"
-            stroke="url(#eq-curve)"
+            stroke={`url(#${gradient})`}
             strokeWidth="2.5"
             vectorEffect="non-scaling-stroke"
             strokeLinecap="round"
@@ -357,7 +343,8 @@ function BandSlider({
   );
 }
 
-function Loudness() {
+/** Levelling, the night mode and the balance; the settings page shows it too. */
+export function Loudness() {
   const t = useT();
   const words = t.sound;
   const settings = useSound((s) => s.settings);
@@ -404,7 +391,8 @@ function Loudness() {
   );
 }
 
-function Transitions() {
+/** The crossfade and the dancing light; the settings page shows it too. */
+export function Transitions() {
   const t = useT();
   const words = t.sound;
   const settings = useSound((s) => s.settings);

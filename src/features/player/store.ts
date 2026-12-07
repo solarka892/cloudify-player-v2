@@ -15,6 +15,7 @@ import {
   startOrder,
   without,
 } from "@/features/player/queue";
+import { usePrefs } from "@/features/settings/prefs";
 import { tr } from "@/i18n";
 
 export type { QueueEntry } from "@/features/player/queue";
@@ -352,8 +353,15 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         playAt(upcoming, 0);
         return;
       }
-      // The music does not stop: the selection goes on from what was just heard.
-      if (!options.refill && get().source?.kind !== "selection" && afterTheEnd?.()) return;
+      // The music does not stop: the selection goes on from what was just heard
+      // (unless the settings say a queue that ends simply ends).
+      if (
+        !options.refill &&
+        get().source?.kind !== "selection" &&
+        usePrefs.getState().intoSelection &&
+        afterTheEnd?.()
+      )
+        return;
       set({
         queue: upcoming,
         playing: false,

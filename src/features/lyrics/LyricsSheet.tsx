@@ -2,6 +2,7 @@ import { MicVocal, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { ApiError } from "@/api/invoke";
 import type { Track } from "@/api/types";
+import { ByEar } from "@/features/ai/ByEar";
 import { lineAt } from "@/features/lyrics/lrc";
 import { type LyricsView, useLyrics } from "@/features/lyrics/useLyrics";
 import { useShownName } from "@/features/names/store";
@@ -9,6 +10,7 @@ import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
+import { stillMotion } from "@/ui/motion";
 import { Presence } from "@/ui/presence";
 
 // «Текст»: the playing song's words, rising out of the lyrics round like the
@@ -86,6 +88,13 @@ function Sheet({ track }: { track: Track | null }) {
       </header>
       {!track ? (
         <Quiet title={t.player.controls.nothing} text={t.lyrics.nothingHint} />
+      ) : view.kind === "none" ? (
+        // LRCLIB has nothing: the words may still be heard (by an AI, on a press).
+        <ByEar
+          key={track.id}
+          track={track}
+          none={{ title: t.lyrics.none, text: t.lyrics.noneHint(view.asked) }}
+        />
       ) : (
         <Body view={view} />
       )}
@@ -201,7 +210,7 @@ export function Synced({
     if (!node || !line) return;
     // While the pointer reads ahead, the list stays where it was put.
     if (Date.now() - pointing.current < 2500) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     node.scrollTo({
       top: line.offsetTop - node.clientHeight / 2 + line.clientHeight / 2,
       behavior: still ? "auto" : "smooth",

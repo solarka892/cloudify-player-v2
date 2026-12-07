@@ -4,7 +4,7 @@
 //!   track, in order.
 //! - [`mp4`] turns fragmented MP4 segments (what HLS AAC is made of) into one
 //!   ordinary `.m4a` that every player opens, with its tags and cover.
-//! - [`id3`] tags an `.mp3` the same way.
+//! - [`id3`] tags an `.mp3` the same way, and retags one already saved.
 //! - [`analyze`] measures how a track sounds: its loudness, brightness,
 //!   tempo and energy.
 //!

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "@/api/app";
 import type { Lang } from "@/i18n/lang";
 
@@ -88,4 +89,14 @@ export function miniClose(): Promise<void> {
 
 export function miniBack(): Promise<void> {
   return invoke<void>("mini_back");
+}
+
+/** Takes the keys that work from anywhere (`on`), or gives them back to the system. */
+export function setGlobalKeys(on: boolean): Promise<void> {
+  return invoke<void>("global_keys", { on });
+}
+
+/** Whether this window is minimized (in the Dock or the taskbar). */
+export function isMinimized(): Promise<boolean> {
+  return getCurrentWindow().isMinimized();
 }

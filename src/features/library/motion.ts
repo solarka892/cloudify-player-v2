@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { Track } from "@/api/types";
+import { stillMotion } from "@/ui/motion";
 
 // How a wall or a shelf of covers answers a like: the cover that goes loses
 // its colour and shrinks away while the rest slide into the gap; a cover that
@@ -160,7 +161,7 @@ export function useCoverMotion(
   useLayoutEffect(() => {
     const node = list.current;
     if (!shift || !node) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     const { place } = shift;
     let focusTo: number | null = null;
     const unseen = new Set([...shift.leaving.values()].map((ghost) => ghost.id));
@@ -297,7 +298,7 @@ const fade = (duration: number, fill: FillMode = "none"): KeyframeAnimationOptio
 
 /** The heart answers its press: it swells as it fills, and gives a little as it empties. */
 export function beat(icon: Element | null, liking: boolean) {
-  if (!icon || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!icon || stillMotion()) return;
   icon.animate(
     liking
       ? [

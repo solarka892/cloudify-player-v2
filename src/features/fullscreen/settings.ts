@@ -46,6 +46,8 @@ interface FullStore extends FullSettings {
   setLight: (light: FullLight) => void;
   setStrength: (strength: number) => void;
   setSide: (side: FullSide) => void;
+  /** Back as it was at the first start. */
+  reset: () => void;
 }
 
 export const useFull = create<FullStore>()((set, get) => {
@@ -69,6 +71,10 @@ export const useFull = create<FullStore>()((set, get) => {
     },
     setSide: (side) => {
       set({ side });
+      save();
+    },
+    reset: () => {
+      set(DEFAULT);
       save();
     },
   };

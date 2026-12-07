@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import type { Track } from "@/api/types";
+import { aiNameFor, noticeName, trusted, useAiNames } from "@/features/ai/names";
 import { type CleanName, cleanName, skeleton } from "@/features/names/clean";
 import { tr, useT } from "@/i18n";
 
@@ -121,6 +122,8 @@ function cleanOf(track: Track, uploader: string, known: ReadonlyMap<string, stri
     name = cleanName(track.title, uploader, known);
     if (cleaned.size > 20_000) cleaned.clear();
     cleaned.set(key, name);
+    // Where the rules are unsure, the AI layer (if set up and allowed) is asked, once.
+    noticeName(track, uploader, name);
   }
   return name;
 }
@@ -128,7 +131,9 @@ function cleanOf(track: Track, uploader: string, known: ReadonlyMap<string, stri
 /** The name to show, read from the store as it is now (for code outside React). */
 export function shownName(track: Track): ShownName {
   const { on, asUploaded, known } = useNames.getState();
-  return nameWith(track, on, asUploaded, known, tr().local.ownFile);
+  const ownFile = tr().local.ownFile;
+  const ai = aiNameFor(track.id, track.title, uploaderName(track.user, ownFile));
+  return nameWith(track, on, asUploaded, known, ownFile, ai);
 }
 
 function nameWith(
@@ -137,10 +142,18 @@ function nameWith(
   asUploaded: ReadonlySet<number>,
   known: ReadonlyMap<string, string>,
   ownFile: string,
+  /** A model's guess the rules were unsure about, when it is sure enough. */
+  ai: { artist: string; title: string } | null = null,
 ): ShownName {
   const uploader = uploaderName(track.user, ownFile);
   const uploaded = { title: track.title, artist: uploader };
-  const clean = cleanOf(track, uploader, known);
+  const rules = cleanOf(track, uploader, known);
+  const clean = ai
+    ? {
+        ...ai,
+        changed: ai.title !== uploaded.title.trim() || ai.artist !== uploaded.artist,
+      }
+    : rules;
   const fixed = on && clean.changed && !asUploaded.has(track.id);
   return {
     title: fixed ? clean.title : uploaded.title,
@@ -157,10 +170,11 @@ export function useShownName(track: Track): ShownName {
   const own = useNames((s) => s.asUploaded.has(track.id));
   const known = useNames((s) => s.known);
   const ownFile = useT().local.ownFile;
-  return useMemo(
-    () => nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile),
-    [track, on, own, known, ownFile],
-  );
+  const guess = useAiNames((s) => s.names.get(track.id));
+  return useMemo(() => {
+    const ai = trusted(guess, track.title, uploaderName(track.user, ownFile));
+    return nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile, ai);
+  }, [track, on, own, known, ownFile, guess]);
 }
 
 /** The same for a track that may be missing (nothing plays): `null` then. */
@@ -169,9 +183,10 @@ export function useNameOf(track: Track | null): ShownName | null {
   const own = useNames((s) => (track ? s.asUploaded.has(track.id) : false));
   const known = useNames((s) => s.known);
   const ownFile = useT().local.ownFile;
-  return useMemo(
-    () =>
-      track ? nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile) : null,
-    [track, on, own, known, ownFile],
-  );
+  const guess = useAiNames((s) => (track ? s.names.get(track.id) : undefined));
+  return useMemo(() => {
+    if (!track) return null;
+    const ai = trusted(guess, track.title, uploaderName(track.user, ownFile));
+    return nameWith(track, on, own ? new Set([track.id]) : new Set(), known, ownFile, ai);
+  }, [track, on, own, known, ownFile, guess]);
 }

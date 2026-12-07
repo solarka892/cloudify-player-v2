@@ -6,6 +6,7 @@ import { queryClient } from "@/app/queryClient";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
 import { TopBar } from "@/app/TopBar";
+import { useDescribeInBackground } from "@/features/ai/describe";
 import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
 import { DiaryPage } from "@/features/diary/DiaryPage";
@@ -27,6 +28,8 @@ import {
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
 import { useLinkTrapWatch } from "@/features/links/linkTrap";
+import { LocalEditor } from "@/features/local/LocalEditor";
+import { MyFilesPage } from "@/features/local/MyFilesPage";
 import { LyricsSheet } from "@/features/lyrics/LyricsSheet";
 import { useMiniLink } from "@/features/mini/link";
 import { useLearnArtists } from "@/features/names/learn";
@@ -49,8 +52,9 @@ import { moodById } from "@/features/selection/moods";
 import { SelectionDesk } from "@/features/selection/SelectionDesk";
 import { useSelection, useSelectionFeed } from "@/features/selection/useSelection";
 import { sessionKey } from "@/features/session/useSession";
+import { useMiniOnMinimize } from "@/features/settings/miniOnMinimize";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SoundDesk } from "@/features/sound/SoundDesk";
-import { StoragePanel } from "@/features/storage/StoragePanel";
 import { useT } from "@/i18n";
 import { crossFade } from "@/ui/transition";
 
@@ -69,7 +73,7 @@ const FORMS = {
   sound: "m",
   command: "f",
   full: "n",
-  storage: "n",
+  editor: "n",
 } as const satisfies Record<string, Named["form"]>;
 
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
@@ -141,12 +145,16 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useHotkeys();
   // The mini player above all windows, and play, pause, next, previous from anywhere.
   useMiniLink();
+  // «Сворачивать в мини-плеер»: the window minimized while a track is on opens the mini player.
+  useMiniOnMinimize();
   // Every like, loading from the start: the library and its shuffle need all of them.
   useLikesInBackground();
   // A like taken off just before the window goes is still sent.
   useUnlikesOnExit();
   // The library's artists spell re-uploads' names.
   useLearnArtists();
+  // «Описание треков»: only when an AI is set up and allowed to.
+  useDescribeInBackground();
 
   // «Подборка» is gathered here once, from the library and the diary, for every screen.
   useSelectionFeed();
@@ -176,6 +184,17 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     },
     [open],
   );
+  // ⌘, (Ctrl + , elsewhere) opens the settings, as in any app; from a field too.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.code !== "Comma") return;
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      open("settings");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   // Where the command line can go.
   const nav = useMemo<Nav>(() => ({ tab: open, section: openLibrary }), [open, openLibrary]);
 
@@ -207,9 +226,12 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           show({ kind: "track", track });
           return;
         }
-        // An own file has no page on SoundCloud: it opens «Свои файлы».
-        useLibraryNav.getState().open({ kind: "section", section: "files" });
-        useTab.setState({ tab: "library" });
+        // An own file has no page on SoundCloud: it opens «Мои файлы».
+        crossFade(() => {
+          useSearch.getState().close();
+          useTab.setState({ tab: "files" });
+          page.current?.scrollTo({ top: 0 });
+        });
       },
       genre: (genre) => show({ kind: "genre", genre }),
     };
@@ -235,6 +257,10 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
                     <HomePage me={me} onOpenLibrary={openLibrary} />
                   ) : tab === "library" ? (
                     <LibraryPage me={me} />
+                  ) : tab === "files" ? (
+                    <MyFilesPage me={me} />
+                  ) : tab === "settings" ? (
+                    <SettingsPage />
                   ) : (
                     <DiaryPage />
                   )}
@@ -273,8 +299,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         <Part name={part("full")} frames={null}>
           <FullPlayer />
         </Part>
-        <Part name={part("storage")} frames={null}>
-          <StoragePanel />
+        <Part name={part("editor")} frames={null}>
+          <LocalEditor />
         </Part>
         <Part name={part("command")} frames={null}>
           <CommandLine nav={nav} />

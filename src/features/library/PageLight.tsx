@@ -11,7 +11,8 @@ import { Ribbon } from "@/ui/Ribbon";
  * The light over a page of covers (the library, search). It swells with the
  * playing track like the home screen's; its colours are the cover you point
  * at, else the page's own `cover` (an opened playlist, a found artist), else
- * the playing cover's, crossing over as they change.
+ * the playing cover's, crossing over as they change. As strong as «Свет на
+ * страницах» in the settings says (`page-light`).
  */
 export function PageLight({ cover }: { cover: string | null }) {
   const pointed = usePointedCover((s) => s.cover);
@@ -40,7 +41,7 @@ export function PageLight({ cover }: { cover: string | null }) {
         pace={0.75}
         loudness={loudness}
         live={dancing ? liveLevels : null}
-        className="absolute inset-x-0 top-6 h-[420px] w-full"
+        className="page-light absolute inset-x-0 top-6 h-[420px] w-full"
       />
     </div>
   );

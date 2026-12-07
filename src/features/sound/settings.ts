@@ -139,6 +139,8 @@ interface SoundStore {
   setNight: (on: boolean) => void;
   setCrossfade: (seconds: number) => void;
   setDancing: (on: boolean) => void;
+  /** Everything back as it was at the first start. */
+  reset: () => void;
 }
 
 export const useSound = create<SoundStore>()((set, get) => {
@@ -173,6 +175,7 @@ export const useSound = create<SoundStore>()((set, get) => {
     setNight: (night) => apply({ ...get().settings, night }),
     setCrossfade: (crossfade) => apply({ ...get().settings, crossfade }),
     setDancing: (dancing) => apply({ ...get().settings, dancing }),
+    reset: () => apply(DEFAULT_SOUND),
   };
 });
 

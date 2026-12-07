@@ -57,7 +57,7 @@ const ROWS: readonly (readonly Key[])[] = [
   [
     { label: "shift", code: "ShiftLeft", width: 2.4 },
     ...letters("ZXCVBNM"),
-    { label: "," },
+    { label: ",", code: "Comma" },
     { label: "." },
     { label: "?", code: "Slash" },
     { label: "shift", code: "ShiftRight", width: 2.4 },
@@ -117,6 +117,7 @@ const CODES: Record<KeyId, readonly string[]> = {
   // A Mac has no Home and End of its own: fn turns the arrows into them.
   edges: onMac ? ["Fn", "ArrowLeft", "ArrowRight"] : ["Home", "End"],
   history: ["AltLeft", "AltRight", "ArrowLeft", "ArrowRight"],
+  settings: [...MODS, "Comma"],
   help: [...SHIFTS, "Slash"],
   close: ["Escape"],
   globalPlay: [...CTRLS, ...ALTS, "Space"],

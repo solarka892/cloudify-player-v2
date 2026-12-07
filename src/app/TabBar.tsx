@@ -1,9 +1,16 @@
-import { BookOpen, House, LibraryBig } from "lucide-react";
+import { BookOpen, FileMusic, House, LibraryBig, Settings } from "lucide-react";
 import { TABS, type Tab } from "@/app/TopBar";
 import { useT } from "@/i18n";
 
 /** Each section's sign: the same as its place in the command line. */
-const ICONS: Record<Tab, typeof House> = { home: House, library: LibraryBig, diary: BookOpen };
+const ICONS: Record<Tab, typeof House> = {
+  home: House,
+  library: LibraryBig,
+  files: FileMusic,
+  diary: BookOpen,
+  // Not in the bar: the settings open from the account menu.
+  settings: Settings,
+};
 
 /**
  * On a phone the sections leave the top bar for a bar at the very bottom,

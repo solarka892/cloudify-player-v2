@@ -26,6 +26,8 @@ diary.workspace = true
 sound.workspace = true
 stash.workspace = true
 lyrics.workspace = true
+# The optional AI layer, by the person's own key or a local Ollama.
+ai.workspace = true
 url.workspace = true
 reqwest.workspace = true
 # «Добавить файлы…»: the system's own file picker.

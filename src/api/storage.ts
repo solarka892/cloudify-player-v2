@@ -5,6 +5,8 @@ import { call } from "@/api/invoke";
 export interface StorageSummary {
   downloads: { count: number; bytes: number };
   ownFiles: number;
+  /** The own files the app keeps a copy of, and the room they take. */
+  ownCopies: { count: number; bytes: number };
   sounds: number;
   lyricsAsked: number;
   lyricsFound: number;

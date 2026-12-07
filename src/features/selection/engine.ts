@@ -16,6 +16,7 @@ import {
   soundsCalm,
   soundsUpbeat,
   soundTaste,
+  soundTasteOf,
 } from "@/features/selection/sound";
 import { affinity, type Evidence, known, refused, type Taste } from "@/features/selection/taste";
 
@@ -26,8 +27,15 @@ import { affinity, type Evidence, known, refused, type Taste } from "@/features/
 // With nothing in the diary and nothing steered, it is exactly the first
 // version: your likes shuffled, two of them, then one track from SoundCloud's
 // radio. What the diary teaches comes in gradually: after 30 plays it has half
-// the say, after 300 almost all of it. The setting a track played in (night,
-// winter, a short day) can join later as more terms of the same score.
+// the say, after 300 almost all of it.
+//
+// On top of the diary's long memory sits this session's short one: what you
+// heard out, liked, left or pressed in the last half hour or so leans at once
+// (by artist, by genre, by the radio it grew from, by sound) and fades by
+// itself. Once anything is learned or steered the queue also behaves like a
+// wave: a favourite you really hear out opens it, SoundCloud's own ranking of
+// a radio says which new tracks are closest, newer likes weigh a bit more than
+// old ones, and one artist plays at most twice in any twelve tracks.
 
 /** Where a candidate comes from. */
 export type SourceId = "likes" | "history" | "winter" | "yearAgo" | "stations" | "related";
@@ -119,10 +127,25 @@ export interface Steer {
   at: number;
 }
 
+/**
+ * Something heard while the selection played, this session: the short memory
+ * on top of the diary's long one. It leans at once and fades within an hour or so.
+ */
+export interface SessionPlay {
+  track: Track;
+  /** Heard to the end (or left in its last quarter); liked while it played; left in the middle. */
+  how: "finished" | "liked" | "mid";
+  /** The track its radio or related list grew from, if it came from one. */
+  from: number | null;
+  at: number;
+}
+
 /** One fact behind a pick, worked out here; the «почему» line only words it. */
 export type Fact =
   /** Close to a track «больше такого» was pressed on. */
   | { kind: "more"; track: Track }
+  /** By the artist of a track liked a moment ago, in this session. */
+  | { kind: "likedNow"; track: Track }
   | { kind: "liked" }
   | { kind: "station"; seed: Seed }
   | { kind: "related"; seed: Seed }
@@ -176,6 +199,14 @@ export interface SelectionInput {
   moment?: Moment | undefined;
   /** The diary's plays at moments like this one. */
   momentTaste?: MomentTaste | null | undefined;
+  /** What was heard out, liked and left in this session: the short memory. */
+  session?: readonly SessionPlay[] | undefined;
+  /**
+   * An outside lean, −1 (away) … +1 (towards), for signals this engine does not
+   * work out itself — e.g. how well a track's description matches what was
+   * asked for in words. Leans from the first play, like the mood sliders.
+   */
+  describedBy?: ((track: Track) => number) | undefined;
 }
 
 export interface SourceCount {
@@ -212,8 +243,33 @@ const ARTIST_SHARE = 0.6;
 /** A favourite not heard for a month comes forward a little. */
 const MISSED_DAYS = 30;
 const MISSED_BONUS = 0.3;
-/** Learned queues keep an artist out of the next two places. */
-const SPREAD = 2;
+/** Learned queues keep an artist out of the next three places… */
+const SPREAD = 3;
+/** …and play one artist at most twice in any twelve tracks. */
+const ARTIST_WINDOW = 12;
+const ARTIST_MOST = 2;
+/** This session's presses and plays count half after this long. */
+const SESSION_HALF_MS = 30 * 60_000;
+/** Ones faded below this say nothing any more. */
+const SESSION_QUIET = 0.05;
+/** A session's genre leans at most this much either way. */
+const SESSION_GENRE_MOST = 0.5;
+/** How much the session's own sound leans, and how many kept tracks it takes. */
+const SESSION_SOUND_SHARE = 0.5;
+const SESSION_SOUND_TRACKS = 2;
+/** SoundCloud ranks a radio and a related list: the top of the list leans this much… */
+const NEAR_SHARE = 0.6;
+/** …and a track more than one list offers, this much per extra list (two at most). */
+const AGREE_SHARE = 0.2;
+/** The newest like leans this much, halving every fifty likes back (scaled by what was learned). */
+const FRESH_LIKE = 0.3;
+const FRESH_LIKES = 50;
+/** An outside lean (`describedBy`) counts this much against a track's own record (1). */
+const DESCRIBED_SHARE = 0.5;
+/** The opening track is one of the few strongest familiar ones: within this share of the best. */
+const OPEN_SHARE = 0.75;
+const OPEN_FEW = 5;
+const OPEN_LEAST = 0.3;
 /** How far down a source's list to look for another artist: far enough for a library of favourites. */
 const LOOK = 600;
 /** A recent track goes behind everything else. */
@@ -227,6 +283,70 @@ const NO_SOUNDS: Sounds = new Map();
 const MOMENT_SHARE = 0.7;
 
 const NONE: ReadonlySet<number> = new Set();
+
+/** How a press or a session play pulls on the tracks like it: by artist, by the list it grew, by genre, by sound. */
+interface Pull {
+  artist: number;
+  /** Grown from that very track (its radio, its related list). */
+  child: number;
+  /** From the same list that track came from. */
+  sibling: number;
+  genre: number;
+  sound: number;
+}
+
+const PULL: Readonly<Record<Steer["kind"] | SessionPlay["how"], Pull>> = {
+  more: { artist: 0.8, child: 0.6, sibling: 0.2, genre: 0.3, sound: 1 },
+  liked: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.25, sound: 1 },
+  finished: { artist: 0.25, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
+  mid: { artist: -0.15, child: 0, sibling: -0.05, genre: -0.04, sound: -0.3 },
+  skip: { artist: -0.5, child: 0, sibling: -0.15, genre: -0.12, sound: -0.6 },
+  less: { artist: -1.5, child: 0, sibling: -0.3, genre: -0.25, sound: -1 },
+};
+
+/** A press or a session play, with how much of it is left after fading. */
+interface Signal {
+  id: number;
+  artist: number | null;
+  genre: string;
+  from: number | null;
+  pull: Pull;
+  weight: number;
+  track: Track;
+  kind: Steer["kind"] | SessionPlay["how"];
+}
+
+const genreOf = (track: Track) => (track.genre ?? "").trim().toLowerCase();
+
+/** How much of a session press or play is left `now`: half after half an hour. */
+export function sessionFade(at: number, now: number): number {
+  return 0.5 ** (Math.max(0, now - at) / SESSION_HALF_MS);
+}
+
+function signalsOf(
+  steers: readonly Steer[],
+  session: readonly SessionPlay[],
+  now: number,
+): Signal[] {
+  const out: Signal[] = [];
+  const add = (track: Track, kind: Signal["kind"], from: number | null, at: number) => {
+    const weight = sessionFade(at, now);
+    if (weight < SESSION_QUIET) return;
+    out.push({
+      id: track.id,
+      artist: artistOf(track),
+      genre: genreOf(track),
+      from,
+      pull: PULL[kind],
+      weight,
+      track,
+      kind,
+    });
+  };
+  for (const steer of steers) add(steer.track, steer.kind, steer.from, steer.at);
+  for (const play of session) add(play.track, play.how, play.from, play.at);
+  return out;
+}
 
 /** Whether this account can hear the track here at all. */
 export function canPlay(track: Track): boolean {
@@ -263,9 +383,11 @@ export function select(input: SelectionInput): Selection {
   const settings = input.settings ?? DEFAULT_SETTINGS;
   const now = input.now ?? Date.now();
   const steers = input.steers ?? [];
+  const session = input.session ?? [];
+  const describedBy = input.describedBy;
   const taste = input.taste && input.taste.plays > 0 ? input.taste : null;
   const learned = taste ? taste.plays / (taste.plays + LEARNING_PLAYS) : 0;
-  const cold = learned === 0 && steers.length === 0;
+  const cold = learned === 0 && steers.length === 0 && session.length === 0 && !describedBy;
   const sounds = input.sounds ?? NO_SOUNDS;
   const heard = soundTaste(taste, sounds);
   const moment = input.moment;
@@ -346,8 +468,21 @@ export function select(input: SelectionInput): Selection {
   // heard, or already know from the diary.
   const newPools = input.pools.filter((pool) => SIDE[pool.source] === "new" && on(pool.source));
   const origin = new Map<number, Pool>();
+  // How close SoundCloud says each one is (the top of its list), and how many lists agree.
+  const near = new Map<number, { near: number; lists: number }>();
   for (const pool of newPools) {
-    for (const track of pool.tracks) if (!origin.has(track.id)) origin.set(track.id, pool);
+    const inThis = new Set<number>();
+    pool.tracks.forEach((track, i) => {
+      if (!origin.has(track.id)) origin.set(track.id, pool);
+      if (inThis.has(track.id)) return;
+      inThis.add(track.id);
+      const closeness = 1 - i / pool.tracks.length;
+      const seen = near.get(track.id);
+      if (seen) {
+        seen.near = Math.max(seen.near, closeness);
+        seen.lists += 1;
+      } else near.set(track.id, { near: closeness, lists: 1 });
+    });
   }
   const fresh = unique(
     newPools.flatMap((pool) => pool.tracks),
@@ -388,24 +523,67 @@ export function select(input: SelectionInput): Selection {
   // The mood sliders and a soft activity are asked for now: they lean from the first play.
   const asked = (track: Track): number =>
     moment ? soundMoodLean(track, sounds.get(track.id), moment) : 0;
+  // This session: presses and plays, each fading by itself.
+  const signals = signalsOf(steers, session, now);
+  const sessionSound = soundTasteOf(
+    signals.flatMap((signal) => {
+      const sound = sounds.get(signal.id);
+      return sound ? [{ sound, weight: signal.weight * signal.pull.sound }] : [];
+    }),
+    SESSION_SOUND_TRACKS,
+  );
   const steered = (track: Track, seed: Seed | null): number => {
+    if (signals.length === 0) return 0;
     let score = 0;
+    let genreLean = 0;
     const artist = artistOf(track);
-    for (const steer of steers) {
-      const same = artist !== null && artist === artistOf(steer.track);
-      // Grown from the steered track itself, or a sibling from the list it came from.
-      const child = seed !== null && seed.track.id === steer.track.id;
-      const sibling = seed !== null && steer.from !== null && seed.track.id === steer.from;
-      if (steer.kind === "more") score += (same ? 0.8 : 0) + (child ? 0.6 : sibling ? 0.2 : 0);
-      else if (steer.kind === "less") score -= (same ? 1.5 : 0) + (sibling ? 0.3 : 0);
-      else score -= (same ? 0.5 : 0) + (sibling ? 0.15 : 0);
+    const genre = genreOf(track);
+    for (const signal of signals) {
+      const same = artist !== null && artist === signal.artist;
+      // Grown from that track itself, or a sibling from the list it came from.
+      const child = seed !== null && seed.track.id === signal.id;
+      const sibling = seed !== null && signal.from !== null && seed.track.id === signal.from;
+      const pull = signal.pull;
+      score +=
+        signal.weight *
+        ((same ? pull.artist : 0) + (child ? pull.child : sibling ? pull.sibling : 0));
+      if (genre !== "" && genre === signal.genre) genreLean += signal.weight * pull.genre;
+    }
+    score += Math.max(-SESSION_GENRE_MOST, Math.min(SESSION_GENRE_MOST, genreLean));
+    score += SESSION_SOUND_SHARE * soundLean(sounds.get(track.id), sessionSound);
+    return score;
+  };
+  // Newer likes are nearer to your taste now than ones from years ago.
+  const likeAge = new Map<number, number>();
+  if (!cold) {
+    input.likes.forEach((track, i) => {
+      if (!likeAge.has(track.id)) likeAge.set(track.id, i);
+    });
+  }
+  const wave = (track: Track, source: SourceId): number => {
+    if (cold) return 0;
+    let score = 0;
+    if (source === "likes") {
+      const age = likeAge.get(track.id);
+      if (age !== undefined) score += learned * FRESH_LIKE * 0.5 ** (age / FRESH_LIKES);
+    } else if (SIDE[source] === "new") {
+      const said = near.get(track.id);
+      if (said) score += NEAR_SHARE * said.near + AGREE_SHARE * Math.min(2, said.lists - 1);
+    }
+    if (describedBy) {
+      score += DESCRIBED_SHARE * Math.max(-1, Math.min(1, describedBy(track) || 0));
     }
     return score;
   };
   const candidate = (track: Track, source: SourceId, seed: Seed | null): Candidate => {
     const place = places.get(track.id) ?? placeFor(track.id);
     const value =
-      place + (recent.has(track.id) ? BACK : 0) - lean(track) - steered(track, seed) - asked(track);
+      place +
+      (recent.has(track.id) ? BACK : 0) -
+      lean(track) -
+      steered(track, seed) -
+      asked(track) -
+      wave(track, source);
     return { track, source, seed, place, value };
   };
 
@@ -470,7 +648,20 @@ export function select(input: SelectionInput): Selection {
   const taken = (c: Candidate) => used.has(c.track.id) || songs.has(songOf(c.track));
   const cursor = new Map<SourceId, number>();
   const credit = new Map<SourceId, number>();
-  const lastArtists: (number | null)[] = (input.before ?? []).slice(-SPREAD).map(artistOf);
+  const lastArtists: (number | null)[] = (input.before ?? []).slice(-ARTIST_WINDOW).map(artistOf);
+  /** Artists kept out of the next place: the last few, and any heard twice in the last twelve. */
+  const avoided = (): Set<number> => {
+    const avoid = new Set<number>();
+    for (const artist of lastArtists.slice(-gap)) if (artist !== null) avoid.add(artist);
+    const counts = new Map<number, number>();
+    for (const artist of lastArtists.slice(-ARTIST_WINDOW)) {
+      if (artist === null) continue;
+      const count = (counts.get(artist) ?? 0) + 1;
+      counts.set(artist, count);
+      if (count >= ARTIST_MOST) avoid.add(artist);
+    }
+    return avoid;
+  };
 
   const firstFree = (source: SourceId): number => {
     const list = lists.get(source) ?? [];
@@ -501,7 +692,7 @@ export function select(input: SelectionInput): Selection {
     const first = (lists.get(chosen) ?? [])[firstFree(chosen)] ?? null;
     if (gap === 0) return first;
     // Keep the last artists apart: the chosen source's next ones first, then the side's others.
-    const avoid = new Set(lastArtists.slice(-gap).filter((a) => a !== null));
+    const avoid = avoided();
     const others = sources
       .filter((source) => source !== chosen)
       .sort((a, b) => (credit.get(b) ?? 0) - (credit.get(a) ?? 0));
@@ -518,6 +709,26 @@ export function select(input: SelectionInput): Selection {
     return first;
   };
 
+  // A fresh start opens with one of the few favourites you really hear out, not just any like.
+  const opening = !cold && !given && (input.before?.length ?? 0) === 0 && only !== "new";
+  const opener = (): Candidate | null => {
+    const strong: { c: Candidate; strength: number }[] = [];
+    for (const source of SOURCES) {
+      if (SIDE[source] !== "familiar") continue;
+      for (const c of (lists.get(source) ?? []).slice(0, LOOK)) {
+        const strength = c.place - c.value;
+        if (strength >= OPEN_LEAST) strong.push({ c, strength });
+      }
+    }
+    if (strong.length === 0) return null;
+    strong.sort((a, b) => b.strength - a.strength || a.c.track.id - b.c.track.id);
+    const best = (strong[0] as { strength: number }).strength;
+    const few = strong.filter((one) => one.strength >= OPEN_SHARE * best).slice(0, OPEN_FEW);
+    // Which of them: the seed's order, so each start opens differently.
+    few.sort((a, b) => a.c.place - b.c.place || a.c.track.id - b.c.track.id);
+    return few[0]?.c ?? null;
+  };
+
   const chosen: Candidate[] = [];
   let familiarCount = 0;
   while (chosen.length < MAX_QUEUE) {
@@ -526,7 +737,8 @@ export function select(input: SelectionInput): Selection {
       (only === null &&
         familiarCount * NOVELTY_STEPS < (NOVELTY_STEPS - novelty) * (chosen.length + 1));
     const want: Side = wantFamiliar ? "familiar" : "new";
-    let c = takeFrom(want);
+    let c = chosen.length === 0 && opening && want === "familiar" ? opener() : null;
+    c ??= takeFrom(want);
     if (!c && only === null) c = takeFrom(want === "familiar" ? "new" : "familiar");
     if (!c) break;
     used.add(c.track.id);
@@ -563,7 +775,11 @@ export interface Explaining {
   steers?: readonly Steer[] | undefined;
   now?: number | undefined;
   sounds?: Sounds | undefined;
+  session?: readonly SessionPlay[] | undefined;
 }
+
+/** A like this session still says why its artist comes sooner while it has this much left. */
+const LIKED_NOW_SAYS = 0.25;
 
 /**
  * The facts behind picks, worked out from the diary as it is now: a pick's
@@ -596,6 +812,18 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
           (seed !== null && seed.track.id === steer.track.id)),
     );
     if (asked) facts.push({ kind: "more", track: asked.track });
+    else {
+      // Liked a moment ago, by the same artist: that is why it comes now.
+      const liked = (context.session ?? []).find(
+        (play) =>
+          play.how === "liked" &&
+          play.track.id !== track.id &&
+          artist !== null &&
+          artist === artistOf(play.track) &&
+          sessionFade(play.at, now) >= LIKED_NOW_SAYS,
+      );
+      if (liked) facts.push({ kind: "likedNow", track: liked.track });
+    }
     const own = taste?.tracks.get(track.id);
     switch (source) {
       case "likes":

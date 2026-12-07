@@ -45,33 +45,44 @@ export interface SoundTaste {
  */
 export function soundTaste(taste: Taste | null, sounds: Sounds): SoundTaste | null {
   if (!taste || sounds.size === 0) return null;
+  const heard: { sound: SoundProfile; weight: number }[] = [];
+  for (const [id, evidence] of taste.tracks) {
+    const sound = sounds.get(id);
+    if (!sound) continue;
+    const good = evidence.finished + 1.5 * evidence.again + evidence.liked + evidence.more;
+    const bad = evidence.early + 2 * evidence.rejected;
+    heard.push({ sound, weight: good - bad });
+  }
+  return soundTasteOf(heard, SOUND_PLAYS);
+}
+
+/**
+ * The kept and the left sound from tracks weighed for (above 0) or against
+ * (below 0): the diary's long memory, or this session's short one. `null`
+ * until at least `least` tracks were kept.
+ */
+export function soundTasteOf(
+  heard: readonly { sound: SoundProfile; weight: number }[],
+  least: number,
+): SoundTaste | null {
   const kept = [0, 0, 0];
   const left = [0, 0, 0];
   let keptWeight = 0;
   let leftWeight = 0;
   let count = 0;
-  for (const [id, evidence] of taste.tracks) {
-    const sound = sounds.get(id);
-    if (!sound) continue;
+  for (const { sound, weight } of heard) {
+    if (weight === 0) continue;
     const point = pointOf(sound);
-    const good = evidence.finished + 1.5 * evidence.again + evidence.liked + evidence.more;
-    const bad = evidence.early + 2 * evidence.rejected;
-    if (good > bad) {
-      const weight = good - bad;
-      point.forEach((value, axis) => {
-        kept[axis] = (kept[axis] ?? 0) + value * weight;
-      });
+    const into = weight > 0 ? kept : left;
+    point.forEach((value, axis) => {
+      into[axis] = (into[axis] ?? 0) + value * Math.abs(weight);
+    });
+    if (weight > 0) {
       keptWeight += weight;
       count += 1;
-    } else if (bad > good) {
-      const weight = bad - good;
-      point.forEach((value, axis) => {
-        left[axis] = (left[axis] ?? 0) + value * weight;
-      });
-      leftWeight += weight;
-    }
+    } else leftWeight -= weight;
   }
-  if (count < SOUND_PLAYS || keptWeight === 0) return null;
+  if (count < least || keptWeight === 0) return null;
   const mean = (sum: number[], weight: number): Point => [
     (sum[0] ?? 0) / weight,
     (sum[1] ?? 0) / weight,

@@ -56,7 +56,7 @@ export const library = area({
       stations: "Станции",
       history: "История",
       downloads: "Загрузки",
-      files: "Свои файлы",
+      files: "Мои файлы",
       later: "Позже",
     },
     chips: { label: "Разделы библиотеки", all: "Всё" },
@@ -121,8 +121,9 @@ export const library = area({
     menu: {
       label: (title: string) => `Действия с треком ${title}`,
       playNext: "Играть следующим",
-      removeOwn: "Убрать из «Своих файлов»",
-      removedOwn: (title: string) => `Убрал «${title}» из своих файлов — сам файл на месте`,
+      removeOwn: "Убрать из «Моих файлов»",
+      removedOwn: (title: string) =>
+        `Убрал «${title}» из моих файлов — твой файл на компьютере не тронут`,
       openTrack: "Открыть трек",
       addToPlaylist: "Добавить в плейлист…",
       deleteDownload: "Удалить скачанное",
@@ -230,16 +231,48 @@ export const library = area({
     },
     cleanup: {
       title: "Чистка лайков",
-      lead: "Что ты лайкнул, но почти всегда пропускаешь — по твоему дневнику. Решаешь ты: отметь, что убрать.",
-      take: (n: number) => `Убрать из лайков: ${ru(n)}`,
-      takeNone: "Убрать отмеченные",
-      checkAll: "Отметить все",
-      uncheckAll: "Снять все отметки",
+      lead: "Что ты лайкнул, но почти всегда пропускаешь — по твоему дневнику. По одному: слушай кусочек и решай. Стрелки ← → или смахни карточку.",
       nothing:
         "Чистить нечего: лайки, которые ты слушал, ты дослушиваешь. Как только какой-то начнёшь бросать в первые секунды, он появится здесь.",
-      list: "Можно убрать",
-      count: (n: number) =>
-        `${ruTracks(n)} · на SoundCloud ничего не меняется, пока не нажмёшь «Убрать»`,
+      /** «3 из 12» over the card. */
+      place: (at: number, of: number) => `${ru(at)} из ${ru(of)}`,
+      remove: "Убрать",
+      keep: "Оставить",
+      skip: "Решу потом",
+      removeTitle: "Убрать из лайков (←)",
+      keepTitle: "Оставить в лайках (→)",
+      skipTitle: "Не решать сейчас (↓)",
+      /** «Вернуть» for the last card decided. */
+      undo: "Вернуть",
+      undoTitle: "Вернуть прошлую карточку (⌘Z)",
+      undoTitleOther: "Вернуть прошлую карточку (Ctrl+Z)",
+      /** The last card's like is already off on SoundCloud: «Вернуть» likes it anew. */
+      undoRelike: "Лайк уже снят на SoundCloud: «Вернуть» поставит его заново, и он встанет первым",
+      /** The round on the cover. */
+      piece: {
+        play: "Слушать кусочек (пробел)",
+        pause: "Пауза (пробел)",
+        again: "Ещё раз (пробел)",
+        loading: "Загружаю кусочек",
+        failed: "Кусочек не играет",
+      },
+      /** Under the cover, what one decision does, honestly. */
+      honest: "«Убрать» снимает лайк на SoundCloud через 7 секунд — до этого его можно вернуть.",
+      done: {
+        title: "Готово",
+        line: (removed: number, kept: number, skipped: number) =>
+          [
+            removed > 0 || kept === 0 ? `убрал ${ru(removed)}` : null,
+            kept > 0 ? `оставил ${ru(kept)}` : null,
+            skipped > 0 ? `отложил ${ru(skipped)}` : null,
+          ]
+            .filter(Boolean)
+            .join(", "),
+        stayed: (n: number) =>
+          `${ruTracks(n)} ${ruPlural(n, ["остался", "остались", "остались"])} в лайках: SoundCloud не дал убрать (смотри «Что не так») или ты нажал «Вернуть».`,
+        rest: "Оставленные не предложу ещё три месяца.",
+        back: "Вернуться в лайки",
+      },
       /** Why a like is offered: «пропускал в первые секунды 4 раза из 5, ни разу не дослушал». */
       why: (plays: number, early: number, rejected: number) =>
         [
@@ -323,7 +356,7 @@ export const library = area({
       playNext: "Play next",
       removeOwn: "Remove from My files",
       removedOwn: (title: string) =>
-        `Removed “${title}” from My files — the file itself is still there`,
+        `Removed “${title}” from My files — your own file is untouched`,
       openTrack: "Open track",
       addToPlaylist: "Add to playlist…",
       deleteDownload: "Delete download",
@@ -428,16 +461,45 @@ export const library = area({
     },
     cleanup: {
       title: "Likes cleanup",
-      lead: "What you liked but almost always skip, going by your diary. You decide: check what to remove.",
-      take: (n: number) => `Unlike ${enTracks(n)}`,
-      takeNone: "Unlike checked",
-      checkAll: "Check all",
-      uncheckAll: "Uncheck all",
+      lead: "What you liked but almost always skip, going by your diary. One at a time: hear a piece and decide. Arrows ← → or swipe the card.",
       nothing:
         "Nothing to clean up: the likes you play, you play to the end. Once you start dropping one in its first seconds, it will show up here.",
-      list: "Can be removed",
-      count: (n: number) =>
-        `${enTracks(n)} · nothing changes on SoundCloud until you press “Unlike”`,
+      place: (at: number, of: number) => `${en(at)} of ${en(of)}`,
+      remove: "Remove",
+      keep: "Keep",
+      skip: "Decide later",
+      removeTitle: "Remove from likes (←)",
+      keepTitle: "Keep in likes (→)",
+      skipTitle: "Don't decide now (↓)",
+      undo: "Undo",
+      undoTitle: "Bring back the last card (⌘Z)",
+      undoTitleOther: "Bring back the last card (Ctrl+Z)",
+      undoRelike:
+        "The like is already off on SoundCloud: “Undo” likes it again, and it goes to the top",
+      piece: {
+        play: "Hear a piece (space)",
+        pause: "Pause (space)",
+        again: "Again (space)",
+        loading: "Loading the piece",
+        failed: "The piece won't play",
+      },
+      honest:
+        "“Remove” takes the like off on SoundCloud after 7 seconds; until then you can undo it.",
+      done: {
+        title: "Done",
+        line: (removed: number, kept: number, skipped: number) =>
+          [
+            removed > 0 || kept === 0 ? `removed ${en(removed)}` : null,
+            kept > 0 ? `kept ${en(kept)}` : null,
+            skipped > 0 ? `left ${en(skipped)} for later` : null,
+          ]
+            .filter(Boolean)
+            .join(", "),
+        stayed: (n: number) =>
+          `${enTracks(n)} stayed in your likes: SoundCloud refused (see “What's wrong”) or you pressed “Undo”.`,
+        rest: "I won't offer the ones you kept for another three months.",
+        back: "Back to likes",
+      },
       why: (plays: number, early: number, rejected: number) =>
         [
           early > 0 ? `skipped within seconds ${common.en.times(early)} out of ${plays}` : null,

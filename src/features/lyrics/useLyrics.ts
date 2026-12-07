@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { lyrics as findLyrics, type Lyrics } from "@/api/lyrics";
 import type { Track } from "@/api/types";
+import { trusted, useAiNames } from "@/features/ai/names";
 import { type Line, parseLrc, plainLines } from "@/features/lyrics/lrc";
 import { cleanName } from "@/features/names/clean";
 import { useNames } from "@/features/names/store";
@@ -23,10 +24,13 @@ export type LyricsView =
  */
 export function useLyrics(track: Track | null): LyricsView {
   const known = useNames((s) => s.known);
-  const name = useMemo(
-    () => (track ? cleanName(track.title, track.user?.username ?? "", known) : null),
-    [track, known],
-  );
+  const guess = useAiNames((s) => (track ? s.names.get(track.id) : undefined));
+  const name = useMemo(() => {
+    if (!track) return null;
+    const uploader = track.user?.username ?? "";
+    // A sure model's name for a re-upload the rules could not read finds the song better.
+    return trusted(guess, track.title, uploader) ?? cleanName(track.title, uploader, known);
+  }, [track, known, guess]);
   const seconds = track ? track.fullDurationMs / 1000 : 0;
   const query = useQuery({
     queryKey: ["lyrics", track?.id, name?.artist, name?.title],

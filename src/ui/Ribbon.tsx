@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { stillMotion } from "@/ui/motion";
 
 // The light behind a screen's big word («Подборка», what the library has open,
 // sign-in): three soft bands in the cover's colours whose swell follows the
@@ -84,7 +85,7 @@ export function Ribbon({
     const node = canvas.current;
     const ctx = node?.getContext("2d");
     if (!node || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     let phase = 0;
     // Mood changes ease in rather than jump.
     let shownEnergy = live.current.energy;

@@ -105,7 +105,13 @@ Your SoundCloud token is kept in the operating system's keychain — never in a
 file, never in a log. The app talks to SoundCloud, and to
 [LRCLIB](https://lrclib.net) for lyrics. The weather for the mix comes from
 [Open-Meteo](https://open-meteo.com), only if you turn it on, and only for the
-city you name. Nothing else: no telemetry, no analytics, no server of its own.
+city you name. An AI is optional and off until you set it up — a local Ollama
+(nothing leaves your computer), an OpenAI-compatible service or Anthropic with
+your own key (kept in the keychain too). Each task is switched on separately,
+and the settings say exactly what it sends: the words you typed, an upload's
+title and uploader, a fresh track's public description, or — only when you
+press the button — a track's audio. Never your sign-in, diary or library.
+Nothing else: no telemetry, no analytics, no server of its own.
 The diary stays on your computer.
 
 ## License

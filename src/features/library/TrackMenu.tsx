@@ -13,6 +13,7 @@ import {
   ListStart,
   type LucideIcon,
   Pause,
+  PencilLine,
   Radio,
   Trash2,
   Undo2,
@@ -37,7 +38,8 @@ import { useLater } from "@/features/later/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
 import { openOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
-import { LOCAL_KEY } from "@/features/local/LocalFilesView";
+import { LOCAL_KEY } from "@/features/local/queries";
+import { useLocalEditor } from "@/features/local/store";
 import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
@@ -180,6 +182,9 @@ export function TrackMenu({
         <>
           <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
             {words.playNext}
+          </Item>
+          <Item icon={PencilLine} onClick={done(() => useLocalEditor.getState().open(track))}>
+            {t.local.edit.menu}
           </Item>
           <Item
             icon={FileX2}

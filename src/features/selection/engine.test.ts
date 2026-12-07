@@ -564,13 +564,14 @@ describe("sources", () => {
   });
 
   it("weights share a side between its sources", () => {
+    // History by ten artists: one artist plays at most twice in twelve, whatever the weight.
     const rows = [
       ...background(60),
-      ...range(301, 340).map((t) => row(t.id, 50, 40, OUTCOME.finished)),
+      ...range(301, 340).map((t) => row(t.id, 50 + (t.id % 10), 40, OUTCOME.finished)),
     ];
     const pools: Pool[] = [
       { source: "stations", tracks: range(101, 160, (id) => ({ artist: (id % 10) + 20 })) },
-      { source: "history", tracks: range(301, 340, () => ({ artist: 50 })) },
+      { source: "history", tracks: range(301, 340, (id) => ({ artist: 50 + (id % 10) })) },
     ];
     // How many of the first twenty-four places history gets.
     const count = (weight: number) =>
@@ -814,5 +815,231 @@ describe("reasons follow the diary as it is now", () => {
     if (!nine) throw new Error("track 9 should be picked");
     const now = explainer({ ...input, taste: learn([], NOW) })(nine);
     expect(now).toEqual([{ kind: "liked" }, { kind: "rules" }]);
+  });
+});
+
+// --- like a wave: what made it feel odd ------------------------------------------------------
+// Each of these held the selection back from feeling like «Моя волна» before 2026-12-07.
+
+describe("it feels like a wave, not a shuffle", () => {
+  /** A window of `size` places holds at most `most` tracks of one artist. */
+  const mostInWindow = (queue: readonly Track[], size: number) => {
+    let most = 0;
+    for (let i = 0; i + size <= queue.length; i++) {
+      const counts = new Map<number, number>();
+      for (const t of queue.slice(i, i + size)) {
+        const a = t.user?.id;
+        if (a !== undefined) counts.set(a, (counts.get(a) ?? 0) + 1);
+      }
+      most = Math.max(most, ...counts.values());
+    }
+    return most;
+  };
+
+  it("«больше такого» does not bring the same artist back every third track", () => {
+    // Artist 2 owns a quarter of the likes; «больше такого» was pressed on one of them.
+    const likes = range(1, 40, (id) => ({ artist: id % 4 === 0 ? 2 : (id % 8) + 10 }));
+    const pressed = track(4, { artist: 2 });
+    for (let seed = 0; seed < 20; seed++) {
+      const queue = tracksOf(
+        select(
+          learnedInput(background(40), {
+            likes,
+            seed,
+            steers: [{ kind: "more", track: pressed, from: null, at: NOW }],
+          }),
+        ),
+      );
+      expect(mostInWindow(queue.slice(0, 36), 12)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("the new side starts with what the radio says is closest, not anything from it", () => {
+    // SoundCloud's own list is ranked: the first ones are the closest to the seed.
+    const station = range(101, 160, (id) => ({ artist: id }));
+    let sum = 0;
+    let count = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const result = select(
+        learnedInput(background(40), {
+          seed,
+          pools: [{ source: "stations", tracks: station }],
+        }),
+      );
+      for (const pick of result.picks.filter((p) => p.source === "stations").slice(0, 6)) {
+        sum += pick.track.id - 101;
+        count += 1;
+      }
+    }
+    // Anything from the list would sit around 30 on average.
+    expect(sum / count).toBeLessThan(18);
+  });
+
+  it("a press fades: «не то» from three hours ago leans far less than one just now", () => {
+    const pools: Pool[] = [
+      { source: "stations", tracks: range(101, 160, (id) => ({ artist: (id % 10) + 20 })) },
+    ];
+    const sent = track(123, { artist: 23 });
+    const at = (ago: number) => (seed: number) =>
+      learnedInput(background(40), {
+        pools,
+        seed,
+        steers: [{ kind: "less", track: sent, from: null, at: NOW - ago }],
+      });
+    const plain = averagePlace((seed) => learnedInput(background(40), { pools, seed }), 133);
+    const fresh = averagePlace(at(0), 133);
+    const old = averagePlace(at(3 * 3_600_000), 133);
+    expect(fresh - plain).toBeGreaterThan(3);
+    expect(old - plain).toBeLessThan((fresh - plain) / 3);
+  });
+
+  it("opens with a favourite you really hear out", () => {
+    const strong = [3, 17, 29];
+    const rows = [
+      ...background(60),
+      ...plays(6, 3, 4, OUTCOME.finished, 200, 12),
+      ...plays(6, 17, 2, OUTCOME.finished, 200, 12),
+      ...plays(6, 29, 6, OUTCOME.again, 200, 12),
+    ];
+    let opened = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const first = tracksOf(select(learnedInput(rows, { seed })))[0];
+      if (first && strong.includes(first.id)) opened += 1;
+    }
+    expect(opened).toBeGreaterThanOrEqual(38);
+  });
+});
+
+describe("this session's short memory", () => {
+  // The radio offers forty strangers: half Phonk, half Ambient, ten artists.
+  const radio = range(101, 140, (id) => ({
+    artist: 20 + (id % 10),
+    genre: id % 2 ? "Phonk" : "Ambient",
+  }));
+  const pools: Pool[] = [{ source: "stations", tracks: radio }];
+  const liked = { ...track(90, { artist: 60, genre: "Phonk" }), title: "Liked now" };
+  const input = (session: SelectionInput["session"], seed: number, taste = background(40)) =>
+    learnedInput(taste, { pools, seed, session });
+  /** Where the Phonk tracks land among the first new picks, on average over seeds. */
+  const phonkShare = (session: SelectionInput["session"], taste?: PlayRow[]) => {
+    let phonk = 0;
+    let all = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const news = select(input(session, seed, taste))
+        .picks.filter((p) => p.source === "stations")
+        .slice(0, 6);
+      phonk += news.filter((p) => p.track.genre === "Phonk").length;
+      all += news.length;
+    }
+    return phonk / all;
+  };
+
+  it("a like leans the next tracks to its genre at once, even before the diary has it", () => {
+    const now = [{ track: liked, how: "liked" as const, from: null, at: NOW }];
+    expect(phonkShare(now)).toBeGreaterThan(phonkShare([]) + 0.2);
+    // With an empty diary too: the session speaks from the first like.
+    expect(phonkShare(now, [])).toBeGreaterThan(phonkShare([], []) + 0.2);
+  });
+
+  it("heard out leans less than liked, and both fade by themselves", () => {
+    const at = (how: "liked" | "finished", ago: number) => [
+      { track: liked, how, from: null, at: NOW - ago },
+    ];
+    const plain = phonkShare([]);
+    expect(phonkShare(at("liked", 0))).toBeGreaterThan(phonkShare(at("finished", 0)));
+    expect(phonkShare(at("finished", 0))).toBeGreaterThan(plain);
+    expect(phonkShare(at("liked", 4 * 3_600_000))).toBeCloseTo(plain, 1);
+  });
+
+  it("the radio of a track you just heard out comes sooner than an older one's", () => {
+    const heardNow = track(91, { artist: 61 });
+    const older = track(92, { artist: 62 });
+    const two: Pool[] = [
+      {
+        source: "stations",
+        seed: { track: older, reason: "finished", at: NOW - 3 * DAY },
+        tracks: range(201, 230, (id) => ({ artist: 70 + (id % 10) })),
+      },
+      {
+        source: "stations",
+        seed: { track: heardNow, reason: "finished", at: NOW },
+        tracks: range(301, 330, (id) => ({ artist: 80 + (id % 10) })),
+      },
+    ];
+    let fromNow = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const result = select(
+        learnedInput(background(40), {
+          pools: two,
+          seed,
+          session: [{ track: heardNow, how: "finished", from: null, at: NOW }],
+        }),
+      );
+      const first = result.picks.filter((p) => p.source === "stations").slice(0, 6);
+      fromNow += first.filter((p) => p.seed?.track.id === 91).length;
+    }
+    expect(fromNow / (30 * 6)).toBeGreaterThan(0.65);
+  });
+
+  it("says when a track comes because its artist was liked a moment ago", () => {
+    const byArtist = { ...track(150, { artist: 60 }), title: "Same artist" };
+    const result = select(
+      learnedInput(background(40), {
+        pools: [{ source: "stations", tracks: [...radio, byArtist] }],
+        session: [{ track: liked, how: "liked", from: null, at: NOW }],
+      }),
+    );
+    const pick = result.picks.find((p) => p.track.id === 150);
+    expect(pick?.facts[0]).toEqual({ kind: "likedNow", track: liked });
+  });
+});
+
+describe("the rest of the wave", () => {
+  it("newer likes come a little sooner than old ones once it has learned", () => {
+    const likes = range(1, 200, (id) => ({ artist: (id % 40) + 1 }));
+    let newer = 0;
+    let older = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const queue = tracksOf(select(learnedInput(background(60), { likes, seed })));
+      const familiar = queue.filter((t) => t.id <= 200).slice(0, 30);
+      newer += familiar.filter((t) => t.id <= 50).length;
+      older += familiar.filter((t) => t.id > 150).length;
+    }
+    expect(newer).toBeGreaterThan(older * 1.5);
+  });
+
+  it("a track two lists agree on comes before one only a single list offers", () => {
+    const one = range(101, 140, (id) => ({ artist: 20 + (id % 20) }));
+    const other = [...range(141, 170, (id) => ({ artist: 20 + (id % 20) })), track(139, {})];
+    const agreed = averagePlace(
+      (seed) =>
+        learnedInput(background(40), {
+          seed,
+          pools: [
+            { source: "stations", tracks: one },
+            { source: "related", tracks: other },
+          ],
+        }),
+      139,
+    );
+    const alone = averagePlace(
+      (seed) =>
+        learnedInput(background(40), {
+          seed,
+          pools: [
+            { source: "stations", tracks: one },
+            { source: "related", tracks: other.slice(0, -1) },
+          ],
+        }),
+      139,
+    );
+    expect(agreed).toBeLessThan(alone);
+  });
+
+  it("leaves a hook for an outside lean, e.g. a track's description", () => {
+    const describedBy = (t: Track) => (t.id === 130 ? 1 : 0);
+    const with_ = averagePlace((seed) => learnedInput(background(40), { seed, describedBy }), 130);
+    const without = averagePlace((seed) => learnedInput(background(40), { seed }), 130);
+    expect(with_).toBeLessThan(without);
   });
 });

@@ -1,4 +1,5 @@
 import { flushSync } from "react-dom";
+import { stillMotion } from "@/ui/motion";
 
 // Going somewhere else in the window — another tab, a page opened from a
 // tile, a library section, a new theme or language — is a short cross-fade
@@ -11,10 +12,7 @@ type Transitioning = Document & { startViewTransition?: (change: () => void) => 
 /** Makes `change` (state updates that redraw the window) with a cross-fade where it can. */
 export function crossFade(change: () => void) {
   const doc = document as Transitioning;
-  if (
-    typeof doc.startViewTransition !== "function" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
+  if (typeof doc.startViewTransition !== "function" || stillMotion()) {
     change();
     return;
   }

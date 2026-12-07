@@ -12,6 +12,26 @@
  * shown. Tailwind's own `hover:` already stays off there.
  */
 @custom-variant touch (@media (hover: none));
+/*
+ * Less motion: asked by the system, or by «Уменьшить движение» in Cloudify's
+ * own settings, which marks <html> with `data-motion="reduce"` (see
+ * src/ui/motion.ts). Tailwind's two motion variants answer to both.
+ */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion="reduce"], [data-motion="reduce"] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion="reduce"]) *) {
+      @slot;
+    }
+  }
+}
 
 /* A row a finger scrolls sideways (the moods, the chips, the day strip) shows no bar for it. */
 @utility scrollbar-none {
@@ -615,4 +635,31 @@
         "pls";
     }
   }
+}
+
+/*
+ * «Уменьшить движение» in the settings does what the system's switch does,
+ * for this app only: whatever the components' own `prefers-reduced-motion`
+ * rules stop, this stops too — nothing flies in, slides or pulses; things are
+ * simply there. (The light and the covers ask `stillMotion()` in code.)
+ */
+/* biome-ignore-start lint/complexity/noImportantStyles: it must outrank every part's own motion, as the system's switch does */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: — */
+:root[data-motion="reduce"] {
+  transition: none;
+}
+
+/* The light behind a page's big word, as strong as the settings say (`--page-light`). */
+.page-light {
+  opacity: var(--page-light, 1);
 }

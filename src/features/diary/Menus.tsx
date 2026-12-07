@@ -32,7 +32,7 @@ function moveWithArrows(event: React.KeyboardEvent<HTMLElement>) {
 }
 
 /** How long plays can be kept, in days; `null` keeps them always. */
-const KEEP: readonly (number | null)[] = [30, 180, 365, null];
+export const KEEP: readonly (number | null)[] = [30, 180, 365, null];
 
 /** How long plays are kept; and, under a line, erasing them, asked once in place. */
 export function KeepMenu({

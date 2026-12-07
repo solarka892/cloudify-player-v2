@@ -3,6 +3,9 @@
 //! a store sealed by a key that never leaves Android's keystore (the
 //! `cloudify-mobile` plugin). Never a file in the clear, never a log line.
 //!
+//! The key for the person's AI provider, if they gave one, lives beside it
+//! as its own entry (`ai-provider`), by the same rules.
+//!
 //! Every call runs on a blocking thread: on macOS the keychain may stop to ask
 //! the person for permission, and that must not freeze the window.
 
@@ -14,26 +17,42 @@ use crate::error::{CommandError, CommandResult};
 #[cfg(desktop)]
 const SERVICE: &str = "io.github.solarka892.cloudify";
 const ACCOUNT: &str = "soundcloud";
+/// The AI provider's key: never the frontend's, never a file, never a log line.
+const AI_ACCOUNT: &str = "ai-provider";
 
 /// The stored token, if there is one. A stored value that cannot be a token
 /// (damaged, edited by hand) counts as none.
 pub async fn load() -> CommandResult<Option<Token>> {
-    blocking(|| Ok(read()?.and_then(|value| Token::new(&value).ok()))).await
+    blocking(|| Ok(read(ACCOUNT)?.and_then(|value| Token::new(&value).ok()))).await
 }
 
 pub async fn save(token: &Token) -> CommandResult<()> {
     let value = token.expose().to_owned();
-    blocking(move || write(&value)).await
+    blocking(move || write(ACCOUNT, &value)).await
 }
 
 /// Deletes the stored token; nothing stored is not an error.
 pub async fn forget() -> CommandResult<()> {
-    blocking(delete).await
+    blocking(|| delete(ACCOUNT)).await
+}
+
+/// The AI provider's key, if one is stored.
+pub async fn load_ai_key() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))).await
+}
+
+pub async fn save_ai_key(key: String) -> CommandResult<()> {
+    blocking(move || write(AI_ACCOUNT, &key)).await
+}
+
+/// Deletes the AI provider's key; nothing stored is not an error.
+pub async fn forget_ai_key() -> CommandResult<()> {
+    blocking(|| delete(AI_ACCOUNT)).await
 }
 
 #[cfg(desktop)]
-fn read() -> CommandResult<Option<String>> {
-    match entry()?.get_password() {
+fn read(account: &str) -> CommandResult<Option<String>> {
+    match entry(account)?.get_password() {
         Ok(value) => Ok(Some(value)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(refused(&error)),
@@ -41,38 +60,38 @@ fn read() -> CommandResult<Option<String>> {
 }
 
 #[cfg(desktop)]
-fn write(value: &str) -> CommandResult<()> {
-    entry()?
+fn write(account: &str, value: &str) -> CommandResult<()> {
+    entry(account)?
         .set_password(value)
         .map_err(|error| refused(&error))
 }
 
 #[cfg(desktop)]
-fn delete() -> CommandResult<()> {
-    match entry()?.delete_credential() {
+fn delete(account: &str) -> CommandResult<()> {
+    match entry(account)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(refused(&error)),
     }
 }
 
 #[cfg(desktop)]
-fn entry() -> CommandResult<keyring::Entry> {
-    keyring::Entry::new(SERVICE, ACCOUNT).map_err(|error| refused(&error))
+fn entry(account: &str) -> CommandResult<keyring::Entry> {
+    keyring::Entry::new(SERVICE, account).map_err(|error| refused(&error))
 }
 
 #[cfg(target_os = "android")]
-fn read() -> CommandResult<Option<String>> {
-    tauri_plugin_cloudify_mobile::secret_get(ACCOUNT).map_err(|error| refused(&error))
+fn read(account: &str) -> CommandResult<Option<String>> {
+    tauri_plugin_cloudify_mobile::secret_get(account).map_err(|error| refused(&error))
 }
 
 #[cfg(target_os = "android")]
-fn write(value: &str) -> CommandResult<()> {
-    tauri_plugin_cloudify_mobile::secret_set(ACCOUNT, value).map_err(|error| refused(&error))
+fn write(account: &str, value: &str) -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_set(account, value).map_err(|error| refused(&error))
 }
 
 #[cfg(target_os = "android")]
-fn delete() -> CommandResult<()> {
-    tauri_plugin_cloudify_mobile::secret_delete(ACCOUNT).map_err(|error| refused(&error))
+fn delete(account: &str) -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_delete(account).map_err(|error| refused(&error))
 }
 
 /// Keychain errors describe the platform's refusal, never the secret.

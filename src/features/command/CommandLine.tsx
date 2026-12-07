@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { wordsRows } from "@/features/ai/wordsRow";
 import {
   emptyLines,
   type Lines,
@@ -48,6 +49,7 @@ import { useSearch } from "@/features/search/store";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatDuration } from "@/ui/format";
+import { stillMotion } from "@/ui/motion";
 import { Presence } from "@/ui/presence";
 
 // The command line: ⌘K / Ctrl+K anywhere (or the top bar's field), one line in
@@ -86,7 +88,12 @@ export function CommandLine({ nav }: { nav: Nav }) {
 /** Which verb the foot gives Enter: a row that plays music says «включить», as a track does. */
 function verbOf(row: Row): Row["kind"] {
   if (row.track) return "track";
-  if (row.id.startsWith("again:") || row.id === "selection" || row.id.startsWith("mood-"))
+  if (
+    row.id.startsWith("again:") ||
+    row.id === "selection" ||
+    row.id === "words" ||
+    row.id.startsWith("mood-")
+  )
     return "track";
   return row.kind;
 }
@@ -121,7 +128,8 @@ function CommandSheet({ nav }: { nav: Nav }) {
   // Typing never waits for thousands of likes: the list follows a moment later.
   const typed = useDeferredValue(text).trim();
   const first = useMemo(
-    () => numberRow(numbered(typed), duration, volume, t),
+    // «подборка: что-то грустное» sets the selection by those words.
+    () => [...numberRow(numbered(typed), duration, volume, t), ...wordsRows(typed, t)],
     [typed, duration, volume, t],
   );
   const local = useMemo(() => {
@@ -195,7 +203,7 @@ function CommandSheet({ nav }: { nav: Nav }) {
   useLayoutEffect(() => {
     const node = list.current;
     if (!node) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     const before = places.current;
     const after = new Map<string, number>();
     for (const el of node.querySelectorAll<HTMLElement>("[data-key]")) {

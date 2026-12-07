@@ -38,8 +38,9 @@ pub fn open_in_browser(url: String) -> CommandResult<()> {
     launch(&url)
 }
 
+/// Opens `url` in the default browser; callers decide what may be opened.
 #[cfg(desktop)]
-fn launch(url: &str) -> CommandResult<()> {
+pub(crate) fn launch(url: &str) -> CommandResult<()> {
     use std::process::{Command, Stdio};
     let mut command = if cfg!(target_os = "macos") {
         Command::new("open")
@@ -67,7 +68,7 @@ fn launch(url: &str) -> CommandResult<()> {
 }
 
 #[cfg(not(desktop))]
-fn launch(_url: &str) -> CommandResult<()> {
+pub(crate) fn launch(_url: &str) -> CommandResult<()> {
     Err(CommandError::App(
         "opening the browser is not built for phones yet".into(),
     ))

@@ -22,7 +22,7 @@ export function LikesWallView({ me }: { me: Me }) {
   const words = t.library;
   const likes = useAllLikes();
   const tracks = useMemo(() => likes.items.map((like) => like.track), [likes.items]);
-  const stale = useStaleLikes();
+  const { stale } = useStaleLikes(me.user.id);
   const open = useOpenView();
   const start = useRef<HTMLDivElement>(null);
   const order = useSort("likes", TRACK_SORTS);

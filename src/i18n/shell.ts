@@ -1,11 +1,18 @@
 import { area } from "@/i18n/area";
 
 // The window's frame: the top bar, its tabs, the account menu, and the parts
-// of the window that may break on their own.
+// of the window that may break on their own. The theme, language, icon, real
+// names and link trap words are also the settings page's.
 
 export const shell = area({
   ru: {
-    tabs: { home: "Главная", library: "Библиотека", diary: "Дневник" },
+    tabs: {
+      home: "Главная",
+      library: "Библиотека",
+      files: "Мои файлы",
+      diary: "Дневник",
+      settings: "Настройки",
+    },
     sections: "Разделы",
     back: "Назад",
     forward: "Вперёд",
@@ -15,8 +22,6 @@ export const shell = area({
     openFailed: "Браузер не открылся",
     account: (name: string) => `Аккаунт ${name}`,
     freePlan: "Бесплатный аккаунт",
-    keys: "Горячие клавиши",
-    storage: "Хранилище",
     linkTrap: {
       label: "Ловить ссылки",
       hint: "Скопировал ссылку SoundCloud и вернулся в окно — Cloudify предложит её открыть. Буфер читается только в этот момент, ссылки не сохраняются.",
@@ -44,11 +49,17 @@ export const shell = area({
       sound: "«Звук»",
       command: "Командная строка",
       full: "«Сейчас играет»",
-      storage: "«Хранилище»",
+      editor: "«Изменить трек»",
     },
   },
   en: {
-    tabs: { home: "Home", library: "Library", diary: "Diary" },
+    tabs: {
+      home: "Home",
+      library: "Library",
+      files: "My files",
+      diary: "Diary",
+      settings: "Settings",
+    },
     sections: "Sections",
     back: "Back",
     forward: "Forward",
@@ -58,8 +69,6 @@ export const shell = area({
     openFailed: "The browser did not open",
     account: (name: string) => `Account ${name}`,
     freePlan: "Free account",
-    keys: "Keyboard shortcuts",
-    storage: "Storage",
     linkTrap: {
       label: "Catch links",
       hint: "Copy a SoundCloud link and come back to the window — Cloudify offers to open it. The clipboard is read only then; links are not kept.",
@@ -86,7 +95,7 @@ export const shell = area({
       sound: "“Sound”",
       command: "Command line",
       full: "“Now playing”",
-      storage: "“Storage”",
+      editor: "“Edit track”",
     },
   },
 });

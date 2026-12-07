@@ -1,17 +1,12 @@
 import {
-  AppWindow,
   ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
-  HardDrive,
-  Keyboard,
-  Languages,
   LogOut,
   Monitor,
   Moon,
+  Settings,
   Sun,
   SunMoon,
-  WandSparkles,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
@@ -19,24 +14,19 @@ import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
 import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
-import { useLinkTrap } from "@/features/links/linkTrap";
-import { useNames } from "@/features/names/store";
+import { SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
-import { usePanels } from "@/features/player/panels";
 import { StatusButton } from "@/features/problems/StatusButton";
 import { useSignOut } from "@/features/session/useSession";
-import { useStorage } from "@/features/storage/StoragePanel";
-import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
-import { LANGS, useLang } from "@/i18n/lang";
 import { Artwork } from "@/ui/Artwork";
 import { Logo } from "@/ui/Mark";
 import { Presence } from "@/ui/presence";
 
 export type { Tab };
 
-export const TABS: readonly Tab[] = ["home", "library", "diary"];
+export const TABS: readonly Tab[] = ["home", "library", "files", "diary"];
 
 const THEME_ICONS: Record<Theme, typeof Moon> = { dark: Moon, light: Sun, system: Monitor };
 
@@ -79,83 +69,6 @@ function ThemeRow() {
   );
 }
 
-/** «Иконка» (macOS only): the Dock's picture, night or day, as two small rounds. */
-function IconRow() {
-  const t = useT();
-  const icon = useDockIcon((s) => s.icon);
-  return (
-    <div
-      className="flex h-10 items-center gap-2.5 px-3 font-bold text-fg-muted"
-      title={t.shell.iconHint}
-    >
-      <AppWindow className="size-[18px]" aria-hidden="true" />
-      <span className="flex-1">{t.shell.icon}</span>
-      {/* biome-ignore lint/a11y/useSemanticElements: a group of menu radios, not a form fieldset */}
-      <div
-        role="group"
-        aria-label={t.shell.icon}
-        className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5"
-      >
-        {DOCK_ICONS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={icon === id}
-            aria-label={t.shell.icons[id]}
-            title={t.shell.icons[id]}
-            onClick={() => useDockIcon.getState().setIcon(id)}
-            className={choice}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-[15px] rounded-[5px] shadow-[inset_0_0_0_1px_var(--color-rim)] ${
-                id === "night"
-                  ? "bg-[linear-gradient(135deg,#14141a,#3a2340_55%,#1b1f3a)]"
-                  : "bg-[linear-gradient(135deg,#fbfaf7,#f6d9e6_55%,#dfe3fb)]"
-              }`}
-            />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** «Язык»: each language by its own name, switched at once. */
-function LanguageRow() {
-  const t = useT();
-  const lang = useLang((s) => s.lang);
-  return (
-    <div className="flex h-10 items-center gap-2.5 px-3 font-bold text-fg-muted">
-      <Languages className="size-[18px]" aria-hidden="true" />
-      <span className="flex-1">{t.shell.language}</span>
-      {/* biome-ignore lint/a11y/useSemanticElements: a group of menu radios, not a form fieldset */}
-      <div
-        role="group"
-        aria-label={t.shell.language}
-        className="flex gap-1 rounded-full bg-tint/[0.06] p-0.5"
-      >
-        {LANGS.map((one) => (
-          <button
-            key={one.id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={lang === one.id}
-            aria-label={one.name}
-            lang={one.id}
-            title={one.name}
-            onClick={() => useLang.getState().setLang(one.id)}
-            className={choice}
-          >
-            {one.short}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const PLANS: Record<Plan, string | null> = {
   free: null,
   go: "SoundCloud Go",
@@ -164,10 +77,12 @@ const PLANS: Record<Plan, string | null> = {
   other: null,
 };
 
-function AccountMenu({ me }: { me: Me }) {
+/**
+ * The avatar's menu, kept light: who is signed in, «Настройки» (everything
+ * else lives there), the theme as a quick switch, and signing out.
+ */
+function AccountMenu({ me, onSettings }: { me: Me; onSettings: () => void }) {
   const t = useT();
-  const realNames = useNames((s) => s.on);
-  const linkTrap = useLinkTrap((s) => s.on);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const signOut = useSignOut();
@@ -215,65 +130,21 @@ function AccountMenu({ me }: { me: Me }) {
               {plan ?? t.shell.freePlan}
             </span>
           </div>
-          {/* A phone has no keyboard to learn. */}
           <button
             type="button"
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              usePanels.getState().showKeys(true);
-            }}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg phone:hidden"
-          >
-            <Keyboard className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">{t.shell.keys}</span>
-            <Keys caps={["?"]} small />
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              useStorage.getState().show(true);
+              onSettings();
             }}
             className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
           >
-            <HardDrive className="size-[18px]" aria-hidden="true" />
-            {t.shell.storage}
-          </button>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={realNames}
-            onClick={() => useNames.getState().setOn(!realNames)}
-            title={t.shell.realNamesHint}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <WandSparkles className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">{t.shell.realNames}</span>
-            <span
-              aria-hidden="true"
-              className={`relative h-[18px] w-[30px] rounded-full transition-colors ${realNames ? "bg-glow-1" : "bg-tint/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-pill after:transition-transform ${realNames ? "after:translate-x-3" : ""}`}
-            />
-          </button>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={linkTrap}
-            onClick={() => useLinkTrap.getState().setOn(!linkTrap)}
-            title={t.shell.linkTrap.hint}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <ClipboardCheck className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">{t.shell.linkTrap.label}</span>
-            <span
-              aria-hidden="true"
-              className={`relative h-[18px] w-[30px] rounded-full transition-colors ${linkTrap ? "bg-glow-1" : "bg-tint/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-pill after:transition-transform ${linkTrap ? "after:translate-x-3" : ""}`}
-            />
+            <Settings className="size-[18px]" aria-hidden="true" />
+            <span className="flex-1 text-left">{t.settings.openSettings}</span>
+            {/* A phone has no keyboard to press it on. */}
+            <Keys caps={SETTINGS_KEYS} small className="phone:hidden" />
           </button>
           <ThemeRow />
-          {hasDock && <IconRow />}
-          <LanguageRow />
           <button
             type="button"
             role="menuitem"
@@ -372,7 +243,7 @@ export function TopBar({
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">
         <InboxButtons me={me} />
-        <AccountMenu me={me} />
+        <AccountMenu me={me} onSettings={() => onTab("settings")} />
       </div>
     </header>
   );

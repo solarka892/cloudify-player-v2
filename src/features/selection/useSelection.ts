@@ -50,8 +50,10 @@ import { tr } from "@/i18n";
 const NO_TRACKS: readonly Track[] = [];
 const NO_PICKS: readonly Pick[] = [];
 const NO_POOLS: readonly Pool[] = [];
-/** Radios and related lists grow from this many tracks heard to the end lately. */
-const SEEDS = 3;
+/** Radios and related lists grow from this many tracks heard to the end lately… */
+const SEEDS = 2;
+/** …and one long-time favourite (heard out more than once), so the wave drifts but stays yours. */
+const ANCHOR_FROM = 30;
 /** The diary is read again at most this often while music plays. */
 const TASTE_EVERY_MS = 20_000;
 
@@ -194,17 +196,36 @@ const answersOf = (results: UseQueryResult<Track[]>[]) => ({
   pending: results.length > 0 && results.every((result) => result.isPending),
 });
 
-/** Where the radios and related lists grow from: what you heard to the end lately, else what played last. */
+/**
+ * Where the radios and related lists grow from: the two tracks you heard to the
+ * end last, and one long-time favourite by another artist (a different one each
+ * day); else what played last.
+ */
 function seedsOf(
   taste: DiaryTaste | undefined,
   history: readonly Track[],
   likes: readonly Track[],
+  now = Date.now(),
 ): { stations: Seed[]; related: Seed[] } {
   const finished = (taste?.finished ?? [])
     .filter((f) => canPlay(f.track) && !isLocal(f.track))
     .slice(0, SEEDS)
     .map((f): Seed => ({ track: f.track, reason: "finished", at: f.at }));
-  if (finished.length > 0) return { stations: finished, related: finished };
+  if (finished.length > 0) {
+    const taken = new Set(finished.map((seed) => seed.track.id));
+    const artists = new Set(finished.map((seed) => seed.track.user?.id));
+    const anchors = (taste?.kept ?? [])
+      .slice(0, ANCHOR_FROM)
+      .filter(
+        (track) =>
+          canPlay(track) && !isLocal(track) && !taken.has(track.id) && !artists.has(track.user?.id),
+      );
+    const anchor = anchors[Math.floor(now / 86_400_000) % Math.max(1, anchors.length)];
+    const seeds = anchor
+      ? [...finished, { track: anchor, reason: "finished" as const, at: null }]
+      : finished;
+    return { stations: seeds, related: seeds };
+  }
   // Nothing heard out yet: the radio grows from what played last, as it always did.
   const played = history.find((track) => canPlay(track) && !isLocal(track));
   if (played) return { stations: [{ track: played, reason: "played", at: null }], related: [] };
@@ -341,13 +362,14 @@ export function useSelectionFeed() {
   const mood = useSelectionSession((s) => s.mood);
   const seed = useSelectionSession((s) => s.seed);
   const steers = useSelectionSession((s) => s.steers);
+  const heard = useSelectionSession((s) => s.heard);
   const extra = useSelectionSession((s) => s.extra);
   const skips = useSelectionSession((s) => s.skips);
   const settings = useSelectionSettings((s) => s.settings);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these changes what would play
   const preview = useMemo(
     () => (base ? build({}) : null),
-    [base, mood, seed, steers, extra, skips, settings],
+    [base, mood, seed, steers, heard, extra, skips, settings],
   );
 
   const pending = firstLikes.isPending || history.pending || taste.isPending;

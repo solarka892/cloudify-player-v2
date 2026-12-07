@@ -86,7 +86,7 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
     case "genre":
       return <GenreView key={genreKey(view.genre)} genre={view.genre} back={back(view.from)} />;
     case "cleanup":
-      return <CleanupView back={back(view.from)} />;
+      return <CleanupView me={me} back={back(view.from)} />;
     case "section":
       switch (view.section) {
         case "all":
@@ -108,7 +108,7 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
         case "downloads":
           return <DownloadsView me={me} />;
         case "files":
-          return <LocalFilesView me={me} />;
+          return <LocalFilesView me={me} place="library" />;
         case "later":
           return <LaterView me={me} />;
       }

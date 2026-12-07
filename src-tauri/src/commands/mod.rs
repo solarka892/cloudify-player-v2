@@ -1,6 +1,7 @@
 //! Every `#[tauri::command]` the frontend can call, grouped by area.
 //! Each one has a typed twin in `src/api/`.
 
+pub mod ai;
 pub mod app;
 pub mod clipboard;
 pub mod diary;

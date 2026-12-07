@@ -529,6 +529,8 @@ export function startAudioEngine(): () => void {
       } else if (cur().key === key) void playNow();
       else void load(track, key, s.position);
     }
+    // The same entry with new words (an own file edited): the system's player shows them too.
+    if (track && key === keyOf(prev) && track !== currentTrack(prev)) describe(track);
     if (track && s.seekId !== prev.seekId && cur().key === key) {
       stopFade();
       seekWhenReady(cur(), s.position);

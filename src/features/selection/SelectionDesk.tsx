@@ -26,6 +26,7 @@ import { useSelection } from "@/features/selection/useSelection";
 import { whyParts } from "@/features/selection/why";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { stillMotion } from "@/ui/motion";
 import { Presence } from "@/ui/presence";
 
 // «Настроить подборку»: the selection's desk rises out of the player bar across
@@ -141,7 +142,7 @@ function useSlide(list: { current: HTMLElement | null }) {
   useLayoutEffect(() => {
     const node = list.current;
     if (!node) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     const easing = "cubic-bezier(0.2, 0.8, 0.2, 1)";
     const next = new Map<string, DOMRect>();
     for (const item of node.querySelectorAll<HTMLElement>("[data-slide]")) {

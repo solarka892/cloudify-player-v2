@@ -9,10 +9,8 @@ import {
   Music,
   NotebookText,
   WifiOff,
-  X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
-import { create } from "zustand";
+import { type ReactNode, useEffect } from "react";
 import { forgetLyrics } from "@/api/lyrics";
 import { forgetMirror } from "@/api/mirror";
 import { forgetSounds } from "@/api/sound";
@@ -21,28 +19,12 @@ import { forgetCopies, useSavedTracks } from "@/features/downloads/store";
 import { usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 import { formatBytes } from "@/ui/format";
-import { phoneDrop } from "@/ui/phone";
-import { Presence } from "@/ui/presence";
 
-// «Хранилище»: everything Cloudify keeps on this computer, how much room each
-// part takes, and a way to let each go. It drops from the account menu in the
-// floating panels' material; nothing here ever leaves the computer.
-
-export const useStorage = create<{ open: boolean; show: (open: boolean) => void }>()((set) => ({
-  open: false,
-  show: (open) => set({ open }),
-}));
+// Storage: everything Cloudify keeps on this computer, how much room each part
+// takes, and a way to let each go. Shown in «Настройки» → «Хранилище и
+// приватность»; nothing here ever leaves the computer.
 
 const SUMMARY = ["storage", "summary"] as const;
-
-export function StoragePanel() {
-  const open = useStorage((s) => s.open);
-  return (
-    <Presence show={open}>
-      <Panel />
-    </Presence>
-  );
-}
 
 function Row({
   icon: Icon,
@@ -72,32 +54,21 @@ function Row({
 const erase =
   "shrink-0 rounded-full bg-tint/[0.08] px-3 py-1.5 font-bold text-[12.5px] text-fg-muted transition-colors hover:bg-tint/[0.14] hover:text-fg disabled:opacity-40";
 
-function Panel() {
+/** Every part of what is kept here, with its size and its own «Стереть». */
+export function StorageList() {
   const t = useT();
   const words = t.storage;
-  const box = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const summary = useQuery({ queryKey: SUMMARY, queryFn: storageSummary, staleTime: 0 });
   const saved = useSavedTracks();
   const say = usePlayer((s) => s.say);
-  const close = () => useStorage.getState().show(false);
   const refresh = () => void client.invalidateQueries({ queryKey: SUMMARY });
 
+  // Saved tracks come and go (deleted here, «Вернуть», a download finishing): the sums follow.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again whenever the saved count changes
   useEffect(() => {
-    const onPointer = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) useStorage.getState().show(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") useStorage.getState().show(false);
-    };
-    window.addEventListener("pointerdown", onPointer, true);
-    window.addEventListener("keydown", onKey);
-    box.current?.focus({ preventScroll: true });
-    return () => {
-      window.removeEventListener("pointerdown", onPointer, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+    void client.invalidateQueries({ queryKey: SUMMARY });
+  }, [client, saved.length]);
 
   const s = summary.data;
   const forget = (what: () => Promise<number>, done: string) => () =>
@@ -109,27 +80,8 @@ function Panel() {
       .catch(() => say(words.eraseFailed));
 
   return (
-    <section
-      ref={box}
-      role="dialog"
-      aria-label={words.title}
-      tabIndex={-1}
-      className={`drop-in fixed top-[68px] right-7 z-[44] w-[min(440px,calc(100vw-32px))] rounded-[22px] border border-line bg-panel p-4 shadow-[0_18px_40px_-16px_var(--color-shadow)] outline-none phone:overflow-y-auto phone:overscroll-contain ${phoneDrop}`}
-    >
-      <header className="flex items-center gap-3 px-2 pb-1">
-        <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
-          {words.title}
-        </h2>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={t.common.close}
-          className="ml-auto grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </header>
-      <p className="px-2 pb-2 font-bold text-[12.5px] text-fg-faint">
+    <div className="-mx-2 pb-2">
+      <p className="px-2 pb-2 font-bold text-[13px] text-fg-faint">
         {words.local(s ? formatBytes(s.totalBytes) : null)}
       </p>
       {summary.isPending ? (
@@ -154,10 +106,7 @@ function Panel() {
               <button
                 type="button"
                 disabled={saved.length === 0}
-                onClick={() => {
-                  forgetCopies(saved.map((one) => one.track));
-                  close();
-                }}
+                onClick={() => forgetCopies(saved.map((one) => one.track))}
                 className={erase}
               >
                 {words.downloads.deleteAll}
@@ -167,7 +116,11 @@ function Panel() {
           <Row
             icon={Music}
             name={words.files.name}
-            line={s.ownFiles > 0 ? words.files.some(s.ownFiles) : words.files.none}
+            line={
+              s.ownFiles > 0
+                ? words.files.some(s.ownFiles, s.ownCopies.count, formatBytes(s.ownCopies.bytes))
+                : words.files.none
+            }
           />
           <Row
             icon={WifiOff}
@@ -240,6 +193,6 @@ function Panel() {
           />
         </ul>
       )}
-    </section>
+    </div>
   );
 }

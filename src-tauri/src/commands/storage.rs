@@ -19,6 +19,8 @@ pub struct StorageState(pub Result<SharedStash, String>);
 pub struct Summary {
     pub downloads: Counted,
     pub own_files: u64,
+    /// The own files the app keeps a copy of (`my-music/`), and the room they take.
+    pub own_copies: Counted,
     pub sounds: u64,
     pub lyrics_asked: u64,
     pub lyrics_found: u64,
@@ -51,11 +53,12 @@ pub async fn storage_summary(
         .map_err(|reason| CommandError::Storage(reason.clone()))?
         .clone();
     let storage_error = |error: stash::Error| CommandError::Storage(error.to_string());
-    let (downloads, own_files, sounds, (lyrics_asked, lyrics_found), mirror) = {
+    let (downloads, own_files, own_copies, sounds, (lyrics_asked, lyrics_found), mirror) = {
         let stash = stash.lock();
         (
             stash.downloads_size().map_err(storage_error)?,
             stash.locals_count().map_err(storage_error)?,
+            stash.local_copies_count().map_err(storage_error)?,
             stash.sounds_count().map_err(storage_error)?,
             stash.lyrics_count().map_err(storage_error)?,
             stash.mirror_size().map_err(storage_error)?,
@@ -70,15 +73,24 @@ pub async fn storage_summary(
         .await
         .ok();
     let measured = folder.clone();
-    let total_bytes = tokio::task::spawn_blocking(move || size_of(&measured))
-        .await
-        .unwrap_or(0);
+    let (total_bytes, copy_bytes) = tokio::task::spawn_blocking(move || {
+        (
+            size_of(&measured),
+            size_of(&measured.join(crate::local_files::MY_MUSIC)),
+        )
+    })
+    .await
+    .unwrap_or((0, 0));
     Ok(Summary {
         downloads: Counted {
             count: downloads.0,
             bytes: downloads.1,
         },
         own_files,
+        own_copies: Counted {
+            count: own_copies,
+            bytes: copy_bytes,
+        },
         sounds,
         lyrics_asked,
         lyrics_found,

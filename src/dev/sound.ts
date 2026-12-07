@@ -111,9 +111,11 @@ export function answerLocal(command: string): unknown {
     case "local_files":
       return [];
     case "add_local_files":
-      return { added: [], already: 0, unreadable: [] };
+      return { added: [], already: 0, unreadable: [], copied: 0, copyBytes: 0, uncopied: 0 };
     case "remove_local_files":
       return 0;
+    case "local_files_summary":
+      return { count: 0, copies: 0, copyBytes: 0 };
     default:
       return undefined;
   }
@@ -125,6 +127,7 @@ export function answerStorage(command: string): unknown {
     return {
       downloads: { count: 0, bytes: 0 },
       ownFiles: 0,
+      ownCopies: { count: 0, bytes: 0 },
       sounds: known.size,
       lyricsAsked: 3,
       lyricsFound: 2,

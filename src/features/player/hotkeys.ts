@@ -28,6 +28,7 @@ export type KeyId =
   | "find"
   | "edges"
   | "history"
+  | "settings"
   | "help"
   | "close"
   | "globalPlay"
@@ -51,6 +52,9 @@ const MOD = onMac ? "⌘" : "Ctrl";
 const ALT = onMac ? "⌥" : "Alt";
 /** Control itself: the keys that work from anywhere hold it with Alt (⌃⌥ on a Mac). */
 const CTRL = onMac ? "⌃" : "Ctrl";
+
+/** The settings page's key (the shell listens for it), as the account menu shows it. */
+export const SETTINGS_KEYS: readonly Cap[] = [MOD, ","];
 
 /** The mini player's key, as the bar's menu and the command line show it. */
 export const MINI_KEYS: readonly Cap[] = [CTRL, ALT, "M"];
@@ -98,6 +102,7 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
       { id: "find", caps: [MOD, "F"] },
       { id: "edges", caps: onMac ? ["fn", "left", "right"] : ["Home", "End"] },
       { id: "history", caps: [ALT, "left", "right"] },
+      { id: "settings", caps: SETTINGS_KEYS },
       { id: "help", caps: ["?"] },
       { id: "close", caps: ["Esc"] },
     ],

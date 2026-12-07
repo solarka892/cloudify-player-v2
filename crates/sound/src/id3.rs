@@ -70,6 +70,19 @@ pub fn strip_id3(mut data: &[u8]) -> &[u8] {
     data
 }
 
+/// An `.mp3` with its tags replaced: the ID3v2 tags in front and an ID3v1
+/// tag at the end go, a fresh v2.3 tag goes in front. The sound itself is
+/// left byte for byte as it was.
+pub fn retag_mp3(data: &[u8], tags: &Tags) -> Vec<u8> {
+    let mut sound = strip_id3(data);
+    if sound.len() >= 128 && sound[sound.len() - 128..].starts_with(b"TAG") {
+        sound = &sound[..sound.len() - 128];
+    }
+    let mut out = id3v23(tags);
+    out.extend_from_slice(sound);
+    out
+}
+
 fn text_frame(out: &mut Vec<u8>, id: &[u8; 4], text: &str) {
     let mut data = vec![1];
     data.extend_from_slice(&utf16(text));
@@ -152,6 +165,30 @@ mod tests {
         let apic = &found[4].1;
         assert!(apic.starts_with(b"\0image/jpeg\0\x03\0"));
         assert!(apic.ends_with(&[0xFF, 0xD8, 0xFF, 1, 2, 3]));
+    }
+
+    #[test]
+    fn retags_an_mp3_keeping_its_sound() {
+        let sound = [0xFF, 0xFB, 0x90, 0x64, 1, 2, 3];
+        let mut file = id3v23(&Tags {
+            title: Some("old".into()),
+            ..Tags::default()
+        });
+        file.extend_from_slice(&sound);
+        let mut v1 = b"TAG".to_vec();
+        v1.resize(128, b' ');
+        file.extend_from_slice(&v1);
+        let tags = Tags {
+            title: Some("Новое".into()),
+            ..Tags::default()
+        };
+        let out = retag_mp3(&file, &tags);
+        let fresh = id3v23(&tags);
+        assert_eq!(&out[..fresh.len()], &fresh[..]);
+        assert_eq!(&out[fresh.len()..], &sound);
+        // A file with no tags at all just gains one.
+        let bare = retag_mp3(&sound, &tags);
+        assert_eq!(&bare[fresh.len()..], &sound);
     }
 
     #[test]

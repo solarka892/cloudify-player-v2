@@ -1,0 +1,88 @@
+import {
+  HardDrive,
+  Info,
+  Keyboard,
+  type LucideIcon,
+  Palette,
+  SlidersVertical,
+  Sparkles,
+} from "lucide-react";
+import type { ComponentType } from "react";
+import { AiSettings } from "@/features/ai/AiSettings";
+import { AboutSettings } from "@/features/settings/AboutSettings";
+import { AppSettings } from "@/features/settings/AppSettings";
+import { LookSettings } from "@/features/settings/LookSettings";
+import { SoundSettings } from "@/features/settings/SoundSettings";
+import { StorageSettings } from "@/features/settings/StorageSettings";
+import type { Words } from "@/i18n";
+
+// The settings page's sections, in the order their chips stand. Adding one is
+// one line here: an id (kept in «Назад» / «Вперёд» and the command line),
+// its name in the chosen language, an icon, the component that draws it
+// (built from `SettingsGroup` / `SettingRow` in `parts.tsx`) and, if it
+// wants, more words the command line should find it by.
+//
+//   { id: "ai", title: (t) => t.ai.settingsTitle, icon: Sparkles, Component: AiSettings },
+
+export interface SettingsSection {
+  id: string;
+  /** The section's name, in the words of the moment. */
+  title: (t: Words) => string;
+  icon: LucideIcon;
+  Component: ComponentType;
+  /** More words for the command line, in any language. */
+  aliases?: readonly string[];
+}
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
+  {
+    id: "look",
+    title: (t) => t.settings.sections.look,
+    icon: Palette,
+    Component: LookSettings,
+    aliases: ["тема", "язык", "свет", "theme", "language", "light", "движение", "motion"],
+  },
+  {
+    id: "sound",
+    title: (t) => t.settings.sections.sound,
+    icon: SlidersVertical,
+    Component: SoundSettings,
+    aliases: ["эквалайзер", "скорость", "таймер", "equaliser", "equalizer", "speed", "sleep"],
+  },
+  {
+    id: "storage",
+    title: (t) => t.settings.sections.storage,
+    icon: HardDrive,
+    Component: StorageSettings,
+    aliases: ["хранилище", "место", "приватность", "storage", "privacy", "disk"],
+  },
+  {
+    id: "app",
+    title: (t) => t.settings.sections.app,
+    icon: Keyboard,
+    Component: AppSettings,
+    aliases: ["клавиши", "мини-плеер", "сброс", "keys", "mini player", "reset"],
+  },
+  {
+    id: "ai",
+    title: (t) => t.ai.settings.title,
+    icon: Sparkles,
+    Component: AiSettings,
+    aliases: ["нейросеть", "ии", "ключ", "ollama", "openai", "anthropic", "claude", "ai", "key"],
+  },
+  {
+    id: "about",
+    title: (t) => t.settings.sections.about,
+    icon: Info,
+    Component: AboutSettings,
+    aliases: ["версия", "лицензия", "version", "license", "about"],
+  },
+];
+
+/** A section by its id; an id nobody has (any more) is the first one. */
+export function sectionById(id: string): SettingsSection {
+  return (
+    SETTINGS_SECTIONS.find((section) => section.id === id) ??
+    (SETTINGS_SECTIONS[0] as SettingsSection)
+  );
+}

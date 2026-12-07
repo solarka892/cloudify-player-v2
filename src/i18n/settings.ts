@@ -1,0 +1,233 @@
+import { area } from "@/i18n/area";
+
+// The words of src/features/settings: the «Настройки» page, its sections and
+// every setting's plain explanation. The settings each part keeps itself
+// (the sound desk, «Хранилище») bring their own words.
+
+export const settings = area({
+  ru: {
+    title: "Настройки",
+    lead: "Как Cloudify выглядит, звучит и что хранит. Всё меняется сразу и запоминается на этом компьютере.",
+    sectionsLabel: "Разделы настроек",
+    openSettings: "Настройки",
+    /** The command line's line under a section's row. */
+    placeLine: "Раздел настроек",
+    inSettings: (section: string) => `Настройки · ${section}`,
+    /** A section as «Что не так» names it when it breaks («Раздел «ИИ» сломался»). */
+    sectionPart: (section: string) => `Раздел «${section}»`,
+    sections: {
+      look: "Внешний вид",
+      sound: "Звук и воспроизведение",
+      storage: "Хранилище и приватность",
+      app: "Окно и клавиши",
+      about: "О приложении",
+    },
+    look: {
+      themeAndLanguage: "Тема и язык",
+      themeHint: "Светлая — та же комната со светом, только днём. «Сейчас играет» всегда тёмное.",
+      languageHint:
+        "Меняется сразу. То, что уже записано, — дневник, названия очередей — остаётся на своём языке.",
+      icon: "Иконка в Доке",
+      light: "Свет",
+      pageLight: "Свет на страницах",
+      pageLightHint:
+        "Полоса света за большим словом на главной, в библиотеке, поиске, дневнике и здесь. Цвета всё равно берутся с обложки.",
+      pageLights: { soft: "Тихий", medium: "Средний", full: "Яркий" },
+      fullLight: "Свет в «Сейчас играет»",
+      fullLightHint:
+        "Свечение — три цвета обложки; обложка — сама картинка, размытая во весь экран.",
+      fullLights: { glow: "Свечение", cover: "Обложка" },
+      fullStrength: "Сила света",
+      fullStrengthHint: "Только для того света, что выбран выше.",
+      quiet: "тише",
+      bright: "ярче",
+      fullSide: "Справа в «Сейчас играет»",
+      fullSideHint: "Что стоит рядом с обложкой, когда окно во весь экран.",
+      fullSides: { lyrics: "Текст", visualizer: "Визуализатор" },
+      motionAndNames: "Движение и названия",
+      motion: "Уменьшить движение",
+      motionHint:
+        "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера.",
+      motionSystemOn: "Сейчас компьютер сам просит меньше движения.",
+      motions: { system: "Как в системе", reduce: "Всегда меньше" },
+      percent: (value: number) => `${Math.round(value * 100)} %`,
+    },
+    sound: {
+      playback: "Воспроизведение",
+      speed: "Скорость",
+      speedHint: "Голос не становится выше. Скорость запоминается до следующего запуска.",
+      sleep: "Таймер сна",
+      sleepHint:
+        "Музыка сама встанет на паузу — через время или в конце трека. Таймер не переживает перезапуск.",
+      sleepLeft: (minutes: number) => `Осталось ${minutes} мин`,
+      sleepLeftTrack: "Встанет в конце этого трека",
+      intoSelection: "Когда очередь кончилась — подборка",
+      intoSelectionHint:
+        "Лайки, плейлист или альбом доиграли — дальше сама включится подборка из того, что ты только что слушал. Выключи — и музыка просто остановится.",
+      selection: "«Подборка»",
+      selectionHint: "Сколько знакомого и нового и откуда брать треки.",
+      openSelection: "Настроить подборку",
+      soundKey: "Те же ручки открываются из плеера — кнопкой «Звук» или клавишей E.",
+    },
+    storage: {
+      here: "На этом компьютере",
+      diary: "Дневник",
+      diaryUnread: "Дневник не читается — настройки появятся, когда он откроется.",
+      privacy: "Приватность",
+      whereTo: "Куда ходит Cloudify",
+      whereToText:
+        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты включил погоду в «Сейчас» — в Open-Meteo. Своего сервера у приложения нет, разработчику ничего не отправляется.",
+      signIn: "Вход",
+      signInText:
+        "Ключ входа лежит в защищённом хранилище системы (на Mac — в Связке ключей), а не в файлах. Выход из аккаунта его стирает.",
+    },
+    app: {
+      mini: "Мини-плеер",
+      miniOnMinimize: "Сворачивать в мини-плеер",
+      miniOnMinimizeHint:
+        "Свернул окно, пока есть трек, — вместо него появится маленький плеер поверх всех окон. Кнопка «Вернуться» в нём разворачивает большое окно.",
+      keys: "Клавиши",
+      globalKeys: "Клавиши везде",
+      globalKeysHint:
+        "Играть и пауза, треки и мини-плеер — даже когда Cloudify не на переднем плане. Выключи, если эти сочетания нужны другой программе.",
+      allKeys: "Все горячие клавиши",
+      allKeysHint: "Пробел, стрелки, буквы — справка по всем клавишам окна.",
+      showKeys: "Показать",
+      settingsKey: "Эта страница",
+      settingsKeyHint: "Открывается из меню аккаунта, из командной строки и клавишами.",
+      reset: "Сбросить настройки",
+      resetHint:
+        "Тема, свет, звук, скорость, подборка и всё на этой странице — как при первом запуске. Язык, дневник, скачанное и вход останутся.",
+      resetAsk: "Вернуть все настройки как было?",
+      resetYes: "Сбросить",
+      resetNo: "Не надо",
+      resetDone: "Настройки — как при первом запуске",
+    },
+    about: {
+      version: (version: string) => `Версия ${version}`,
+      versionUnknown: "Версия неизвестна",
+      openSource: "Открытый код",
+      openSourceText:
+        "Cloudify пишется в открытую: код, список дел и всё, что сломалось, — на GitHub. Лицензия MIT.",
+      home: "Страница проекта",
+      issues: "Сообщить о проблеме",
+      license: "Лицензия",
+      openFailed: "Браузер не открылся",
+      thanks: "Спасибо",
+      thanksText:
+        "Шрифты Unbounded и Manrope (SIL Open Font License) лежат внутри приложения. Тексты песен — LRCLIB, погода — Open-Meteo. Музыка и всё о ней — SoundCloud.",
+    },
+  },
+  en: {
+    title: "Settings",
+    lead: "How Cloudify looks, sounds and what it keeps. Everything changes at once and is remembered on this computer.",
+    sectionsLabel: "Settings sections",
+    openSettings: "Settings",
+    placeLine: "Settings section",
+    inSettings: (section: string) => `Settings · ${section}`,
+    sectionPart: (section: string) => `The “${section}” section`,
+    sections: {
+      look: "Appearance",
+      sound: "Sound and playback",
+      storage: "Storage and privacy",
+      app: "Window and keys",
+      about: "About",
+    },
+    look: {
+      themeAndLanguage: "Theme and language",
+      themeHint:
+        "Light is the same room with its light, only by day. “Now playing” is always dark.",
+      languageHint:
+        "Changes at once. What is already written — the diary, queue names — stays in its own language.",
+      icon: "Dock icon",
+      light: "Light",
+      pageLight: "Light on the pages",
+      pageLightHint:
+        "The band of light behind the big word on Home, in the library, search, the diary and here. Its colours still come from the cover.",
+      pageLights: { soft: "Soft", medium: "Medium", full: "Bright" },
+      fullLight: "Light in “Now playing”",
+      fullLightHint:
+        "Glow is the cover's three colours; cover is the picture itself, blurred across the screen.",
+      fullLights: { glow: "Glow", cover: "Cover" },
+      fullStrength: "Strength",
+      fullStrengthHint: "Only for the light chosen above.",
+      quiet: "softer",
+      bright: "brighter",
+      fullSide: "Right side of “Now playing”",
+      fullSideHint: "What stands beside the cover when the window is full screen.",
+      fullSides: { lyrics: "Lyrics", visualizer: "Visualizer" },
+      motionAndNames: "Motion and names",
+      motion: "Reduce motion",
+      motionHint:
+        "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting.",
+      motionSystemOn: "The computer itself asks for less motion right now.",
+      motions: { system: "System", reduce: "Always less" },
+      percent: (value: number) => `${Math.round(value * 100)}%`,
+    },
+    sound: {
+      playback: "Playback",
+      speed: "Speed",
+      speedHint: "Voices don't get higher. The speed is remembered until the next start.",
+      sleep: "Sleep timer",
+      sleepHint:
+        "The music pauses by itself — after a while or at the end of the track. The timer does not survive a restart.",
+      sleepLeft: (minutes: number) => `${minutes} min left`,
+      sleepLeftTrack: "Stops at the end of this track",
+      intoSelection: "When a queue ends — the mix",
+      intoSelectionHint:
+        "Likes, a playlist or an album played out — the mix carries on from what you just heard. Turn it off and the music simply stops.",
+      selection: "“Mix”",
+      selectionHint: "How much familiar and new, and where the tracks come from.",
+      openSelection: "Tune the mix",
+      soundKey: "The same controls open from the player — the “Sound” button or the E key.",
+    },
+    storage: {
+      here: "On this computer",
+      diary: "Diary",
+      diaryUnread: "The diary can't be read — its settings appear once it opens.",
+      privacy: "Privacy",
+      whereTo: "Where Cloudify goes",
+      whereToText:
+        "Only to SoundCloud, to LRCLIB for lyrics and — if you turned on the weather in “Now” — to Open-Meteo. The app has no server of its own; nothing is sent to the developer.",
+      signIn: "Sign-in",
+      signInText:
+        "The sign-in key is kept in the system's secure storage (the Keychain on a Mac), not in files. Signing out erases it.",
+    },
+    app: {
+      mini: "Mini player",
+      miniOnMinimize: "Minimize to the mini player",
+      miniOnMinimizeHint:
+        "Minimize the window while a track is on — a small player appears over every window instead. Its “Back” button brings the big window back.",
+      keys: "Keys",
+      globalKeys: "Keys from anywhere",
+      globalKeysHint:
+        "Play and pause, tracks and the mini player — even when Cloudify is not in front. Turn it off if another app needs these keys.",
+      allKeys: "All keyboard shortcuts",
+      allKeysHint: "Space, arrows, letters — help for every key of the window.",
+      showKeys: "Show",
+      settingsKey: "This page",
+      settingsKeyHint: "Opens from the account menu, the command line and with these keys.",
+      reset: "Reset settings",
+      resetHint:
+        "Theme, light, sound, speed, the mix and everything on this page — as at the first start. Language, the diary, downloads and sign-in stay.",
+      resetAsk: "Put every setting back as it was?",
+      resetYes: "Reset",
+      resetNo: "Don't",
+      resetDone: "Settings are as at the first start",
+    },
+    about: {
+      version: (version: string) => `Version ${version}`,
+      versionUnknown: "Version unknown",
+      openSource: "Open source",
+      openSourceText:
+        "Cloudify is written in the open: the code, the to-do list and everything that broke are on GitHub. MIT licence.",
+      home: "Project page",
+      issues: "Report a problem",
+      license: "Licence",
+      openFailed: "The browser did not open",
+      thanks: "Thanks",
+      thanksText:
+        "The Unbounded and Manrope fonts (SIL Open Font License) ship inside the app. Lyrics come from LRCLIB, weather from Open-Meteo. The music and everything about it — SoundCloud.",
+    },
+  },
+});

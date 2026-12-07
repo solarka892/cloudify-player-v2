@@ -1,6 +1,8 @@
 //! The Tauri shell: windows, state and the commands the frontend calls.
 //! Talking to SoundCloud lives in the `soundcloud` crate, not here.
 
+mod ai_audio;
+mod ai_state;
 mod browser_signin;
 mod commands;
 mod diary_file;
@@ -80,6 +82,8 @@ pub fn run() {
             app.manage(downloads);
             app.manage(SoundsState::new(stash.clone()));
             app.manage(LyricsState::new(stash.clone()));
+            // The optional AI layer: its setup, this month's cost and its answers, in `data/ai/`.
+            app.manage(ai_state::AiState::open(data.as_deref().ok()));
             app.manage(commands::mirror::MirrorState(stash.clone()));
             app.manage(LocalFilesState::new(stash.clone(), data.as_deref().ok()));
             app.manage(commands::storage::StorageState(stash));
@@ -132,12 +136,14 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
             commands::app::set_dock_icon,
+            commands::app::open_project_page,
             commands::media::media_update,
             commands::media::media_stop,
             commands::mini::mini_open,
             commands::mini::mini_toggle,
             commands::mini::mini_close,
             commands::mini::mini_back,
+            commands::mini::global_keys,
             commands::session::session,
             commands::session::sign_in_with_window,
             commands::session::sign_in_with_token,
@@ -238,6 +244,17 @@ pub fn run() {
             commands::sound::sound_forget,
             commands::lyrics::lyrics,
             commands::lyrics::lyrics_forget,
+            commands::ai::ai_settings,
+            commands::ai::ai_save_settings,
+            commands::ai::ai_set_key,
+            commands::ai::ai_check,
+            commands::ai::ai_words,
+            commands::ai::ai_names,
+            commands::ai::ai_describe,
+            commands::ai::ai_descriptions,
+            commands::ai::ai_transcript,
+            commands::ai::ai_transcribe,
+            commands::ai::ai_forget,
             commands::weather::weather_now,
             commands::mirror::mirror_read,
             commands::mirror::mirror_keep,
@@ -245,6 +262,9 @@ pub fn run() {
             commands::local_files::local_files,
             commands::local_files::add_local_files,
             commands::local_files::remove_local_files,
+            commands::local_files::local_files_summary,
+            commands::local_files::local_file_info,
+            commands::local_files::edit_local_file,
             commands::storage::storage_summary,
             commands::storage::reveal_data_folder,
         ])

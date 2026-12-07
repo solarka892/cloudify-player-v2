@@ -4,7 +4,7 @@ import type { Track } from "@/api/types";
 import { queryClient } from "@/app/queryClient";
 import { noteMore, takeBackRejected } from "@/features/diary/record";
 import { isTrack, leanTrack } from "@/features/player/resume";
-import { type QueueOptions, usePlayer } from "@/features/player/store";
+import { onLeave, type QueueOptions, usePlayer } from "@/features/player/store";
 import {
   explainer,
   NOVELTY_STEPS,
@@ -13,6 +13,7 @@ import {
   type Seed,
   type Selection,
   type SelectionInput,
+  type SessionPlay,
   SOURCES,
   type SourceId,
   type Steer,
@@ -31,9 +32,12 @@ import {
 import { tr } from "@/i18n";
 
 // «Подборка» while it plays: the mood, the order's seed, what was pressed this
-// session («больше такого», «не то», early skips) and why each queued track was
-// picked. Presses change what comes next at once: the part of the queue after
-// the playing track is picked again, and «Вернуть» takes a press back.
+// session («больше такого», «не то», early skips), what was heard out, liked
+// and left (the session's short memory) and why each queued track was picked.
+// Every one of these changes what comes next at once: the part of the queue
+// after the playing track is picked again, and «Вернуть» takes a press back.
+// What the diary learns a little later, and the radios that grow from it,
+// reach the playing queue the same way.
 
 /** Everything the engine reads that comes from the library and the diary, not from this session. */
 export interface BaseInput {
@@ -54,7 +58,9 @@ interface SessionState {
   /** One order per run; a refill moves it on. */
   seed: number;
   steers: readonly Steer[];
-  /** Radios and related lists fetched for «больше такого», by the track it was pressed on. */
+  /** What was heard out, liked and left in the middle while the selection played: its short memory. */
+  heard: readonly SessionPlay[];
+  /** Radios and related lists fetched for «больше такого» (and a like), by the track it was pressed on. */
   extra: ReadonlyMap<number, readonly Pool[]>;
   /** Why each track of the queue the player holds was picked: the «почему» line reads it. */
   picks: ReadonlyMap<number, Pick>;
@@ -70,6 +76,7 @@ export const useSelectionSession = create<SessionState>()(() => ({
   mood: "usual",
   seed: Math.floor(Math.random() * 2 ** 31),
   steers: [],
+  heard: [],
   extra: new Map(),
   picks: new Map(),
   places: null,
@@ -81,9 +88,78 @@ export const useSelectionSession = create<SessionState>()(() => ({
 export function provide(base: BaseInput) {
   const before = useSelectionSession.getState().base;
   useSelectionSession.setState({ base });
+  const liked = before ? noticeLikes(before.likes, base.likes) : false;
+  // The diary closed a play, or the radios grew from what was just heard out: the
+  // playing queue follows at once, not only after its two hundred tracks.
+  const moved =
+    before !== null &&
+    ((before.taste?.plays ?? 0) !== (base.taste?.plays ?? 0) ||
+      poolsKey(before.pools) !== poolsKey(base.pools));
+  if (liked || moved) rebuild();
   // The diary changed (a play written, a play forgotten, everything erased): the reasons say so.
   // The first reading also explains a queue the last run left, kept without its reasons.
   if (!before || before.taste !== base.taste || before.sounds !== base.sounds) refreshFacts();
+}
+
+/** What the pools hold, in short: the same lists read again are not a change. */
+function poolsKey(pools: readonly Pool[]): string {
+  return pools
+    .map(
+      (pool) =>
+        `${pool.source}:${pool.seed?.track.id ?? ""}:${pool.tracks.length}:${pool.tracks[0]?.id ?? ""}`,
+    )
+    .join("|");
+}
+
+/** How far down the likes a just-put heart can be. */
+const FRESH_TOP = 5;
+/** The session's memory keeps this many plays, and none older than this. */
+const HEARD_MOST = 60;
+const HEARD_MS = 3 * 3_600_000;
+
+function hear(play: SessionPlay) {
+  useSelectionSession.setState((s) => ({
+    heard: [...s.heard.filter((one) => play.at - one.at < HEARD_MS), play].slice(-HEARD_MOST),
+  }));
+}
+
+/**
+ * A heart put on (or taken off) a track the selection played: the session
+ * leans towards it at once and its radio joins. Returns whether anything changed.
+ */
+function noticeLikes(before: readonly Track[], now: readonly Track[]): boolean {
+  if (before === now || before.length === 0 || !playingSelection()) return false;
+  const player = usePlayer.getState();
+  // Only the tracks this queue has played, up to the one playing now.
+  const played = new Map(
+    player.queue.slice(0, player.index + 1).map((entry) => [entry.track.id, entry.track]),
+  );
+  const was = new Set(before.map((track) => track.id));
+  const is = new Set(now.map((track) => track.id));
+  // A new heart goes to the top of the likes; one further down is only the full list arriving.
+  const fresh = new Set(now.slice(0, FRESH_TOP).map((track) => track.id));
+  let changed = false;
+  for (const [id, track] of played) {
+    const heardLiked = useSelectionSession
+      .getState()
+      .heard.some((play) => play.how === "liked" && play.track.id === id);
+    if (fresh.has(id) && !was.has(id) && !heardLiked) {
+      hear({ track, how: "liked", from: fromOf(track), at: Date.now() });
+      void grow(track, "liked");
+      changed = true;
+    } else if (!is.has(id) && was.has(id) && heardLiked) {
+      useSelectionSession.setState((s) => {
+        const extra = new Map(s.extra);
+        if (extra.get(id)?.[0]?.seed?.reason === "liked") extra.delete(id);
+        return {
+          heard: s.heard.filter((play) => !(play.how === "liked" && play.track.id === id)),
+          extra,
+        };
+      });
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /** Works out again why each queued track is there, from the diary as it is now. */
@@ -94,6 +170,7 @@ function refreshFacts() {
     ...s.base,
     pools: [...morePools(s.extra), ...s.base.pools],
     steers: s.steers,
+    session: s.heard,
     now: Date.now(),
   });
   const picks = new Map<number, Pick>();
@@ -127,6 +204,7 @@ export function build(patch: {
     seed: patch.seed ?? s.seed,
     skipped: skippedTracks(),
     steers: s.steers,
+    session: s.heard,
     settings: useSelectionSettings.getState().settings,
     exclude: patch.exclude,
     places: patch.places ?? undefined,
@@ -193,8 +271,11 @@ function options(): QueueOptions {
           );
       } else if (reason === "skip" && position < EARLY_SKIP_SECONDS) {
         steer({ kind: "skip", track, from: fromOf(track), at: Date.now() });
-        rememberSkip(track.id);
-        useSelectionSession.setState((s) => ({ skips: s.skips + 1 }));
+        // A favourite skipped early is «not now», not «never»: the diary rests it a while.
+        if (!isLiked(track.id)) {
+          rememberSkip(track.id);
+          useSelectionSession.setState((s) => ({ skips: s.skips + 1 }));
+        }
       } else {
         return;
       }
@@ -203,6 +284,29 @@ function options(): QueueOptions {
     },
   };
 }
+
+function isLiked(id: number): boolean {
+  return useSelectionSession.getState().base?.likes.some((track) => track.id === id) ?? false;
+}
+
+/** Leaving the last quarter is as good as hearing it out; the middle says a little against. */
+const LATE_SHARE = 0.75;
+
+// Heard out or left after the first half-minute while the selection plays: the
+// session's short memory takes it, and what comes next is picked again. Early
+// skips and «не то» come through the queue's own `onSkip`.
+onLeave((track, reason, position) => {
+  if (!playingSelection()) return;
+  let how: SessionPlay["how"];
+  if (reason === "ended") how = "finished";
+  else if (reason === "skip" && position >= EARLY_SKIP_SECONDS) {
+    const duration = track.durationMs / 1000;
+    how = duration > 0 && position >= duration * LATE_SHARE ? "finished" : "mid";
+  } else return;
+  hear({ track, how, from: fromOf(track), at: Date.now() });
+  // The player moves on after telling: what comes next is picked again once it has.
+  queueMicrotask(rebuild);
+});
 
 /** The track a queued track's radio or related list grew from, if it came from one. */
 function fromOf(track: Track): number | null {
@@ -344,12 +448,26 @@ export function moreLikeThis() {
     said.moreShort,
   );
   // Its own radio and related tracks join as soon as SoundCloud answers.
-  void fetchMore(track).then((pools) => {
-    const now = useSelectionSession.getState();
-    if (!now.steers.some((press) => press.kind === "more" && press.track.id === track.id)) return;
-    useSelectionSession.setState({ extra: new Map(now.extra).set(track.id, pools) });
-    rebuild();
-  });
+  void grow(track, "more");
+}
+
+/** Whether a «больше такого» or a like on `track` still stands. */
+function stillAsked(track: Track, reason: "more" | "liked"): boolean {
+  const s = useSelectionSession.getState();
+  return reason === "more"
+    ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id)
+    : s.heard.some((play) => play.how === "liked" && play.track.id === track.id);
+}
+
+/** A track's own radio and related tracks join the session's pools, then what comes next is picked again. */
+async function grow(track: Track, reason: "more" | "liked") {
+  // A like on a track «больше такого» already grew from adds nothing new.
+  if (reason === "liked" && useSelectionSession.getState().extra.has(track.id)) return;
+  const pools = await fetchMore(track, reason);
+  if (!stillAsked(track, reason) || pools.length === 0) return;
+  const now = useSelectionSession.getState();
+  useSelectionSession.setState({ extra: new Map(now.extra).set(track.id, pools) });
+  rebuild();
 }
 
 /** «Не то» on the playing track: skipped, never offered again, and less of what is like it. */
@@ -358,8 +476,8 @@ export function notThis() {
   usePlayer.getState().next("dislike");
 }
 
-async function fetchMore(track: Track): Promise<Pool[]> {
-  const seed = { track, reason: "more" as const, at: Date.now() };
+async function fetchMore(track: Track, reason: "more" | "liked"): Promise<Pool[]> {
+  const seed: Seed = { track, reason, at: Date.now() };
   const [station, related] = await Promise.allSettled([
     queryClient.fetchQuery({
       queryKey: ["station", track.id],

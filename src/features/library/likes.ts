@@ -125,6 +125,11 @@ export function unlikeMany(client: QueryClient, tracks: readonly Track[]) {
   });
 }
 
+/** Taken off here and SoundCloud not asked yet: «Вернуть» still simply shows it again. */
+export function unlikeWaits(id: number): boolean {
+  return waiting.has(id);
+}
+
 /** «Вернуть»: SoundCloud was never asked, so the like is simply back where it was. */
 export function takeBack(id: number): boolean {
   const held = waiting.get(id);

@@ -200,6 +200,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `Ты просил больше такого, как «${title}»`,
+      likedNow: (title: string) => `Ты только что лайкнул «${title}» — его артист`,
       winter: (times: number) =>
         times > 1 ? `Прошлой зимой ты слушал его ${ruTimes(times)}` : "Прошлой зимой ты его слушал",
       yearAgo: (times: number) =>
@@ -470,6 +471,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `You asked for more like “${title}”`,
+      likedNow: (title: string) => `You just liked “${title}” — same artist`,
       winter: (times: number) =>
         times > 1 ? `Last winter you played it ${enTimes(times)}` : "You played it last winter",
       yearAgo: (times: number) =>

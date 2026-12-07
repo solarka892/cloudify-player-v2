@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
 import { onEdges, onMac } from "@/features/player/hotkeys";
 import { tr, useT } from "@/i18n";
+import { stillMotion } from "@/ui/motion";
 import { isPhone } from "@/ui/phone";
 
 // The library's parts that every section shares: the opened name on the
@@ -302,7 +303,7 @@ function JumpButton({ loading }: { loading: Loading | null }) {
     following.current = to === "down" && arriving;
     scroller.scrollTo({ top: to === "up" ? 0 : scroller.scrollHeight, behavior: "instant" });
     // The press shows on the arrow, so the round itself never slips from under the pointer.
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (!stillMotion())
       arrow.current?.firstElementChild?.animate(
         [
           { transform: "translateY(0)" },

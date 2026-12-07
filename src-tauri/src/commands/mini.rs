@@ -1,5 +1,6 @@
-//! The mini player's window: open it, close it, go back to the big one. Twins:
-//! `src/api/mini.ts`. A phone has no such window: there these refuse.
+//! The mini player's window: open it, close it, go back to the big one; and
+//! the keys that work from anywhere, on or off. Twins: `src/api/mini.ts`. A
+//! phone has neither: there these refuse or do nothing.
 
 use tauri::AppHandle;
 
@@ -60,4 +61,14 @@ pub fn mini_back(app: AppHandle) {
     crate::mini::back(&app);
     #[cfg(mobile)]
     let _ = app;
+}
+
+/// Takes the keys that work from anywhere, or gives them back to the system
+/// («Клавиши везде» in the settings).
+#[tauri::command]
+pub fn global_keys(app: AppHandle, on: bool) {
+    #[cfg(desktop)]
+    crate::global_keys::set(&app, on);
+    #[cfg(mobile)]
+    let _ = (app, on);
 }

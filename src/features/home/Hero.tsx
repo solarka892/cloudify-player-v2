@@ -1,6 +1,7 @@
 import { Pause, Play, SkipForward, SlidersHorizontal, ThumbsDown } from "lucide-react";
 import { ApiError } from "@/api/invoke";
 import type { Me } from "@/api/types";
+import { WordsField } from "@/features/ai/WordsField";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -110,7 +111,7 @@ export function Hero({ me }: { me: Me }) {
         pace={mood.light.pace}
         loudness={loudness}
         live={dancing ? liveLevels : null}
-        className="absolute inset-x-0 top-10 h-[440px] w-full"
+        className="page-light absolute inset-x-0 top-10 h-[440px] w-full"
       />
       <div
         aria-hidden="true"
@@ -205,6 +206,7 @@ export function Hero({ me }: { me: Me }) {
             </button>
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
+          <WordsField />
         </div>
       </div>
     </section>

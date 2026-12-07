@@ -5,14 +5,16 @@ import { useCommand } from "@/features/command/store";
 import { genreKey } from "@/features/genres/catalog";
 import { type LibraryView, useLibraryNav } from "@/features/library/nav";
 import { type Category, type Opened, useSearch } from "@/features/search/store";
+import { useSettingsNav } from "@/features/settings/nav";
 import { crossFade } from "@/ui/transition";
 
 // «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons
 // and the two arrows in the top bar. A place is everything that decides what
-// the page shows — the tab, what the library has open, the search and what
-// is opened from its results — and each change of it is a step.
+// the page shows — the tab, what the library has open, the settings' section,
+// the search and what is opened from its results — and each change of it is
+// a step.
 
-export type Tab = "home" | "library" | "diary";
+export type Tab = "home" | "library" | "files" | "diary" | "settings";
 
 /** The window's tab, kept here so going back can change it. */
 export const useTab = create<{ tab: Tab; setTab: (tab: Tab) => void }>()((set) => ({
@@ -23,6 +25,8 @@ export const useTab = create<{ tab: Tab; setTab: (tab: Tab) => void }>()((set) =
 interface Place {
   tab: Tab;
   library: LibraryView;
+  /** The settings page's section. */
+  settings: string;
   search: {
     query: string | null;
     category: Category;
@@ -39,6 +43,7 @@ function here(): Place {
   return {
     tab: useTab.getState().tab,
     library: useLibraryNav.getState().view,
+    settings: useSettingsNav.getState().section,
     search: { query, category, filters, opened },
   };
 }
@@ -80,6 +85,7 @@ export function placeKey(place: Place): string {
   if (search.query !== null) {
     return `search|${search.query}|${search.category}|${JSON.stringify(search.filters)}|${openedKey(search.opened)}`;
   }
+  if (place.tab === "settings") return `settings|${place.settings}`;
   return place.tab === "library" ? `library|${viewKey(place.library)}` : place.tab;
 }
 
@@ -100,6 +106,7 @@ function go(place: Place) {
   crossFade(() => {
     useTab.setState({ tab: place.tab });
     useLibraryNav.getState().open(place.library);
+    useSettingsNav.getState().open(place.settings);
     useSearch.setState(place.search);
     scroller?.scrollTo({ top: 0 });
   });
@@ -161,6 +168,7 @@ export function useNavigationHistory(page: HTMLElement | null) {
     const stops = [
       useTab.subscribe(noteChange),
       useLibraryNav.subscribe(noteChange),
+      useSettingsNav.subscribe(noteChange),
       // Only what the page shows counts; the recent searches changing is not a step.
       useSearch.subscribe((now, before) => {
         if (

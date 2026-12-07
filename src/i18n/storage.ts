@@ -1,13 +1,14 @@
 import { area } from "@/i18n/area";
 import { common } from "@/i18n/common";
 import { countIn } from "@/i18n/numbers";
+import { enPlural } from "@/i18n/plural";
 
-// The words of src/features/storage: «Хранилище», everything Cloudify keeps on
-// this computer and how much room each part takes.
+// The words of src/features/storage: everything Cloudify keeps on this
+// computer and how much room each part takes (in «Настройки» → «Хранилище и
+// приватность»).
 
 export const storage = area({
   ru: {
-    title: "Хранилище",
     /** `total`: how much it all takes, once known. */
     local: (total: string | null) =>
       `Всё это лежит только на этом компьютере и никуда не отправляется${total ? ` · всего ${total}` : ""}.`,
@@ -21,10 +22,12 @@ export const storage = area({
       deleteAll: "Удалить все",
     },
     files: {
-      name: "Свои файлы",
-      some: (count: number) =>
-        `${countIn("ru", count)} в библиотеке · сами файлы лежат там, где лежали`,
-      none: "Своих файлов в библиотеке нет",
+      name: "Мои файлы",
+      some: (count: number, copies: number, size: string) =>
+        copies > 0
+          ? `${common.ru.tracks(count)} · у ${countIn("ru", copies)} есть копия в Cloudify — ${size}`
+          : `${common.ru.tracks(count)} · сами файлы лежат там, где лежали`,
+      none: "Своих файлов пока нет",
     },
     mirror: {
       name: "Библиотека без сети",
@@ -47,7 +50,8 @@ export const storage = area({
     },
     diary: {
       name: "Дневник",
-      some: (plays: number) => `${common.ru.plays(plays)} · стереть его можно в самом «Дневнике»`,
+      some: (plays: number) =>
+        `${common.ru.plays(plays)} · сколько хранить и как стереть — чуть ниже`,
       unreadable: "Дневник не читается",
     },
     folder: {
@@ -56,7 +60,6 @@ export const storage = area({
     },
   },
   en: {
-    title: "Storage",
     local: (total: string | null) =>
       `All of this stays on this computer and is never sent anywhere${total ? ` · ${total} in all` : ""}.`,
     unreadable: "Storage didn't open — the app couldn't read its folder.",
@@ -70,9 +73,11 @@ export const storage = area({
     },
     files: {
       name: "My files",
-      some: (count: number) =>
-        `${countIn("en", count)} in the library · the files themselves stay where they were`,
-      none: "No files of your own in the library",
+      some: (count: number, copies: number, size: string) =>
+        copies > 0
+          ? `${common.en.tracks(count)} · ${countIn("en", copies)} ${enPlural(copies, ["has", "have"])} a copy in Cloudify — ${size}`
+          : `${common.en.tracks(count)} · the files themselves stay where they were`,
+      none: "No files of your own yet",
     },
     mirror: {
       name: "Offline library",
@@ -96,7 +101,8 @@ export const storage = area({
     },
     diary: {
       name: "Diary",
-      some: (plays: number) => `${common.en.plays(plays)} · you can erase it in the Diary itself`,
+      some: (plays: number) =>
+        `${common.en.plays(plays)} · how long to keep it and erasing it — just below`,
       unreadable: "The diary can't be read",
     },
     folder: {

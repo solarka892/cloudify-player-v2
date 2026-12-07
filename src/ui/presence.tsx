@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { stillMotion } from "@/ui/motion";
 
 // Leaving the way it came. A panel that is closed stays on screen a moment
 // longer, marked as leaving, so the stylesheet can play its way out (see
@@ -8,8 +9,7 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 /** How long the longest exit plays (the sheets'). */
 export const EXIT_MS = 200;
 
-const still = () =>
-  typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = stillMotion;
 
 /**
  * Whether to draw something that is `shown`, and whether it is on its way

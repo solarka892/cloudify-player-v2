@@ -1,3 +1,4 @@
+import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
@@ -20,6 +21,7 @@ import { problems } from "@/i18n/problems";
 import { search } from "@/i18n/search";
 import { selection } from "@/i18n/selection";
 import { session } from "@/i18n/session";
+import { settings } from "@/i18n/settings";
 import { shell } from "@/i18n/shell";
 import { social } from "@/i18n/social";
 import { sound } from "@/i18n/sound";
@@ -43,6 +45,7 @@ const AREAS = {
   problems,
   session,
   storage,
+  settings,
   social,
   player,
   sound,
@@ -63,6 +66,7 @@ const AREAS = {
   command,
   search,
   genres,
+  ai,
 };
 
 type Areas = typeof AREAS;

@@ -24,6 +24,7 @@ import type {
   User,
   Waveform,
 } from "@/api/types";
+import { answerAi } from "@/dev/ai";
 import { answerDiary } from "@/dev/diary";
 import { answerDownloads } from "@/dev/downloads";
 import { answerGenres } from "@/dev/genres";
@@ -895,6 +896,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (own !== undefined) return own;
       const stored = answerStorage(command);
       if (stored !== undefined) return stored;
+      const ai = answerAi(command, args);
+      if (ai !== undefined) return ai;
       const home = answerHome(command, args, homePools);
       if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);

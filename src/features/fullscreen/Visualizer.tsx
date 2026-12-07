@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { existingGraph, useRouting } from "@/features/sound/graph";
 import { useT } from "@/i18n";
+import { stillMotion } from "@/ui/motion";
 
 // The big visualizer: the sound as it plays, in bars from the bass on the
 // left to the highs on the right, filled with the cover's colours. Drawn at
@@ -22,7 +23,7 @@ export function Visualizer({ playing }: { playing: boolean }) {
     const node = canvas.current;
     const ctx = node?.getContext("2d");
     if (!node || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     const heights = new Float32Array(BARS);
     let bins: Uint8Array<ArrayBuffer> | null = null;
     let frame = 0;

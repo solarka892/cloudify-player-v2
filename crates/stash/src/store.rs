@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 4;
+const SCHEMA_VERSION: i32 = 5;
 
 /// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
 const SCHEMA_V2: &str = "
@@ -36,6 +36,14 @@ CREATE TABLE locals (
     track    TEXT NOT NULL,
     added_at INTEGER NOT NULL
 ) STRICT;
+";
+
+/// An own file the app keeps a copy of: `path` is then the copy in the app's
+/// own folder, and `origin` where it was copied from (`NULL`: the file is only
+/// remembered where it lies).
+const SCHEMA_V5: &str = "
+ALTER TABLE locals ADD COLUMN origin TEXT;
+CREATE INDEX locals_by_origin ON locals (origin);
 ";
 
 const SCHEMA_V1: &str = "
@@ -160,6 +168,12 @@ impl Stash {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V4)?;
             tx.pragma_update(None, "user_version", 4)?;
+            tx.commit()?;
+        }
+        if version < 5 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V5)?;
+            tx.pragma_update(None, "user_version", 5)?;
             tx.commit()?;
         }
         Ok(())
@@ -410,12 +424,66 @@ impl Stash {
 
     /// Takes a file in; `None` when it is in already. The id is the row's own.
     pub fn add_local(&mut self, path: &str, added_at: i64) -> Result<Option<i64>> {
+        self.add_local_from(path, None, added_at)
+    }
+
+    /// Takes a file in, saying where it was copied from when `path` is the
+    /// app's own copy; `None` when it is in already.
+    pub fn add_local_from(
+        &mut self,
+        path: &str,
+        origin: Option<&str>,
+        added_at: i64,
+    ) -> Result<Option<i64>> {
         let added = self.conn.execute(
-            "INSERT INTO locals (path, track, added_at) VALUES (?1, '{}', ?2)
+            "INSERT INTO locals (path, origin, track, added_at) VALUES (?1, ?2, '{}', ?3)
              ON CONFLICT (path) DO NOTHING",
-            params![path, added_at],
+            params![path, origin, added_at],
         )?;
         Ok((added == 1).then(|| self.conn.last_insert_rowid()))
+    }
+
+    /// Whether a file is in already: remembered where it lies, or copied from there.
+    pub fn local_known(&self, path: &str) -> Result<bool> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT 1 FROM locals WHERE path = ?1 OR origin = ?1 LIMIT 1",
+                [path],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
+    }
+
+    /// One own file: where it is, where it was copied from (if it is the app's copy), its track.
+    pub fn local(&self, id: i64) -> Result<Option<(String, Option<String>, Value)>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT path, origin, track FROM locals WHERE id = ?1",
+                [id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                },
+            )
+            .optional()?;
+        row.map(|(path, origin, track)| Ok((path, origin, serde_json::from_str(&track)?)))
+            .transpose()
+    }
+
+    /// How many own files are the app's own copies.
+    pub fn local_copies_count(&self) -> Result<u64> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM locals WHERE origin IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(count as u64)
     }
 
     /// The track a file is shown as, once its tags are read.
@@ -695,6 +763,25 @@ mod tests {
         );
         assert_eq!(stash.remove_locals(&[first, 99]).unwrap(), 1);
         assert_eq!(stash.locals().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn knows_copies_by_where_they_came_from() {
+        let mut stash = Stash::in_memory().unwrap();
+        let copy = stash
+            .add_local_from("/app/my-music/a.mp3", Some("/music/a.mp3"), 1)
+            .unwrap()
+            .unwrap();
+        stash.add_local("/music/b.mp3", 2).unwrap().unwrap();
+        assert!(stash.local_known("/music/a.mp3").unwrap());
+        assert!(stash.local_known("/app/my-music/a.mp3").unwrap());
+        assert!(stash.local_known("/music/b.mp3").unwrap());
+        assert!(!stash.local_known("/music/c.mp3").unwrap());
+        assert_eq!(stash.local_copies_count().unwrap(), 1);
+        let (path, origin, _) = stash.local(copy).unwrap().unwrap();
+        assert_eq!(path, "/app/my-music/a.mp3");
+        assert_eq!(origin.as_deref(), Some("/music/a.mp3"));
+        assert_eq!(stash.local(99).unwrap(), None);
     }
 
     #[test]

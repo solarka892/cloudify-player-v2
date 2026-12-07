@@ -5,6 +5,7 @@ import {
   CornerDownLeft,
   Disc3,
   FastForward,
+  FileMusic,
   Gauge,
   Heart,
   HeartOff,
@@ -26,6 +27,7 @@ import {
   Repeat1,
   Repeat2,
   Search,
+  Settings,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -65,7 +67,7 @@ import {
 } from "@/features/library/queries";
 import { toggleMini, useMini } from "@/features/mini/link";
 import { uploaderName } from "@/features/names/store";
-import { MINI_KEYS, onMac } from "@/features/player/hotkeys";
+import { MINI_KEYS, onMac, SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import {
   currentTrack,
@@ -80,6 +82,8 @@ import { canPlay } from "@/features/selection/engine";
 import { MOODS } from "@/features/selection/moods";
 import { build, chooseMood, moreLikeThis, notThis, start } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
+import { useSettingsNav } from "@/features/settings/nav";
+import { SETTINGS_SECTIONS } from "@/features/settings/sections";
 import { PRESETS, useSound } from "@/features/sound/settings";
 import { useT, type Words } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
@@ -778,6 +782,11 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       ["home", House, ["домой", "home", "подборка", "mix"]],
       ["library", LibraryBig, ["library", "медиатека", "моё", "mine"]],
       [
+        "files",
+        FileMusic,
+        ["files", "свои файлы", "mp3", "с компьютера", "own files", "local files", "my music"],
+      ],
+      [
         "diary",
         BookOpen,
         ["diary", "что играло", "история прослушиваний", "what played", "listening history"],
@@ -792,6 +801,38 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         aliases: [...names((w) => w.shell.tabs[tab]), ...aliases],
         icon,
         run: () => nav.tab(tab),
+      });
+    }
+    // «Настройки», and each of its sections by name («эквалайзер» finds «Звук и воспроизведение»).
+    all.push({
+      id: "tab:settings",
+      kind: "place",
+      title: t.shell.tabs.settings,
+      line: words.places.section,
+      aliases: [
+        ...names((w) => w.shell.tabs.settings),
+        "settings",
+        "preferences",
+        "настройки",
+        "параметры",
+        "опции",
+      ],
+      icon: Settings,
+      keys: SETTINGS_KEYS,
+      run: () => nav.tab("settings"),
+    });
+    for (const section of SETTINGS_SECTIONS) {
+      all.push({
+        id: `settings:${section.id}`,
+        kind: "place",
+        title: t.settings.inSettings(section.title(t)),
+        line: t.settings.placeLine,
+        aliases: [...names((w) => section.title(w)), ...(section.aliases ?? [])],
+        icon: section.icon,
+        run: () => {
+          useSettingsNav.getState().open(section.id);
+          nav.tab("settings");
+        },
       });
     }
     for (const section of SECTIONS) {

@@ -16,6 +16,7 @@ diary = { path = "crates/diary" }
 sound = { path = "crates/sound" }
 stash = { path = "crates/stash" }
 lyrics = { path = "crates/lyrics" }
+ai = { path = "crates/ai" }
 tauri-plugin-cloudify-mobile = { path = "plugins/mobile" }
 
 reqwest = { version = "0.13", default-features = false, features = [
