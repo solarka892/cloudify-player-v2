@@ -22,6 +22,7 @@ import { useListFilter } from "@/features/library/useListFilter";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { usePlayer } from "@/features/player/store";
 import { ArrangeList } from "@/features/playlists/ArrangeList";
+import { useWithOwnFiles } from "@/features/playlists/ownFiles";
 import { DeletePanel, RenamePanel } from "@/features/playlists/PlaylistPanels";
 import { OwnPlaylist, useArranged } from "@/features/playlists/trackEdits";
 import { Held } from "@/features/problems/Held";
@@ -49,7 +50,9 @@ export function PlaylistView({
   const playlist = full.data ?? known;
   const held = useMemo(() => full.data?.tracks ?? [], [full.data]);
   // In your own order, without a track you have just taken out.
-  const tracks = useArranged(playlist.id, held);
+  const soundCloudTracks = useArranged(playlist.id, held);
+  // Own files put in this playlist stand among them, kept on this computer.
+  const tracks = useWithOwnFiles(playlist.id, soundCloudTracks);
   const start = useRef<HTMLDivElement>(null);
   const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
   const source = playlistSource(playlist);
@@ -85,7 +88,12 @@ export function PlaylistView({
   // Someone else's playlist names its author, who opens; your own needs no name.
   const author = playlist.user && playlist.user.id !== me.user.id ? playlist.user : null;
   // A track just taken out is not counted while «Вернуть» is offered.
-  const count = Math.max(0, playlist.trackCount - (held.length - tracks.length));
+  const count = Math.max(
+    0,
+    playlist.trackCount -
+      (held.length - soundCloudTracks.length) +
+      (tracks.length - soundCloudTracks.length),
+  );
   const size = [
     t.common.tracks(count),
     playlist.durationMs > 0 ? formatLength(playlist.durationMs) : null,
@@ -140,7 +148,7 @@ export function PlaylistView({
           <Shuffle className="size-5" aria-hidden="true" />
         </button>
         <ListDownloadButton
-          tracks={tracks}
+          tracks={soundCloudTracks}
           what={words.from(playlist.title)}
           ready={full.data !== undefined}
         />

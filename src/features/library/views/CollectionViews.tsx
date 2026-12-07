@@ -16,6 +16,7 @@ import { PLAYLIST_SORTS, sortPlaylists, useSort } from "@/features/library/sort"
 import { PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
+import { withOwnTracks } from "@/features/playlists/ownFiles";
 import { NewPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
@@ -29,8 +30,12 @@ const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?
 export function usePlayPlaylist() {
   const client = useQueryClient();
   const play = useMutation({
-    mutationFn: (item: Playlist) => client.fetchQuery(wholePlaylist(item)),
-    onSuccess: (full) => playInOrder(full.tracks ?? [], playlistSource(full)),
+    mutationFn: async (item: Playlist) => {
+      const full = await client.fetchQuery(wholePlaylist(item));
+      // Own files put in it play among its tracks.
+      return { full, tracks: await withOwnTracks(client, full) };
+    },
+    onSuccess: ({ full, tracks }) => playInOrder(tracks, playlistSource(full)),
     onError: (error, item) => {
       const failed = tr().library.failed.playlist;
       actionFailed(

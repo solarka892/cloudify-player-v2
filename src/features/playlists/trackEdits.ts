@@ -7,6 +7,7 @@ import type { Playlist, Track } from "@/api/types";
 import { UNDO_MS } from "@/features/library/likes";
 import { usePlayer } from "@/features/player/store";
 import { arranged, coversOf, inOrder, moved } from "@/features/playlists/arrange";
+import { usePlaylistFiles } from "@/features/playlists/ownFiles";
 import { useConnection } from "@/features/problems/store";
 import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
@@ -134,8 +135,20 @@ const saving = new Map<
  * так» says why).
  */
 export function removeTrack(client: QueryClient, playlist: Playlist, track: Track) {
-  // A file of this computer's own is never in a SoundCloud playlist.
-  if (isLocal(track)) return;
+  // An own file is kept here, not on SoundCloud: it goes at once, «Вернуть» puts it back.
+  if (isLocal(track)) {
+    const undo = usePlaylistFiles.getState().remove(playlist.id, track.id);
+    if (!undo) return;
+    const own = tr().playlists.tracks;
+    usePlayer
+      .getState()
+      .say(
+        own.removed(track.title, playlist.title),
+        { label: own.undo, run: undo },
+        own.removedShort(track.title),
+      );
+    return;
+  }
   const key = `${playlist.id}:${track.id}`;
   if (waiting.has(key) || draftOf(playlist.id).hidden.has(track.id)) return;
   listenForExit();
@@ -210,7 +223,10 @@ export function moveTrack(
 ) {
   if (from === to || from < 0 || from >= shown.length || to < 0 || to >= shown.length) return;
   listenForExit();
-  patch(playlist.id, { order: moved(shown, from, to).map((track) => track.id) });
+  const next = moved(shown, from, to);
+  // Own files hold their place by the track before them: they follow the move.
+  usePlaylistFiles.getState().follow(playlist.id, next);
+  patch(playlist.id, { order: next.map((track) => track.id) });
   const pending = saving.get(playlist.id);
   if (pending) clearTimeout(pending.timer);
   const timer = setTimeout(() => {

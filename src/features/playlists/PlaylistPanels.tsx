@@ -1,5 +1,6 @@
 import { ListMusic, LoaderCircle, Lock, Plus, Search, Users } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
+import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track } from "@/api/types";
 import { makeFilter } from "@/features/library/filter";
 import { useAllPlaylists } from "@/features/library/queries";
@@ -145,6 +146,7 @@ export function AddToPlaylistPanel({
   return (
     <Panel anchor={anchor} label={words.title} onClose={onClose} width={320}>
       <PanelTitle>{words.title}</PanelTitle>
+      {isLocal(track) && <PanelText>{t.playlists.ownFiles.onlyHere}</PanelText>}
       <button type="button" onClick={() => setMaking(true)} className={panelOption}>
         <Plus className="size-[18px] shrink-0" aria-hidden="true" />
         {words.newOne}

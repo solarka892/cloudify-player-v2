@@ -153,7 +153,7 @@ export function TrackMenu({
   // room is between the top bar and the tab bar, and what does not fit there scrolls.
   const room = isPhone() ? phoneRoom() : null;
   // «Убрать из плейлиста» is one item more.
-  const height = HEIGHT + (inMine && !own ? 40 : 0);
+  const height = HEIGHT + (inMine ? 40 : 0);
   const style = room
     ? rect.bottom + 8 + height <= room.bottom
       ? { left, top: rect.bottom + 8, maxHeight: room.bottom - rect.bottom - 8 }
@@ -183,6 +183,14 @@ export function TrackMenu({
           <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
             {words.playNext}
           </Item>
+          <Item icon={ListPlus} onClick={() => setPicking(true)}>
+            {words.addToPlaylist}
+          </Item>
+          {inMine && (
+            <Item icon={ListMinus} onClick={done(() => removeTrack(client, inMine, track))}>
+              {t.playlists.tracks.remove}
+            </Item>
+          )}
           <Item icon={PencilLine} onClick={done(() => useLocalEditor.getState().open(track))}>
             {t.local.edit.menu}
           </Item>

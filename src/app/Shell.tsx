@@ -43,6 +43,7 @@ import { PlayerNotice } from "@/features/player/PlayerNotice";
 import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
+import { usePlaylistFiles } from "@/features/playlists/ownFiles";
 import { Part } from "@/features/problems/Part";
 import { useConnection, useLightsOut } from "@/features/problems/store";
 import { requestFailed, watchConnection } from "@/features/problems/watch";
@@ -126,6 +127,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useLayoutEffect(() => startResume(me.user.id), [me.user.id]);
   // «Слушать позже» is kept per account, on this computer.
   useLayoutEffect(() => useLater.getState().attach(me.user.id), [me.user.id]);
+  // Own files put in your playlists, likewise per account, on this computer.
+  useLayoutEffect(() => usePlaylistFiles.getState().attach(me.user.id), [me.user.id]);
   // The library as it last came: shown without a network, searched offline, kept as it changes.
   useLayoutEffect(() => mirrorLibrary(queryClient, me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.

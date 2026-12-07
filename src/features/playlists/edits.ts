@@ -1,7 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
+import { isLocal } from "@/api/localFiles";
 import { addToPlaylist, createPlaylist, deletePlaylist, renamePlaylist } from "@/api/myPlaylists";
 import type { Playlist, Track } from "@/api/types";
+import { wholePlaylist } from "@/features/library/queries";
 import { usePlayer } from "@/features/player/store";
+import { usePlaylistFiles } from "@/features/playlists/ownFiles";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
 import { tr } from "@/i18n";
@@ -20,12 +23,31 @@ function useRefresh() {
   };
 }
 
+/**
+ * Puts an own file at the end of your playlist: kept on this computer, after
+ * the playlist's last SoundCloud track as it stands now. `false`: there already.
+ */
+async function addOwnFile(client: QueryClient, playlist: Playlist, track: Track) {
+  const full = await client.fetchQuery(wholePlaylist(playlist));
+  const last = full.tracks?.at(-1)?.id ?? null;
+  return usePlaylistFiles.getState().add(playlist.id, track.id, last);
+}
+
 /** Makes a playlist (with a track in it, when made for one). */
 export function useCreatePlaylist(onMade?: ((playlist: Playlist) => void) | undefined) {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (input: { title: string; isPublic: boolean; track?: Track | undefined }) =>
-      createPlaylist(input.title, input.isPublic, input.track ? [input.track.id] : []),
+    mutationFn: async (input: { title: string; isPublic: boolean; track?: Track | undefined }) => {
+      // An own file never goes to SoundCloud: the playlist is made empty, the file kept here.
+      const own = input.track && isLocal(input.track) ? input.track : null;
+      const made = await createPlaylist(
+        input.title,
+        input.isPublic,
+        input.track && !own ? [input.track.id] : [],
+      );
+      if (own) usePlaylistFiles.getState().add(made.id, own.id, null);
+      return made;
+    },
     onSuccess: (playlist, input) => {
       refresh();
       const done = tr().playlists.done;
@@ -47,9 +69,12 @@ export function useCreatePlaylist(onMade?: ((playlist: Playlist) => void) | unde
 
 export function useAddToPlaylist() {
   const refresh = useRefresh();
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (input: { playlist: Playlist; track: Track }) =>
-      addToPlaylist(input.playlist.id, input.track.id),
+      isLocal(input.track)
+        ? addOwnFile(client, input.playlist, input.track)
+        : addToPlaylist(input.playlist.id, input.track.id),
     onSuccess: (added, { playlist, track }) => {
       refresh(playlist.id);
       const done = tr().playlists.done;

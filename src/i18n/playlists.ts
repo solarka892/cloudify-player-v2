@@ -47,6 +47,11 @@ export const playlists = area({
       drag: "Перетащи, чтобы переставить",
       hint: "Тащи трек за ручку слева или выбери его и жми Alt + ↑ / ↓. Порядок сохранится на SoundCloud сам.",
     },
+    /** Own files in your own playlists: kept on this computer, SoundCloud never sees them. */
+    ownFiles: {
+      notSaved: "Свои файлы в плейлисте не сохранились: на компьютере нет места",
+      onlyHere: "Свои файлы в плейлисте видно только в Cloudify на этом компьютере",
+    },
     /** What happened, in the player's notice. */
     done: {
       made: (title: string) => `Плейлист «${title}» готов`,
@@ -124,6 +129,10 @@ export const playlists = area({
       list: (title: string) => `Tracks of “${title}” in order`,
       drag: "Drag to move",
       hint: "Drag a track by the handle on the left, or pick it and press Alt + ↑ / ↓. The order saves to SoundCloud by itself.",
+    },
+    ownFiles: {
+      notSaved: "Own files in the playlist were not saved: there is no room on this computer",
+      onlyHere: "Own files in a playlist show only in Cloudify on this computer",
     },
     done: {
       made: (title: string) => `Playlist “${title}” is ready`,
