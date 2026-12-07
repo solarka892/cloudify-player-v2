@@ -2,7 +2,7 @@ import type Hls from "hls.js";
 import { isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
-import { isLocal, localTrackUrl } from "@/api/localFiles";
+import { isLocal, type LocalSound, localTrackUrl } from "@/api/localFiles";
 import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
 import { savedCopy } from "@/features/downloads/store";
@@ -12,6 +12,17 @@ import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import {
+  envelopeAhead,
+  envelopeAt,
+  fromFile,
+  isPlain,
+  playedLength,
+  sameCut,
+  span,
+  toFile,
+} from "@/features/sound/cut";
+import { cutFor, loadCuts, useCuts } from "@/features/sound/cuts";
 import {
   type DeckNodes,
   dbToGain,
@@ -51,6 +62,15 @@ interface Deck {
   token: number;
   /** Made ready ahead for the next track and able to play. */
   ready: boolean;
+  /**
+   * An own file's trim, fades and gain; `null` plays the file as it is. The
+   * store hears «played» seconds (0 at the trim's start), the element the file's.
+   */
+  cut: LocalSound | null;
+  /** It reached the trim's end and stopped there. */
+  ending: boolean;
+  /** Stops it right at the trim's end, between two `timeupdate`s. */
+  endTimer: ReturnType<typeof setTimeout> | null;
 }
 
 /**
@@ -102,8 +122,73 @@ export function startAudioEngine(): () => void {
       fromCopy: false,
       token: 0,
       ready: false,
+      cut: null,
+      ending: false,
+      endTimer: null,
     };
   }
+
+  /** Where a deck is, in played seconds. */
+  const playedAt = (deck: Deck) => fromFile(deck.audio.currentTime, deck.cut);
+  /** How long a deck's track plays; `NaN` while the file's length is unknown. */
+  const lengthOf = (deck: Deck) => playedLength(deck.cut, deck.audio.duration);
+
+  /**
+   * An own file's gain and fades, from where the deck is now: a value now,
+   * and, while it plays, ramps along the fades still ahead.
+   */
+  const shapeDeck = (deck: Deck) => {
+    const graph = existingGraph();
+    if (!deck.nodes || !graph) return;
+    const gain = deck.nodes.shape.gain;
+    const now = graph.context.currentTime;
+    gain.cancelScheduledValues(now);
+    const { cut } = deck;
+    if (!cut || isPlain(cut)) {
+      gain.setValueAtTime(1, now);
+      return;
+    }
+    const base = dbToGain(cut.gainDb);
+    const position = playedAt(deck);
+    const length = lengthOf(deck);
+    gain.setValueAtTime(base * envelopeAt(position, length, cut), now);
+    if (deck.audio.paused) return;
+    const rate = deck.audio.playbackRate || 1;
+    for (const point of envelopeAhead(position, length, cut)) {
+      gain.linearRampToValueAtTime(base * point.level, now + (point.at - position) / rate);
+    }
+  };
+
+  /** Stops a deck right at its trim's end; the playing one goes on to the next track. */
+  const watchEnd = (deck: Deck) => {
+    const end = deck.cut?.end ?? null;
+    if (end === null || deck.ending || deck.audio.paused) return;
+    const left = end - deck.audio.currentTime;
+    if (left <= 0.03) {
+      endNow(deck);
+      return;
+    }
+    if (left < 0.6 && deck.endTimer === null) {
+      const token = deck.token;
+      const rate = deck.audio.playbackRate || 1;
+      deck.endTimer = setTimeout(
+        () => {
+          deck.endTimer = null;
+          if (token === deck.token) watchEnd(deck);
+        },
+        (Math.max(0, left - 0.02) / rate) * 1000,
+      );
+    }
+  };
+
+  /** The trim's end: as if the file ended there. */
+  const endNow = (deck: Deck) => {
+    deck.ending = true;
+    deck.audio.pause();
+    // A deck on its way out of a crossfade simply stops.
+    if (deck !== cur() || !deck.key) return;
+    if (!cross(0)) state().next("ended");
+  };
 
   /** Routes both decks through the graph, once; a deck routed stays routed. */
   const route = () => {
@@ -177,13 +262,21 @@ export function startAudioEngine(): () => void {
     deck.trackId = null;
     deck.fromCopy = false;
     deck.ready = false;
+    deck.cut = null;
+    deck.ending = false;
+    if (deck.endTimer !== null) clearTimeout(deck.endTimer);
+    deck.endTimer = null;
     destroyHls(deck);
     deck.audio.pause();
     deck.audio.removeAttribute("src");
     deck.audio.load();
     if (deck.nodes) {
       const graph = existingGraph();
-      if (graph) deck.nodes.fade.gain.setValueAtTime(1, graph.context.currentTime);
+      if (graph) {
+        deck.nodes.fade.gain.setValueAtTime(1, graph.context.currentTime);
+        deck.nodes.shape.gain.cancelScheduledValues(graph.context.currentTime);
+        deck.nodes.shape.gain.setValueAtTime(1, graph.context.currentTime);
+      }
     }
   };
 
@@ -202,8 +295,11 @@ export function startAudioEngine(): () => void {
     }
   };
 
-  const seekWhenReady = (deck: Deck, seconds: number) => {
+  /** Seeks to a played second (the trim's start is 0), once the element can. */
+  const seekWhenReady = (deck: Deck, position: number) => {
     const { audio } = deck;
+    const seconds = toFile(position, deck.cut);
+    deck.ending = false;
     if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
       audio.currentTime = seconds;
       return;
@@ -280,6 +376,7 @@ export function startAudioEngine(): () => void {
 
   const playNow = async (deck: Deck = cur()) => {
     wake();
+    if (deck.ending) seekWhenReady(deck, 0);
     try {
       await deck.audio.play();
     } catch (error) {
@@ -372,12 +469,14 @@ export function startAudioEngine(): () => void {
     measureFor(deck);
     state().report({ buffering: true, position: startAt });
     try {
+      deck.cut = isLocal(track) ? await cutFor(track.id) : null;
+      if (token !== deck.token) return;
       const { source, local } = await sourceOf(track, copy);
       if (token !== deck.token) return;
       deck.fromCopy = local;
       await attach(deck, source);
       if (token !== deck.token) return;
-      if (startAt > 0) seekWhenReady(deck, startAt);
+      if (startAt > 0 || (deck.cut?.start ?? 0) > 0) seekWhenReady(deck, startAt);
       if (source.preview) state().say(tr().player.says.preview(track.title));
       if (state().playing) await playNow(deck);
     } catch (error) {
@@ -402,11 +501,15 @@ export function startAudioEngine(): () => void {
     deck.trackId = track.id;
     measureFor(deck);
     try {
+      deck.cut = isLocal(track) ? await cutFor(track.id) : null;
+      if (token !== deck.token) return;
       const { source, local } = await sourceOf(track, true);
       if (token !== deck.token) return;
       deck.fromCopy = local;
       await attach(deck, source);
       if (token !== deck.token) return;
+      // Ready at the trim's start, so the crossing starts there.
+      if ((deck.cut?.start ?? 0) > 0) seekWhenReady(deck, 0);
       deck.audio.addEventListener(
         "canplay",
         () => {
@@ -432,7 +535,8 @@ export function startAudioEngine(): () => void {
     const graph = existingGraph();
     const fadeable = seconds > 0 && graph && out.nodes && incoming.nodes;
     handoff = { deck: incoming, trackId: next.id };
-    incoming.audio.currentTime = 0;
+    incoming.audio.currentTime = toFile(0, incoming.cut);
+    incoming.ending = false;
     if (fadeable && graph && out.nodes && incoming.nodes) {
       const now = graph.context.currentTime;
       const steps = 128;
@@ -507,10 +611,10 @@ export function startAudioEngine(): () => void {
         handoff = null;
         failures = 0;
         levelDeck(cur());
-        const { duration } = cur().audio;
+        const duration = lengthOf(cur());
         s.report({
           buffering: false,
-          position: cur().audio.currentTime,
+          position: playedAt(cur()),
           ...(Number.isFinite(duration) && duration > 0 ? { duration } : {}),
         });
       } else if (s.playing) {
@@ -546,9 +650,9 @@ export function startAudioEngine(): () => void {
   /** Near the end: get the next track ready, and cross into it when it is time. */
   const nearTheEnd = (deck: Deck) => {
     if (deck !== cur() || !deck.key || !state().playing) return;
-    const { duration, currentTime } = deck.audio;
+    const duration = lengthOf(deck);
     if (!Number.isFinite(duration) || duration <= 0) return;
-    const left = duration - currentTime;
+    const left = duration - playedAt(deck);
     const crossfade = Math.min(useSound.getState().settings.crossfade, duration / 3);
     const next = upcoming();
     if (!next) return;
@@ -591,6 +695,7 @@ export function startAudioEngine(): () => void {
     state().say(tr().player.says.direct);
     const s = state();
     const track = currentTrack(s);
+    const at = cur().audio.currentTime ? playedAt(cur()) : s.position;
     stopFade();
     handoff = null;
     for (const deck of decks) {
@@ -603,7 +708,7 @@ export function startAudioEngine(): () => void {
     for (const deck of decks) listen(deck);
     applySound();
     silentFor = 0;
-    if (track) void load(track, keyOf(s), cur().audio.currentTime || s.position);
+    if (track) void load(track, keyOf(s), at);
   };
 
   const handlers = new Map<Deck, [keyof HTMLMediaElementEventMap, () => void][]>();
@@ -613,22 +718,27 @@ export function startAudioEngine(): () => void {
       [
         "timeupdate",
         () => {
-          report(deck, { position: audio.currentTime });
+          report(deck, { position: playedAt(deck) });
+          watchEnd(deck);
           nearTheEnd(deck);
         },
       ],
       [
         "durationchange",
         () => {
-          if (Number.isFinite(audio.duration) && audio.duration > 0) {
-            report(deck, { duration: audio.duration });
-          }
+          const duration = lengthOf(deck);
+          if (Number.isFinite(duration) && duration > 0) report(deck, { duration });
+          shapeDeck(deck);
         },
       ],
+      ["seeked", () => shapeDeck(deck)],
+      ["pause", () => shapeDeck(deck)],
+      ["ratechange", () => shapeDeck(deck)],
       ["waiting", () => report(deck, { buffering: true })],
       [
         "playing",
         () => {
+          shapeDeck(deck);
           if (deck !== cur()) return;
           failures = 0;
           report(deck, { buffering: false });
@@ -658,7 +768,7 @@ export function startAudioEngine(): () => void {
           const track = currentTrack(s);
           if (deck.fromCopy && track && deck.key === keyOf(s)) {
             // The saved copy would not read (deleted behind the app's back): stream it instead.
-            void load(track, deck.key, audio.currentTime || s.position, false);
+            void load(track, deck.key, audio.currentTime ? playedAt(deck) : s.position, false);
             return;
           }
           fail(new ApiError("not-available", audio.error?.message || "the audio failed to load"));
@@ -708,11 +818,35 @@ export function startAudioEngine(): () => void {
     }
   });
   const watchdog = setInterval(watchSilence, 1000);
+  void loadCuts();
+  // An own file's sound edited while it is loaded: the decks follow at once.
+  const unsubscribeCuts = useCuts.subscribe(({ byTrack }) => {
+    for (const deck of decks) {
+      if (deck.trackId === null) continue;
+      const cut = byTrack.get(deck.trackId) ?? null;
+      if (cut === deck.cut || (cut && deck.cut && sameCut(cut, deck.cut))) continue;
+      deck.cut = cut;
+      const length = lengthOf(deck);
+      if (deck === cur() && deck.key) {
+        if (Number.isFinite(length) && length > 0) report(deck, { duration: length });
+        const at = playedAt(deck);
+        report(deck, { position: Number.isFinite(length) ? Math.min(at, length) : at });
+      }
+      const { from, to } = span(cut, deck.audio.duration);
+      if (deck.audio.currentTime < from) seekWhenReady(deck, 0);
+      else if (deck.audio.currentTime >= to) {
+        if (deck.audio.paused) seekWhenReady(deck, 0);
+        else endNow(deck);
+      }
+      shapeDeck(deck);
+    }
+  });
 
   return () => {
     unsubscribe();
     unsubscribeSound();
     unsubscribeSpeed();
+    unsubscribeCuts();
     clearInterval(watchdog);
     stopFade();
     for (const deck of decks) {

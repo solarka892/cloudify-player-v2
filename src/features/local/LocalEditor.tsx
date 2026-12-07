@@ -1,14 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileMusic, ImageOff, ImagePlus, X } from "lucide-react";
+import { Crop, FileMusic, ImageOff, ImagePlus, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isTauri } from "@/api/app";
 import { ApiError } from "@/api/invoke";
-import { editLocalFile, localFileInfo } from "@/api/localFiles";
+import { editLocalFile, localCoverBytes, localFileInfo, localPicture } from "@/api/localFiles";
 import type { Track } from "@/api/types";
+import { CoverCropper, type Cropped } from "@/features/local/CoverCropper";
 import { type Draft, draftOf, isChanged, pictureName, yearOk } from "@/features/local/edit";
 import { LOCAL_SUMMARY_KEY } from "@/features/local/queries";
+import { SoundPart } from "@/features/local/SoundPart";
 import { showEdited, useLocalEditor } from "@/features/local/store";
 import { usePlayer } from "@/features/player/store";
+import { useCuts } from "@/features/sound/cuts";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatBytes } from "@/ui/format";
@@ -17,7 +20,8 @@ import { Switch } from "@/ui/Switch";
 
 // «Изменить трек»: an own file's words and cover, from its «…» menu. Saved in
 // the app's own data; for an `.mp3` copy also, if asked, in the copy's own
-// tags — never in the person's original.
+// tags — never in the person's original. A picture goes through a crop step
+// first; «Звук» trims, fades and levels how the file plays (never the file).
 
 const PICTURES = ["jpg", "jpeg", "png"];
 
@@ -52,6 +56,14 @@ function Sheet({ track }: { track: Track }) {
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The picture in the crop step; `null` while the fields show. */
+  const [cropping, setCropping] = useState<Uint8Array | null>(null);
+  /** The picture the last crop was made from, to crop again. */
+  const [cropSource, setCropSource] = useState<Uint8Array | null>(null);
+  /** The cropped cover, shown until «Сохранить». */
+  const [cropped, setCropped] = useState<string | null>(null);
+  const croppingNow = useRef(false);
+  croppingNow.current = cropping !== null;
   const close = () => useLocalEditor.getState().close();
 
   useEffect(() => {
@@ -62,7 +74,9 @@ function Sheet({ track }: { track: Track }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        useLocalEditor.getState().close();
+        // Esc in the crop step goes back to the fields; there, it closes the panel.
+        if (croppingNow.current) setCropping(null);
+        else useLocalEditor.getState().close();
       }
     };
     window.addEventListener("keydown", onKey, true);
@@ -79,8 +93,51 @@ function Sheet({ track }: { track: Track }) {
       title: words.coverDialog,
       filters: [{ name: words.coverFilter, extensions: PICTURES }],
     });
-    if (typeof chosen === "string") set({ cover: { kind: "image", path: chosen } });
+    if (typeof chosen !== "string") return;
+    try {
+      startCrop(await localPicture(chosen));
+    } catch {
+      usePlayer.getState().say(words.badPicture);
+    }
   };
+
+  const startCrop = (source: Uint8Array) => {
+    setCropSource(source);
+    setCropping(source);
+  };
+
+  /** Crops the cover as it would be now: the picture just cropped, the saved one, or the file's. */
+  const cropCurrent = async () => {
+    const kind = draft?.cover.kind ?? "keep";
+    if (kind === "data" && cropSource) {
+      setCropping(cropSource);
+      return;
+    }
+    try {
+      startCrop(await localCoverBytes(track.id, kind === "fromFile"));
+    } catch {
+      usePlayer.getState().say(kind === "fromFile" ? words.noCoverInFile : words.crop.unreadable);
+    }
+  };
+
+  const cropDone = ({ data, url }: Cropped) => {
+    setCropped(url);
+    set({ cover: { kind: "data", data } });
+    setCropping(null);
+  };
+
+  const cropFailed = (unreadable: boolean) => {
+    usePlayer.getState().say(unreadable ? words.crop.unreadable : words.crop.failed);
+    setCropping(null);
+  };
+
+  // A cropped picture's address is let go once another replaces it, or the panel closes.
+  useEffect(
+    () => () => {
+      if (cropped) URL.revokeObjectURL(cropped);
+    },
+    [cropped],
+  );
 
   const data = info.data;
   const yearBad = draft ? !yearOk(draft.year) : false;
@@ -93,6 +150,7 @@ function Sheet({ track }: { track: Track }) {
     const say = usePlayer.getState().say;
     try {
       const result = await editLocalFile(track.id, { ...draft, year: draft.year.trim() });
+      useCuts.getState().set(track.id, draft.sound);
       showEdited(client, result.track);
       void client.invalidateQueries({ queryKey: LOCAL_SUMMARY_KEY });
       say(
@@ -104,7 +162,9 @@ function Sheet({ track }: { track: Track }) {
     } catch (error) {
       setSaving(false);
       say(
-        draft.cover.kind === "image" && error instanceof ApiError && error.kind === "app"
+        (draft.cover.kind === "image" || draft.cover.kind === "data") &&
+          error instanceof ApiError &&
+          error.kind === "app"
           ? words.badPicture
           : words.failed,
       );
@@ -115,11 +175,13 @@ function Sheet({ track }: { track: Track }) {
   const coverLine =
     cover.kind === "image"
       ? `${words.coverWill.image}: ${pictureName(cover)}`
-      : cover.kind === "fromFile"
-        ? words.coverWill.fromFile
-        : cover.kind === "remove" || !data?.hasCover
-          ? words.coverWill.remove
-          : null;
+      : cover.kind === "data"
+        ? words.coverWill.cropped
+        : cover.kind === "fromFile"
+          ? words.coverWill.fromFile
+          : cover.kind === "remove" || !data?.hasCover
+            ? words.coverWill.remove
+            : null;
 
   return (
     <form
@@ -131,7 +193,7 @@ function Sheet({ track }: { track: Track }) {
       <header className="flex items-start gap-3 px-5 pt-5 pb-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
-            {words.title}
+            {cropping ? words.crop.title : words.title}
           </h2>
           {data && (
             <p
@@ -160,6 +222,13 @@ function Sheet({ track }: { track: Track }) {
 
       {info.isError ? (
         <p className="px-5 pb-6 font-bold text-[13.5px] text-fg-muted">{words.unreadable}</p>
+      ) : cropping ? (
+        <CoverCropper
+          source={cropping}
+          onDone={cropDone}
+          onCancel={() => setCropping(null)}
+          onFailed={cropFailed}
+        />
       ) : !draft || !data ? (
         <div aria-hidden="true" className="space-y-3 px-5 pb-6">
           {["a", "b", "c", "d"].map((key) => (
@@ -178,6 +247,8 @@ function Sheet({ track }: { track: Track }) {
                     size={300}
                     className="size-[112px] rounded-[14px]"
                   />
+                ) : cover.kind === "data" && cropped ? (
+                  <img src={cropped} alt="" className="size-[112px] rounded-[14px] object-cover" />
                 ) : (
                   <div className="grid size-[112px] place-content-center rounded-[14px] bg-panel-hover text-fg-faint">
                     {cover.kind === "image" ? (
@@ -202,6 +273,20 @@ function Sheet({ track }: { track: Track }) {
                   {words.chooseCover}
                 </button>
                 <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void cropCurrent()}
+                    disabled={
+                      !isTauri() ||
+                      cover.kind === "remove" ||
+                      cover.kind === "image" ||
+                      (cover.kind === "keep" && !data.hasCover)
+                    }
+                    className={quietText}
+                  >
+                    <Crop className="size-4" aria-hidden="true" />
+                    {words.cropCover}
+                  </button>
                   <button
                     type="button"
                     aria-pressed={cover.kind === "fromFile"}
@@ -319,6 +404,15 @@ function Sheet({ track }: { track: Track }) {
                 </p>
               )}
             </div>
+
+            {data.bytes !== null && (
+              <SoundPart
+                trackId={track.id}
+                sound={draft.sound}
+                tagSeconds={data.seconds}
+                onChange={(sound) => set({ sound })}
+              />
+            )}
           </div>
           <footer className="flex justify-end gap-2 px-5 pt-3 pb-5">
             <button type="button" onClick={close} className={quietPill}>

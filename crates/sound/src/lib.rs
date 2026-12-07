@@ -7,6 +7,7 @@
 //! - [`id3`] tags an `.mp3` the same way, and retags one already saved.
 //! - [`analyze`] measures how a track sounds: its loudness, brightness,
 //!   tempo and energy.
+//! - [`peaks`] draws a file's outline: how loud it is along its length.
 //!
 //! Nothing here touches the network or the disk by itself: callers hand in
 //! bytes and get bytes back, so all of it is tested without either.
@@ -16,6 +17,7 @@ pub mod error;
 pub mod hls;
 pub mod id3;
 pub mod mp4;
+pub mod peaks;
 pub mod read;
 pub mod tags;
 
@@ -23,5 +25,6 @@ pub use analyze::{ANALYSER_VERSION, Meter, SoundProfile, analyse_file, analyse_p
 pub use error::{Error, Result};
 pub use hls::{MediaPlaylist, Segment, parse_media_playlist};
 pub use mp4::{Remuxer, SampleTable};
+pub use peaks::{Peaks, peaks_path};
 pub use read::{AUDIO_EXTENSIONS, FileTags, read_file};
 pub use tags::{Cover, CoverKind, Tags};

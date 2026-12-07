@@ -4,11 +4,12 @@ import { BANDS, EQ_RANGE, isFlat, type SoundSettings } from "@/features/sound/se
 
 // The one Web Audio graph every deck of the player plays through:
 //
-//   deck ─ level ─ fade ┐
-//   deck ─ level ─ fade ┴─ preamp ─ ten bands ─┬─ dry ──────────────┬─ balance ─ volume ─ out
+//   deck ─ level ─ shape ─ fade ┐
+//   deck ─ level ─ shape ─ fade ┴─ preamp ─ ten bands ─┬─ dry ──────────────┬─ balance ─ volume ─ out
 //                                              └─ compressor ─ wet ─┘      └─ analyser (the light)
 //
-// «level» evens tracks out by their measured loudness; «fade» crosses one
+// «level» evens tracks out by their measured loudness; «shape» is an own
+// file's own gain and fades (set in its edit panel); «fade» crosses one
 // track into the next; the compressor is the night mode. Nothing is switched
 // in and out: a flat band, a dry path and a zero balance change nothing, so
 // changes ramp smoothly instead of clicking.
@@ -25,6 +26,7 @@ const GLIDE = 0.04;
 
 export interface DeckNodes {
   level: GainNode;
+  shape: GainNode;
   fade: GainNode;
 }
 
@@ -128,11 +130,13 @@ export function soundGraph(): Graph | null {
     route: (element) => {
       const source = context.createMediaElementSource(element);
       const level = context.createGain();
+      const shape = context.createGain();
       const fade = context.createGain();
       source.connect(level);
-      level.connect(fade);
+      level.connect(shape);
+      shape.connect(fade);
       fade.connect(input);
-      return { level, fade };
+      return { level, shape, fade };
     },
     apply: (settings, volumeLevel) => {
       const eq = settings.equaliser;

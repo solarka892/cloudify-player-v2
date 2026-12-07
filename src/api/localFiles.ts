@@ -52,6 +52,37 @@ export interface LocalInfo {
   bytes: number | null;
   /** Edits can go into the file itself: an `.mp3` copy of the app's own. */
   tagsWritable: boolean;
+  /** How it is played: its trim, fades and gain. */
+  sound: LocalSound;
+  /** The whole file's length in seconds, as its tags tell it (0 when unknown). */
+  seconds: number;
+}
+
+/**
+ * How an own file is played, without touching the file: from `start` to
+ * `end` (seconds into the file; `null`: its end), fading in and out over so
+ * many seconds, louder or quieter by `gainDb`. Mirrors `local_files::SoundEdit`.
+ */
+export interface LocalSound {
+  start: number;
+  end: number | null;
+  fadeIn: number;
+  fadeOut: number;
+  gainDb: number;
+}
+
+/** One own file's sound edit, for the player. Mirrors `local_files::SoundOf`. */
+export interface LocalSoundOf {
+  trackId: number;
+  sound: LocalSound;
+}
+
+/** An own file's outline. Mirrors `sound::Peaks`. */
+export interface LocalWaveform {
+  /** The file's length, as decoded. */
+  seconds: number;
+  /** The loudest sample at each even step, 0…1. */
+  peaks: number[];
 }
 
 export type CoverEdit =
@@ -60,7 +91,9 @@ export type CoverEdit =
   /** The picture the file itself carries. */
   | { kind: "fromFile" }
   /** A JPEG or PNG from this computer. */
-  | { kind: "image"; path: string };
+  | { kind: "image"; path: string }
+  /** A picture cropped in the window: a JPEG or PNG, in base64. */
+  | { kind: "data"; data: string };
 
 export interface LocalEdit {
   title: string;
@@ -71,6 +104,8 @@ export interface LocalEdit {
   cover: CoverEdit;
   /** Also into the copy's own tags, where it can be. */
   writeTags: boolean;
+  /** How it is to be played; left out, that stays as it is. */
+  sound?: LocalSound;
 }
 
 export interface LocalEdited {
@@ -112,4 +147,24 @@ export function editLocalFile(id: number, edit: LocalEdit): Promise<LocalEdited>
 /** Where the window reads an own file: the app's own protocol, never its path. `null` in a browser tab. */
 export function localTrackUrl(trackId: number): string | null {
   return isTauri() ? convertFileSrc(`local/${trackId}`, "cloudify") : null;
+}
+
+/** How every own file that is trimmed, faded or made louder is played. */
+export function localSounds(): Promise<LocalSoundOf[]> {
+  return call<LocalSoundOf[]>("local_sounds");
+}
+
+/** An own file's outline, decoded from the file itself. */
+export function localWaveform(id: number): Promise<LocalWaveform> {
+  return call<LocalWaveform>("local_waveform", { id });
+}
+
+/** A cover's bytes, to crop: the one saved for the track, or the file's own (`fromFile`). */
+export async function localCoverBytes(id: number, fromFile: boolean): Promise<Uint8Array> {
+  return new Uint8Array(await call<ArrayBuffer>("local_cover_bytes", { id, fromFile }));
+}
+
+/** A JPEG or PNG from this computer, as bytes to crop. */
+export async function localPicture(path: string): Promise<Uint8Array> {
+  return new Uint8Array(await call<ArrayBuffer>("local_picture", { path }));
 }

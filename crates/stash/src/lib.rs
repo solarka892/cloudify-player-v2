@@ -6,7 +6,9 @@
 //! - **jobs**: downloads waiting, paused or cut off by a quit, with where
 //!   each one stopped;
 //! - **sounds**: what a track sounds like (loudness, tempo, energy…), worked
-//!   out once from its audio.
+//!   out once from its audio;
+//! - **locals**: the person's own files, the track each is shown as, and how
+//!   each is played (its trim, fades and gain).
 //!
 //! Nothing here touches the network or knows about SoundCloud: tracks are
 //! kept as the JSON the app hands in.

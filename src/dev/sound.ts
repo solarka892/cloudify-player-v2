@@ -116,6 +116,8 @@ export function answerLocal(command: string): unknown {
       return 0;
     case "local_files_summary":
       return { count: 0, copies: 0, copyBytes: 0 };
+    case "local_sounds":
+      return [];
     default:
       return undefined;
   }

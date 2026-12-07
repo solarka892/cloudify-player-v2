@@ -10,11 +10,16 @@
 //! never touches the person's original. Edits (title, artist, album, year,
 //! genre, cover) go into the stash; for an `.mp3` copy they can be written
 //! into the copy's own tags too — never into the original.
+//!
+//! How a file is played (where it starts and ends, its fades and its gain) is
+//! kept beside it in the stash and done by the player as it plays: the file
+//! itself is never cut.
 
 use std::path::{Path, PathBuf};
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
-use sound::{AUDIO_EXTENSIONS, Cover, read_file};
+use sound::{AUDIO_EXTENSIONS, Cover, Peaks, peaks_path, read_file};
 use soundcloud::{Monetization, Policy, Track, TrackAccess, User};
 
 use crate::downloads::now_ms;
@@ -37,6 +42,14 @@ const MAX_COVER_BYTES: u64 = 20 * 1024 * 1024;
 const MAX_NAME: usize = 120;
 /// An edited text field is kept to this many characters.
 const MAX_FIELD: usize = 300;
+/// A trimmed file still plays at least this many seconds.
+pub const MIN_LENGTH: f64 = 1.0;
+/// The longest fade in or out, in seconds.
+pub const MAX_FADE: f64 = 30.0;
+/// How far the gain goes either way, in dB.
+pub const MAX_GAIN: f64 = 12.0;
+/// A file's outline is drawn with this many points.
+const WAVEFORM_POINTS: usize = 600;
 
 /// What became of a request to add files. Mirrored by `LocalAdded`.
 #[derive(Debug, Default, Serialize)]
@@ -75,6 +88,92 @@ pub struct Info {
     pub bytes: Option<u64>,
     /// Edits can be written into the file itself: an `.mp3` copy of the app's own.
     pub tags_writable: bool,
+    /// How it is played: its trim, fades and gain.
+    pub sound: SoundEdit,
+    /// The whole file's length, in seconds, as its tags tell it (0 when unknown).
+    pub seconds: f64,
+}
+
+/// How an own file is played, without touching the file: it starts at
+/// `start` and stops at `end` (seconds into the file; `None`: its end),
+/// fades in and out over so many seconds, and is made louder or quieter by
+/// `gain_db`. Mirrored by `LocalSound`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SoundEdit {
+    pub start: f64,
+    pub end: Option<f64>,
+    pub fade_in: f64,
+    pub fade_out: f64,
+    pub gain_db: f64,
+}
+
+impl SoundEdit {
+    /// Made safe to play for a file of `full` seconds (0: length unknown):
+    /// inside the file, at least a second long, fades that fit, gain in range.
+    pub fn sane(self, full: f64) -> Self {
+        let finite = |value: f64| if value.is_finite() { value } else { 0.0 };
+        let millis = |value: f64| (value * 1000.0).round() / 1000.0;
+        let full = finite(full).max(0.0);
+        let mut start = finite(self.start).max(0.0);
+        if full > 0.0 {
+            start = start.min((full - MIN_LENGTH).max(0.0));
+        }
+        let end = self.end.filter(|end| end.is_finite()).and_then(|end| {
+            let end = end.max(start + MIN_LENGTH);
+            if full > 0.0 && end >= full - 0.01 {
+                None
+            } else {
+                Some(if full > 0.0 { end.min(full) } else { end })
+            }
+        });
+        let start = millis(start);
+        let end = end.map(millis);
+        let length = end.map_or(
+            if full > 0.0 {
+                full - start
+            } else {
+                f64::INFINITY
+            },
+            |end| end - start,
+        );
+        let mut fade_in = finite(self.fade_in).clamp(0.0, MAX_FADE);
+        let mut fade_out = finite(self.fade_out).clamp(0.0, MAX_FADE);
+        if fade_in + fade_out > length {
+            let share = length / (fade_in + fade_out);
+            fade_in *= share;
+            fade_out *= share;
+        }
+        Self {
+            start,
+            end,
+            fade_in: (fade_in * 10.0).floor() / 10.0,
+            fade_out: (fade_out * 10.0).floor() / 10.0,
+            gain_db: (finite(self.gain_db).clamp(-MAX_GAIN, MAX_GAIN) * 10.0).round() / 10.0,
+        }
+    }
+
+    /// Plays as the file is.
+    pub fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// How long it plays, for a file of `full` seconds; `None` when that is unknown.
+    pub fn length(&self, full: f64) -> Option<f64> {
+        match self.end {
+            Some(end) => Some(end - self.start),
+            None if full > 0.0 => Some((full - self.start).max(0.0)),
+            None => None,
+        }
+    }
+}
+
+/// How one own file is played, for the player. Mirrored by `LocalSoundOf`.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SoundOf {
+    pub track_id: u64,
+    pub sound: SoundEdit,
 }
 
 /// What the person changed. Mirrored by `LocalEdit`.
@@ -90,6 +189,9 @@ pub struct Edit {
     /// Also into the copy's own tags, where it can be.
     #[serde(default)]
     pub write_tags: bool,
+    /// How it is to be played; `None` leaves that as it is.
+    #[serde(default)]
+    pub sound: Option<SoundEdit>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -103,6 +205,10 @@ pub enum CoverEdit {
     /// A picture from this computer (JPEG or PNG).
     Image {
         path: String,
+    },
+    /// A picture made in the window (cropped there): a JPEG or PNG, in base64.
+    Data {
+        data: String,
     },
 }
 
@@ -318,7 +424,59 @@ impl LocalFilesState {
             tags_writable: copied && format == "mp3",
             format,
             bytes: std::fs::metadata(&path).ok().map(|meta| meta.len()),
+            sound: self.sound(track_id)?,
+            seconds: track.full_duration_ms as f64 / 1000.0,
         })
+    }
+
+    /// How an own file is played; as the file is, when nothing was set.
+    fn sound(&self, track_id: u64) -> CommandResult<SoundEdit> {
+        let stored = self
+            .stash()?
+            .lock()
+            .local_sound((track_id - LOCAL_BASE) as i64)
+            .map_err(storage)?;
+        Ok(stored
+            .and_then(|value| serde_json::from_value(value).ok())
+            .unwrap_or_default())
+    }
+
+    /// Every own file played otherwise than as the file is, for the player.
+    pub fn sounds(&self) -> CommandResult<Vec<SoundOf>> {
+        let rows = self.stash()?.lock().local_sounds().map_err(storage)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(row, value)| {
+                Some(SoundOf {
+                    track_id: LOCAL_BASE + u64::try_from(row).ok()?,
+                    sound: serde_json::from_value(value).ok()?,
+                })
+            })
+            .collect())
+    }
+
+    /// An own file's outline, decoded from the file itself.
+    pub fn waveform(&self, track_id: u64) -> CommandResult<Peaks> {
+        let path = self
+            .path(track_id)
+            .ok_or_else(|| CommandError::App("no such own file".into()))?;
+        peaks_path(&path, WAVEFORM_POINTS).map_err(|error| CommandError::App(error.to_string()))
+    }
+
+    /// A cover's bytes, to crop: the one saved for the track, or the one the
+    /// file itself carries (`from_file`).
+    pub fn cover_bytes(&self, track_id: u64, from_file: bool) -> CommandResult<Vec<u8>> {
+        let none = || CommandError::App("no cover".into());
+        if from_file {
+            let path = self.path(track_id).ok_or_else(none)?;
+            return read_file(&path)
+                .ok()
+                .and_then(|tags| tags.cover)
+                .map(|cover| cover.bytes)
+                .ok_or_else(none);
+        }
+        let (file, _) = self.cover(track_id).ok_or_else(none)?;
+        std::fs::read(file).map_err(storage)
     }
 
     /// Saves what the person changed: into the stash always, into the copy's
@@ -354,6 +512,28 @@ impl LocalFilesState {
                 self.drop_cover(track_id);
                 self.save_cover(track_id, &cover).map_err(storage)?;
                 track.artwork_url = Some(cover_url(track_id, now_ms()));
+            }
+            CoverEdit::Data { data } => {
+                let cover = decode_picture(data)?;
+                self.drop_cover(track_id);
+                self.save_cover(track_id, &cover).map_err(storage)?;
+                track.artwork_url = Some(cover_url(track_id, now_ms()));
+            }
+        }
+        if let Some(sound) = edit.sound {
+            let full = track.full_duration_ms as f64 / 1000.0;
+            let sound = sound.sane(full);
+            let value = (!sound.is_plain())
+                .then(|| serde_json::to_value(sound))
+                .transpose()
+                .map_err(storage)?;
+            self.stash()?
+                .lock()
+                .set_local_sound((track_id - LOCAL_BASE) as i64, value.as_ref())
+                .map_err(storage)?;
+            // The track says how long it plays; `full_duration_ms` keeps the file's own length.
+            if let Some(length) = sound.length(full) {
+                track.duration_ms = (length * 1000.0).round() as u64;
             }
         }
         let row = (track_id - LOCAL_BASE) as i64;
@@ -597,6 +777,22 @@ fn read_picture(path: &Path) -> CommandResult<Cover> {
     Cover::sniff(bytes).ok_or_else(|| CommandError::App("not a JPEG or PNG picture".into()))
 }
 
+/// A picture the window made, as a cover: base64 of a JPEG or PNG, not too big.
+fn decode_picture(data: &str) -> CommandResult<Cover> {
+    if data.len() as u64 > MAX_COVER_BYTES / 3 * 4 + 4 {
+        return Err(CommandError::App("the picture is too big".into()));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .map_err(|_| CommandError::App("not a JPEG or PNG picture".into()))?;
+    Cover::sniff(bytes).ok_or_else(|| CommandError::App("not a JPEG or PNG picture".into()))
+}
+
+/// A picture from this computer, as bytes to crop in the window.
+pub fn picture_bytes(path: &Path) -> CommandResult<Vec<u8>> {
+    read_picture(path).map(|cover| cover.bytes)
+}
+
 /// A field as typed: no control characters, trimmed, not absurdly long.
 fn field(text: &str) -> Option<String> {
     let cleaned: String = text
@@ -822,6 +1018,66 @@ mod tests {
     }
 
     #[test]
+    fn keeps_a_sound_edit_inside_the_file() {
+        let plain = SoundEdit::default();
+        assert!(plain.sane(200.0).is_plain());
+        let edit = SoundEdit {
+            start: 10.0,
+            end: Some(150.0),
+            fade_in: 2.0,
+            fade_out: 4.0,
+            gain_db: 3.0,
+        };
+        assert_eq!(edit.sane(200.0), edit);
+        assert_eq!(edit.length(200.0), Some(140.0));
+        // An end at the file's own end is no end at all.
+        let to_end = SoundEdit {
+            end: Some(199.999),
+            ..edit
+        };
+        assert_eq!(to_end.sane(200.0).end, None);
+        assert_eq!(to_end.sane(200.0).length(200.0), Some(190.0));
+        // Out of range: inside the file, at least a second, fades that fit, gain in range.
+        let wild = SoundEdit {
+            start: 500.0,
+            end: Some(-3.0),
+            fade_in: 90.0,
+            fade_out: f64::NAN,
+            gain_db: 40.0,
+        }
+        .sane(200.0);
+        assert_eq!(wild.start, 199.0);
+        assert_eq!(wild.end, None);
+        assert_eq!(wild.fade_in, 1.0);
+        assert_eq!(wild.fade_out, 0.0);
+        assert_eq!(wild.gain_db, MAX_GAIN);
+        // A file of unknown length keeps the end it was given.
+        let unknown = SoundEdit {
+            start: 5.0,
+            end: Some(30.0),
+            ..SoundEdit::default()
+        }
+        .sane(0.0);
+        assert_eq!(unknown.end, Some(30.0));
+        assert_eq!(unknown.length(0.0), Some(25.0));
+        assert_eq!(SoundEdit::default().length(0.0), None);
+    }
+
+    #[test]
+    fn reads_a_cropped_picture_the_window_sends() {
+        let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+        let data = base64::engine::general_purpose::STANDARD.encode(png);
+        let edit: CoverEdit =
+            serde_json::from_value(serde_json::json!({ "kind": "data", "data": data })).unwrap();
+        let CoverEdit::Data { data } = edit else {
+            panic!("not a picture from the window");
+        };
+        assert_eq!(decode_picture(&data).unwrap().mime(), "image/png");
+        assert!(decode_picture("bm90IGEgcGljdHVyZQ==").is_err());
+        assert!(decode_picture("%%%").is_err());
+    }
+
+    #[test]
     fn reads_the_cover_edit_the_window_sends() {
         let edit: Edit = serde_json::from_value(serde_json::json!({
             "title": "a", "artist": "", "album": "", "year": "", "genre": "",
@@ -936,6 +1192,45 @@ mod tests {
             .unwrap();
         assert!(from_file.no_cover_in_file);
         assert!(state.cover(id).is_none());
+        // A picture cropped in the window, and how the file is played: kept beside it.
+        let cropped = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\ncrop");
+        state
+            .edit(
+                id,
+                Edit {
+                    title: "Новое имя".into(),
+                    cover: CoverEdit::Data { data: cropped },
+                    sound: Some(SoundEdit {
+                        gain_db: -4.5,
+                        fade_in: 0.05,
+                        ..SoundEdit::default()
+                    }),
+                    ..Edit::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            state.cover_bytes(id, false).unwrap(),
+            b"\x89PNG\r\n\x1a\ncrop"
+        );
+        assert!(state.cover_bytes(id, true).is_err(), "the file has none");
+        assert_eq!(state.info(id).unwrap().sound.gain_db, -4.5);
+        let sounds = state.sounds().unwrap();
+        assert_eq!(sounds.len(), 1);
+        assert_eq!(sounds[0].track_id, id);
+        assert!(state.waveform(id).unwrap().seconds > 0.0);
+        // Back to as the file is: nothing is kept.
+        state
+            .edit(
+                id,
+                Edit {
+                    title: "Новое имя".into(),
+                    sound: Some(SoundEdit::default()),
+                    ..Edit::default()
+                },
+            )
+            .unwrap();
+        assert!(state.sounds().unwrap().is_empty());
         // Not a picture: refused, nothing changes.
         assert!(
             state
