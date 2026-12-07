@@ -1,5 +1,5 @@
 import type { DiaryCity } from "@/api/types";
-import { type Lang, useLang } from "@/i18n/lang";
+import { useLang } from "@/i18n/lang";
 
 // Cities to name for the light and the dark: big cities of Russia and its
 // neighbours, and a few far ones, each by its name in every language of the
@@ -13,7 +13,8 @@ import { type Lang, useLang } from "@/i18n/lang";
 
 /** A city in the list: its name in every language, and where it is. */
 export interface City {
-  name: Record<Lang, string>;
+  /** Russian and English; every other language shows the English one. */
+  name: Record<"ru" | "en", string>;
   /** Other ways people write it, for finding it only: «St. Petersburg». */
   also: readonly string[];
   lat: number;
@@ -127,7 +128,7 @@ const fold = (text: string) => text.trim().toLowerCase().replaceAll("ё", "е");
 
 /** The city's name in the chosen language. */
 export function cityName(place: City): string {
-  return place.name[lang()];
+  return place.name[lang() === "ru" ? "ru" : "en"];
 }
 
 /** The cities whose name in any language holds `query`, in any case; all of them for an empty one. */
@@ -156,7 +157,7 @@ export function keepCity(place: City): DiaryCity {
 }
 
 /** Time zones named after a city, by that city's names. */
-const ZONES: Record<string, Record<Lang, string>> = {
+const ZONES: Record<string, Record<"ru" | "en", string>> = {
   "Europe/Moscow": { ru: "Москва", en: "Moscow" },
   "W-SU": { ru: "Москва", en: "Moscow" },
   "Europe/Kaliningrad": { ru: "Калининград", en: "Kaliningrad" },
@@ -215,5 +216,9 @@ const ZONES: Record<string, Record<Lang, string>> = {
  * "Moscow" for `Europe/Moscow`; else the zone's own word.
  */
 export function zoneCityName(zone: string): string {
-  return ZONES[zone]?.[lang()] ?? zone.split("/").at(-1)?.replaceAll("_", " ") ?? zone;
+  return (
+    ZONES[zone]?.[lang() === "ru" ? "ru" : "en"] ??
+    zone.split("/").at(-1)?.replaceAll("_", " ") ??
+    zone
+  );
 }

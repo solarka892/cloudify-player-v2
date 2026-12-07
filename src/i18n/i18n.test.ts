@@ -1,17 +1,21 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { tr, wordsIn } from "@/i18n";
-import { pickLang, useLang } from "@/i18n/lang";
-import { enPlural, ruPlural } from "@/i18n/plural";
+import { LANGS, pickLang, useLang } from "@/i18n/lang";
+import { enPlural, frPlural, ruPlural } from "@/i18n/plural";
 import { formatBytes, formatCount, formatLength, relativeDay, shortDate } from "@/ui/format";
 
 afterEach(() => useLang.setState({ lang: "ru" }));
 
 describe("languages", () => {
-  it("speaks Russian whenever the system lists it, else English", () => {
+  it("speaks the system's first language when it can, else Russian when listed, else English", () => {
     expect(pickLang(["ru-RU", "en-US"])).toBe("ru");
     expect(pickLang(["en-GB", "en-BY", "ru-BY"])).toBe("ru");
-    expect(pickLang(["de-DE", "en-GB"])).toBe("en");
-    expect(pickLang(["fr-FR"])).toBe("en");
+    expect(pickLang(["de-DE", "en-GB"])).toBe("de");
+    expect(pickLang(["uk-UA", "ru-RU"])).toBe("uk");
+    expect(pickLang(["es-MX"])).toBe("es");
+    expect(pickLang(["fr-CA"])).toBe("fr");
+    expect(pickLang(["en-US", "de-DE"])).toBe("en");
+    expect(pickLang(["ja-JP"])).toBe("en");
     expect(pickLang([])).toBe("en");
   });
 
@@ -24,7 +28,19 @@ describe("languages", () => {
               .map(([key, inner]) => [key, shape(inner)]),
           )
         : typeof value;
-    expect(shape(wordsIn("en"))).toEqual(shape(wordsIn("ru")));
+    for (const { id } of LANGS) expect(shape(wordsIn(id))).toEqual(shape(wordsIn("ru")));
+  });
+
+  it("has no Russian left in the other languages' words, and no English in Ukrainian's", () => {
+    const strings = (value: unknown): string[] =>
+      typeof value === "string"
+        ? [value]
+        : typeof value === "object" && value !== null
+          ? Object.values(value).flatMap(strings)
+          : [];
+    for (const id of ["en", "de", "es", "fr"] as const) {
+      expect(strings(wordsIn(id)).filter((text) => /[А-Яа-яЁё]/.test(text))).toEqual([]);
+    }
   });
 
   it("switches what tr() says", () => {
@@ -38,6 +54,8 @@ describe("languages", () => {
     expect(ruPlural(21, ["трек", "трека", "треков"])).toBe("трек");
     expect(ruPlural(12, ["трек", "трека", "треков"])).toBe("треков");
     expect(enPlural(0, ["track", "tracks"])).toBe("tracks");
+    expect(frPlural(0, ["piste", "pistes"])).toBe("piste");
+    expect(frPlural(2, ["piste", "pistes"])).toBe("pistes");
   });
 
   it("formats numbers, sizes and dates in English", () => {

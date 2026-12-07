@@ -1,12 +1,10 @@
-import type { Lang } from "@/i18n/lang";
-
 /**
- * One part of the interface's words, in every language side by side. The
- * Russian sets the shape; every other language must say all of it (a missing
- * or extra word is a type error), so nothing is ever half-translated.
+ * One part of the interface's words in the two languages the app was written
+ * in, side by side. Russian sets the shape and English must say all of it (a
+ * missing or extra word is a type error). Every other language lives in its
+ * own folder (`src/i18n/<lang>/<area>.ts`), typed by `Words`, so it must say
+ * all of it too — nothing is ever half-translated.
  */
-export function area<T>(
-  words: { ru: T } & { [L in Exclude<Lang, "ru">]: NoInfer<T> },
-): Record<Lang, T> {
+export function area<T>(words: { ru: T; en: NoInfer<T> }): { ru: T; en: T } {
   return words;
 }

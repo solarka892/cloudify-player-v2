@@ -1,0 +1,119 @@
+import type { Words } from "@/i18n";
+
+export const settings: Words["settings"] = {
+  title: "Einstellungen",
+  lead: "Wie Cloudify aussieht, klingt und was es behält. Alles ändert sich sofort und wird auf diesem Computer gespeichert.",
+  sectionsLabel: "Bereiche der Einstellungen",
+  openSettings: "Einstellungen",
+  placeLine: "Bereich der Einstellungen",
+  inSettings: (section: string) => `Einstellungen · ${section}`,
+  sectionPart: (section: string) => `Der Bereich „${section}“`,
+  sections: {
+    look: "Aussehen",
+    sound: "Klang und Wiedergabe",
+    storage: "Speicher und Datenschutz",
+    app: "Fenster und Tasten",
+    about: "Über",
+  },
+  look: {
+    themeAndLanguage: "Design und Sprache",
+    themeHint:
+      "Hell ist derselbe Raum mit seinem Licht, nur bei Tag. „Läuft gerade“ ist immer dunkel.",
+    languageHint:
+      "Ändert sich sofort. Was schon geschrieben ist – das Tagebuch, Namen von Warteschlangen – bleibt in seiner Sprache.",
+    icon: "Dock-Symbol",
+    light: "Licht",
+    pageLight: "Licht auf den Seiten",
+    pageLightHint:
+      "Das Lichtband hinter dem großen Wort auf Start, in der Bibliothek, in der Suche, im Tagebuch und hier. Seine Farben kommen weiterhin vom Cover.",
+    pageLights: { soft: "Sanft", medium: "Mittel", full: "Hell" },
+    fullLight: "Licht in „Läuft gerade“",
+    fullLightHint:
+      "„Leuchten“ sind die drei Farben des Covers; „Cover“ ist das Bild selbst, unscharf über den ganzen Bildschirm gezogen.",
+    fullLights: { glow: "Leuchten", cover: "Cover" },
+    fullStrength: "Stärke",
+    fullStrengthHint: "Nur für das oben gewählte Licht.",
+    quiet: "sanfter",
+    bright: "heller",
+    fullSide: "Rechte Seite von „Läuft gerade“",
+    fullSideHint: "Was neben dem Cover steht, wenn das Fenster den ganzen Bildschirm füllt.",
+    fullSides: { lyrics: "Songtext", visualizer: "Visualizer" },
+    motionAndNames: "Bewegung und Namen",
+    motion: "Weniger Bewegung",
+    motionHint:
+      "Fenster erscheinen, ohne hereinzufliegen, Cover gleiten nicht, das Licht steht still. „System“ folgt der eigenen Einstellung des Computers.",
+    motionSystemOn: "Der Computer selbst bittet gerade um weniger Bewegung.",
+    motions: { system: "System", reduce: "Immer weniger" },
+    percent: (value: number) => `${Math.round(value * 100)} %`,
+  },
+  sound: {
+    playback: "Wiedergabe",
+    speed: "Tempo",
+    speedHint: "Stimmen werden nicht höher. Das Tempo bleibt bis zum nächsten Start gespeichert.",
+    sleep: "Schlaftimer",
+    sleepHint:
+      "Die Musik pausiert von selbst – nach einer Weile oder am Ende des Titels. Der Timer übersteht keinen Neustart.",
+    sleepLeft: (minutes: number) => `noch ${minutes} Min.`,
+    sleepLeftTrack: "Stoppt am Ende dieses Titels",
+    intoSelection: "Wenn eine Warteschlange endet – der Mix",
+    intoSelectionHint:
+      "Likes, eine Playlist oder ein Album sind durchgelaufen – der Mix macht mit dem weiter, was du gerade gehört hast. Schalte es aus, dann hört die Musik einfach auf.",
+    selection: "„Mix“",
+    selectionHint: "Wie viel Bekanntes und Neues, und woher die Titel kommen.",
+    openSelection: "Mix abstimmen",
+    soundKey:
+      "Dieselben Regler öffnen sich im Player – mit der Schaltfläche „Klang“ oder der Taste E.",
+  },
+  storage: {
+    here: "Auf diesem Computer",
+    diary: "Tagebuch",
+    diaryUnread:
+      "Das Tagebuch lässt sich nicht lesen – seine Einstellungen erscheinen, sobald es sich öffnet.",
+    privacy: "Datenschutz",
+    whereTo: "Wohin Cloudify geht",
+    whereToText:
+      "Nur zu SoundCloud, zu LRCLIB für Songtexte und – wenn du sie selbst einschaltest – zu Open-Meteo für das Wetter und zu iTunes, Deezer und MusicBrainz für die Originale von Re-Uploads. Die App hat keinen eigenen Server; nichts wird an den Entwickler gesendet. Ist Sync an, gehen Einstellungen, deine Dateien und das Tagebuch auch in den Ordner der Cloud, die du gewählt hast.",
+    catalog: "Das Original von Re-Uploads nachschlagen",
+    catalogHint:
+      "Bei einem Re-Upload fragt sie die Kataloge von iTunes (Apple), Deezer und MusicBrainz nach dem echten Namen, dem Album und dem Cover. Nur der Titel, der Künstler und die Länge gehen hinaus – nichts über dich oder dein Konto. Aus, bis du es einschaltest.",
+    signIn: "Anmeldung",
+    signInText:
+      "Der Anmeldeschlüssel liegt im sicheren Speicher des Systems (dem Schlüsselbund auf dem Mac), nicht in Dateien. Beim Abmelden wird er gelöscht.",
+  },
+  app: {
+    mini: "Mini-Player",
+    miniOnMinimize: "Beim Minimieren zum Mini-Player",
+    miniOnMinimizeHint:
+      "Minimierst du das Fenster, während ein Titel läuft, erscheint stattdessen ein kleiner Player über allen Fenstern. Seine Schaltfläche „Zurück“ holt das große Fenster wieder.",
+    keys: "Tasten",
+    globalKeys: "Tasten von überall",
+    globalKeysHint:
+      "Wiedergabe und Pause, Titel und der Mini-Player – auch wenn Cloudify nicht vorne ist. Schalte es aus, wenn eine andere App diese Tasten braucht.",
+    allKeys: "Alle Tastenkürzel",
+    allKeysHint: "Leertaste, Pfeile, Buchstaben – Hilfe zu jeder Taste des Fensters.",
+    showKeys: "Anzeigen",
+    settingsKey: "Diese Seite",
+    settingsKeyHint: "Öffnet sich über das Kontomenü, die Befehlszeile und mit diesen Tasten.",
+    reset: "Einstellungen zurücksetzen",
+    resetHint:
+      "Design, Licht, Klang, Tempo, der Mix und alles auf dieser Seite – wie beim ersten Start. Sprache, Tagebuch, Downloads und Anmeldung bleiben.",
+    resetAsk: "Alle Einstellungen wieder auf den Anfang setzen?",
+    resetYes: "Zurücksetzen",
+    resetNo: "Nein",
+    resetDone: "Die Einstellungen sind wie beim ersten Start",
+  },
+  about: {
+    version: (version: string) => `Version ${version}`,
+    versionUnknown: "Version unbekannt",
+    openSource: "Open Source",
+    openSourceText:
+      "Cloudify entsteht offen: Der Code, die To-do-Liste und alles, was kaputtgegangen ist, liegen auf GitHub. MIT-Lizenz.",
+    home: "Projektseite",
+    issues: "Problem melden",
+    license: "Lizenz",
+    openFailed: "Der Browser hat sich nicht geöffnet",
+    thanks: "Danke",
+    thanksText:
+      "Die Schriften Unbounded und Manrope (SIL Open Font License) stecken in der App. Songtexte kommen von LRCLIB, das Wetter von Open-Meteo. Die Musik und alles darum herum – SoundCloud.",
+  },
+};

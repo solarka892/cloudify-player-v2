@@ -90,7 +90,7 @@ describe("the genre catalogue", () => {
 
   it("answers to its names in both languages in the command line", () => {
     const house = genreOf("house");
-    expect(house && genreAliases(house)).toEqual(["house", "house", "Хаус", "House"]);
+    expect(house && genreAliases(house)).toEqual(["house", "Хаус", "House"]);
   });
 });
 

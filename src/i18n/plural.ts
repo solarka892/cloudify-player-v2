@@ -15,3 +15,8 @@ export function ruPlural(
 export function enPlural(value: number, [one, other]: readonly [string, string]): string {
   return Math.abs(value) === 1 ? one : other;
 }
+
+/** French plural: zero and one are singular: `frPlural(0, ["piste", "pistes"])` → `piste`. */
+export function frPlural(value: number, [one, other]: readonly [string, string]): string {
+  return Math.abs(value) < 2 ? one : other;
+}

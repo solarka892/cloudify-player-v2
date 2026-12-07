@@ -56,7 +56,14 @@ describe("numbered", () => {
 
 describe("names", () => {
   it("says a name as every language does", () => {
-    expect(names((w) => w.command.player.next)).toEqual(["Следующий трек", "Next track"]);
+    expect(names((w) => w.command.player.next)).toEqual([
+      "Следующий трек",
+      "Next track",
+      "Наступний трек",
+      "Nächster Titel",
+      "Pista siguiente",
+      "Titre suivant",
+    ]);
   });
 
   it("finds a row by its name in either language, whichever is chosen", () => {

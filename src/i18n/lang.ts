@@ -2,30 +2,43 @@ import { create } from "zustand";
 import { crossFade } from "@/ui/transition";
 
 // The interface's language. Chosen in the account menu («Язык»); until then
-// Russian whenever the system lists Russian among its languages (the app was
-// written in it, and many keep their computer in English while reading
-// Russian first), else English. Switching takes effect at once: every part
+// the system's first language when the app speaks it, else Russian whenever the
+// system lists Russian among its languages (the app was written in it, and
+// many keep their computer in English while reading Russian first), else English. Switching takes effect at once: every part
 // that shows words reads them through `useT()` and draws again.
 
-export type Lang = "ru" | "en";
+export type Lang = "ru" | "en" | "uk" | "de" | "es" | "fr";
 
 /** Each language by its own name: these are never translated. */
 export const LANGS: readonly { id: Lang; name: string; short: string }[] = [
   { id: "ru", name: "Русский", short: "RU" },
   { id: "en", name: "English", short: "EN" },
+  { id: "uk", name: "Українська", short: "UK" },
+  { id: "de", name: "Deutsch", short: "DE" },
+  { id: "es", name: "Español", short: "ES" },
+  { id: "fr", name: "Français", short: "FR" },
 ];
 
 const KEY = "cloudify.lang";
 
-/** Russian when the system lists it at all; English otherwise. */
+const base = (tag: string) => tag.toLowerCase().split("-")[0];
+const isLang = (id: string | null | undefined): id is Lang => LANGS.some((one) => one.id === id);
+
+/**
+ * The system's first language when the app speaks it; otherwise Russian when
+ * the system lists it at all (many keep their computer in English while
+ * reading Russian first); otherwise English.
+ */
 export function pickLang(wanted: readonly string[]): Lang {
-  return wanted.some((tag) => tag.toLowerCase().split("-")[0] === "ru") ? "ru" : "en";
+  const first = wanted[0] ? base(wanted[0]) : null;
+  if (first !== "en" && isLang(first)) return first;
+  return wanted.some((tag) => base(tag) === "ru") ? "ru" : "en";
 }
 
 function read(): Lang {
   try {
     const kept = localStorage.getItem(KEY);
-    if (kept === "ru" || kept === "en") return kept;
+    if (isLang(kept)) return kept;
   } catch {
     // No storage: ask the system.
   }

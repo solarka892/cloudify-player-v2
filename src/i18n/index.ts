@@ -2,8 +2,11 @@ import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
+import { words as de } from "@/i18n/de";
 import { diary } from "@/i18n/diary";
 import { downloads } from "@/i18n/downloads";
+import { words as es } from "@/i18n/es";
+import { words as fr } from "@/i18n/fr";
 import { fullscreen } from "@/i18n/fullscreen";
 import { genres } from "@/i18n/genres";
 import { home } from "@/i18n/home";
@@ -29,6 +32,7 @@ import { storage } from "@/i18n/storage";
 import { sync } from "@/i18n/sync";
 import { track } from "@/i18n/track";
 import { ui } from "@/i18n/ui";
+import { words as uk } from "@/i18n/uk";
 
 // The interface's words. Each part of the app has its own area (one file
 // here, every language side by side); `useT()` gives a component the words
@@ -74,10 +78,14 @@ const AREAS = {
 type Areas = typeof AREAS;
 export type Words = { [K in keyof Areas]: Areas[K]["ru"] };
 
+/** The languages that live in a folder of their own, each one `Words` whole. */
+const FOLDERS: Record<Exclude<Lang, "ru" | "en">, Words> = { uk, de, es, fr };
+
 const built = new Map<Lang, Words>();
 
 /** Every area's words in one language (built once per language). */
 export function wordsIn(lang: Lang): Words {
+  if (lang !== "ru" && lang !== "en") return FOLDERS[lang];
   let words = built.get(lang);
   if (!words) {
     words = Object.fromEntries(

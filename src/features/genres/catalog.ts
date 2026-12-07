@@ -128,9 +128,11 @@ export function trendingIn(rows: readonly Selection[], genre: Genre | null): Pla
 /** Every word a genre answers to in the command line: its tag, its id and its names. */
 export function genreAliases(genre: Genre): string[] {
   return [
-    genre.tag,
-    genre.id.replace(/-/g, " "),
-    ...LANGS.map((lang) => wordsIn(lang.id).genres.names[genre.id]),
+    ...new Set([
+      genre.tag,
+      genre.id.replace(/-/g, " "),
+      ...LANGS.map((lang) => wordsIn(lang.id).genres.names[genre.id]),
+    ]),
   ];
 }
 

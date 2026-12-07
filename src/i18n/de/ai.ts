@@ -1,0 +1,149 @@
+import type { AiKind, AiReason, AiTask } from "@/api/ai";
+import type { Words } from "@/i18n";
+import { countIn } from "@/i18n/numbers";
+import { enPlural } from "@/i18n/plural";
+
+const de = (n: number) => countIn("de", n);
+
+const money = (usd: number) =>
+  `${(usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)).replace(".", ",")} $`;
+
+const DE_KINDS: Record<AiKind, string> = {
+  ollama: "Ollama",
+  openai: "OpenAI-kompatibel",
+  anthropic: "Anthropic",
+};
+
+export const ai: Words["ai"] = {
+  settings: {
+    title: "KI",
+    lead: "Deine eigene KI – mit deinem Schlüssel oder Ollama direkt auf diesem Computer. Sie liest nur Wörter und beschreibt Titel; was gespielt wird, entscheiden weiterhin die üblichen Regeln. Ohne sie funktioniert alles wie bisher.",
+    provider: "Wer antwortet",
+    off: "Aus",
+    kinds: DE_KINDS,
+    kindHints: {
+      ollama:
+        "Läuft kostenlos auf diesem Computer. Installiere Ollama (ollama.com) und lade ein Modell, zum Beispiel mit „ollama pull llama3.2“.",
+      openai: "OpenAI, OpenRouter, Groq, LM Studio – jeder Dienst, der /chat/completions spricht.",
+      anthropic:
+        "Claude mit einem Schlüssel aus der Anthropic-Konsole. Kostenpflichtig, pro Token.",
+    } satisfies Record<AiKind, string>,
+    offHint:
+      "Im Moment arbeiten Mix, Namen und Songtexte nach Regeln. Wähle, wer antwortet, dann erscheinen unten die Aufgaben.",
+    address: "Adresse",
+    model: "Modell",
+    modelHint: "Ein kleines Modell reicht: Die Antworten sind kurz.",
+    transcribeModel: "Audiomodell",
+    key: "Schlüssel",
+    keyOptional: "optional, wenn der Server dein eigener ist",
+    keyPlaceholder: "Schlüssel einfügen",
+    keySaved:
+      "Der Schlüssel liegt im Schlüsselbund des Systems. Die App zeigt ihn nie, und keine Datei enthält ihn.",
+    keyNone: "Kein Schlüssel.",
+    saveKey: "Schlüssel speichern",
+    deleteKey: "Schlüssel löschen",
+    check: "Prüfen",
+    checking: "Wird geprüft …",
+    checkOk: (model: string) => `Verbunden, und das Modell „${model}“ ist da.`,
+    checkNoModel: (model: string) => `Verbunden, aber es gibt kein Modell „${model}“.`,
+    available: "Verfügbar:",
+    sends: "Was dieses Gerät verlässt",
+    sendsWhere: (host: string) => `Wohin: ${host}`,
+    staysHere: "Nichts verlässt den Computer: Die KI läuft auf diesem Computer.",
+    never:
+      "Nie gesendet: deine SoundCloud-Anmeldung, das Tagebuch, Likes, Playlists oder irgendetwas über dich. Jede Aufgabe schaltest du selbst ein.",
+    tasks: {
+      words: {
+        name: "Mix aus Worten",
+        sends: "Nur das, was du in das Feld „Mix aus Worten“ getippt hast.",
+        when: "Wenn du Eingabe drückst. Ohne Erlaubnis lesen einfache Regeln die Worte.",
+      },
+      names: {
+        name: "Echte Namen",
+        sends: "Der Titel, wie er hochgeladen wurde, und der Name des Uploaders.",
+        when: "Bei Re-Uploads, bei denen sich die Regeln nicht sicher sind – 20 auf einmal, jeder einmal.",
+      },
+      describe: {
+        name: "Titelbeschreibungen",
+        sends: "Titel, Name des Uploaders, Genre, Tags und Beschreibung von SoundCloud.",
+        when: "Bei frischen Titeln ohne Wiedergaben unter den Kandidaten des Mixes – bis zu 30 auf einmal.",
+      },
+      transcribe: {
+        name: "Songtext nach Gehör",
+        sends: "Das gesamte Audio des Titels.",
+        when: "Nur wenn du im Songtext auf „Nach Gehör erkennen“ drückst.",
+      },
+    } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
+    cantHear: (kind: AiKind) =>
+      `${DE_KINDS[kind]} kann kein Audio hören: Du brauchst einen OpenAI-kompatiblen Dienst mit einem Whisper-Modell.`,
+    spending: "Ausgaben",
+    loading: "Die Einstellungen werden gelesen …",
+    cap: "Monatslimit, $",
+    spent: (cost: number, cap: number) => `Ausgegeben ≈ ${money(cost)} von ${money(cap)}`,
+    usage: (requests: number, tokens: number) =>
+      `${de(requests)} ${enPlural(requests, ["Anfrage", "Anfragen"])} · ${de(tokens)} ${enPlural(tokens, ["Token", "Token"])}`,
+    capReached: "Das Limit dieses Monats ist aufgebraucht: Bis zum 1. läuft alles nach Regeln.",
+    free: "Ollama ist kostenlos – kein Limit nötig.",
+    freeServer: "Die Preise sind null – es wird kein Limit gezählt.",
+    prices: "Preise des Dienstes, $",
+    priceInput: "pro 1 Mio. Prompt-Token",
+    priceOutput: "pro 1 Mio. Antwort-Token",
+    priceAudio: "pro Minute Audio",
+    pricesHint:
+      "Gib die Preise deines Dienstes ein – das Limit wird danach gezählt. Nullen für deinen eigenen Server.",
+    kept: (n: number) =>
+      `${de(n)} KI-${enPlural(n, ["Antwort", "Antworten"])} auf diesem Computer gespeichert.`,
+    forget: "Antworten vergessen",
+    forgotten: "Die Antworten der KI wurden vergessen",
+    saveFailed: "Die KI-Einstellungen ließen sich nicht speichern.",
+  },
+  reasons: {
+    off: "Die KI ist aus.",
+    consent: "Diese Aufgabe ist in den KI-Einstellungen nicht erlaubt.",
+    "no-key": "Es gibt keinen Schlüssel.",
+    keychain: "Das System hat der App nicht erlaubt, den Schlüssel aus dem Schlüsselbund zu lesen.",
+    cap: "Das Limit dieses Monats ist aufgebraucht.",
+    network: "Die KI antwortet nicht: Prüfe die Adresse und die Verbindung.",
+    key: "Der Dienst hat den Schlüssel nicht akzeptiert.",
+    "rate-limited": "Der Dienst bittet dich zu warten.",
+    api: "Der Dienst hat mit einem Fehler geantwortet.",
+    answer: "Die Antwort der KI hat nicht gepasst.",
+    unsupported: "Das kann diese KI nicht.",
+    insecure:
+      "Ein Schlüssel geht nie über http an einen anderen Computer – nimm eine https-Adresse.",
+    address: "Das sieht nicht nach einer Serveradresse aus.",
+    storage: "Auf diesen Computer ließ sich nicht schreiben.",
+    "too-big": "Der Titel ist zu lang: Der Dienst nimmt auf einmal bis zu 25 MB Audio.",
+  } satisfies Record<AiReason, string>,
+  words: {
+    label: "Mix aus Worten",
+    placeholder: "Beschreibe es: „etwas Trauriges für einen Regentag“",
+    hint: "Versteht einfache Worte. Mit einer KI (Einstellungen → KI) – alles.",
+    go: "Auswählen",
+    thinking: "Ich denke nach …",
+    understood: (parts: string) => `Verstanden: ${parts}`,
+    byModel: "KI",
+    byRules: "nach Regeln",
+    asUsual: "wie üblich",
+    notUnderstood:
+      "Das habe ich nicht verstanden. Versuche „ruhig zum Lesen“ oder „schwungvoll zum Laufen“.",
+    gathering: "Der Mix stellt sich noch zusammen – die Einstellungen sind schon gesetzt.",
+    newer: "mehr Neues",
+    familiar: "mehr Bekanntes",
+    row: (text: string) => `Mix: „${text}“`,
+    rowAsk: "Ich frage die KI, was du meinst",
+  },
+  byEar: {
+    button: "Nach Gehör erkennen",
+    again: "Nochmal erkennen",
+    working: "Ich höre mir den Titel an … Das kann eine Minute dauern.",
+    sends: (host: string) => `Nur das Audio dieses Titels geht hinaus – an ${host}.`,
+    mark: "Von einer Maschine aus dem Audio erkannt – der Text kann Fehler enthalten.",
+    howOn:
+      "Songtexte kann eine KI aus dem Audio erkennen – ein OpenAI-kompatibler Dienst mit einem Whisper-Modell. Schalte es unter Einstellungen → KI ein.",
+    allow:
+      "Erlaube „Songtext nach Gehör“ unter Einstellungen → KI, dann erscheint hier eine Schaltfläche.",
+    failed: (why: string) => `Hat nicht geklappt. ${why}`,
+    empty: "Keine Wörter gehört – der Titel scheint keine zu haben.",
+  },
+};

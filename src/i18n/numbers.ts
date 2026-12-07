@@ -3,7 +3,14 @@ import type { Lang } from "@/i18n/lang";
 // Numbers the way each language writes them: «1 312» and «1,2» in Russian,
 // "1,312" and "1.2" in English.
 
-const LOCALES: Record<Lang, string> = { ru: "ru-RU", en: "en-US" };
+const LOCALES: Record<Lang, string> = {
+  ru: "ru-RU",
+  en: "en-US",
+  uk: "uk-UA",
+  de: "de-DE",
+  es: "es-ES",
+  fr: "fr-FR",
+};
 
 export function localeOf(lang: Lang): string {
   return LOCALES[lang];
