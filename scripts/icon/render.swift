@@ -1,5 +1,5 @@
 // Draws Cloudify's icon: the mark (one swell of a sound wave, as in
-// src/ui/Mark.tsx) over the light from a cover, in two variants — «Ночь»
+// src/ui/Mark.tsx) in the cover light's colours on a plain ground, in two variants — «Ночь»
 // (the dark room, the default) and «День» (paper). Writes the layers for the
 // macOS 26 layered icon and finished pictures for everything else.
 //
@@ -56,15 +56,7 @@ func wave(scale s: CGFloat, centre: CGPoint = CGPoint(x: 512, y: 512)) -> CGPath
 let waveScale: CGFloat = 15.5
 let waveWidth: CGFloat = 5 * waveScale
 
-func blob(_ ctx: CGContext, _ hex: UInt32, _ alpha: CGFloat, at centre: CGPoint, radius: CGFloat) {
-  let gradient = CGGradient(
-    colorsSpace: space, colors: [color(hex, alpha), color(hex, alpha * 0.45), color(hex, 0)] as CFArray,
-    locations: [0, 0.5, 1])!
-  ctx.drawRadialGradient(
-    gradient, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: radius, options: [])
-}
-
-/// The ground and its light, full bleed: the system cuts the icon's shape.
+/// The ground alone, full bleed, no light on it: the system cuts the icon's shape.
 func background(night: Bool) -> CGImage {
   let ctx = canvas()
   let ground = CGGradient(
@@ -72,42 +64,22 @@ func background(night: Bool) -> CGImage {
     colors: (night ? [color(0x141418), color(0x060607)] : [color(0xfbfaf7), color(0xece8e0)]) as CFArray,
     locations: [0, 1])!
   ctx.drawLinearGradient(ground, start: CGPoint(x: 512, y: 0), end: CGPoint(x: 512, y: 1024), options: [])
-  // The light: three soft hues in a band across the middle, like the ribbon.
-  ctx.setBlendMode(night ? .screen : .multiply)
-  let strength: CGFloat = night ? 0.9 : 0.42
-  blob(ctx, apricot, strength, at: CGPoint(x: 250, y: 600), radius: 470)
-  blob(ctx, rose, strength, at: CGPoint(x: 540, y: 520), radius: 430)
-  blob(ctx, periwinkle, strength, at: CGPoint(x: 800, y: 440), radius: 470)
-  if night {
-    // The light fades towards the top and bottom edges, as the ribbon does.
-    ctx.setBlendMode(.normal)
-    let fade = CGGradient(
-      colorsSpace: space,
-      colors: [color(0x060607, 0.85), color(0x060607, 0), color(0x060607, 0), color(0x060607, 0.9)] as CFArray,
-      locations: [0, 0.3, 0.7, 1])!
-    ctx.drawLinearGradient(fade, start: CGPoint(x: 512, y: 0), end: CGPoint(x: 512, y: 1024), options: [])
-  }
   return ctx.makeImage()!
 }
 
-/// The wave alone on a clear canvas: white for the night, the light's colours for the day.
-func mark(night: Bool) -> CGImage {
+/// The wave alone on a clear canvas, in the light's three colours.
+func mark(night _: Bool) -> CGImage {
   let ctx = canvas()
   ctx.addPath(wave(scale: waveScale))
   ctx.setLineWidth(waveWidth)
   ctx.setLineCap(.round)
   ctx.setLineJoin(.round)
-  if night {
-    ctx.setStrokeColor(color(0xffffff))
-    ctx.strokePath()
-  } else {
-    ctx.replacePathWithStrokedPath()
-    ctx.clip()
-    let paint = CGGradient(
-      colorsSpace: space, colors: [color(apricot), color(rose), color(periwinkle)] as CFArray,
-      locations: [0, 0.5, 1])!
-    ctx.drawLinearGradient(paint, start: CGPoint(x: 150, y: 512), end: CGPoint(x: 874, y: 512), options: [])
-  }
+  ctx.replacePathWithStrokedPath()
+  ctx.clip()
+  let paint = CGGradient(
+    colorsSpace: space, colors: [color(apricot), color(rose), color(periwinkle)] as CFArray,
+    locations: [0, 0.5, 1])!
+  ctx.drawLinearGradient(paint, start: CGPoint(x: 150, y: 512), end: CGPoint(x: 874, y: 512), options: [])
   return ctx.makeImage()!
 }
 
@@ -130,7 +102,7 @@ func squircle(in rect: CGRect, exponent n: CGFloat = 5) -> CGPath {
   return path
 }
 
-/// A finished picture: ground, light, mark, cut to `shape`, with the mac's drop shadow when asked.
+/// A finished picture: ground, mark, cut to `shape`, with the mac's drop shadow when asked.
 func finished(night: Bool, body: CGRect, shadow: Bool) -> CGImage {
   let ctx = canvas()
   let shape = squircle(in: body)

@@ -16,7 +16,7 @@ trap 'rm -rf "$work"' EXIT
 
 swift "$root/scripts/icon/render.swift" "$work"
 
-# The layered icon: the wave (glass) over the cover's light.
+# The layered icon: the wave (glass) over a plain ground.
 bundle="$icons/macos/AppIcon.icon"
 rm -rf "$bundle"
 mkdir -p "$bundle/Assets"
