@@ -22,6 +22,7 @@ export const ui: Words["ui"] = {
   badges: {
     blocked: "не у твоєму регіоні",
     unplayable: "тут не грає",
+    protected: "захищено лейблом",
     preview: "Go+ · 30 с",
   },
 };

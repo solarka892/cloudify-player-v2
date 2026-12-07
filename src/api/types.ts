@@ -45,7 +45,11 @@ export interface TrackAccess {
   /** Only a 30-second preview plays for this account. */
   preview: boolean;
   /** SoundCloud offers a stream this app can play (not only DRM-encrypted ones). */
-  playable: boolean;
+  playable: boolean /**
+   * Not playable because every stream is DRM-encrypted: a label's release, which
+   * the official apps play and this app cannot, in any country.
+   */;
+  encrypted?: boolean;
 }
 
 export interface Track {

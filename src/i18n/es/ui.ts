@@ -23,6 +23,7 @@ export const ui: Words["ui"] = {
   badges: {
     blocked: "no está en tu región",
     unplayable: "no suena aquí",
+    protected: "protegida por el sello",
     preview: "Go+ · 30 s",
   },
 };

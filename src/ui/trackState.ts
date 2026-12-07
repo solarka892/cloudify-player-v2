@@ -5,7 +5,7 @@ import { tr } from "@/i18n";
 export function stateBadge(track: Track): string | null {
   const badges = tr().ui.badges;
   if (track.access.policy === "block") return badges.blocked;
-  if (!track.access.playable) return badges.unplayable;
+  if (!track.access.playable) return track.access.encrypted ? badges.protected : badges.unplayable;
   if (track.access.preview) return badges.preview;
   return null;
 }

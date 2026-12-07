@@ -934,6 +934,7 @@ pub(crate) fn local_track(
             go_plus: false,
             preview: false,
             playable: true,
+            encrypted: false,
         },
         downloadable: false,
         license: None,

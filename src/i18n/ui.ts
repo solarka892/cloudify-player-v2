@@ -28,6 +28,7 @@ export const ui = area({
     badges: {
       blocked: "не в твоём регионе",
       unplayable: "не играет здесь",
+      protected: "защищён лейблом",
       preview: "Go+ · 30 с",
     },
   },
@@ -52,6 +53,7 @@ export const ui = area({
     badges: {
       blocked: "not in your region",
       unplayable: "won't play here",
+      protected: "protected by the label",
       preview: "Go+ · 30 s",
     },
   },
