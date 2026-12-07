@@ -33,6 +33,7 @@ import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
 import { answerLocal, answerMirror, answerSound, answerStorage } from "@/dev/sound";
+import { answerSync } from "@/dev/sync";
 import { arranged } from "@/features/playlists/arrange";
 
 const art = (key: string, ext = "jpg") => `https://i1.sndcdn.com/artworks-${key}-large.${ext}`;
@@ -906,6 +907,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (genre !== undefined) return genre;
       const inbox = answerInbox(inboxPools, command, args);
       if (inbox !== undefined) return inbox;
+      const synced = answerSync(command, args);
+      if (synced !== undefined) return synced;
       throw new ApiError("app", `dev backend: no stand-in for ${command}`);
     }
   }

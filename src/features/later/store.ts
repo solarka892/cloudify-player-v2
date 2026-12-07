@@ -6,7 +6,8 @@ import { tr } from "@/i18n";
 // «Слушать позже», like YouTube's «Смотреть позже»: tracks put aside from the
 // «…» menu, newest first. Kept on this computer only (SoundCloud has no such
 // list), per account, with each track whole, so the list shows without a
-// network too.
+// network too. With «Синхронизация» on, the list goes to the other computers
+// (`features/sync`), and what they changed comes back through `adopt`.
 
 export interface Later {
   track: Track;
@@ -23,22 +24,28 @@ interface LaterState {
   /** Takes a track off, with «Вернуть» in the player's line. */
   remove: (trackId: number) => void;
   has: (trackId: number) => boolean;
+  /** Takes the list as another computer left it (from sync), newest first. */
+  adopt: (items: unknown) => void;
 }
 
 const keyOf = (userId: number) => `cloudify.later.${userId}`;
 
+/** Whatever was stored or sent, made safe to use. */
+function sane(value: unknown): Later[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (item): item is Later =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof item.addedAt === "number" &&
+      typeof item.track?.id === "number" &&
+      typeof item.track?.title === "string",
+  );
+}
+
 function load(userId: number): Later[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(keyOf(userId)) ?? "[]");
-    if (!Array.isArray(value)) return [];
-    return value.filter(
-      (item): item is Later =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof item.addedAt === "number" &&
-        typeof item.track?.id === "number" &&
-        typeof item.track?.title === "string",
-    );
+    return sane(JSON.parse(localStorage.getItem(keyOf(userId)) ?? "[]"));
   } catch {
     return [];
   }
@@ -97,4 +104,9 @@ export const useLater = create<LaterState>()((set, get) => ({
     });
   },
   has: (trackId) => get().items.some((item) => item.track.id === trackId),
+  adopt: (items) => {
+    const next = sane(items).sort((a, b) => b.addedAt - a.addedAt);
+    set({ items: next });
+    save(get().userId, next);
+  },
 }));

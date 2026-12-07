@@ -26,6 +26,7 @@ import { shell } from "@/i18n/shell";
 import { social } from "@/i18n/social";
 import { sound } from "@/i18n/sound";
 import { storage } from "@/i18n/storage";
+import { sync } from "@/i18n/sync";
 import { track } from "@/i18n/track";
 import { ui } from "@/i18n/ui";
 
@@ -45,6 +46,7 @@ const AREAS = {
   problems,
   session,
   storage,
+  sync,
   settings,
   social,
   player,

@@ -11,7 +11,7 @@ export const storage = area({
   ru: {
     /** `total`: how much it all takes, once known. */
     local: (total: string | null) =>
-      `Всё это лежит только на этом компьютере и никуда не отправляется${total ? ` · всего ${total}` : ""}.`,
+      `Всё это лежит на этом компьютере и никуда не отправляется, кроме папки облака, если включена синхронизация${total ? ` · всего ${total}` : ""}.`,
     unreadable: "Хранилище не открылось — приложение не смогло прочитать свою папку.",
     erase: "Стереть",
     eraseFailed: "Не получилось стереть: папка приложения не открылась",
@@ -61,7 +61,7 @@ export const storage = area({
   },
   en: {
     local: (total: string | null) =>
-      `All of this stays on this computer and is never sent anywhere${total ? ` · ${total} in all` : ""}.`,
+      `All of this stays on this computer and goes nowhere but your cloud folder, if Sync is on${total ? ` · ${total} in all` : ""}.`,
     unreadable: "Storage didn't open — the app couldn't read its folder.",
     erase: "Erase",
     eraseFailed: "Couldn't erase: the app's folder didn't open",
