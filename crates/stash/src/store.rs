@@ -113,7 +113,7 @@ pub struct StoredSound {
 }
 
 pub struct Stash {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Stash {

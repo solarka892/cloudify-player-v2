@@ -648,7 +648,9 @@ version = "0.1.0"
 dependencies = [
  "ai",
  "arboard",
+ "cloudsync",
  "diary",
+ "gethostname",
  "keyring",
  "lyrics",
  "objc2",
@@ -669,6 +671,15 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "cloudsync"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -1033,6 +1044,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
 ]
 

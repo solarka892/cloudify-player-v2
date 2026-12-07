@@ -18,6 +18,7 @@
 
 mod error;
 mod setting;
+mod shared;
 mod stats;
 mod store;
 mod sun;
@@ -28,6 +29,7 @@ pub use error::{Error, Result};
 pub use setting::{
     City, Now, PartOfDay, Place, PlaceFrom, PlayExtra, Season, Setting, Weekday, ZoneCity,
 };
+pub use shared::{SharedPlay, play_key};
 pub use stats::{Endings, Period, SourceShare, Stats, Streak, TopArtist, TopTrack, Totals};
 pub use store::{
     DaySummary, Diary, Heard, MAX_PAGE, NewPlay, Outcome, Page, Play, Settings, Source, SourceKind,
