@@ -1,12 +1,12 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { type FullLight, useFull } from "@/features/fullscreen/settings";
 import { useNames } from "@/features/names/store";
+import { LangMenu } from "@/features/settings/LangMenu";
 import { Choice, SettingRow, SettingsGroup } from "@/features/settings/parts";
 import { MOTIONS, PAGE_LIGHTS, usePrefs } from "@/features/settings/prefs";
 import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
-import { LANGS, useLang } from "@/i18n/lang";
 import { systemStill } from "@/ui/motion";
 import { StepSlider } from "@/ui/StepSlider";
 import { Switch } from "@/ui/Switch";
@@ -21,7 +21,6 @@ export function LookSettings() {
   const t = useT();
   const words = t.settings.look;
   const theme = useTheme((s) => s.theme);
-  const lang = useLang((s) => s.lang);
   const icon = useDockIcon((s) => s.icon);
   const pageLight = usePrefs((s) => s.pageLight);
   const motion = usePrefs((s) => s.motion);
@@ -53,16 +52,7 @@ export function LookSettings() {
           />
         </SettingRow>
         <SettingRow name={t.shell.language} hint={words.languageHint}>
-          <Choice
-            label={t.shell.language}
-            value={lang}
-            // Each language by its own name: never translated.
-            options={LANGS.map((one) => ({
-              id: one.id,
-              name: <span lang={one.id}>{one.name}</span>,
-            }))}
-            onChange={(id) => useLang.getState().setLang(id)}
-          />
+          <LangMenu />
         </SettingRow>
         {hasDock && (
           <SettingRow name={words.icon} hint={t.shell.iconHint}>

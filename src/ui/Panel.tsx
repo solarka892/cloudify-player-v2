@@ -20,12 +20,15 @@ export function Panel({
   label,
   onClose,
   width = 340,
+  align = "start",
   children,
 }: {
   anchor: HTMLElement;
   label: string;
   onClose: () => void;
   width?: number;
+  /** The control's edge the panel lines up with: its left, or its right (a control at a row's end). */
+  align?: "start" | "end";
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -49,13 +52,14 @@ export function Panel({
     const above = rect.top - 8 - room.top;
     const down = natural <= below || below >= above;
     const height = Math.min(natural, down ? below : above);
+    const edge = align === "end" ? rect.right - wide : rect.left;
     setPlace({
-      left: Math.min(window.innerWidth - wide - 16, Math.max(16, rect.left)),
+      left: Math.min(window.innerWidth - wide - 16, Math.max(16, edge)),
       top: down ? rect.bottom + 8 : rect.top - 8 - height,
       height,
       width: wide,
     });
-  }, [anchor, width]);
+  }, [anchor, width, align]);
 
   useEffect(() => {
     const close = () => {
