@@ -50,6 +50,23 @@ pub async fn add_to_playlist(
         .await?)
 }
 
+/// Takes `removed` out and puts the tracks named in `order` in that order;
+/// the answer is the list as it now stands on SoundCloud. Made on the list
+/// SoundCloud holds, read whole first, so nothing else is lost or moved.
+#[tauri::command]
+pub async fn arrange_playlist(
+    playlist_id: u64,
+    order: Vec<u64>,
+    removed: Vec<u64>,
+    state: State<'_, AppState>,
+) -> CommandResult<Vec<u64>> {
+    Ok(state
+        .client()
+        .await
+        .arrange_playlist(playlist_id, &order, &removed)
+        .await?)
+}
+
 #[tauri::command]
 pub async fn delete_playlist(playlist_id: u64, state: State<'_, AppState>) -> CommandResult<()> {
     Ok(state.client().await.delete_playlist(playlist_id).await?)

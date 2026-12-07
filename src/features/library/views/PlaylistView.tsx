@@ -1,4 +1,4 @@
-import { Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
+import { ArrowDownUp, Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { isSystemPlaylist } from "@/api/home";
 import type { Me, Playlist } from "@/api/types";
@@ -19,8 +19,11 @@ import {
   StageNote,
 } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
+import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { usePlayer } from "@/features/player/store";
+import { ArrangeList } from "@/features/playlists/ArrangeList";
 import { DeletePanel, RenamePanel } from "@/features/playlists/PlaylistPanels";
+import { OwnPlaylist, useArranged } from "@/features/playlists/trackEdits";
 import { Held } from "@/features/problems/Held";
 import { usePlaylistLike } from "@/features/social/playlistLikes";
 import { useRepost } from "@/features/social/reposts";
@@ -44,7 +47,9 @@ export function PlaylistView({
   const words = t.library.playlist;
   const full = usePlaylist(known);
   const playlist = full.data ?? known;
-  const tracks = useMemo(() => full.data?.tracks ?? [], [full.data]);
+  const held = useMemo(() => full.data?.tracks ?? [], [full.data]);
+  // In your own order, without a track you have just taken out.
+  const tracks = useArranged(playlist.id, held);
   const start = useRef<HTMLDivElement>(null);
   const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
   const source = playlistSource(playlist);
@@ -59,6 +64,10 @@ export function PlaylistView({
   const system = isSystemPlaylist(playlist);
   // Your own playlist (not an album) can be renamed and deleted from here.
   const editable = mine && !playlist.isAlbum;
+  // Your own playlist's tracks as rows to put in order, instead of the wall.
+  const [arranging, setArranging] = useState(false);
+  const canArrange = editable && full.data !== undefined && tracks.length > 0;
+  const ordering = arranging && canArrange;
   const [panel, setPanel] = useState<{ kind: "rename" | "delete"; anchor: HTMLElement } | null>(
     null,
   );
@@ -75,7 +84,8 @@ export function PlaylistView({
   };
   // Someone else's playlist names its author, who opens; your own needs no name.
   const author = playlist.user && playlist.user.id !== me.user.id ? playlist.user : null;
-  const count = playlist.trackCount;
+  // A track just taken out is not counted while «Вернуть» is offered.
+  const count = Math.max(0, playlist.trackCount - (held.length - tracks.length));
   const size = [
     t.common.tracks(count),
     playlist.durationMs > 0 ? formatLength(playlist.durationMs) : null,
@@ -177,6 +187,7 @@ export function PlaylistView({
         >
           <Link className="size-5" aria-hidden="true" />
         </button>
+        <OpenOnSoundCloud url={playlist.permalinkUrl} className={roundButton} />
         {editable && (
           <>
             <button
@@ -199,6 +210,23 @@ export function PlaylistView({
             >
               <Trash2 className="size-5" aria-hidden="true" />
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!ordering && query) onQuery("");
+                setArranging(!ordering);
+              }}
+              disabled={!canArrange}
+              aria-pressed={ordering}
+              aria-label={ordering ? t.playlists.tracks.arranged : t.playlists.tracks.arrange}
+              title={ordering ? t.playlists.tracks.arranged : t.playlists.tracks.arrange}
+              className={roundButton}
+            >
+              <ArrowDownUp
+                className={`size-5 ${ordering ? "text-glow-1" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
           </>
         )}
         <Presence show={panel?.kind === "rename"}>
@@ -220,12 +248,15 @@ export function PlaylistView({
             />
           )}
         </Presence>
-        <FilterField
-          value={query}
-          onChange={onQuery}
-          placeholder={playlist.isAlbum ? words.findInAlbum : words.findInPlaylist}
-          found={foundLine(filtering, shown.length, tracks.length)}
-        />
+        {/* Putting tracks in order needs all of them in sight. */}
+        {!ordering && (
+          <FilterField
+            value={query}
+            onChange={onQuery}
+            placeholder={playlist.isAlbum ? words.findInAlbum : words.findInPlaylist}
+            found={foundLine(filtering, shown.length, tracks.length)}
+          />
+        )}
       </StageActions>
       <div ref={start} className="mt-5" />
       {full.isError ? (
@@ -237,15 +268,24 @@ export function PlaylistView({
         <WallSkeleton count={Math.min(Math.max(count, 6), 24)} />
       ) : tracks.length === 0 ? (
         <StageNote text={words.empty(playlist.title)} />
+      ) : ordering ? (
+        <ArrangeList
+          playlist={playlist}
+          tracks={tracks}
+          onPlay={(track) => playInOrder(tracks, source, track)}
+        />
       ) : shown.length === 0 ? (
         <NoMatch query={query} />
       ) : (
-        <CoverWall
-          tracks={shown}
-          label={playlist.title}
-          source={source}
-          onPlay={(track) => playInOrder(shown, source, track)}
-        />
+        // In your own playlist a track's «…» can take it out.
+        <OwnPlaylist.Provider value={editable ? playlist : null}>
+          <CoverWall
+            tracks={shown}
+            label={playlist.title}
+            source={source}
+            onPlay={(track) => playInOrder(shown, source, track)}
+          />
+        </OwnPlaylist.Provider>
       )}
     </>
   );

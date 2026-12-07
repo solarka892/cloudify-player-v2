@@ -1,23 +1,18 @@
 import { type InfiniteData, type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { Bell, type LucideIcon, MessageCircle } from "lucide-react";
+import { Bell, type LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
-import type { Conversation, Me, Notification, Page } from "@/api/types";
-import { MessagesPanel } from "@/features/inbox/MessagesPanel";
+import type { Me, Notification, Page } from "@/api/types";
 import { NotificationsPanel } from "@/features/inbox/NotificationsPanel";
-import {
-  useLatestConversations,
-  useNewestNotifications,
-  useUnreadCount,
-} from "@/features/inbox/queries";
-import { messagesDot, newestOf, saysUnread } from "@/features/inbox/seen";
+import { useNewestNotifications } from "@/features/inbox/queries";
+import { newestOf } from "@/features/inbox/seen";
 import { type InboxPanel, useInbox } from "@/features/inbox/store";
 import { Part } from "@/features/problems/Part";
 import { useT } from "@/i18n";
 import { Presence } from "@/ui/presence";
 
-// Two rounds in the top bar, before the account: «Уведомления» and «Сообщения».
-// Each drops its panel where «Что не так» drops, one panel there at a time. A
-// small dot in the music's colour says there is something not yet looked at.
+// A round in the top bar, before the account: «Уведомления». It drops its
+// panel where «Что не так» drops, one panel there at a time. A small dot in
+// the music's colour says there is something not yet looked at.
 
 /** The newest time in the first page a panel keeps of its list, in ms. */
 function newestKept<T>(
@@ -130,44 +125,7 @@ function NotificationsRound() {
   );
 }
 
-function MessagesRound() {
-  const t = useT();
-  const client = useQueryClient();
-  const latest = useLatestConversations();
-  const readHere = useInbox((s) => s.readHere);
-  const seenCount = useInbox((s) => s.seenCount);
-  const items = latest.data?.items;
-  // SoundCloud's own count stands in only while the conversations say nothing about being read.
-  const count = useUnreadCount(latest.isSuccess && !saysUnread(items));
-  const unread = count.data;
-  useEffect(() => {
-    if (unread !== undefined) useInbox.getState().noteCount(unread);
-  }, [unread]);
-  const dot = messagesDot(items, readHere, unread, seenCount);
-  return (
-    <InboxRound
-      panel="messages"
-      label={t.inbox.messages}
-      Icon={MessageCircle}
-      dot={dot}
-      onOpen={() => {
-        useInbox.getState().noteCount(unread ?? null, true);
-        const key = ["inbox", "conversations"];
-        const kept = newestKept<Conversation>(client, key, (c) => c.updatedAt);
-        const polled = newestOf(items ?? [], (c) => c.updatedAt);
-        if (polled !== null && kept !== null && polled > kept) {
-          void client.resetQueries({ queryKey: key, exact: true });
-        }
-        // And the dot follows what the panel will show.
-        void client.invalidateQueries({ queryKey: ["inbox", "latest-conversations"] });
-      }}
-    >
-      <MessagesPanel />
-    </InboxRound>
-  );
-}
-
-/** The bell and the speech bubble, for the signed-in account. */
+/** The bell, for the signed-in account. */
 export function InboxButtons({ me }: { me: Me }) {
   const t = useT();
   const userId = me.user.id;
@@ -175,13 +133,8 @@ export function InboxButtons({ me }: { me: Me }) {
   // Gone with the shell (signed out): nothing stays open for the next time.
   useEffect(() => () => useInbox.getState().hide(), []);
   return (
-    <>
-      <Part name={{ name: t.inbox.notifications, form: "pl" }} frames={null}>
-        <NotificationsRound />
-      </Part>
-      <Part name={{ name: t.inbox.messages, form: "pl" }} frames={null}>
-        <MessagesRound />
-      </Part>
-    </>
+    <Part name={{ name: t.inbox.notifications, form: "pl" }} frames={null}>
+      <NotificationsRound />
+    </Part>
   );
 }

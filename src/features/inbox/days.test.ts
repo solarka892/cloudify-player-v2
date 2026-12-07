@@ -1,15 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Message } from "@/api/types";
-import {
-  agoWords,
-  byDay,
-  chatOrder,
-  clock,
-  dayTitle,
-  groupTitle,
-  runsByDay,
-  whenWords,
-} from "@/features/inbox/days";
+import { agoWords, byDay, clock, dayTitle, groupTitle } from "@/features/inbox/days";
 import { useLang } from "@/i18n/lang";
 
 afterEach(() => useLang.setState({ lang: "ru" }));
@@ -18,10 +8,6 @@ afterEach(() => useLang.setState({ lang: "ru" }));
 const at = (day: number, hour: number, minute = 0, month = 10, year = 2026) =>
   new Date(year, month, day, hour, minute).toISOString();
 const NOW = new Date(2026, 10, 12, 15, 0);
-
-function message(id: string, sentAt: string | null, mine = false): Message {
-  return { id, text: id, sentAt, mine, sender: null, item: null };
-}
 
 describe("days of the inbox", () => {
   it("are named today, yesterday, then by date", () => {
@@ -67,47 +53,5 @@ describe("days of the inbox", () => {
     expect(agoWords(at(10, 21, 40), NOW)).toBe("21:40");
     expect(agoWords(null, NOW)).toBe("");
     expect(clock(at(4, 9, 5))).toBe("09:05");
-  });
-
-  it("say when a conversation last moved, without a title above it", () => {
-    expect(whenWords(at(12, 14, 48), NOW)).toBe("12 мин назад");
-    expect(whenWords(at(11, 9), NOW)).toBe("вчера");
-    expect(whenWords(at(9, 9), NOW)).toBe("3 дня назад");
-    expect(whenWords(at(12, 9, 0, 9), NOW)).toBe("12 окт");
-    expect(whenWords(null, NOW)).toBe("");
-  });
-});
-
-describe("a conversation", () => {
-  it("reads oldest first by when each message was sent", () => {
-    // SoundCloud's order is not known: newest first here.
-    const list = [message("c", at(12, 14)), message("b", at(11, 20)), message("a", at(10, 9))];
-    expect(chatOrder(list).map((m) => m.id)).toEqual(["a", "b", "c"]);
-    // The same, sent oldest first.
-    expect(chatOrder([...list].reverse()).map((m) => m.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps a message without a time beside its neighbour", () => {
-    const list = [message("c", at(12, 14)), message("b?", null), message("a", at(10, 9))];
-    expect(chatOrder(list).map((m) => m.id)).toEqual(["a", "b?", "c"]);
-    // With no times at all, newest first is taken as SoundCloud's way.
-    expect(chatOrder([message("2", null), message("1", null)]).map((m) => m.id)).toEqual([
-      "1",
-      "2",
-    ]);
-  });
-
-  it("is cut where the day changes", () => {
-    const ordered = [
-      message("a", at(10, 9)),
-      message("b", at(10, 21)),
-      message("b?", null),
-      message("c", at(12, 14)),
-    ];
-    const runs = runsByDay(ordered, (m) => m.sentAt);
-    expect(runs.map((r) => [dayTitle(r.key, NOW), r.items.map((m) => m.id)])).toEqual([
-      ["10 ноября", ["a", "b", "b?"]],
-      ["Сегодня", ["c"]],
-    ]);
   });
 });

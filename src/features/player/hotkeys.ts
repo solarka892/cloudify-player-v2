@@ -27,6 +27,7 @@ export type KeyId =
   | "command"
   | "find"
   | "edges"
+  | "history"
   | "help"
   | "close";
 
@@ -84,6 +85,7 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
       { id: "command", caps: [MOD, "K"] },
       { id: "find", caps: [MOD, "F"] },
       { id: "edges", caps: onMac ? ["fn", "left", "right"] : ["Home", "End"] },
+      { id: "history", caps: [ALT, "left", "right"] },
       { id: "help", caps: ["?"] },
       { id: "close", caps: ["Esc"] },
     ],

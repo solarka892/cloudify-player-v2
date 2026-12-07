@@ -148,7 +148,7 @@ export interface Selection {
   playlists: Playlist[];
 }
 
-// --- the inbox: notifications and messages, read only ------------------------------
+// --- the inbox: notifications, read only --------------------------------------------
 
 /**
  * What a notification says happened: a like, a repost, a follow or a comment on
@@ -167,31 +167,6 @@ export interface Notification {
   item: TrackOrPlaylist | null;
   /** The comment's text, for a comment. */
   comment: string | null;
-}
-
-/** One message of a conversation. Their bodies have never been seen: anything may be missing. */
-export interface Message {
-  id: string;
-  /** Empty when it only carries a track. */
-  text: string;
-  sentAt: string | null;
-  /** Sent by you; `false` when SoundCloud does not say who sent it. */
-  mine: boolean;
-  sender: User | null;
-  /** A track (or playlist) it carries. */
-  item: TrackOrPlaylist | null;
-}
-
-export interface Conversation {
-  id: string;
-  /** The other person, when SoundCloud names them whole. */
-  user: User | null;
-  /** Their id, what the thread is asked for by; `null` when nothing says who it is with. */
-  userId: number | null;
-  lastMessage: Message | null;
-  /** SoundCloud counts it unread; `null` when it does not say. */
-  unread: boolean | null;
-  updatedAt: string | null;
 }
 
 /** One page of a cursor-paged list. `next` is opaque: pass it back as `cursor`. */

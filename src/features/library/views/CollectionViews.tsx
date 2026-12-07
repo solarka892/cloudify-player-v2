@@ -10,7 +10,9 @@ import {
   useAllPlaylists,
   wholePlaylist,
 } from "@/features/library/queries";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { PLAYLIST_SORTS, sortPlaylists, useSort } from "@/features/library/sort";
 import { PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
@@ -109,7 +111,9 @@ function CollectionView({
 }) {
   const shuffle = useShuffleAllLikes(me);
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(items, playlistText, start);
+  const order = useSort(section, PLAYLIST_SORTS);
+  const sorted = useMemo(() => sortPlaylists(items, order.sort), [items, order.sort]);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, playlistText, start);
 
   return (
     <>
@@ -120,6 +124,7 @@ function CollectionView({
         onQuery={onQuery}
         placeholder={placeholder}
         found={foundLine(filtering, shown.length, items.length)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       {action && <div className="mb-6">{action}</div>}

@@ -1,6 +1,7 @@
 import {
   Blend,
   BookOpen,
+  Clock,
   CornerDownLeft,
   Disc3,
   FastForward,
@@ -110,6 +111,7 @@ const SECTIONS: readonly { id: SectionId; icon: typeof Heart; aliases: readonly 
   { id: "followings", icon: UserRound, aliases: ["followings", "артисты", "artists"] },
   { id: "stations", icon: Radio, aliases: ["stations", "радио", "radio"] },
   { id: "history", icon: History, aliases: ["history", "недавнее", "recent"] },
+  { id: "later", icon: Clock, aliases: ["later", "watch later", "слушать позже", "отложенное"] },
 ];
 
 /** A preset's name in these words; the sound settings know a preset by its id. */

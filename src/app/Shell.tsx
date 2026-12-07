@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
+import { type Tab, useNavigationHistory, useTab } from "@/app/history";
 import { queryClient } from "@/app/queryClient";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
-import { type Tab, TopBar } from "@/app/TopBar";
+import { TopBar } from "@/app/TopBar";
 import { CommandLine } from "@/features/command/CommandLine";
 import type { Nav } from "@/features/command/rows";
 import { DiaryPage } from "@/features/diary/DiaryPage";
@@ -12,6 +13,7 @@ import { startDiaryRecorder } from "@/features/diary/record";
 import { startDownloads } from "@/features/downloads/store";
 import { FullPlayer } from "@/features/fullscreen/FullPlayer";
 import { HomePage } from "@/features/home/HomePage";
+import { useLater } from "@/features/later/store";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import { LibraryPage } from "@/features/library/LibraryPage";
 import { useUnlikesOnExit } from "@/features/library/likes";
@@ -82,10 +84,11 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   const t = useT();
   const part = (id: keyof typeof FORMS): Named => ({ name: t.shell.parts[id], form: FORMS[id] });
   // Opened without SoundCloud: straight to what plays without it.
-  const [tab, setTab] = useState<Tab>(offline ? "library" : "home");
+  const tab = useTab((s) => s.tab);
   // Only the way the window opened decides this: a later change of `offline` opens nothing.
   const openedOffline = useRef(Boolean(offline));
   useLayoutEffect(() => {
+    useTab.setState({ tab: openedOffline.current ? "library" : "home" });
     if (openedOffline.current) {
       useLibraryNav.getState().open({ kind: "section", section: "downloads" });
     }
@@ -103,6 +106,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     setOverlay(layer.current);
   }, []);
 
+  // «Назад» и «Вперёд»: Alt + ← / →, the mouse's side buttons, the arrows in the top bar.
+  useNavigationHistory(scroller);
   useEffect(() => startAudioEngine(), []);
   // Android's lock screen and notification (nothing happens elsewhere).
   useEffect(() => startLockScreen(), []);
@@ -110,6 +115,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.
   useLayoutEffect(() => startResume(me.user.id), [me.user.id]);
+  // «Слушать позже» is kept per account, on this computer.
+  useLayoutEffect(() => useLater.getState().attach(me.user.id), [me.user.id]);
   // The library as it last came: shown without a network, searched offline, kept as it changes.
   useLayoutEffect(() => mirrorLibrary(queryClient, me.user.id), [me.user.id]);
   // Every play goes into the listening diary, on this computer only.
@@ -151,7 +158,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     crossFade(() => {
       // A tab leaves the search; the field's recent searches bring it back.
       useSearch.getState().close();
-      setTab(next);
+      useTab.setState({ tab: next });
       // A section always opens at its top.
       page.current?.scrollTo({ top: 0 });
     });
@@ -188,7 +195,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
               ? { kind: "playlist", playlist: item.playlist, from }
               : { kind: "track", track: item.track, from },
         );
-        setTab("library");
+        useTab.setState({ tab: "library" });
         page.current?.scrollTo({ top: 0 });
       });
     return {
@@ -201,7 +208,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         }
         // An own file has no page on SoundCloud: it opens «Свои файлы».
         useLibraryNav.getState().open({ kind: "section", section: "files" });
-        setTab("library");
+        useTab.setState({ tab: "library" });
       },
     };
   }, []);

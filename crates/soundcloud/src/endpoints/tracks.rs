@@ -56,6 +56,17 @@ impl Client {
         Ok(tracks.0)
     }
 
+    /// Where the artist's own file can be fetched from, when the artist allows
+    /// downloads (`Track::downloadable`). The address is short-lived and on
+    /// SoundCloud's media hosts; fetch it with [`Client::media_body`].
+    pub async fn original_file_url(&self, id: u64) -> Result<String> {
+        let url = self.api_url(&format!("/tracks/{id}/download"), &[]);
+        let reply: raw::DownloadLink = self.get_json(url, Kind::PrivateRead).await?;
+        reply
+            .redirect_uri
+            .ok_or_else(|| crate::error::Error::invalid("SoundCloud gave no address for the file"))
+    }
+
     /// Tracks like this one: what powers radio and autoplay.
     pub async fn related_tracks(&self, id: u64, page: PageRequest) -> Result<Page<Track>> {
         let path = format!("/tracks/{id}/related");

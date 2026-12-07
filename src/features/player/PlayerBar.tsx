@@ -27,14 +27,15 @@ import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
+import { SpeedSleep } from "@/features/player/SpeedSleep";
+import { useSleep } from "@/features/player/sleep";
 import { from } from "@/features/player/source";
+import { useSpeed } from "@/features/player/speed";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
 import { VolumeSlider } from "@/features/player/VolumeSlider";
 import { WaveformSeek } from "@/features/player/WaveformSeek";
 import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection/session";
-import { usePickOf } from "@/features/selection/useSelection";
-import { whyLine } from "@/features/selection/why";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds } from "@/ui/format";
@@ -63,7 +64,6 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat);
   const endless = usePlayer((s) => Boolean(s.options.refill));
   const fromSelection = source?.kind === "selection";
-  const pick = usePickOf(fromSelection ? (track?.id ?? null) : null);
   // «Больше такого» already pressed on this track: the round stays lit, like a mode that is on.
   const asked = useSelectionSession((s) =>
     track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
@@ -93,9 +93,7 @@ export function PlayerBar() {
     return () => clearTimeout(timer);
   }, [notice, say]);
 
-  // While the selection plays, a third line says why this track; where it came from is in it.
-  const why = pick ? whyLine(pick.facts, Date.now()) : "";
-  const fromLabel = why ? "" : from(t, source);
+  const fromLabel = from(t, source);
   const words = t.player.controls;
   const shuffleName = endless
     ? words.mixShuffled
@@ -215,14 +213,6 @@ export function PlayerBar() {
               <span className="truncate">{t.player.bar.empty}</span>
             )}
           </span>
-          {track && why && !notice && (
-            <span
-              title={why}
-              className="block truncate font-bold text-[12.5px] text-fg-faint leading-tight max-[1100px]:line-clamp-2 max-[1100px]:whitespace-normal phone:hidden"
-            >
-              {why}
-            </span>
-          )}
         </div>
         {/* On a phone the whole track is the way to «Сейчас играет» (the cover is that way for
             the keyboard); only a notice's «Вернуть» stays its own. */}
@@ -384,6 +374,10 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
   const shownVolume = muted ? 0 : volume;
   const VolumeIcon = shownVolume === 0 ? VolumeX : shownVolume < 0.5 ? Volume1 : Volume2;
   const anyOpen = panels.queue || panels.desk || panels.sound || panels.lyrics;
+  // A speed other than normal, or a sleep timer, is a mode that is on: the round says so.
+  const fast = useSpeed((s) => s.speed !== 1);
+  const asleep = useSleep((s) => s.sleep !== null);
+  const modeSet = fast || asleep;
 
   const rows = [
     {
@@ -430,7 +424,7 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
         aria-haspopup="dialog"
         aria-label={words.moreControls}
         title={words.moreControls}
-        className={`${iconButton} ${open || anyOpen ? "bg-tint/10 text-fg" : ""}`}
+        className={`${iconButton} ${open || anyOpen ? "bg-tint/10 text-fg" : ""} ${modeSet ? modeOn : ""}`}
       >
         <Ellipsis className="size-5" aria-hidden="true" />
       </button>
@@ -439,7 +433,7 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
           anchor={button.current}
           label={words.moreControls}
           onClose={() => setOpen(false)}
-          width={260}
+          width={280}
         >
           {/* Counts as the bar, so an open sheet or desk does not close itself on a press here. */}
           <div data-player-bar className="flex flex-col">
@@ -463,6 +457,8 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
               </button>
             ))}
             <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-tint/[0.08]" />
+            <SpeedSleep />
+            <span aria-hidden="true" className="mx-3 mt-2.5 mb-1.5 h-px bg-tint/[0.08]" />
             <div className="flex h-10 items-center gap-2.5 px-1.5">
               <button
                 type="button"

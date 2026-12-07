@@ -76,12 +76,9 @@ describe("words", () => {
     expect(loadWords(partOf(["home", "feed"]) as Part, new ApiError("api", "502")).title).toBe(
       "Лента не загрузилась",
     );
-    // The inbox's panels are parts; what the dots ask every few minutes is not.
+    // The notifications panel is a part; what the bell's dot asks every few minutes is not.
     expect(partOf(["inbox", "notifications"])?.name).toBe("Уведомления");
-    expect(partOf(["inbox", "thread", 7])?.form).toBe("f");
     expect(partOf(["inbox", "newest-notifications"])).toBeNull();
-    expect(partOf(["inbox", "latest-conversations"])).toBeNull();
-    expect(partOf(["inbox", "unread"])).toBeNull();
   });
 
   it("say what SoundCloud answered, and to what", () => {

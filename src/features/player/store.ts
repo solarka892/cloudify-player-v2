@@ -152,6 +152,17 @@ interface PlayerState extends QueueOrder {
   stop: () => void;
 }
 
+/**
+ * What plays when a queue runs out (repeat off): the selection, from the
+ * tracks just heard. Set by the selection, which knows how; `true` when it
+ * took over. The player knows nothing of the selection itself.
+ */
+let afterTheEnd: (() => boolean) | null = null;
+
+export function continueAfterTheEnd(next: (() => boolean) | null) {
+  afterTheEnd = next;
+}
+
 const VOLUME_KEY = "cloudify.volume";
 const REPEAT_KEY = "cloudify.repeat";
 const REPEATS: readonly Repeat[] = ["off", "all", "one"];
@@ -341,6 +352,8 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         playAt(upcoming, 0);
         return;
       }
+      // The music does not stop: the selection goes on from what was just heard.
+      if (!options.refill && get().source?.kind !== "selection" && afterTheEnd?.()) return;
       set({
         queue: upcoming,
         playing: false,

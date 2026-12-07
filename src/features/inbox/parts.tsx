@@ -7,7 +7,7 @@ import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { phoneDrop } from "@/ui/phone";
 
-// What the two inbox panels share: the panel itself, in «Что не так»'s
+// The notifications panel's pieces: the panel itself, in «Что не так»'s
 // material and place, its head, a person's face and name (both open their
 // page), quiet loading rows and the empty note.
 

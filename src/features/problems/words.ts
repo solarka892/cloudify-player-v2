@@ -143,12 +143,8 @@ export function partOf(key: QueryKey): Part | null {
     switch (second) {
       case "notifications":
         return { name: names.notifications, form: "pl" };
-      case "conversations":
-        return { name: names.conversations, form: "pl" };
-      case "thread":
-        return { name: names.thread, form: "f" };
       default:
-        // What the dots ask every few minutes: a failure costs a dot, not a word.
+        // What the bell's dot asks every few minutes: a failure costs a dot, not a word.
         return null;
     }
   }

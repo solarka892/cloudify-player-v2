@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Me } from "@/api/types";
 import { useSavedTracks } from "@/features/downloads/store";
+import { useLater } from "@/features/later/store";
 import {
   SECTION_IDS,
   type SectionId,
@@ -31,9 +32,11 @@ export function useSectionCounts(me: Me): Partial<Record<SectionId, number | nul
   const likedAlbums = liked.items.filter((playlist) => playlist.isAlbum).length;
   const saved = useSavedTracks().length;
   const ownFiles = useLocalFiles().data?.length ?? 0;
+  const later = useLater((s) => s.items.length);
   return {
     downloads: saved > 0 ? saved : null,
     files: ownFiles > 0 ? ownFiles : null,
+    later: later > 0 ? later : null,
     likes: likes.complete ? likes.items.length : me.user.likesCount,
     playlists:
       own.complete && liked.complete

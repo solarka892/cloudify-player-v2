@@ -4,10 +4,12 @@ import { FilePlus2, FolderPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@/api/app";
 import { addLocalFiles, localFiles } from "@/api/localFiles";
-import type { Me } from "@/api/types";
+import type { Me, Track } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { playInOrder, playShuffled, trackText } from "@/features/library/play";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { TRACK_SORTS, useSort, useSortedTracks } from "@/features/library/sort";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { usePlayer } from "@/features/player/store";
@@ -22,6 +24,9 @@ const quietPill =
   "inline-flex h-9 items-center gap-2 rounded-full bg-tint/[0.08] px-4 font-bold text-[13.5px] text-fg transition-colors duration-150 hover:bg-tint/[0.14]";
 
 /** Every own file, newest first, as the library shows them. */
+/** One empty list, so the sorted list is not worked out again on every render. */
+const NO_FILES: Track[] = [];
+
 export function useLocalFiles() {
   return useQuery({
     queryKey: LOCAL_KEY,
@@ -41,9 +46,11 @@ export function LocalFilesView({ me }: { me: Me }) {
   const words = t.local;
   const files = useLocalFiles();
   const client = useQueryClient();
-  const tracks = files.data ?? [];
+  const tracks = files.data ?? NO_FILES;
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
+  const order = useSort("files", TRACK_SORTS);
+  const sorted = useSortedTracks(tracks, order.sort);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, trackText, start);
   const [dropping, setDropping] = useState(false);
   const source = { kind: "files" } as const;
 
@@ -110,6 +117,7 @@ export function LocalFilesView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={words.find}
         found={foundLine(filtering, shown.length, tracks.length)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       <div className="mb-6 flex flex-wrap items-center gap-2">

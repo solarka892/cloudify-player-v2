@@ -113,6 +113,7 @@ const CODES: Record<KeyId, readonly string[]> = {
   find: [...MODS, "KeyF"],
   // A Mac has no Home and End of its own: fn turns the arrows into them.
   edges: onMac ? ["Fn", "ArrowLeft", "ArrowRight"] : ["Home", "End"],
+  history: ["AltLeft", "AltRight", "ArrowLeft", "ArrowRight"],
   help: [...SHIFTS, "Slash"],
   close: ["Escape"],
 };

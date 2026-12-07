@@ -15,7 +15,8 @@ export type SectionId =
   | "stations"
   | "history"
   | "downloads"
-  | "files";
+  | "files"
+  | "later";
 
 /** Every section, in the order its chip stands in. */
 export const SECTION_IDS: readonly SectionId[] = [
@@ -29,6 +30,7 @@ export const SECTION_IDS: readonly SectionId[] = [
   "history",
   "downloads",
   "files",
+  "later",
 ];
 
 /**

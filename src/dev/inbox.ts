@@ -1,13 +1,9 @@
-// Development only: the notifications and the messages, answered from the
-// stand-in library in `backend.ts`, so the bell and the speech bubble work in
-// a plain browser tab. Times are counted back from when the page loaded: a
+// Development only: the notifications, answered from the stand-in library in
+// `backend.ts`, so the bell works in a plain browser tab. Times are counted back from when the page loaded: a
 // few things from minutes ago, more from yesterday, then weeks of older ones,
 // enough to page in while the panel scrolls.
 
-import { ApiError } from "@/api/invoke";
 import type {
-  Conversation,
-  Message,
   Notification,
   NotificationKind,
   Page,
@@ -81,8 +77,7 @@ function ownTracks(pools: InboxPools) {
   };
 }
 
-let built: { notifications: Notification[]; conversations: Conversation[] } | null = null;
-const threads = new Map<number, Message[]>();
+let built: Notification[] | null = null;
 
 function build(pools: InboxPools) {
   if (built) return built;
@@ -146,99 +141,7 @@ function build(pools: InboxPools) {
     );
   });
 
-  let m = 0;
-  const message = (
-    mineToo: boolean,
-    from: User,
-    at: string,
-    text: string,
-    thing: Track | Playlist | null = null,
-  ): Message => ({
-    id: `dev-message-${++m}`,
-    text,
-    sentAt: at,
-    mine: mineToo,
-    sender: mineToo ? pools.me : from,
-    item: thing ? asItem(thing) : null,
-  });
-
-  const talk = (other: User, unread: boolean, said: Message[]): Conversation => {
-    // SoundCloud's lists come newest first.
-    const newestFirst = [...said].reverse();
-    threads.set(other.id, newestFirst);
-    const last = newestFirst[0] ?? null;
-    return {
-      id: `${pools.me.id}:${other.id}`,
-      user: other,
-      userId: other.id,
-      lastMessage: last,
-      unread,
-      updatedAt: last?.sentAt ?? null,
-    };
-  };
-
-  const conversations = [
-    talk(p.kateNv, true, [
-      message(
-        false,
-        p.kateNv,
-        daysAgoAt(2, 22, 41),
-        "привет! слышала твой «снег на проводах» — очень тёплый",
-      ),
-      message(
-        true,
-        p.kateNv,
-        daysAgoAt(2, 22, 50),
-        "спасибо!! это первый трек, который я довёл до конца",
-      ),
-      message(
-        false,
-        p.kateNv,
-        daysAgoAt(2, 22, 52),
-        "давай что-нибудь вместе?\nу меня как раз пустой куплет",
-      ),
-      message(true, p.kateNv, daysAgoAt(1, 19, 3), "давай, вот набросок", mine.homework),
-      message(
-        false,
-        p.kateNv,
-        ago(12 * MINUTE),
-        "скинула демку, послушай",
-        find(pools.tracks, "дуб OAK"),
-      ),
-    ]),
-    talk(p.nightdrive, true, [
-      message(
-        false,
-        p.nightdrive,
-        ago(HOUR + 5 * MINUTE),
-        "можно взять твой луп в ночной микс? укажу тебя в описании",
-      ),
-    ]),
-    talk(p.depo, false, [
-      message(false, p.depo, daysAgoAt(1, 21, 45), "хороший трек, репостнул"),
-      message(true, p.depo, daysAgoAt(1, 22, 2), "спасибо за репост!"),
-    ]),
-    talk(p.house, false, [
-      message(
-        false,
-        p.house,
-        daysAgoAt(9, 14, 20),
-        "Привет! Слушаем твой «ночной луп #3» — заходит под наш формат",
-      ),
-      message(false, p.house, daysAgoAt(9, 14, 21), "", find(pools.tracks, "Deep House Mix 2026")),
-      message(true, p.house, daysAgoAt(8, 11, 0), "ого, спасибо! конечно, берите"),
-    ]),
-    talk(p.rapScene, false, [
-      message(
-        false,
-        p.rapScene,
-        daysAgoAt(21, 17, 30),
-        "Привет, можно репост нашего нового релиза?",
-      ),
-    ]),
-  ];
-
-  built = { notifications: [...recent, ...older], conversations };
+  built = [...recent, ...older];
   return built;
 }
 
@@ -261,17 +164,7 @@ export function answerInbox(
 ): unknown {
   switch (command) {
     case "notifications":
-      return paged("notifications", build(pools).notifications, args.page);
-    case "conversations":
-      return paged("conversations", build(pools).conversations, args.page);
-    case "conversation_messages": {
-      build(pools);
-      const thread = threads.get(Number(args.userId));
-      if (!thread) throw new ApiError("not-found", "dev: no such conversation");
-      return paged(`thread-${String(args.userId)}`, thread, args.page);
-    }
-    case "unread_conversations":
-      return build(pools).conversations.filter((c) => c.unread).length;
+      return paged("notifications", build(pools), args.page);
     default:
       return undefined;
   }

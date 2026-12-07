@@ -10,6 +10,7 @@ import { weatherNow } from "@/api/weather";
 import { useDiarySettings } from "@/features/diary/queries";
 import { onDiaryWritten } from "@/features/diary/record";
 import { useAllLikes, useLikes, useRecentPlays } from "@/features/library/queries";
+import { continueAfterTheEnd, usePlayer } from "@/features/player/store";
 import {
   type CheckResult,
   checkResult,
@@ -39,6 +40,7 @@ import {
 import { useSelectionSettings } from "@/features/selection/settings";
 import type { Sounds } from "@/features/selection/sound";
 import { learn, type Taste } from "@/features/selection/taste";
+import { tr } from "@/i18n";
 
 // «Подборка» as the screens need it. The shell gathers what it is made from —
 // your likes, SoundCloud's history, the listening diary, radios and related
@@ -216,6 +218,17 @@ function seedsOf(
  */
 export function useSelectionFeed() {
   const client = useQueryClient();
+  // A queue that runs out goes on as the selection, which grows from the tracks just heard.
+  useEffect(() => {
+    continueAfterTheEnd(() => {
+      const preview = useFeed.getState().preview;
+      if (!preview || tracksOf(preview).length === 0) return false;
+      start(preview);
+      usePlayer.getState().say(tr().player.says.endedIntoSelection);
+      return true;
+    });
+    return () => continueAfterTheEnd(null);
+  }, []);
   const firstLikes = useLikes();
   const allLikes = useAllLikes();
   const history = useRecentPlays();
@@ -439,9 +452,4 @@ export function useSelection() {
     },
     chooseMood: (next: MoodId) => chooseMood(next),
   };
-}
-
-/** Why the selection picked this track, if it did. */
-export function usePickOf(trackId: number | null) {
-  return useSelectionSession((s) => (trackId === null ? null : (s.picks.get(trackId) ?? null)));
 }

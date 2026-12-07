@@ -5,7 +5,9 @@ import type { Me, Track, User } from "@/api/types";
 import { useOpenView } from "@/features/library/nav";
 import { playInOrder } from "@/features/library/play";
 import { useAllFollowings, useAllLikes } from "@/features/library/queries";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { PEOPLE_SORTS, sortPeople, useSort } from "@/features/library/sort";
 import { PersonTile, StationTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
@@ -49,7 +51,12 @@ export function FollowingsView({ me }: { me: Me }) {
   const open = useOpenView();
   const shuffle = useShuffleAllLikes(me);
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(followings.items, userText, start);
+  const order = useSort("followings", PEOPLE_SORTS);
+  const sorted = useMemo(
+    () => sortPeople(followings.items, order.sort),
+    [followings.items, order.sort],
+  );
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, userText, start);
   const total = followings.items.length;
 
   return (
@@ -61,6 +68,7 @@ export function FollowingsView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={t.library.followings.find}
         found={foundLine(filtering, shown.length, total)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       {followings.error && total === 0 ? (

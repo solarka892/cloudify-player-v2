@@ -3,8 +3,12 @@ import {
   ArrowDownToLine,
   AudioLines,
   CircleX,
+  Clock,
+  ClockFading,
+  ExternalLink,
   FileX2,
   Link,
+  ListMinus,
   ListPlus,
   ListStart,
   type LucideIcon,
@@ -29,19 +33,22 @@ import {
   saveTracks,
   useDownloadState,
 } from "@/features/downloads/store";
+import { useLater } from "@/features/later/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
+import { openOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { LOCAL_KEY } from "@/features/local/LocalFilesView";
 import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
+import { removeTrack, useOwnPlaylist } from "@/features/playlists/trackEdits";
 import { useT } from "@/i18n";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
 const WIDTH = 240;
 /** The menu's height with its items, to decide whether it opens up or down. */
-const HEIGHT = 392;
+const HEIGHT = 472;
 
 function Item({
   icon: Icon,
@@ -96,6 +103,8 @@ export function TrackMenu({
   const never = neverSaved(track);
   const name = useShownName(track);
   const own = isLocal(track);
+  // Opened inside a playlist of your own: it can be taken out of it.
+  const inMine = useOwnPlaylist();
   const client = useQueryClient();
 
   useEffect(() => {
@@ -132,6 +141,8 @@ export function TrackMenu({
     };
   }, [anchor, onClose, picking]);
 
+  const later = useLater((s) => s.items.some((item) => item.track.id === track.id));
+
   if (picking) return <AddToPlaylistPanel anchor={anchor} track={track} onClose={onClose} />;
 
   const rect = anchor.getBoundingClientRect();
@@ -139,11 +150,13 @@ export function TrackMenu({
   // Below the button when it fits above the player bar, otherwise above it. On a phone the
   // room is between the top bar and the tab bar, and what does not fit there scrolls.
   const room = isPhone() ? phoneRoom() : null;
+  // «Убрать из плейлиста» is one item more.
+  const height = HEIGHT + (inMine && !own ? 40 : 0);
   const style = room
-    ? rect.bottom + 8 + HEIGHT <= room.bottom
+    ? rect.bottom + 8 + height <= room.bottom
       ? { left, top: rect.bottom + 8, maxHeight: room.bottom - rect.bottom - 8 }
       : { left, bottom: window.innerHeight - rect.top + 8, maxHeight: rect.top - 8 - room.top }
-    : rect.bottom + 8 + HEIGHT < window.innerHeight - 84
+    : rect.bottom + 8 + height < window.innerHeight - 84
       ? { left, top: rect.bottom + 8 }
       : { left, bottom: window.innerHeight - rect.top + 8 };
 
@@ -191,6 +204,20 @@ export function TrackMenu({
           <Item icon={ListPlus} onClick={() => setPicking(true)}>
             {words.addToPlaylist}
           </Item>
+          {later ? (
+            <Item icon={ClockFading} onClick={done(() => useLater.getState().remove(track.id))}>
+              {t.later.remove}
+            </Item>
+          ) : (
+            <Item icon={Clock} onClick={done(() => useLater.getState().add(track))}>
+              {t.later.add}
+            </Item>
+          )}
+          {inMine && (
+            <Item icon={ListMinus} onClick={done(() => removeTrack(client, inMine, track))}>
+              {t.playlists.tracks.remove}
+            </Item>
+          )}
           {download.kind === "saved" ? (
             <Item icon={Trash2} onClick={done(() => forgetCopies([track]))}>
               {words.deleteDownload}
@@ -252,6 +279,13 @@ export function TrackMenu({
             })}
           >
             {t.library.copyLink}
+          </Item>
+          <Item
+            icon={ExternalLink}
+            disabled={!track.permalinkUrl}
+            onClick={done(() => openOnSoundCloud(track.permalinkUrl))}
+          >
+            {t.shell.openOnSoundCloud}
           </Item>
         </>
       )}

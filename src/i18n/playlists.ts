@@ -34,6 +34,19 @@ export const playlists = area({
       text: "Он исчезнет и здесь, и на SoundCloud, и вернуть его будет нельзя. Сами треки никуда не денутся.",
       confirm: "Удалить",
     },
+    /** Taking tracks out of your own playlist and moving them. */
+    tracks: {
+      remove: "Убрать из плейлиста",
+      removeOne: (title: string) => `Убрать «${title}» из плейлиста`,
+      removed: (track: string, playlist: string) => `Убрал «${track}» из «${playlist}»`,
+      removedShort: (track: string) => `Убрал «${track}»`,
+      undo: "Вернуть",
+      arrange: "Поменять порядок",
+      arranged: "Готово",
+      list: (title: string) => `Треки «${title}» по порядку`,
+      drag: "Перетащи, чтобы переставить",
+      hint: "Тащи трек за ручку слева или выбери его и жми Alt + ↑ / ↓. Порядок сохранится на SoundCloud сам.",
+    },
     /** What happened, in the player's notice. */
     done: {
       made: (title: string) => `Плейлист «${title}» готов`,
@@ -60,6 +73,14 @@ export const playlists = area({
       remove: {
         title: "Плейлист не удалился",
         what: (title: string) => `«${title}» остался на месте.`,
+      },
+      takeOut: {
+        title: "Трек не убрался",
+        what: (track: string, playlist: string) => `«${track}» остался в «${playlist}».`,
+      },
+      order: {
+        title: "Порядок не сохранился",
+        what: (title: string) => `В «${title}» остался прежний порядок.`,
       },
     },
   },
@@ -92,6 +113,18 @@ export const playlists = area({
       text: "It will be gone both here and on SoundCloud, and you can't bring it back. The tracks themselves stay where they are.",
       confirm: "Delete",
     },
+    tracks: {
+      remove: "Remove from playlist",
+      removeOne: (title: string) => `Remove “${title}” from the playlist`,
+      removed: (track: string, playlist: string) => `Removed “${track}” from “${playlist}”`,
+      removedShort: (track: string) => `Removed “${track}”`,
+      undo: "Undo",
+      arrange: "Change order",
+      arranged: "Done",
+      list: (title: string) => `Tracks of “${title}” in order`,
+      drag: "Drag to move",
+      hint: "Drag a track by the handle on the left, or pick it and press Alt + ↑ / ↓. The order saves to SoundCloud by itself.",
+    },
     done: {
       made: (title: string) => `Playlist “${title}” is ready`,
       madeWith: (title: string, track: string) =>
@@ -117,6 +150,14 @@ export const playlists = area({
       remove: {
         title: "Playlist wasn't deleted",
         what: (title: string) => `“${title}” is still there.`,
+      },
+      takeOut: {
+        title: "Track wasn't removed",
+        what: (track: string, playlist: string) => `“${track}” is still in “${playlist}”.`,
+      },
+      order: {
+        title: "Order wasn't saved",
+        what: (title: string) => `“${title}” kept its old order.`,
       },
     },
   },

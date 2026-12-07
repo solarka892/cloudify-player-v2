@@ -1,0 +1,207 @@
+import { useEffect } from "react";
+import { create } from "zustand";
+import type { TrackFilters } from "@/api/types";
+import { useCommand } from "@/features/command/store";
+import { type LibraryView, useLibraryNav } from "@/features/library/nav";
+import { type Category, type Opened, useSearch } from "@/features/search/store";
+import { crossFade } from "@/ui/transition";
+
+// «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons
+// and the two arrows in the top bar. A place is everything that decides what
+// the page shows — the tab, what the library has open, the search and what
+// is opened from its results — and each change of it is a step.
+
+export type Tab = "home" | "library" | "diary";
+
+/** The window's tab, kept here so going back can change it. */
+export const useTab = create<{ tab: Tab; setTab: (tab: Tab) => void }>()((set) => ({
+  tab: "home",
+  setTab: (tab) => set({ tab }),
+}));
+
+interface Place {
+  tab: Tab;
+  library: LibraryView;
+  search: {
+    query: string | null;
+    category: Category;
+    filters: TrackFilters;
+    opened: Opened | null;
+  };
+}
+
+/** How many steps back are kept. */
+const DEPTH = 50;
+
+function here(): Place {
+  const { query, category, filters, opened } = useSearch.getState();
+  return {
+    tab: useTab.getState().tab,
+    library: useLibraryNav.getState().view,
+    search: { query, category, filters, opened },
+  };
+}
+
+function viewKey(view: LibraryView): string {
+  switch (view.kind) {
+    case "section":
+      return `section:${view.section}`;
+    case "playlist":
+      return `playlist:${view.playlist.id}`;
+    case "artist":
+      return `artist:${view.user.id}`;
+    case "track":
+      return `track:${view.track.id}`;
+    case "cleanup":
+      return "cleanup";
+  }
+}
+
+function openedKey(opened: Opened | null): string {
+  if (!opened) return "-";
+  switch (opened.kind) {
+    case "artist":
+      return `artist:${opened.user.id}`;
+    case "playlist":
+      return `playlist:${opened.playlist.id}`;
+    case "track":
+      return `track:${opened.track.id}`;
+  }
+}
+
+/** Two places are one step when they show the same page. */
+export function placeKey(place: Place): string {
+  const { search } = place;
+  if (search.query !== null) {
+    return `search|${search.query}|${search.category}|${JSON.stringify(search.filters)}|${openedKey(search.opened)}`;
+  }
+  return place.tab === "library" ? `library|${viewKey(place.library)}` : place.tab;
+}
+
+interface History {
+  past: Place[];
+  future: Place[];
+  back: () => void;
+  forward: () => void;
+}
+
+let current: Place | null = null;
+let restoring = false;
+let pending = false;
+let scroller: HTMLElement | null = null;
+
+function go(place: Place) {
+  restoring = true;
+  crossFade(() => {
+    useTab.setState({ tab: place.tab });
+    useLibraryNav.getState().open(place.library);
+    useSearch.setState(place.search);
+    scroller?.scrollTo({ top: 0 });
+  });
+  current = place;
+  // The stores tell their subscribers at once; the step is not a new one.
+  queueMicrotask(() => {
+    restoring = false;
+  });
+}
+
+export const useHistory = create<History>()((set, get) => ({
+  past: [],
+  future: [],
+  back: () => {
+    const { past, future } = get();
+    const to = past.at(-1);
+    if (!to || !current) return;
+    set({ past: past.slice(0, -1), future: [current, ...future] });
+    go(to);
+  },
+  forward: () => {
+    const { past, future } = get();
+    const to = future[0];
+    if (!to || !current) return;
+    set({ past: [...past, current].slice(-DEPTH), future: future.slice(1) });
+    go(to);
+  },
+}));
+
+/** One page change can touch several stores at once: they make one step, a moment later. */
+function noteChange() {
+  if (restoring || pending) return;
+  pending = true;
+  queueMicrotask(() => {
+    pending = false;
+    if (restoring) return;
+    const now = here();
+    if (current && placeKey(now) === placeKey(current)) {
+      current = now;
+      return;
+    }
+    if (current) {
+      const was = current;
+      useHistory.setState((s) => ({ past: [...s.past, was].slice(-DEPTH), future: [] }));
+    }
+    current = now;
+  });
+}
+
+/** Watches the places and listens for the keys and the mouse's side buttons; mounted once by the shell. */
+export function useNavigationHistory(page: HTMLElement | null) {
+  useEffect(() => {
+    scroller = page;
+  }, [page]);
+
+  useEffect(() => {
+    current = here();
+    useHistory.setState({ past: [], future: [] });
+    const stops = [
+      useTab.subscribe(noteChange),
+      useLibraryNav.subscribe(noteChange),
+      // Only what the page shows counts; the recent searches changing is not a step.
+      useSearch.subscribe((now, before) => {
+        if (
+          now.query !== before.query ||
+          now.category !== before.category ||
+          now.filters !== before.filters ||
+          now.opened !== before.opened
+        ) {
+          noteChange();
+        }
+      }),
+    ];
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || useCommand.getState().open) return;
+      const target = event.target instanceof Element ? event.target : null;
+      // In a field, Alt + arrow moves by a word.
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      const alt = event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey;
+      // ⌘[ and ⌘] on a Mac, as in Safari and Finder.
+      const bracket = event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey;
+      const step =
+        (alt && event.code === "ArrowLeft") || (bracket && event.code === "BracketLeft")
+          ? "back"
+          : (alt && event.code === "ArrowRight") || (bracket && event.code === "BracketRight")
+            ? "forward"
+            : null;
+      if (!step) return;
+      event.preventDefault();
+      useHistory.getState()[step]();
+    };
+    // The side buttons: 3 is back, 4 is forward. The webview would do nothing with them.
+    const onMouse = (event: MouseEvent) => {
+      if (event.button !== 3 && event.button !== 4) return;
+      event.preventDefault();
+      if (event.type !== "mouseup") return;
+      useHistory.getState()[event.button === 3 ? "back" : "forward"]();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onMouse);
+    window.addEventListener("mouseup", onMouse);
+    return () => {
+      for (const stop of stops) stop();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onMouse);
+      window.removeEventListener("mouseup", onMouse);
+    };
+  }, []);
+}

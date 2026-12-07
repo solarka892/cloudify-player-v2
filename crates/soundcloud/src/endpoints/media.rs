@@ -6,7 +6,9 @@
 use std::time::Duration;
 
 use reqwest::StatusCode;
-use reqwest::header::{ACCEPT, CONTENT_LENGTH, CONTENT_RANGE, RANGE};
+use reqwest::header::{
+    ACCEPT, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE,
+};
 use url::Url;
 
 use crate::client::Client;
@@ -28,6 +30,10 @@ pub struct MediaBody {
     pub from: u64,
     /// The whole file's size, when the CDN says.
     pub total: Option<u64>,
+    /// What kind of file it is (`audio/wav`…), when the CDN says.
+    pub content_type: Option<String>,
+    /// The file's own name from `Content-Disposition`, when the CDN gives one.
+    pub file_name: Option<String>,
 }
 
 impl MediaBody {
@@ -83,10 +89,23 @@ impl Client {
                 .and_then(|value| value.to_str().ok())
                 .and_then(|length| length.parse().ok())
         };
+        let header = |name| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned)
+        };
+        let content_type = header(CONTENT_TYPE);
+        let file_name = header(CONTENT_DISPOSITION)
+            .as_deref()
+            .and_then(disposition_name);
         Ok(MediaBody {
             response,
             from: if partial { from } else { 0 },
             total,
+            content_type,
+            file_name,
         })
     }
 
@@ -97,6 +116,19 @@ impl Client {
     }
 }
 
+/// `attachment; filename="Song.wav"` → `Song.wav`. Only the plain form; the
+/// encoded `filename*=` one is read when it is UTF-8 without escapes.
+fn disposition_name(value: &str) -> Option<String> {
+    value.split(';').find_map(|part| {
+        let part = part.trim();
+        let name = part
+            .strip_prefix("filename=")
+            .or_else(|| part.strip_prefix("filename*=UTF-8''"))?;
+        let name = name.trim_matches('"').trim();
+        (!name.is_empty() && !name.contains('%')).then(|| name.to_owned())
+    })
+}
+
 fn media_url(text: &str) -> Result<Url> {
     let url = Url::parse(text).map_err(|_| Error::invalid("a media URL that is not a URL"))?;
     if !links::is_media_url(&url) {
@@ -105,4 +137,26 @@ fn media_url(text: &str) -> Result<Url> {
         ));
     }
     Ok(url)
+}
+
+#[cfg(test)]
+mod disposition_tests {
+    use super::disposition_name;
+
+    #[test]
+    fn reads_the_file_name() {
+        assert_eq!(
+            disposition_name(r#"attachment; filename="My Song.wav""#).as_deref(),
+            Some("My Song.wav")
+        );
+        assert_eq!(
+            disposition_name("attachment;filename*=UTF-8''Песня.flac").as_deref(),
+            Some("Песня.flac")
+        );
+        assert_eq!(disposition_name("attachment"), None);
+        assert_eq!(
+            disposition_name("attachment; filename*=UTF-8''a%20b.mp3"),
+            None
+        );
+    }
 }

@@ -1,15 +1,14 @@
 import { area } from "@/i18n/area";
 
-// The inbox: the bell and the speech bubble in the top bar, «Уведомления»
-// with what each one says happened, and «Сообщения» with its conversations.
+// The inbox: the bell in the top bar and «Уведомления», with what each one
+// says happened.
 
-/** What a notification or a message is about. */
+/** What a notification is about. */
 export type Thing = "track" | "playlist" | "album";
 
 export const inbox = area({
   ru: {
     notifications: "Уведомления",
-    messages: "Сообщения",
     /** The round in the top bar while something there is new. */
     hasNew: (what: string) => `${what}: есть новое`,
     today: "Сегодня",
@@ -55,40 +54,9 @@ export const inbox = area({
       cantPlay: "не играет здесь",
     },
     actLabel: (sentence: string, act: string) => `${sentence} — ${act}`,
-
-    // Messages.
-    noReply:
-      "Ответить можно только на soundcloud.com — SoundCloud не даёт сторонним приложениям отправлять сообщения.",
-    chatWith: (name: string) => `Переписка с ${name}`,
-    noMessages: "Сообщений нет",
-    noMessagesText:
-      "Когда тебе напишут на SoundCloud, переписка появится здесь. Ответить можно только на soundcloud.com.",
-    /** A message that carries a track or a playlist and says nothing: «Трек «дуб OAK»». */
-    shared: (thing: Thing, title: string) =>
-      `${{ track: "Трек", playlist: "Плейлист", album: "Альбом" }[thing]} «${title}»`,
-    mine: (text: string) => `Ты: ${text}`,
-    chatLabel: (name: string, unread: boolean, preview: string) =>
-      `Переписка с ${name}${unread ? ", не прочитано" : ""}${preview ? `: ${preview}` : ""}`,
-    nobody: "SoundCloud не сказал, с кем эта переписка: её не открыть",
-    openToRead: "Открой, чтобы прочитать",
-    unread: "не прочитано",
-    emptyChat: "Здесь пусто",
-    emptyChatText: "SoundCloud не отдал ни одного сообщения из этой переписки.",
-    back: "Назад к сообщениям",
-    loadingEarlier: "Загружаю раньше",
-    chatStart: "Начало переписки",
-    /** What pressing a shared track or playlist does. */
-    item: {
-      pause: "Пауза",
-      play: "Слушать",
-      open: (album: boolean) => `Открыть ${album ? "альбом" : "плейлист"}`,
-    },
-    itemLabel: (act: string, title: string, badge: string | null) =>
-      `${act}: ${title}${badge ? ` — ${badge}` : ""}`,
   },
   en: {
     notifications: "Notifications",
-    messages: "Messages",
     hasNew: (what: string) => `${what}: something new`,
     today: "Today",
     yesterday: "Yesterday",
@@ -125,32 +93,5 @@ export const inbox = area({
       cantPlay: "doesn't play here",
     },
     actLabel: (sentence: string, act: string) => `${sentence} — ${act}`,
-
-    noReply:
-      "You can only reply on soundcloud.com — SoundCloud doesn't let other apps send messages.",
-    chatWith: (name: string) => `Chat with ${name}`,
-    noMessages: "No messages",
-    noMessagesText:
-      "When someone writes to you on SoundCloud, the chat shows up here. You can only reply on soundcloud.com.",
-    shared: (thing: Thing, title: string) =>
-      `${{ track: "Track", playlist: "Playlist", album: "Album" }[thing]} “${title}”`,
-    mine: (text: string) => `You: ${text}`,
-    chatLabel: (name: string, unread: boolean, preview: string) =>
-      `Chat with ${name}${unread ? ", unread" : ""}${preview ? `: ${preview}` : ""}`,
-    nobody: "SoundCloud didn't say who this chat is with, so it can't be opened",
-    openToRead: "Open to read",
-    unread: "unread",
-    emptyChat: "Nothing here",
-    emptyChatText: "SoundCloud didn't send a single message from this chat.",
-    back: "Back to messages",
-    loadingEarlier: "Loading earlier messages",
-    chatStart: "Start of the chat",
-    item: {
-      pause: "Pause",
-      play: "Play",
-      open: (album: boolean) => `Open ${album ? "album" : "playlist"}`,
-    },
-    itemLabel: (act: string, title: string, badge: string | null) =>
-      `${act}: ${title}${badge ? ` — ${badge}` : ""}`,
   },
 });

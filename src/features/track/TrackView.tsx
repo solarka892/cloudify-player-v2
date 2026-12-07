@@ -1,5 +1,6 @@
-import { Heart, Link, Pause, Play, Radio, Repeat2 } from "lucide-react";
+import { FileDown, Heart, Link, LoaderCircle, Pause, Play, Radio, Repeat2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { isLocal } from "@/api/localFiles";
 import type { Me, Track } from "@/api/types";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
@@ -16,8 +17,10 @@ import {
 import { PersonTile, PlaylistTile } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
+import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNames, useShownName } from "@/features/names/store";
+import { useDownloadOriginal } from "@/features/original/original";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
@@ -139,6 +142,7 @@ export function TrackView({
     player.playQueue([track, ...alike.filter(canPlay)], 0, source, { startAt: seconds });
   };
 
+  const original = useDownloadOriginal();
   const copyLink = () => {
     if (!track.permalinkUrl) return;
     navigator.clipboard.writeText(track.permalinkUrl).then(
@@ -272,6 +276,23 @@ export function TrackView({
         >
           <Link className="size-5" aria-hidden="true" />
         </button>
+        <OpenOnSoundCloud url={track.permalinkUrl} className={roundButton} />
+        {track.downloadable && !isLocal(track) && (
+          <button
+            type="button"
+            onClick={() => original.mutate(track)}
+            disabled={original.isPending}
+            aria-label={t.track.original.button}
+            title={t.track.original.hint}
+            className={roundButton}
+          >
+            {original.isPending ? (
+              <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+            ) : (
+              <FileDown className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        )}
         {stats.length > 0 && (
           <p className="ml-3 min-w-0 truncate font-bold text-[13px] text-fg-faint tabular-nums">
             {stats.join(" · ")}

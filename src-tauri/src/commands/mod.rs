@@ -13,6 +13,7 @@ pub mod lyrics;
 pub mod media;
 pub mod mirror;
 pub mod my_playlists;
+pub mod original;
 pub mod people;
 pub mod player;
 pub mod resume;

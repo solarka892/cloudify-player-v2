@@ -7,6 +7,7 @@ import { fullscreen } from "@/i18n/fullscreen";
 import { home } from "@/i18n/home";
 import { inbox } from "@/i18n/inbox";
 import { type Lang, useLang } from "@/i18n/lang";
+import { later } from "@/i18n/later";
 import { library } from "@/i18n/library";
 import { local } from "@/i18n/local";
 import { lyrics } from "@/i18n/lyrics";
@@ -48,6 +49,7 @@ const AREAS = {
   fullscreen,
   downloads,
   library,
+  later,
   local,
   playlists,
   names,

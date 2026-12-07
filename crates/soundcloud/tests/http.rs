@@ -370,15 +370,6 @@ async fn signed_out_private_calls_send_nothing() {
         client.like_track(1).await.unwrap_err(),
         client.follow(1).await.unwrap_err(),
         client.activities(PageRequest::default()).await.unwrap_err(),
-        client
-            .conversations(PageRequest::default())
-            .await
-            .unwrap_err(),
-        client
-            .conversation_messages(7, PageRequest::default())
-            .await
-            .unwrap_err(),
-        client.unread_conversations().await.unwrap_err(),
     ] {
         assert_eq!(error.kind(), ErrorKind::SignInRequired);
     }
@@ -611,6 +602,58 @@ async fn a_track_list_that_came_back_short_is_never_sent() {
 
     let refused = world.signed_in_client().add_to_playlist(6, 9).await;
     assert!(refused.is_err());
+}
+
+#[tokio::test]
+async fn arranging_changes_the_list_soundcloud_holds_and_nothing_else() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    // 7 was never in the app's list: it keeps its place.
+    Mock::given(method("GET"))
+        .and(path("/playlists/5"))
+        .respond_with(ok_json(json!({
+            "id": 5, "kind": "playlist", "track_count": 4,
+            "tracks": [{ "id": 1 }, { "id": 7 }, { "id": 2, "title": "whole" }, { "id": 3 }],
+        })))
+        .mount(&world.api)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/playlists/5"))
+        .and(body_json(json!({ "playlist": { "tracks": [3, 7, 1] } })))
+        .respond_with(ok_json(json!({ "id": 5 })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    let now = client.arrange_playlist(5, &[3, 2, 1], &[2]).await.unwrap();
+    assert_eq!(now, [3, 7, 1]);
+    // Nothing would change: nothing is sent.
+    let same = client.arrange_playlist(5, &[1, 2, 3], &[9]).await.unwrap();
+    assert_eq!(same, [1, 7, 2, 3]);
+}
+
+#[tokio::test]
+async fn a_short_list_is_never_arranged() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("GET"))
+        .and(path("/playlists/6"))
+        .respond_with(ok_json(json!({
+            "id": 6, "kind": "playlist", "track_count": 4, "tracks": [{ "id": 1 }, { "id": 2 }],
+        })))
+        .mount(&world.api)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/playlists/6"))
+        .respond_with(ok_json(json!({})))
+        .expect(0)
+        .mount(&world.api)
+        .await;
+
+    let client = world.signed_in_client();
+    assert!(client.arrange_playlist(6, &[2, 1], &[]).await.is_err());
+    assert!(client.arrange_playlist(6, &[], &[1]).await.is_err());
 }
 
 #[tokio::test]
@@ -1176,26 +1219,23 @@ async fn notifications_say_who_did_what_and_page_on() {
 }
 
 #[tokio::test]
-async fn conversations_and_messages_are_read_under_any_spelling() {
+async fn notifications_named_only_by_id_are_filled_in() {
     let world = World::new().await;
     world.serve_key(KEY_A).await;
     serve_me(&world).await;
     let auth = format!("OAuth {TOKEN}");
     Mock::given(method("GET"))
-        .and(path("/users/42/conversations"))
-        .and(query_param("linked_partitioning", "1"))
+        .and(path("/activities"))
         .and(header("authorization", auth.as_str()))
         .respond_with(ok_json(json!({
             "collection": [
-                { "id": "42:7", "users": [user(42), user(7)], "read": false,
-                  "last_message": { "content": "послушай это", "sender_urn": "soundcloud:users:7",
-                                    "sent_at": "2026-11-12T08:00:00Z" } },
-                // Nobody named but the pair in its id, and a count instead of a flag.
-                { "conversation_id": "soundcloud:users:42:soundcloud:users:8", "unread_count": 0,
-                  "updated_at": "2026-11-01T10:00:00Z" },
-                // Nothing to open it by, and not a conversation at all.
-                { "summary": "?" },
-                17,
+                // A stub, a URN, and the same track again: one batch asks for both once.
+                { "type": "favoriting", "user": user(5), "origin": { "kind": "track", "id": 1 } },
+                { "type": "track-repost", "user": user(6), "origin": "soundcloud:tracks:2" },
+                { "type": "favoriting", "user": user(7), "track": { "urn": "soundcloud:tracks:1" } },
+                // A playlist named by id alone, and a track SoundCloud no longer returns.
+                { "type": "playlist-like", "user": user(8), "origin": { "id": 30 } },
+                { "type": "favoriting", "user": user(9), "origin": { "kind": "track", "id": 404 } },
             ],
             "next_href": null,
         })))
@@ -1203,67 +1243,40 @@ async fn conversations_and_messages_are_read_under_any_spelling() {
         .mount(&world.api)
         .await;
     Mock::given(method("GET"))
-        .and(path("/users/42/conversations/7/messages"))
-        .and(query_param("limit", "50"))
-        .and(header("authorization", auth.as_str()))
-        .respond_with(ok_json(json!({
-            "collection": [
-                { "id": "m3", "body": "послушай это", "sender_id": 7, "sent_at": "2026-11-12T08:00:00Z",
-                  "track": track(1) },
-                { "id": 2, "message": "что скинуть?", "sender": user(42), "created_at": 1_793_621_497 },
-                { "id": "m1", "text": "привет", "user_id": "7" },
-                { "id": "m0", "sender_id": 7 },
-            ],
-        })))
+        .and(path("/tracks"))
+        .and(query_param("ids", "1,2,404"))
+        .respond_with(ok_json(json!([track(2), track(1)])))
         .expect(1)
         .mount(&world.api)
         .await;
     Mock::given(method("GET"))
-        .and(path("/users/42/conversations/unread"))
-        .and(header("authorization", auth.as_str()))
-        .respond_with(ok_json(json!({ "count": 1 })))
+        .and(path("/playlists/30"))
+        .respond_with(ok_json(
+            json!({ "id": 30, "kind": "playlist", "title": "Этажи", "track_count": 3 }),
+        ))
         .expect(1)
         .mount(&world.api)
         .await;
 
     let client = world.signed_in_client();
-    let inbox = client.conversations(PageRequest::default()).await.unwrap();
-    assert_eq!(inbox.items.len(), 2);
-    let with_7 = &inbox.items[0];
-    assert_eq!(with_7.user_id, Some(7));
-    assert_eq!(with_7.user.as_ref().unwrap().username, "user 7");
-    assert_eq!(with_7.unread, Some(true));
-    let last = with_7.last_message.as_ref().unwrap();
-    assert_eq!(last.text, "послушай это");
-    assert!(!last.mine);
-    let with_8 = &inbox.items[1];
-    assert_eq!(with_8.user_id, Some(8));
-    assert!(with_8.user.is_none());
-    assert_eq!(with_8.unread, Some(false));
-    assert_eq!(with_8.updated_at.as_deref(), Some("2026-11-01T10:00:00Z"));
-
-    let thread = client
-        .conversation_messages(7, PageRequest::first(50))
-        .await
-        .unwrap();
-    let said: Vec<(&str, bool)> = thread
+    let page = client.activities(PageRequest::default()).await.unwrap();
+    let titles: Vec<Option<&str>> = page
         .items
         .iter()
-        .map(|m| (m.text.as_str(), m.mine))
+        .map(|n| match &n.item {
+            Some(TrackOrPlaylist::Track(track)) => Some(track.title.as_str()),
+            Some(TrackOrPlaylist::Playlist(playlist)) => Some(playlist.title.as_str()),
+            None => None,
+        })
         .collect();
     assert_eq!(
-        said,
+        titles,
         [
-            ("послушай это", false),
-            ("что скинуть?", true),
-            ("привет", false)
+            Some("Track 1"),
+            Some("Track 2"),
+            Some("Track 1"),
+            Some("Этажи"),
+            None
         ]
     );
-    assert!(matches!(&thread.items[0].item, Some(TrackOrPlaylist::Track(t)) if t.id == 1));
-    assert_eq!(
-        thread.items[1].sent_at.as_deref(),
-        Some("2026-11-02T12:11:37.000Z")
-    );
-
-    assert_eq!(client.unread_conversations().await.unwrap(), Some(1));
 }

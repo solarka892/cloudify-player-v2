@@ -12,6 +12,7 @@ import type { Me, SessionState } from "@/api/types";
 import { sendUnlikesNow } from "@/features/library/likes";
 import { forgetResume } from "@/features/player/resumeKeeper";
 import { usePlayer } from "@/features/player/store";
+import { sendPlaylistEditsNow } from "@/features/playlists/trackEdits";
 import { useConnection, useProblems } from "@/features/problems/store";
 import { askAgain } from "@/features/problems/watch";
 import { tr } from "@/i18n";
@@ -90,9 +91,9 @@ export function useSignInWithBrowser() {
 export function useSignOut() {
   const client = useQueryClient();
   return useMutation({
-    // A like taken off a moment ago is still this account's to send.
+    // A like taken off a moment ago is still this account's to send, and so is a playlist's change.
     mutationFn: async () => {
-      await sendUnlikesNow(client);
+      await Promise.all([sendUnlikesNow(client), sendPlaylistEditsNow()]);
       await signOut();
       // The library kept for offline was this account's; the next one starts clean.
       await forgetMirror().catch(() => 0);

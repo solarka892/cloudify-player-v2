@@ -33,6 +33,7 @@ import { useWholeList } from "@/features/library/useWholeList";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
 import { useArtistRadio } from "@/features/library/views/PeopleViews";
+import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import type { QueueSource } from "@/features/player/store";
 import { usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
@@ -438,6 +439,7 @@ export function ArtistView({
         >
           <Link className="size-5" aria-hidden="true" />
         </button>
+        <OpenOnSoundCloud url={user.permalinkUrl} className={roundButton} />
         <FilterField
           value={query}
           onChange={onQuery}

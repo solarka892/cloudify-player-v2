@@ -57,6 +57,7 @@ export const library = area({
       history: "История",
       downloads: "Загрузки",
       files: "Свои файлы",
+      later: "Позже",
     },
     chips: { label: "Разделы библиотеки", all: "Всё" },
     /** What an opened page is called when it breaks: «Страница артиста сломалась». */
@@ -71,6 +72,18 @@ export const library = area({
       found: (shown: number, total: number) => `${ru(shown)} из ${ru(total)}`,
       clear: "Очистить",
       noMatch: (query: string) => `Ничего не нашлось по «${query}». Попробуй часть слова.`,
+    },
+    sort: {
+      label: "Порядок",
+      options: {
+        added: "Как добавлено",
+        oldest: "Сначала старые",
+        title: "По названию",
+        artist: "По артисту",
+        duration: "По длине",
+        size: "По числу треков",
+        name: "По имени",
+      },
     },
     shuffle: {
       all: (count: number | null) => (count ? `Перемешать все ${ru(count)}` : "Перемешать все"),
@@ -251,6 +264,7 @@ export const library = area({
       history: "History",
       downloads: "Downloads",
       files: "My files",
+      later: "Later",
     },
     chips: { label: "Library sections", all: "All" },
     parts: { artist: "Artist page", track: "Track page" },
@@ -262,6 +276,18 @@ export const library = area({
       found: (shown: number, total: number) => `${en(shown)} of ${en(total)}`,
       clear: "Clear",
       noMatch: (query: string) => `Nothing found for “${query}”. Try part of a word.`,
+    },
+    sort: {
+      label: "Order",
+      options: {
+        added: "As added",
+        oldest: "Oldest first",
+        title: "By title",
+        artist: "By artist",
+        duration: "By length",
+        size: "By number of tracks",
+        name: "By name",
+      },
     },
     shuffle: {
       all: (count: number | null) => (count ? `Shuffle all ${en(count)}` : "Shuffle all"),

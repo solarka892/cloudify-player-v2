@@ -7,6 +7,7 @@ import { stream as resolveStream } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
 import { savedCopy } from "@/features/downloads/store";
 import { shownName } from "@/features/names/store";
+import { useSpeed } from "@/features/player/speed";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
@@ -88,6 +89,10 @@ export function startAudioEngine(): () => void {
     audio.preload = "auto";
     // The CDN, the saved files and the stand-in all allow it: the graph may read the sound.
     audio.crossOrigin = "anonymous";
+    // A new source starts at the default rate, so the chosen speed lives there too.
+    audio.preservesPitch = true;
+    audio.defaultPlaybackRate = useSpeed.getState().speed;
+    audio.playbackRate = audio.defaultPlaybackRate;
     return {
       audio,
       hls: null,
@@ -694,11 +699,18 @@ export function startAudioEngine(): () => void {
   const unsubscribe = usePlayer.subscribe(sync);
   // Every change of the sound settings goes into the graph at once.
   const unsubscribeSound = useSound.subscribe(applySound);
+  const unsubscribeSpeed = useSpeed.subscribe(({ speed }) => {
+    for (const deck of decks) {
+      deck.audio.defaultPlaybackRate = speed;
+      deck.audio.playbackRate = speed;
+    }
+  });
   const watchdog = setInterval(watchSilence, 1000);
 
   return () => {
     unsubscribe();
     unsubscribeSound();
+    unsubscribeSpeed();
     clearInterval(watchdog);
     stopFade();
     for (const deck of decks) {

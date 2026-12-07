@@ -31,6 +31,7 @@ import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
+import { SpeedSleep } from "@/features/player/SpeedSleep";
 import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -514,6 +515,8 @@ function FullMenu({ onClose }: { onClose: () => void }) {
         />
       </label>
       <div className="my-1 h-px bg-line" />
+      <SpeedSleep />
+      <div className="mt-2.5 mb-1 h-px bg-line" />
       <MenuItem
         className={item}
         icon={ListMusic}

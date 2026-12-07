@@ -13,7 +13,9 @@ import {
 } from "@/features/downloads/store";
 import { CoverWall } from "@/features/library/CoverWall";
 import { playInOrder, playShuffled, trackText } from "@/features/library/play";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { TRACK_SORTS, useSort, useSortedTracks } from "@/features/library/sort";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { useT } from "@/i18n";
@@ -83,7 +85,9 @@ export function DownloadsView({ me }: { me: Me }) {
   const jobs = useDownloadJobs();
   const tracks = useMemo(() => saved.map((one) => one.track), [saved]);
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
+  const order = useSort("downloads", TRACK_SORTS);
+  const sorted = useSortedTracks(tracks, order.sort);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, trackText, start);
   const source = { kind: "downloads" } as const;
   const bytes = saved.reduce((sum, one) => sum + one.bytes, 0);
   const going = jobs.filter((job) => job.status.kind === "running" || job.status.kind === "queued");
@@ -104,6 +108,7 @@ export function DownloadsView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={words.find}
         found={foundLine(filtering, shown.length, tracks.length)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       {jobs.length > 0 && !filtering && (

@@ -1,4 +1,5 @@
 import { Shuffle } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Me } from "@/api/types";
 import { Chips } from "@/features/library/Chips";
 import { shuffleLikes } from "@/features/library/play";
@@ -18,6 +19,7 @@ export function SectionTop({
   placeholder,
   found,
   loading = null,
+  sort = null,
 }: {
   me: Me;
   /** The pill: its words, and what it shuffles. */
@@ -28,6 +30,8 @@ export function SectionTop({
   found: string | null;
   /** The list is still arriving: how much of it is in. */
   loading?: Loading | null;
+  /** The order the list is shown in, and the other orders it can take. */
+  sort?: ReactNode;
 }) {
   return (
     <>
@@ -43,6 +47,7 @@ export function SectionTop({
           <span className="phone:sr-only">{shuffle.label}</span>
         </button>
         <FilterField value={query} onChange={onQuery} placeholder={placeholder} found={found} />
+        {sort}
       </StageActions>
       <Chips me={me} />
     </>

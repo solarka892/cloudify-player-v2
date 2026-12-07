@@ -31,6 +31,7 @@ import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
 import { answerSearch, type SearchPools } from "@/dev/search";
 import { answerLocal, answerMirror, answerSound, answerStorage } from "@/dev/sound";
+import { arranged } from "@/features/playlists/arrange";
 
 const art = (key: string, ext = "jpg") => `https://i1.sndcdn.com/artworks-${key}-large.${ext}`;
 
@@ -566,6 +567,19 @@ export async function answer(
   throw failure(plan);
 }
 
+/** Your own playlists' tracks once made up, so taking out, moving and adding last. */
+const ownTracks = new Map<number, Track[]>();
+
+/** As many tracks as the playlist says it has, so an opened one looks its real size. */
+function tracksOf(found: Playlist): Track[] {
+  const kept = ownTracks.get(found.id);
+  if (kept) return kept;
+  const pool = [...station, ...likes];
+  const made = Array.from({ length: found.trackCount }, (_, i) => pool[i % pool.length] as Track);
+  if (playlists.includes(found)) ownTracks.set(found.id, made);
+  return made;
+}
+
 async function standIn(command: string, args: Record<string, unknown>): Promise<unknown> {
   await wait(250);
   const query = new URLSearchParams(location.search);
@@ -723,13 +737,37 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (found) found.title = String(args.title).trim();
       return null;
     }
-    case "add_to_playlist":
+    case "add_to_playlist": {
+      const found = playlists.find((p) => p.id === args.playlistId);
+      const track = everything.find((t) => t.id === args.trackId);
+      if (!found || !track) return true;
+      const now = tracksOf(found);
+      if (now.some((t) => t.id === track.id)) return false;
+      ownTracks.set(found.id, [...now, track]);
+      found.trackCount = now.length + 1;
       return true;
+    }
+    case "arrange_playlist": {
+      // The same rule Rust applies to the list SoundCloud holds.
+      const found = playlists.find((p) => p.id === args.playlistId);
+      if (!found) throw new ApiError("not-found", "dev: no such playlist of yours");
+      const next = arranged(
+        tracksOf(found),
+        args.order as number[],
+        new Set(args.removed as number[]),
+      );
+      ownTracks.set(found.id, next);
+      found.trackCount = next.length;
+      return next.map((t) => t.id);
+    }
     case "delete_playlist": {
       const at = playlists.findIndex((p) => p.id === args.playlistId);
       if (at >= 0) playlists.splice(at, 1);
       return null;
     }
+    case "open_in_browser":
+      window.open(String(args.url), "_blank", "noopener");
+      return null;
     case "open_link": {
       const link = String(args.link);
       if (link.includes("/sets/")) return { kind: "playlist", ...(playlists[0] as Playlist) };
@@ -796,12 +834,7 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
         (p) => p.id === args.id,
       );
       if (!found) throw new ApiError("not-found", "dev: no such playlist");
-      // As many tracks as the playlist says it has, so an opened one looks its real size.
-      const pool = [...station, ...likes];
-      return {
-        ...found,
-        tracks: Array.from({ length: found.trackCount }, (_, i) => pool[i % pool.length] as Track),
-      };
+      return { ...found, tracks: tracksOf(found) };
     }
     case "track_station":
       return [...station, ...newMusic(Number(args.trackId), 40)];

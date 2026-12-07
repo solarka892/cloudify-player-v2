@@ -1,5 +1,7 @@
 import {
   AppWindow,
+  ChevronLeft,
+  ChevronRight,
   HardDrive,
   Keyboard,
   Languages,
@@ -13,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
+import { type Tab, useHistory } from "@/app/history";
 import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { useNames } from "@/features/names/store";
@@ -29,7 +32,7 @@ import { Artwork } from "@/ui/Artwork";
 import { Logo } from "@/ui/Mark";
 import { Presence } from "@/ui/presence";
 
-export type Tab = "home" | "library" | "diary";
+export type { Tab };
 
 export const TABS: readonly Tab[] = ["home", "library", "diary"];
 
@@ -269,6 +272,40 @@ function AccountMenu({ me }: { me: Me }) {
   );
 }
 
+/** «Назад» и «Вперёд», as in a browser; Alt + ← / → and the mouse's side buttons do the same. */
+function BackForward() {
+  const t = useT();
+  const canBack = useHistory((s) => s.past.length > 0);
+  const canForward = useHistory((s) => s.future.length > 0);
+  const { back, forward } = useHistory.getState();
+  const round =
+    "grid size-[30px] place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-tint/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted";
+  return (
+    <div className="-mr-3 flex shrink-0 gap-0.5 max-[1100px]:-mr-1 phone:hidden">
+      <button
+        type="button"
+        onClick={back}
+        disabled={!canBack}
+        aria-label={t.shell.back}
+        title={`${t.shell.back} (${t.shell.backKeys})`}
+        className={round}
+      >
+        <ChevronLeft className="size-[18px]" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={forward}
+        disabled={!canForward}
+        aria-label={t.shell.forward}
+        title={`${t.shell.forward} (${t.shell.forwardKeys})`}
+        className={round}
+      >
+        <ChevronRight className="size-[18px]" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 /** The top bar floats over the light; once the page scrolls under it, it grows a backing. */
 export function TopBar({
   me,
@@ -295,6 +332,7 @@ export function TopBar({
       } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
       <Logo />
+      <BackForward />
       <nav
         aria-label={t.shell.sections}
         className="ml-[18px] flex gap-1 max-[1100px]:ml-0 phone:hidden"
@@ -313,7 +351,7 @@ export function TopBar({
       </nav>
       <CommandWell />
       <StatusButton />
-      {/* The bell and the speech bubble stand with the account, 8 px apart. */}
+      {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">
         <InboxButtons me={me} />
         <AccountMenu me={me} />

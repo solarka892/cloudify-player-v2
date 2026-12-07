@@ -1,26 +1,12 @@
 import { create } from "zustand";
-import type { Conversation } from "@/api/types";
-import {
-  keep,
-  loadReadHere,
-  loadSeenAt,
-  loadSeenCount,
-  lowerSeenCount,
-  type ReadHere,
-  saveReadHere,
-  saveSeenAt,
-  saveSeenCount,
-  seenUpTo,
-  withRead,
-} from "@/features/inbox/seen";
+import { keep, loadSeenAt, saveSeenAt, seenUpTo } from "@/features/inbox/seen";
 import { useConnection, useProblems } from "@/features/problems/store";
 
 /**
- * The two panels that drop from the top bar beside «Что не так». One panel
- * there at a time: opening one closes the others, «Что не так» and «Вход
- * устарел» included.
+ * The panel that drops from the top bar beside «Что не так». One panel there
+ * at a time: opening it closes «Что не так» and «Вход устарел».
  */
-export type InboxPanel = "notifications" | "messages";
+export type InboxPanel = "notifications";
 
 interface InboxState {
   /** The account whose inbox this is: what is remembered is kept per account. */
@@ -30,10 +16,6 @@ interface InboxState {
   seenAt: number | null;
   /** …and as it was when the panel opened, so what is new this time is marked. */
   seenBefore: number | null;
-  /** Conversations opened here, and up to when. */
-  readHere: ReadHere;
-  /** SoundCloud's unread count when the messages were last opened, for when the conversations do not say. */
-  seenCount: number | null;
   /** Reads what this computer remembers for the account. */
   attach: (userId: number) => void;
   show: (panel: InboxPanel) => void;
@@ -41,10 +23,6 @@ interface InboxState {
   toggle: (panel: InboxPanel) => void;
   /** The panel showed notifications up to `newest` (ms, SoundCloud's time). */
   sawNotifications: (newest: number | null) => void;
-  /** The thread was shown, up to its newest message (ms) when it is known. */
-  readConversation: (conversation: Conversation, newestShown?: number | null) => void;
-  /** SoundCloud's unread count as it is now (`null` while unknown). */
-  noteCount: (count: number | null, opened?: boolean) => void;
 }
 
 export const useInbox = create<InboxState>()((set, get) => ({
@@ -52,8 +30,6 @@ export const useInbox = create<InboxState>()((set, get) => ({
   open: null,
   seenAt: null,
   seenBefore: null,
-  readHere: {},
-  seenCount: null,
   attach: (userId) => {
     if (get().userId === userId) return;
     const store = keep();
@@ -62,8 +38,6 @@ export const useInbox = create<InboxState>()((set, get) => ({
       open: null,
       seenAt: loadSeenAt(store, userId),
       seenBefore: null,
-      readHere: loadReadHere(store, userId),
-      seenCount: loadSeenCount(store, userId),
     });
   },
   show: (panel) => {
@@ -72,7 +46,7 @@ export const useInbox = create<InboxState>()((set, get) => ({
     useConnection.getState().ask(false);
     if (get().open === panel) return;
     // What is new this time is what came after the last look.
-    set((s) => ({ open: panel, seenBefore: panel === "notifications" ? s.seenAt : s.seenBefore }));
+    set((s) => ({ open: panel, seenBefore: s.seenAt }));
   },
   hide: () => {
     if (get().open !== null) set({ open: null });
@@ -87,20 +61,6 @@ export const useInbox = create<InboxState>()((set, get) => ({
     if (upTo === seenAt || upTo === null) return;
     set({ seenAt: upTo });
     if (userId !== null) saveSeenAt(keep(), userId, upTo);
-  },
-  readConversation: (conversation, newestShown = null) => {
-    const { userId, readHere } = get();
-    const next = withRead(readHere, conversation, newestShown);
-    if (readHere[conversation.id] === next[conversation.id]) return;
-    set({ readHere: next });
-    if (userId !== null) saveReadHere(keep(), userId, next);
-  },
-  noteCount: (count, opened = false) => {
-    const { userId, seenCount } = get();
-    const next = opened ? count : lowerSeenCount(seenCount, count);
-    if (next === seenCount || next === null) return;
-    set({ seenCount: next });
-    if (userId !== null) saveSeenCount(keep(), userId, next);
   },
 }));
 

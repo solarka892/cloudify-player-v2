@@ -5,7 +5,9 @@ import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpenView } from "@/features/library/nav";
 import { playInOrder, playShuffled, shuffleLikes, trackText } from "@/features/library/play";
 import { useAllLikes, useAllReposts, useRecentPlays } from "@/features/library/queries";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { byDate, TRACK_SORTS, useSort, useSortedTracks } from "@/features/library/sort";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { useStaleLikes } from "@/features/library/views/CleanupView";
@@ -23,7 +25,9 @@ export function LikesWallView({ me }: { me: Me }) {
   const stale = useStaleLikes();
   const open = useOpenView();
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
+  const order = useSort("likes", TRACK_SORTS);
+  const sorted = useSortedTracks(tracks, order.sort);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, trackText, start);
 
   const total = tracks.length;
   const count = likes.complete ? total : me.user.likesCount;
@@ -47,6 +51,7 @@ export function LikesWallView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={words.likes.find}
         found={foundLine(filtering, shown.length, total)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       {stale.length > 0 && !filtering && (
@@ -87,7 +92,7 @@ export function LikesWallView({ me }: { me: Me }) {
             label={words.sections.likes}
             source={{ kind: "likes" }}
             onPlay={(track) => playInOrder(shown, { kind: "likes" }, track)}
-            dateOf={dateOf}
+            dateOf={byDate(order.sort) ? dateOf : undefined}
           />
         )}
         {likes.error && total > 0 ? <Held error={likes.error} rest /> : null}
@@ -103,7 +108,9 @@ export function HistoryView({ me }: { me: Me }) {
   const plays = useRecentPlays();
   const tracks = useMemo(() => plays.items.map((play) => play.track), [plays.items]);
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(tracks, trackText, start);
+  const order = useSort("history", TRACK_SORTS);
+  const sorted = useSortedTracks(tracks, order.sort);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, trackText, start);
   const source = { kind: "history" } as const;
 
   return (
@@ -119,6 +126,7 @@ export function HistoryView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={words.history.find}
         found={foundLine(filtering, shown.length, tracks.length)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       <section aria-labelledby="history-wall">
@@ -156,10 +164,14 @@ export function RepostsView({ me }: { me: Me }) {
     start,
   );
   const source = { kind: "reposts" } as const;
-  const tracks = useMemo(
-    () =>
-      shown.filter((item): item is TrackOrPlaylist & { kind: "track" } => item.kind === "track"),
-    [shown],
+  const order = useSort("reposts", TRACK_SORTS);
+  const tracks = useSortedTracks(
+    useMemo(
+      () =>
+        shown.filter((item): item is TrackOrPlaylist & { kind: "track" } => item.kind === "track"),
+      [shown],
+    ),
+    order.sort,
   );
   const playlists = useMemo(
     () =>
@@ -183,6 +195,7 @@ export function RepostsView({ me }: { me: Me }) {
         onQuery={onQuery}
         placeholder={words.reposts.find}
         found={foundLine(filtering, shown.length, total)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
       {reposts.error && total === 0 ? (

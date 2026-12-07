@@ -9,3 +9,8 @@ import type { Resource } from "@/api/types";
 export function openLink(link: string): Promise<Resource> {
   return call<Resource>("open_link", { link });
 }
+
+/** Opens a soundcloud.com page in the default browser; anything else is refused. */
+export function openInBrowser(url: string): Promise<void> {
+  return call<void>("open_in_browser", { url });
+}

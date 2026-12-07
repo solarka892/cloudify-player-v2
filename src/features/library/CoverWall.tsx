@@ -218,7 +218,7 @@ interface CoverWallProps {
    * When each track was added (a like's date): a long wall then gets the
    * handle at the window's edge that says which month you are in.
    */
-  dateOf?: (track: Track) => string | null;
+  dateOf?: ((track: Track) => string | null) | undefined;
 }
 
 /**
