@@ -29,7 +29,10 @@ export type KeyId =
   | "edges"
   | "history"
   | "help"
-  | "close";
+  | "close"
+  | "globalPlay"
+  | "globalSkip"
+  | "mini";
 
 /**
  * A key as the help draws it: arrows by direction, the space bar by name (in
@@ -46,10 +49,19 @@ export interface KeyLine {
 export const onMac = /Mac/.test(navigator.userAgent);
 const MOD = onMac ? "⌘" : "Ctrl";
 const ALT = onMac ? "⌥" : "Alt";
+/** Control itself: the keys that work from anywhere hold it with Alt (⌃⌥ on a Mac). */
+const CTRL = onMac ? "⌃" : "Ctrl";
 
-/** One part of the map: the player, the queue or the window. */
+/** The mini player's key, as the bar's menu and the command line show it. */
+export const MINI_KEYS: readonly Cap[] = [CTRL, ALT, "M"];
+
+/**
+ * One part of the map: the player, the queue, the window, or the keys that
+ * work from anywhere (registered by Rust, `src-tauri/src/global_keys.rs`; the
+ * system takes them before the window, so `keyOf` never sees them).
+ */
 export interface KeyGroup {
-  id: "player" | "queue" | "window";
+  id: "player" | "queue" | "window" | "global";
   lines: readonly KeyLine[];
 }
 
@@ -88,6 +100,14 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
       { id: "history", caps: [ALT, "left", "right"] },
       { id: "help", caps: ["?"] },
       { id: "close", caps: ["Esc"] },
+    ],
+  },
+  {
+    id: "global",
+    lines: [
+      { id: "globalPlay", caps: [CTRL, ALT, "space"] },
+      { id: "globalSkip", caps: [CTRL, ALT, "left", "right"] },
+      { id: "mini", caps: MINI_KEYS },
     ],
   },
 ];

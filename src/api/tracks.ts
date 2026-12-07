@@ -13,6 +13,27 @@ export function trackComments(trackId: number, page?: PageRequest): Promise<Page
   return call<Page<Comment>>("track_comments", { trackId, page: page ?? null });
 }
 
+/** The longest comment SoundCloud is sent, in characters (Rust: `MAX_COMMENT_CHARS`). */
+export const COMMENT_MAX = 1000;
+
+/**
+ * Leaves a comment on the track, `timestampMs` into it when given. A write
+ * SoundCloud's bot filter may refuse (`bot-filtered`); `null` when it was
+ * taken but SoundCloud sent nothing usable back.
+ */
+export function postComment(
+  trackId: number,
+  body: string,
+  timestampMs: number | null,
+): Promise<Comment | null> {
+  return call<Comment | null>("post_comment", { trackId, body, timestampMs });
+}
+
+/** Deletes one of your own comments; a write, like posting one. */
+export function deleteComment(commentId: number): Promise<void> {
+  return call<void>("delete_comment", { commentId });
+}
+
 /** Who liked the track, the latest first. */
 export function trackLikers(trackId: number, page?: PageRequest): Promise<Page<User>> {
   return call<Page<User>>("track_likers", { trackId, page: page ?? null });

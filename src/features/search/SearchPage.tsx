@@ -12,6 +12,8 @@ import { artistTopTracks } from "@/api/people";
 import type { Me, Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { ArtistView } from "@/features/artist/ArtistView";
+import { genreKey } from "@/features/genres/catalog";
+import { GenreView } from "@/features/genres/GenreView";
 import { useOpener } from "@/features/library/nav";
 import { PageLight } from "@/features/library/PageLight";
 import { playInOrder } from "@/features/library/play";
@@ -155,7 +157,9 @@ export function SearchPage({ me }: { me: Me }) {
       ? opened.user.avatarUrl
       : opened.kind === "track"
         ? opened.track.artworkUrl
-        : (opened.playlist.artworkUrl ?? opened.playlist.covers[0] ?? null)
+        : opened.kind === "genre"
+          ? null
+          : (opened.playlist.artworkUrl ?? opened.playlist.covers[0] ?? null)
     : (best?.avatarUrl ?? null);
 
   return (
@@ -169,6 +173,8 @@ export function SearchPage({ me }: { me: Me }) {
           <PlaylistView key={opened.playlist.id} me={me} playlist={opened.playlist} back={back} />
         ) : opened?.kind === "track" ? (
           <TrackView key={opened.track.id} me={me} track={opened.track} back={back} />
+        ) : opened?.kind === "genre" ? (
+          <GenreView key={genreKey(opened.genre)} genre={opened.genre} back={back} />
         ) : (
           <Results key={query} me={me} query={query} best={best} users={users} />
         )}

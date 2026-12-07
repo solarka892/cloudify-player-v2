@@ -26,7 +26,9 @@ import {
   useLibraryNav,
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
+import { useLinkTrapWatch } from "@/features/links/linkTrap";
 import { LyricsSheet } from "@/features/lyrics/LyricsSheet";
+import { useMiniLink } from "@/features/mini/link";
 import { useLearnArtists } from "@/features/names/learn";
 import { useCoverGlow } from "@/features/player/coverGlow";
 import { startAudioEngine } from "@/features/player/engine";
@@ -106,6 +108,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     setOverlay(layer.current);
   }, []);
 
+  // A SoundCloud link copied elsewhere is offered when the window comes back.
+  useLinkTrapWatch();
   // «Назад» и «Вперёд»: Alt + ← / →, the mouse's side buttons, the arrows in the top bar.
   useNavigationHistory(scroller);
   useEffect(() => startAudioEngine(), []);
@@ -135,6 +139,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   }, []);
   // Space, the arrows, M, S, R, Q and ? — the same everywhere in the window.
   useHotkeys();
+  // The mini player above all windows, and play, pause, next, previous from anywhere.
+  useMiniLink();
   // Every like, loading from the start: the library and its shuffle need all of them.
   useLikesInBackground();
   // A like taken off just before the window goes is still sent.
@@ -188,13 +194,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         }
         const nav = useLibraryNav.getState();
         const from = sectionOf(nav.view);
-        nav.open(
-          item.kind === "artist"
-            ? { kind: "artist", user: item.user, from }
-            : item.kind === "playlist"
-              ? { kind: "playlist", playlist: item.playlist, from }
-              : { kind: "track", track: item.track, from },
-        );
+        // An opened thing is the same in both places, with where it was opened from.
+        nav.open({ ...item, from });
         useTab.setState({ tab: "library" });
         page.current?.scrollTo({ top: 0 });
       });
@@ -210,6 +211,7 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         useLibraryNav.getState().open({ kind: "section", section: "files" });
         useTab.setState({ tab: "library" });
       },
+      genre: (genre) => show({ kind: "genre", genre }),
     };
   }, []);
 

@@ -2,8 +2,10 @@
 //! Each one has a typed twin in `src/api/`.
 
 pub mod app;
+pub mod clipboard;
 pub mod diary;
 pub mod downloads;
+pub mod genres;
 pub mod home;
 pub mod inbox;
 pub mod library;
@@ -11,6 +13,7 @@ pub mod links;
 pub mod local_files;
 pub mod lyrics;
 pub mod media;
+pub mod mini;
 pub mod mirror;
 pub mod my_playlists;
 pub mod original;

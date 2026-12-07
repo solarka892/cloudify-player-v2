@@ -83,6 +83,9 @@ export const command = area({
       linkCopied: "Ссылка на трек скопирована",
       linkNotCopied: "Не получилось скопировать ссылку",
       artistNow: "Артист того, что играет",
+      mini: "Мини-плеер",
+      miniLine: "Маленькое окно поверх всех окон",
+      miniClose: "Закрыть мини-плеер",
     },
     sound: {
       desk: "Звук: эквалайзер и переходы",
@@ -247,6 +250,9 @@ export const command = area({
       linkCopied: "Track link copied",
       linkNotCopied: "Couldn't copy the link",
       artistNow: "Artist of what's playing",
+      mini: "Mini player",
+      miniLine: "A small window above all the others",
+      miniClose: "Close the mini player",
     },
     sound: {
       desk: "Sound: equalizer and crossfade",

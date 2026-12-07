@@ -191,6 +191,12 @@
     cursor: default;
   }
 
+  /* The mini player's window is see-through around its rounded body (features/mini). */
+  :root[data-window="mini"],
+  :root[data-window="mini"] body {
+    background: transparent;
+  }
+
   input,
   textarea {
     user-select: text;

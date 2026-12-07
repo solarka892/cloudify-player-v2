@@ -19,7 +19,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `macos-private-api`: the mini player is a see-through window, so its corners can be round.
+tauri = { version = "2", features = ["macos-private-api"] }
 soundcloud.workspace = true
 diary.workspace = true
 sound.workspace = true
@@ -42,6 +43,10 @@ rusqlite.workspace = true
 # The OS keychain: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux.
 # (Android has none of these: there the token goes to the plugin's keystore-sealed store.)
 keyring = "4"
+# «Ловушка ссылок»: the clipboard's text, read only when the window comes to the front.
+arboard = { version = "3", default-features = false }
+# Play, pause, next, previous and the mini player from anywhere, while the app is behind.
+tauri-plugin-global-shortcut = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The Dock's icon («Иконка» in the account menu): AppKit, as tao and wry already use it.

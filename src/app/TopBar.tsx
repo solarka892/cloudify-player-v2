@@ -2,6 +2,7 @@ import {
   AppWindow,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   HardDrive,
   Keyboard,
   Languages,
@@ -18,6 +19,7 @@ import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
 import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
+import { useLinkTrap } from "@/features/links/linkTrap";
 import { useNames } from "@/features/names/store";
 import { Keys } from "@/features/player/KeysHelp";
 import { usePanels } from "@/features/player/panels";
@@ -165,6 +167,7 @@ const PLANS: Record<Plan, string | null> = {
 function AccountMenu({ me }: { me: Me }) {
   const t = useT();
   const realNames = useNames((s) => s.on);
+  const linkTrap = useLinkTrap((s) => s.on);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const signOut = useSignOut();
@@ -251,6 +254,21 @@ function AccountMenu({ me }: { me: Me }) {
             <span
               aria-hidden="true"
               className={`relative h-[18px] w-[30px] rounded-full transition-colors ${realNames ? "bg-glow-1" : "bg-tint/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-pill after:transition-transform ${realNames ? "after:translate-x-3" : ""}`}
+            />
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={linkTrap}
+            onClick={() => useLinkTrap.getState().setOn(!linkTrap)}
+            title={t.shell.linkTrap.hint}
+            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+          >
+            <ClipboardCheck className="size-[18px]" aria-hidden="true" />
+            <span className="flex-1 text-left">{t.shell.linkTrap.label}</span>
+            <span
+              aria-hidden="true"
+              className={`relative h-[18px] w-[30px] rounded-full transition-colors ${linkTrap ? "bg-glow-1" : "bg-tint/[0.16]"} after:absolute after:top-[2px] after:left-[2px] after:size-[14px] after:rounded-full after:bg-pill after:transition-transform ${linkTrap ? "after:translate-x-3" : ""}`}
             />
           </button>
           <ThemeRow />

@@ -1,7 +1,7 @@
 import { FileDown, Heart, Link, LoaderCircle, Pause, Play, Radio, Repeat2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isLocal } from "@/api/localFiles";
-import type { Me, Track } from "@/api/types";
+import type { Comment, Me, Track } from "@/api/types";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
@@ -24,10 +24,10 @@ import { useDownloadOriginal } from "@/features/original/original";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
-import { useSearch } from "@/features/search/store";
 import { canPlay } from "@/features/selection/engine";
 import { useRepost } from "@/features/social/reposts";
 import { Comments } from "@/features/track/Comments";
+import { useShownComments } from "@/features/track/commentEdits";
 import {
   useRelated,
   useTrackComments,
@@ -41,6 +41,8 @@ import { statsOf, yearOf } from "@/features/track/text";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { stateBadge } from "@/ui/trackState";
+
+const NO_COMMENTS: readonly Comment[] = [];
 
 /** A shelf of the track page: a heading, then one row that fits; it keeps its shape if it breaks. */
 function PageShelf({
@@ -114,7 +116,9 @@ export function TrackView({
   const likers = useTrackLikers(track.id);
   const reposters = useTrackReposters(track.id);
   const playlists = useTrackPlaylists(track.id);
-  const firstComments = useTrackComments(track.id).data?.pages[0]?.items ?? [];
+  const firstPage = useTrackComments(track.id).data?.pages[0]?.items;
+  // What was written here a moment ago stands on the wave at once, too.
+  const firstComments = useShownComments(track.id, firstPage ?? NO_COMMENTS);
   const liked = useLikedIds().has(track.id);
   const toggleLike = useToggleLike();
   const repost = useRepost({ kind: "track", id: track.id, title: track.title });
@@ -153,7 +157,12 @@ export function TrackView({
 
   const name = useShownName(track);
   const year = yearOf(track);
-  const facts = [year, track.genre, badge].filter((part) => part != null && part !== "");
+  const genre = track.genre?.trim() || null;
+  const facts = (list: readonly (string | number | null | undefined)[]) =>
+    list
+      .filter((part) => part != null && part !== "")
+      .map((fact) => ` · ${fact}`)
+      .join("");
   const lead = (
     <>
       {track.user ? (
@@ -165,7 +174,22 @@ export function TrackView({
       ) : (
         t.track.onSoundCloud
       )}
-      {facts.map((fact) => ` · ${fact}`).join("")}
+      {facts([year])}
+      {/* The genre is a way in: its own page of what is trending, new and popular in it. */}
+      {genre && (
+        <>
+          {" · "}
+          <button
+            type="button"
+            onClick={() => open.genre({ tag: genre })}
+            title={t.genres.open(genre)}
+            className="rounded underline-offset-4 transition-colors hover:text-fg hover:underline"
+          >
+            {genre}
+          </button>
+        </>
+      )}
+      {facts([badge])}
       {name.fixable && (
         <span className="mt-1.5 block font-bold text-[14px] text-tint/60">
           {name.fixed ? (
@@ -314,8 +338,8 @@ export function TrackView({
                 <li key={tag}>
                   <button
                     type="button"
-                    onClick={() => useSearch.getState().run(tag)}
-                    title={t.track.findTag(tag)}
+                    onClick={() => open.genre({ tag })}
+                    title={t.genres.openTag(tag)}
                     className="h-8 rounded-full bg-tint/[0.07] px-3.5 font-bold text-[13px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg"
                   >
                     #{tag}
@@ -404,7 +428,7 @@ export function TrackView({
       )}
 
       <Part name={{ name: t.track.comments, form: "pl" }} frames={<div className="h-40" />}>
-        <Comments trackId={track.id} total={track.commentCount} onPlayFrom={playFrom} />
+        <Comments track={track} me={me} onPlayFrom={playFrom} />
       </Part>
     </>
   );

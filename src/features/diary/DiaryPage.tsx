@@ -26,6 +26,7 @@ import {
   useDiarySettings,
 } from "@/features/diary/queries";
 import { playPart } from "@/features/diary/replay";
+import { PeriodChips, StatsBody, useDiaryView, ViewChips } from "@/features/diary/StatsView";
 import { PageLight } from "@/features/library/PageLight";
 import { FilterField, primaryButton, StageActions, StageNote } from "@/features/library/Stage";
 import { currentTrack, usePlayer } from "@/features/player/store";
@@ -278,7 +279,8 @@ function SettingChip({
  * «Дневник»: what played in Cloudify, a page per day — its night, morning,
  * day and evening, newest first — and how each play ended. Every part plays
  * again in its own order; the strip of days goes to any day; it is all kept
- * on this computer for as long as the person says.
+ * on this computer for as long as the person says. «Статистика» beside «Дни»
+ * counts it up for a week, month, year or all of it.
  */
 export function DiaryPage() {
   const t = useT();
@@ -288,6 +290,7 @@ export function DiaryPage() {
   const plays = useDiaryPlays(find);
   const days = useDiaryDays();
   const settings = useDiarySettings();
+  const view = useDiaryView((s) => s.view);
   useDiaryLive();
   const groups = useMemo(() => groupDays(plays.items), [plays.items]);
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
@@ -355,7 +358,8 @@ export function DiaryPage() {
     setMenu((open) => (open?.kind === kind ? null : { kind, anchor }));
 
   let body: ReactNode;
-  if (plays.pending) body = <DaySkeleton />;
+  if (view === "stats") body = <StatsBody />;
+  else if (plays.pending) body = <DaySkeleton />;
   else if (plays.error && plays.items.length === 0)
     body = <Held error={plays.error} frames={<DaySkeleton />} className="mt-6" />;
   else if (plays.items.length === 0)
@@ -399,6 +403,8 @@ export function DiaryPage() {
           {t.diary.lead}
         </p>
         <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5 phone:mt-4">
+          <ViewChips />
+          <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-tint/[0.16] phone:hidden" />
           <span className="inline-flex h-9 items-center gap-2 pr-1 font-bold text-tint/80 [text-shadow:0_2px_16px_var(--color-haze)]">
             <Laptop className="size-[17px]" aria-hidden="true" />
             {t.diary.onlyHere}
@@ -426,16 +432,22 @@ export function DiaryPage() {
           </SettingChip>
         </div>
         <div className="h-3.5 [@media(max-height:700px)]:h-1.5" />
-        {/* On a phone the find well takes the width and the strip goes under it. */}
-        <StageActions jump={false} className="phone:flex-wrap phone:gap-y-2">
-          <FilterField
-            value={query}
-            onChange={setQuery}
-            placeholder={t.diary.find}
-            className="phone:w-full"
-          />
-          <DayStrip days={days.data ?? []} today={today} current={current} onPick={setTarget} />
-        </StageActions>
+        {view === "stats" ? (
+          <StageActions jump={false}>
+            <PeriodChips />
+          </StageActions>
+        ) : (
+          // On a phone the find well takes the width and the strip goes under it.
+          <StageActions jump={false} className="phone:flex-wrap phone:gap-y-2">
+            <FilterField
+              value={query}
+              onChange={setQuery}
+              placeholder={t.diary.find}
+              className="phone:w-full"
+            />
+            <DayStrip days={days.data ?? []} today={today} current={current} onPick={setTarget} />
+          </StageActions>
+        )}
         {body}
       </div>
       <Presence show={menu?.kind === "keep" && Boolean(data)}>

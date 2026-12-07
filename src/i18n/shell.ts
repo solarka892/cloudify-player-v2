@@ -17,6 +17,12 @@ export const shell = area({
     freePlan: "Бесплатный аккаунт",
     keys: "Горячие клавиши",
     storage: "Хранилище",
+    linkTrap: {
+      label: "Ловить ссылки",
+      hint: "Скопировал ссылку SoundCloud и вернулся в окно — Cloudify предложит её открыть. Буфер читается только в этот момент, ссылки не сохраняются.",
+      found: "Скопирована ссылка SoundCloud",
+      open: "Открыть",
+    },
     realNames: "Настоящие имена",
     realNamesHint:
       "Перезаливы показываются с настоящим артистом и названием, без «ПРЕМЬЕРА» и «[HQ]»; на SoundCloud ничего не меняется",
@@ -54,6 +60,12 @@ export const shell = area({
     freePlan: "Free account",
     keys: "Keyboard shortcuts",
     storage: "Storage",
+    linkTrap: {
+      label: "Catch links",
+      hint: "Copy a SoundCloud link and come back to the window — Cloudify offers to open it. The clipboard is read only then; links are not kept.",
+      found: "A SoundCloud link was copied",
+      open: "Open",
+    },
     realNames: "Real names",
     realNamesHint:
       "Re-uploads show the real artist and title, without “PREMIERE” and “[HQ]”; nothing changes on SoundCloud",

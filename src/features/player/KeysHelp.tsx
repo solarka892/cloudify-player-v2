@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { hasMini } from "@/api/mini";
 import {
   type Cap,
   KEY_GROUPS,
@@ -64,7 +65,7 @@ const ROWS: readonly (readonly Key[])[] = [
   onMac
     ? [
         { label: "fn", code: "Fn" },
-        { label: "⌃" },
+        { label: "⌃", code: "ControlLeft" },
         { label: "⌥", code: "AltLeft", width: 1.2 },
         { label: "⌘", code: "MetaLeft", width: 1.4 },
         { label: SPACE_BAR, code: "Space", width: 5.2 },
@@ -90,6 +91,8 @@ const ARROW_KEYS = [
 ] as const;
 
 const MODS = onMac ? ["MetaLeft", "MetaRight"] : ["ControlLeft", "ControlRight"];
+const CTRLS = onMac ? ["ControlLeft"] : ["ControlLeft", "ControlRight"];
+const ALTS = ["AltLeft", "AltRight"];
 const SHIFTS = ["ShiftLeft", "ShiftRight"];
 
 /** The keys each line of the map needs, lit together when the line is pointed at. */
@@ -116,8 +119,18 @@ const CODES: Record<KeyId, readonly string[]> = {
   history: ["AltLeft", "AltRight", "ArrowLeft", "ArrowRight"],
   help: [...SHIFTS, "Slash"],
   close: ["Escape"],
+  globalPlay: [...CTRLS, ...ALTS, "Space"],
+  globalSkip: [...CTRLS, ...ALTS, "ArrowLeft", "ArrowRight"],
+  mini: [...CTRLS, ...ALTS, "KeyM"],
 };
 const LINES: readonly KeyLine[] = KEY_GROUPS.flatMap((group) => group.lines);
+/** The window's own lines, and apart from them the keys that work from anywhere. */
+const WINDOW_LINES = KEY_GROUPS.filter((g) => g.id !== "global").flatMap((g) => g.lines);
+const GLOBAL_LINES = KEY_GROUPS.find((g) => g.id === "global")?.lines ?? [];
+/** The app on a computer has them; a browser tab or a phone does not. */
+const EVERYWHERE = hasMini();
+/** Linux: under Wayland the system may keep them from every app. */
+const onLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const USED = new Set(Object.values(CODES).flat());
 /** The lines a key takes part in. */
 const linesOf = (code: string): KeyId[] =>
@@ -340,23 +353,64 @@ function KeysSheet() {
           )}
         </div>
         <ul className="mt-3 columns-1 gap-6 min-[1100px]:columns-2">
-          {LINES.map((line) => (
-            <li
+          {WINDOW_LINES.map((line) => (
+            <MapLine
               key={line.id}
-              onPointerEnter={() => point([line.id], CODES[line.id])}
-              onPointerLeave={() => point([], [])}
-              className={`-mx-1.5 flex min-h-[30px] break-inside-avoid items-center justify-between gap-2.5 rounded-lg px-1.5 text-[13px] transition-colors ${
-                said.includes(line.id) ? "bg-tint/[0.06] text-fg" : "text-fg-muted"
-              }`}
-            >
-              <span>{words.lines[line.id]}</span>
-              <Keys caps={line.caps} small />
-            </li>
+              line={line}
+              said={said.includes(line.id)}
+              onPoint={(on) => (on ? point([line.id], CODES[line.id]) : point([], []))}
+            />
           ))}
         </ul>
         <p className="mt-3 font-bold text-[12.5px] text-fg-faint">{words.quiet}</p>
+        {EVERYWHERE && (
+          <section aria-labelledby="keys-everywhere" className="mt-4">
+            <h3 id="keys-everywhere" className="font-extrabold text-[13px] text-fg">
+              {words.everywhere}
+            </h3>
+            <ul className="mt-1.5 columns-1 gap-6 min-[1100px]:columns-2">
+              {GLOBAL_LINES.map((line) => (
+                <MapLine
+                  key={line.id}
+                  line={line}
+                  said={said.includes(line.id)}
+                  onPoint={(on) => (on ? point([line.id], CODES[line.id]) : point([], []))}
+                />
+              ))}
+            </ul>
+            <p className="mt-1.5 font-bold text-[12.5px] text-fg-faint">
+              {words.everywhereNote}
+              {onLinux && ` ${words.wayland}`}
+            </p>
+          </section>
+        )}
       </div>
     </section>
+  );
+}
+
+/** A line of the map: what it does, and its keycaps at the right. */
+function MapLine({
+  line,
+  said,
+  onPoint,
+}: {
+  line: KeyLine;
+  said: boolean;
+  onPoint: (on: boolean) => void;
+}) {
+  const t = useT();
+  return (
+    <li
+      onPointerEnter={() => onPoint(true)}
+      onPointerLeave={() => onPoint(false)}
+      className={`-mx-1.5 flex min-h-[30px] break-inside-avoid items-center justify-between gap-2.5 rounded-lg px-1.5 text-[13px] transition-colors ${
+        said ? "bg-tint/[0.06] text-fg" : "text-fg-muted"
+      }`}
+    >
+      <span>{t.player.keys.lines[line.id]}</span>
+      <Keys caps={line.caps} small />
+    </li>
   );
 }
 

@@ -19,6 +19,7 @@ import {
   MicVocal,
   Moon,
   Pause,
+  PictureInPicture2,
   Play,
   Radio,
   Repeat,
@@ -34,6 +35,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Tag,
   ThumbsDown,
   ThumbsUp,
   UserRound,
@@ -43,12 +45,14 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { hasMini } from "@/api/mini";
 import type { PartOfDay, Track, User } from "@/api/types";
 import type { Tab } from "@/app/TopBar";
 import { type Numbered, names, type Row } from "@/features/command/find";
 import { groupDays, partTitle, todayKey } from "@/features/diary/days";
 import { useDiaryPlays } from "@/features/diary/queries";
 import { playPart } from "@/features/diary/replay";
+import { GENRES, genreAliases } from "@/features/genres/catalog";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { type SectionId, useLibraryNav, useOpener } from "@/features/library/nav";
 import { playInOrder, playRadio, shuffleLikes } from "@/features/library/play";
@@ -59,8 +63,9 @@ import {
   useAllPlaylists,
   useRecentPlays,
 } from "@/features/library/queries";
+import { toggleMini, useMini } from "@/features/mini/link";
 import { uploaderName } from "@/features/names/store";
-import { onMac } from "@/features/player/hotkeys";
+import { MINI_KEYS, onMac } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import {
   currentTrack,
@@ -133,6 +138,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
   const ahead = usePlayer((s) => Math.max(0, s.queue.length - s.index - 1));
   const fromSelection = usePlayer((s) => s.source?.kind === "selection" && s.index >= 0);
   const soundSettings = useSound((s) => s.settings);
+  const miniOpen = useMini((s) => s.open);
   const liked = useLikedIds();
   const opener = useOpener();
   const selection = useSelection();
@@ -835,6 +841,18 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         run: () => opener.artist(user),
       });
     }
+    for (const genre of GENRES) {
+      const name = t.genres.names[genre.id];
+      all.push({
+        id: `genre:${genre.id}`,
+        kind: "place",
+        title: name,
+        line: t.genres.place,
+        aliases: [...genreAliases(genre), ...names((w) => w.genres.place)],
+        icon: Tag,
+        run: () => opener.genre({ tag: genre.tag }),
+      });
+    }
     // A phone has no keyboard to learn.
     if (!isPhone()) {
       all.push({
@@ -855,6 +873,30 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
         icon: Keyboard,
         keys: ["?"],
         run: () => usePanels.getState().showKeys(true),
+      });
+    }
+    // A small window above all the others (the app on a computer only).
+    if (hasMini()) {
+      all.push({
+        id: "mini",
+        kind: "command",
+        title: miniOpen ? words.player.miniClose : words.player.mini,
+        ...(miniOpen ? {} : { line: words.player.miniLine }),
+        aliases: [
+          ...names((w) => w.command.player.mini),
+          "мини",
+          "маленькое окно",
+          "поверх окон",
+          "картинка в картинке",
+          "mini",
+          "miniplayer",
+          "small window",
+          "always on top",
+          "picture in picture",
+        ],
+        icon: PictureInPicture2,
+        keys: MINI_KEYS,
+        run: () => toggleMini(),
       });
     }
 
@@ -889,6 +931,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     followings.items,
     nav,
     soundSettings,
+    miniOpen,
     t,
   ]);
 }

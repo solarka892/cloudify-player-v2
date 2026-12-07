@@ -217,6 +217,15 @@ export const player = area({
         text: "После перезапуска плеер не вспомнит очередь и где ты остановился. Музыка играет как обычно.",
       },
     },
+    /** The mini player: a small window above every other one. */
+    mini: {
+      title: "Мини-плеер",
+      open: "Мини-плеер",
+      back: "Вернуться в большое окно",
+      close: "Закрыть мини-плеер",
+      empty: "Включи что-нибудь в большом окне",
+      failed: "Мини-плеер не открылся",
+    },
     /** The key help, and the keys' names that are words. */
     keys: {
       title: "Клавиши",
@@ -256,7 +265,16 @@ export const player = area({
         history: "Назад и вперёд по страницам",
         help: "Эта справка",
         close: "Закрыть",
+        globalPlay: "Играть или пауза",
+        globalSkip: "Предыдущий или следующий трек",
+        mini: "Мини-плеер: открыть или закрыть",
       },
+      /** The keys that work while another app is in front. */
+      everywhere: "Везде — даже когда Cloudify в фоне",
+      everywhereNote:
+        "Если другая программа уже заняла такое сочетание, оно останется за ней. Клавиши мультимедиа на клавиатуре тоже работают.",
+      wayland:
+        "На Linux с Wayland система не отдаёт такие клавиши приложениям: там они работают, только пока окно Cloudify впереди, или не работают совсем.",
     },
   },
   en: {
@@ -456,6 +474,14 @@ export const player = area({
         text: "After a restart, the player won't remember the queue or where you stopped. Music plays as usual.",
       },
     },
+    mini: {
+      title: "Mini player",
+      open: "Mini player",
+      back: "Back to the big window",
+      close: "Close the mini player",
+      empty: "Play something in the big window",
+      failed: "The mini player didn't open",
+    },
     keys: {
       title: "Shortcuts",
       closeHint: "Close (Esc or ?)",
@@ -492,7 +518,15 @@ export const player = area({
         history: "Back and forward between pages",
         help: "This help",
         close: "Close",
+        globalPlay: "Play or pause",
+        globalSkip: "Previous or next track",
+        mini: "Mini player: open or close",
       },
+      everywhere: "Everywhere, even with Cloudify in the background",
+      everywhereNote:
+        "If another app already took one of these, it stays with that app. Your keyboard's media keys work too.",
+      wayland:
+        "On Linux with Wayland the system doesn't give these keys to apps: there they only work while the Cloudify window is in front, or not at all.",
     },
   },
 });

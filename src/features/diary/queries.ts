@@ -15,8 +15,9 @@ import {
   diaryKeep,
   diaryPlays,
   diarySettings,
+  diaryStats,
 } from "@/api/diary";
-import type { DiaryCity, Play } from "@/api/types";
+import type { DiaryCity, Play, StatsPeriod } from "@/api/types";
 import { onDiaryWritten } from "@/features/diary/record";
 import { usePlayer } from "@/features/player/store";
 import { actionFailed } from "@/features/problems/watch";
@@ -67,6 +68,15 @@ export function useDiaryPlays(find: string) {
 /** How much was played on each of the latest days, for the strip. */
 export function useDiaryDays() {
   return useQuery({ queryKey: ["diary", "days"], queryFn: () => diaryDays(STRIP_DAYS) });
+}
+
+/** «Статистика» for a period, counted in Rust; the last answer stays while the next is read. */
+export function useDiaryStats(period: StatsPeriod) {
+  return useQuery({
+    queryKey: ["diary", "stats", period],
+    queryFn: () => diaryStats(period),
+    placeholderData: (previous) => previous,
+  });
 }
 
 /** How long the diary keeps, its city or time zone, how much it holds. */

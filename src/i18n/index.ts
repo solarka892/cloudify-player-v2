@@ -4,6 +4,7 @@ import { common } from "@/i18n/common";
 import { diary } from "@/i18n/diary";
 import { downloads } from "@/i18n/downloads";
 import { fullscreen } from "@/i18n/fullscreen";
+import { genres } from "@/i18n/genres";
 import { home } from "@/i18n/home";
 import { inbox } from "@/i18n/inbox";
 import { type Lang, useLang } from "@/i18n/lang";
@@ -61,6 +62,7 @@ const AREAS = {
   artist,
   command,
   search,
+  genres,
 };
 
 type Areas = typeof AREAS;

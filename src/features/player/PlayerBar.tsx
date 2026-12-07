@@ -6,6 +6,7 @@ import {
   Maximize2,
   MicVocal,
   Pause,
+  PictureInPicture2,
   Play,
   Repeat,
   Repeat1,
@@ -21,10 +22,13 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { hasMini } from "@/api/mini";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
+import { openMini, useMini } from "@/features/mini/link";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
+import { MINI_KEYS, onMac } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
 import { SpeedSleep } from "@/features/player/SpeedSleep";
@@ -378,6 +382,7 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
   const fast = useSpeed((s) => s.speed !== 1);
   const asleep = useSleep((s) => s.sleep !== null);
   const modeSet = fast || asleep;
+  const miniOpen = useMini((s) => s.open);
 
   const rows = [
     {
@@ -412,6 +417,19 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
       show: panels.showQueue,
       needsTrack: false,
     },
+    // A small window above all the others; the big one steps aside (not on a phone).
+    ...(hasMini()
+      ? [
+          {
+            icon: PictureInPicture2,
+            label: t.player.mini.open,
+            key: MINI_KEYS.join(onMac ? "" : "+"),
+            on: miniOpen,
+            show: () => openMini(),
+            needsTrack: false,
+          },
+        ]
+      : []),
   ];
 
   return (

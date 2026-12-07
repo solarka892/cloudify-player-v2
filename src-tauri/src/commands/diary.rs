@@ -2,7 +2,8 @@
 //! them. Everything stays in a file on this computer. Twins: `src/api/diary.ts`.
 
 use diary::{
-    City, DaySummary, Diary, Heard, NewPlay, Now, Outcome, Page, PlayExtra, Settings, Source, Taste,
+    City, DaySummary, Diary, Heard, NewPlay, Now, Outcome, Page, Period, PlayExtra, Settings,
+    Source, Stats, Taste,
 };
 use serde::Deserialize;
 use soundcloud::Track;
@@ -136,6 +137,14 @@ pub async fn diary_days(
     diary
         .with(move |diary| diary.days(limit.unwrap_or(31)))
         .await
+}
+
+/// «Статистика»: what was heard in this week, month, year or all of it, by
+/// whom, when and from where, compared with the period before.
+#[tauri::command]
+pub async fn diary_stats(period: Period, diary: State<'_, DiaryState>) -> CommandResult<Stats> {
+    let now = Now::system();
+    diary.with(move |diary| diary.stats(period, &now)).await
 }
 
 /// How long plays are kept, the place the sun is worked out for, and how much is kept.

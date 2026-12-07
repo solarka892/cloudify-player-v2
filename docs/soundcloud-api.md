@@ -408,7 +408,8 @@ GET /mixed-selections?limit=10              the website's home page: rows
 GET /system-playlists/{urn}                 one of SoundCloud's own playlists, by URN
 GET /stations/soundcloud:track-stations:{track_id}/tracks?limit=50
 GET /stations/soundcloud:artist-stations:{user_id}/tracks?limit=50
-GET /recent-tracks/{tag}
+GET /recent-tracks/{tag}?limit=48            a genre's or tag's newest tracks
+GET /search/tracks?q=*&filter.genre_or_tag={tag}   its most played
 ```
 
 - `/mixed-selections` is the website's home page: rows, each
@@ -463,6 +464,32 @@ GET /recent-tracks/{tag}
 - Stations return `{ collection: [track] }` once, **no paging**, and ignore
   `limit` (48 back for 5 asked). The station object itself
   (`/stations/{urn}`) is a `404`; only `/tracks` works.
+- ✅ **A genre or tag** (signed out, 2026-12-07; the website's tag page asks
+  the same two). `GET /recent-tracks/{tag}` lists its newest tracks, newest
+  first (`created_at` seconds apart for `deep house`), whole track objects,
+  cursor-paged: `{ collection, next_href, query_urn }`, the cursor an
+  `offset` of time, kind and URN
+  (`2026-12-07T15:00:39.000Z,recent-content-tracks-by-tag,soundcloud:tracks:…`).
+  It matches the genre **or any tag**, in any case and any script: `house`
+  brings «Deep House» and a track tagged house; `House` answers the same;
+  `русский рэп` works; an unknown tag is an empty collection with no
+  `next_href`. A page can hold fewer than asked (4 for 5). The tag is one
+  path segment: spaces as `%20`, `&` raw (`hip-hop%20&%20rap`), and the
+  crate escapes `/` and refuses `.`/`..`, so a tag can never reach another
+  route. `GET /search/tracks?q=*&filter.genre_or_tag={tag}` is its most
+  played: `q=*` is any track, `total_results` the size of the genre (7.6
+  million for `house`, 500 thousand for `phonk`), most played first roughly
+  (plays 2.6 M, 6.5 M, 3.7 M…). `filter.genre_or_tag` is lowercase-only like
+  `filter.genre` (`House` → nothing) and finds **nothing for a non-Latin
+  tag** (`русский`, `русский рэп`: 0). `sort=popular`, `sort=recent` and
+  `sort=bogus` all change nothing. Pages stop at an offset of 1 000 (empty,
+  though a `next_href` still comes). Every genre the app offers
+  (`features/genres/catalog.ts`, SoundCloud's own genre names such as
+  `hip-hop & rap`, `r&b & soul`, `drum & bass`, `folk & singer-songwriter`,
+  plus `phonk`, `lofi`, `drill`, `hyperpop`) was checked to answer both.
+  The «Trending by genre» row's playlists end in their genre's slug
+  (`trap`, `hip-hop`, `r-n-b`, `alternative-hip-hop`, `folk`, … — 19 genres
+  and `all-genres`).
 - `/charts` is **dead** (`404`; `400 {}` on 2026-11-12). Genre browsing is
   `/recent-tracks/{tag}`. What replaced it on the website, ✅ `GET
   /charts/selections` (signed out, 2026-11-12), answers rows shaped like
@@ -620,8 +647,8 @@ PUT    /me/track_reposts/{track_id}              repost
 DELETE /me/track_reposts/{track_id}
 PUT    /me/playlist_reposts/{playlist_id}
 DELETE /me/playlist_reposts/{playlist_id}
-POST   /tracks/{id}/comments                     ⚠️ body believed {"comment":{"body","timestamp"}}
-DELETE /comments/{id}
+POST   /tracks/{id}/comments                     ⚠️ write a comment, see "Comments"
+DELETE /comments/{id}                            ⚠️ delete your own, see "Comments"
 PUT    /playlists/{id}                           edit (title, sharing, tracks)
 DELETE /playlists/{id}
 POST   /playlists                                ⚠️ create, body believed {"playlist":{"title","sharing","tracks"}}
@@ -654,6 +681,33 @@ from the app have not been tried against a real account):
 
 Writes now carry their JSON body through `Client::write_json`; the others
 still send `{}`.
+
+### Comments ⚠️
+
+What the app sends (`endpoints/comments.rs`, 2026-12-07). **Verified:** only
+that the routes exist — signed out, `POST /tracks/{id}/comments` answered
+`403` and `DELETE /comments/{id}` `401` (the old app's probing), i.e. "who are
+you?", not "no such thing". **Assumed, never seen accepted:** everything else
+below; no write has been tried from a real account.
+
+| action | request |
+|---|---|
+| write | `POST /tracks/{id}/comments` `{"comment":{"body":"…","timestamp":83000}}` — `timestamp` is milliseconds into the track and is **left out** for an untimed comment. The body is trimmed; blank or over 1000 characters (Unicode scalar values) is refused before sending (`InvalidInput`) |
+| delete | `DELETE /comments/{id}` with `{}` (the nested `/tracks/{id}/comments/{id}` is not used) |
+
+- The envelope mirrors the playlist routes and the official API
+  (`comment.body`, `comment.timestamp` in ms). A `422` would mean the body
+  shape is wrong and nothing else is.
+- The 1000-character limit is a belief, not a measurement.
+- The reply to `POST` is read leniently: the comment itself or under
+  `comment`; its id a number, a numeric string or the tail of
+  `urn` (`soundcloud:comments:123`); missing `body` / `timestamp` are taken
+  from what was sent; `user` in any odd shape is dropped. An empty, non-JSON
+  or id-less reply still counts as accepted (the status says so) and comes
+  back as `None`: the app keeps the comment it built itself and asks the list
+  again, which brings the real one (with its id, so it can be deleted).
+- A `403` with `x-datadome` is `BotFiltered`, as for every write: the app
+  takes the comment back and says why, never shows it as posted.
 
 ### DataDome — why writes may fail anyway
 
@@ -837,7 +891,9 @@ only path; revisit if likes and follows through it really get refused.
 ## Still unknown
 
 - Notification and comment bodies — needs one signed-in session watched in
-  DevTools. The crate reads them leniently (see "Notifications"); once seen,
+  DevTools. For comments: the `POST` body and reply, whether an untimed
+  comment sends no `timestamp` or a `0`/`null`, the real length limit, and
+  whether `DELETE /comments/{id}` is the route the website uses. The crate reads them leniently (see "Notifications"); once seen,
   the guesses can be cut down to the real keys. (Message bodies too, but the
   app no longer reads messages.)
 - What a mention («упомянул») is called in `/activities`.

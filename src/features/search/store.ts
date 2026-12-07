@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Playlist, Track, TrackFilters, User } from "@/api/types";
+import type { GenreRef } from "@/features/genres/catalog";
 import { cleanFilters } from "@/features/search/filters";
 import { loadRecent, remember, saveRecent } from "@/features/search/recent";
 
@@ -10,7 +11,8 @@ export type Category = "all" | "tracks" | "users" | "playlists" | "albums";
 export type Opened =
   | { kind: "artist"; user: User }
   | { kind: "playlist"; playlist: Playlist }
-  | { kind: "track"; track: Track };
+  | { kind: "track"; track: Track }
+  | { kind: "genre"; genre: GenreRef };
 
 interface SearchState {
   /** What was searched; `null` while the search page is closed. */

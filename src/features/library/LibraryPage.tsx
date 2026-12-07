@@ -1,6 +1,8 @@
 import type { Me } from "@/api/types";
 import { ArtistView } from "@/features/artist/ArtistView";
 import { DownloadsView } from "@/features/downloads/DownloadsView";
+import { genreKey } from "@/features/genres/catalog";
+import { GenreView } from "@/features/genres/GenreView";
 import { LaterView } from "@/features/later/LaterView";
 import { WallSkeleton } from "@/features/library/CoverWall";
 import {
@@ -20,7 +22,7 @@ import { LocalFilesView } from "@/features/local/LocalFilesView";
 import { Part } from "@/features/problems/Part";
 import type { Part as Named } from "@/features/problems/words";
 import { TrackView } from "@/features/track/TrackView";
-import { useT, type Words } from "@/i18n";
+import { tr, useT, type Words } from "@/i18n";
 
 /** The cover an opened playlist or person lends the light; sections keep the room's. */
 function openedCover(view: LibraryView): string | null {
@@ -36,6 +38,7 @@ function keyOf(view: LibraryView): string {
   if (view.kind === "cleanup") return "cleanup";
   if (view.kind === "playlist") return `playlist:${view.playlist.urn}`;
   if (view.kind === "track") return `track:${view.track.id}`;
+  if (view.kind === "genre") return `genre:${genreKey(view.genre)}`;
   return `artist:${view.user.id}`;
 }
 
@@ -53,6 +56,7 @@ function partName(view: LibraryView, words: Words["library"]): Named {
   if (view.kind === "artist") return { name: words.parts.artist, form: "f" };
   if (view.kind === "track") return { name: words.parts.track, form: "f" };
   if (view.kind === "cleanup") return { name: words.cleanup.title, form: "f" };
+  if (view.kind === "genre") return { name: tr().genres.part, form: "pl" };
   // «Библиотека» and «История» are one thing each; every other section is many.
   const one = view.section === "all" || view.section === "history";
   return { name: words.sections[view.section], form: one ? "f" : "pl" };
@@ -79,6 +83,8 @@ function View({ view, me }: { view: LibraryView; me: Me }) {
       return <ArtistView key={view.user.id} me={me} user={view.user} back={back(view.from)} />;
     case "track":
       return <TrackView key={view.track.id} me={me} track={view.track} back={back(view.from)} />;
+    case "genre":
+      return <GenreView key={genreKey(view.genre)} genre={view.genre} back={back(view.from)} />;
     case "cleanup":
       return <CleanupView back={back(view.from)} />;
     case "section":

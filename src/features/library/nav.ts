@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { isLocal } from "@/api/localFiles";
 import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import type { GenreRef } from "@/features/genres/catalog";
 import { crossFade } from "@/ui/transition";
 
 export type SectionId =
@@ -43,6 +44,8 @@ export type LibraryView =
   | { kind: "playlist"; playlist: Playlist; from: SectionId }
   | { kind: "artist"; user: User; from: SectionId }
   | { kind: "track"; track: Track; from: SectionId }
+  /** A genre's or a tag's own page: what is trending, new and popular in it. */
+  | { kind: "genre"; genre: GenreRef; from: SectionId }
   /** «Чистка лайков»: likes the diary says you keep leaving. */
   | { kind: "cleanup"; from: SectionId };
 
@@ -75,11 +78,12 @@ export function sectionOf(view: LibraryView): SectionId {
   return view.kind === "section" ? view.section : view.from;
 }
 
-/** Where an artist, a playlist or a track's own page pressed on a tile or in a menu opens. */
+/** Where an artist, a playlist, a track's or a genre's own page pressed on a tile or in a menu opens. */
 export interface Opener {
   artist: (user: User) => void;
   playlist: (playlist: Playlist) => void;
   track: (track: Track) => void;
+  genre: (genre: GenreRef) => void;
 }
 
 /**
@@ -102,6 +106,8 @@ export function useOpener(): Opener {
           isLocal(track)
             ? open({ kind: "section", section: "files" })
             : open({ kind: "track", track, from: sectionOf(useLibraryNav.getState().view) }),
+        genre: (genre) =>
+          open({ kind: "genre", genre, from: sectionOf(useLibraryNav.getState().view) }),
       },
     [own, open],
   );

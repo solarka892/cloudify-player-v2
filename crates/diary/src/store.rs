@@ -102,7 +102,7 @@ pub enum SourceKind {
 }
 
 impl SourceKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Selection => "selection",
             Self::Likes => "likes",
@@ -123,7 +123,7 @@ impl SourceKind {
         }
     }
 
-    fn parse(text: &str) -> Self {
+    pub(crate) fn parse(text: &str) -> Self {
         serde_json::from_value(Value::String(text.to_owned())).unwrap_or(Self::Other)
     }
 }

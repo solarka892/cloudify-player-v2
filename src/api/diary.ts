@@ -4,10 +4,12 @@ import type {
   DiaryCity,
   DiaryPage,
   DiarySettings,
+  DiaryStats,
   DiaryTaste,
   Heard,
   PlayOutcome,
   PlaySource,
+  StatsPeriod,
   Track,
 } from "@/api/types";
 
@@ -81,6 +83,11 @@ export function diaryPlays(
 /** The latest days that have plays, newest first: how much was played on each. */
 export function diaryDays(limit = 31): Promise<DaySummary[]> {
   return call<DaySummary[]>("diary_days", { limit });
+}
+
+/** «Статистика» for this week, month, year or all kept, counted in Rust. */
+export function diaryStats(period: StatsPeriod): Promise<DiaryStats> {
+  return call<DiaryStats>("diary_stats", { period });
 }
 
 /** How long plays are kept, the place the sun is worked out for, how much is kept. */

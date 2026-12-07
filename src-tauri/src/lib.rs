@@ -7,10 +7,12 @@ mod diary_file;
 mod dock_icon;
 mod downloads;
 mod error;
+mod global_keys;
 mod keychain;
 mod local_files;
 mod lyrics_cache;
 mod me_file;
+mod mini;
 mod resume_file;
 mod signin;
 mod sounds;
@@ -49,6 +51,12 @@ pub fn run() {
             });
         })
         .setup(|app| {
+            // Play, pause, next, previous and the mini player from anywhere (not on a phone).
+            #[cfg(desktop)]
+            {
+                app.handle().plugin(global_keys::plugin())?;
+                global_keys::register(app.handle());
+            }
             let data = app
                 .path()
                 .app_data_dir()
@@ -109,12 +117,27 @@ pub fn run() {
             {
                 let _ = signin.close();
             }
+            // Nor the mini player, which has no music without it; and where the mini player
+            // stands is told to the main window, which keeps it for the next time.
+            #[cfg(desktop)]
+            match (window.label(), event) {
+                ("main", WindowEvent::Destroyed) => mini::close(window.app_handle()),
+                (mini::LABEL, WindowEvent::Moved(_) | WindowEvent::Resized(_)) => {
+                    mini::moved(window)
+                }
+                (mini::LABEL, WindowEvent::Destroyed) => mini::closed(window),
+                _ => {}
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
             commands::app::set_dock_icon,
             commands::media::media_update,
             commands::media::media_stop,
+            commands::mini::mini_open,
+            commands::mini::mini_toggle,
+            commands::mini::mini_close,
+            commands::mini::mini_back,
             commands::session::session,
             commands::session::sign_in_with_window,
             commands::session::sign_in_with_token,
@@ -140,6 +163,7 @@ pub fn run() {
             commands::my_playlists::delete_playlist,
             commands::links::open_link,
             commands::links::open_in_browser,
+            commands::clipboard::clipboard_soundcloud_link,
             commands::people::artist,
             commands::people::artist_top_tracks,
             commands::people::artist_tracks,
@@ -152,6 +176,8 @@ pub fn run() {
             commands::original::download_original,
             commands::original::reveal_original,
             commands::tracks::track_comments,
+            commands::tracks::post_comment,
+            commands::tracks::delete_comment,
             commands::tracks::track_likers,
             commands::tracks::track_reposters,
             commands::tracks::track_in_playlists,
@@ -166,6 +192,8 @@ pub fn run() {
             commands::home::home_selections,
             commands::home::system_playlist,
             commands::home::feed,
+            commands::genres::genre_recent,
+            commands::genres::genre_popular,
             commands::inbox::notifications,
             commands::search::search_all,
             commands::search::search_tracks,
@@ -188,6 +216,7 @@ pub fn run() {
             commands::diary::diary_taste,
             commands::diary::diary_plays,
             commands::diary::diary_days,
+            commands::diary::diary_stats,
             commands::diary::diary_settings,
             commands::diary::diary_keep,
             commands::diary::diary_city,

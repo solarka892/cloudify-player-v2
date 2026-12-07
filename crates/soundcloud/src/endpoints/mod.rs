@@ -1,6 +1,7 @@
 //! The routes, one module per area of the app. Each adds methods to
 //! [`Client`]; the routes and their quirks are in `docs/soundcloud-api.md`.
 
+mod comments;
 mod discovery;
 mod inbox;
 mod me;

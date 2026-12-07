@@ -18,7 +18,8 @@ export function looksLikeLink(text: string): boolean {
   return LINK.test(text.trim());
 }
 
-async function open(link: string, opener: Opener) {
+/** Opens a soundcloud.com link here: its track, person or playlist. */
+export async function openSoundCloudLink(link: string, opener: Opener) {
   const say = usePlayer.getState().say;
   say(tr().command.link.opening);
   try {
@@ -48,7 +49,7 @@ export function useLinkRow(text: string): Row | null {
       line: link,
       icon: Link2,
       net: t.command.offline.link,
-      run: () => void open(link, opener),
+      run: () => void openSoundCloudLink(link, opener),
     };
   }, [text, opener, t]);
 }

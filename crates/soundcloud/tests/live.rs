@@ -500,3 +500,49 @@ fn a_profiles_spotlight_and_related_artists_decode() {
         println!("related artists: {}", related.items.len());
     });
 }
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_genre_has_newest_and_popular_tracks() {
+    live(async {
+        // Newest first, paged by cursor; the genre matched in any case.
+        let newest = CLIENT
+            .recent_tracks("Deep House", PageRequest::first(5))
+            .await
+            .unwrap();
+        assert!(!newest.items.is_empty());
+        let dates: Vec<_> = newest
+            .items
+            .iter()
+            .filter_map(|track| track.created_at.clone())
+            .collect();
+        println!("recent: {} items, {dates:?}", newest.items.len());
+        let cursor = newest.next.expect("more recent tracks");
+        let second = CLIENT
+            .recent_tracks("deep house", PageRequest::after(cursor))
+            .await
+            .unwrap();
+        assert!(!second.items.is_empty());
+        // A tag in another script works here (not in the search below).
+        let russian = CLIENT
+            .recent_tracks("русский рэп", PageRequest::first(3))
+            .await
+            .unwrap();
+        println!("recent «русский рэп»: {}", russian.items.len());
+
+        let popular = CLIENT.tag_tracks("phonk", first(5)).await.unwrap();
+        println!(
+            "popular phonk: {} items, total {:?}, plays {:?}",
+            popular.items.len(),
+            popular.total,
+            popular
+                .items
+                .iter()
+                .map(|track| track.playback_count)
+                .collect::<Vec<_>>()
+        );
+        assert!(!popular.items.is_empty());
+        assert!(popular.total.unwrap_or(0) > 1000);
+        assert_eq!(popular.next_offset, Some(5));
+    });
+}

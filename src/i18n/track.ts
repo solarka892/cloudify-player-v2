@@ -59,7 +59,6 @@ export const track = area({
     showAll: "Показать всё",
     showLess: "Свернуть",
     tags: "Теги",
-    findTag: (tag: string) => `Найти «${tag}»`,
     related: "Похожие",
     relatedName: "Похожие",
     noRelated: "SoundCloud не нашёл похожих.",
@@ -84,6 +83,35 @@ export const track = area({
     waveComments: "Комментарии на волне",
     waveComment: (name: string, at: string, text: string) => `${name} на ${at}: ${text}`,
     playFromWave: "Слушать с места на волне",
+
+    // Writing a comment, and deleting your own.
+    write: {
+      label: "Твой комментарий",
+      placeholder: "Написать комментарий…",
+      send: "Отправить",
+      hint: "Enter — отправить, Shift + Enter — новая строка",
+      timedOn: (at: string) =>
+        `Комментарий встанет на ${at} на волне. Нажми, чтобы оставить его без времени`,
+      timedOff: (at: string) => `Поставить комментарий на ${at} на волне`,
+      left: (n: number) => `Осталось ${n} ${ruPlural(n, ["знак", "знака", "знаков"])}`,
+      over: (n: number) =>
+        `Длиннее на ${n} ${ruPlural(n, ["знак", "знака", "знаков"])} — так SoundCloud не примет`,
+      sending: "Отправляю…",
+    },
+    remove: "Удалить",
+    removeOne: "Удалить комментарий",
+    removed: "Комментарий удалён",
+    undo: "Вернуть",
+    failed: {
+      post: {
+        title: "Комментарий не отправился",
+        what: (title: string) => `Комментарий к «${title}» не появился, текст вернулся в поле.`,
+      },
+      remove: {
+        title: "Комментарий не удалился",
+        what: (title: string) => `Твой комментарий к «${title}» остался на месте.`,
+      },
+    },
   },
   en: {
     stats: {
@@ -123,7 +151,6 @@ export const track = area({
     showAll: "Show all",
     showLess: "Show less",
     tags: "Tags",
-    findTag: (tag: string) => `Search “${tag}”`,
     related: "Related tracks",
     relatedName: "Related tracks",
     noRelated: "SoundCloud found nothing similar.",
@@ -147,5 +174,34 @@ export const track = area({
     waveComments: "Comments on the waveform",
     waveComment: (name: string, at: string, text: string) => `${name} at ${at}: ${text}`,
     playFromWave: "Play from a point on the waveform",
+
+    write: {
+      label: "Your comment",
+      placeholder: "Write a comment…",
+      send: "Send",
+      hint: "Enter to send, Shift + Enter for a new line",
+      timedOn: (at: string) =>
+        `The comment goes at ${at} on the waveform. Press to leave it untimed`,
+      timedOff: (at: string) => `Put the comment at ${at} on the waveform`,
+      left: (n: number) => `${n} ${enPlural(n, ["character", "characters"])} left`,
+      over: (n: number) =>
+        `${n} ${enPlural(n, ["character", "characters"])} too long for SoundCloud`,
+      sending: "Sending…",
+    },
+    remove: "Delete",
+    removeOne: "Delete the comment",
+    removed: "Comment deleted",
+    undo: "Undo",
+    failed: {
+      post: {
+        title: "The comment wasn't sent",
+        what: (title: string) =>
+          `Your comment on “${title}” didn't appear; the text is back in the field.`,
+      },
+      remove: {
+        title: "The comment wasn't deleted",
+        what: (title: string) => `Your comment on “${title}” stayed where it was.`,
+      },
+    },
   },
 });

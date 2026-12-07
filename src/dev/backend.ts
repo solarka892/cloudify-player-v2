@@ -26,6 +26,7 @@ import type {
 } from "@/api/types";
 import { answerDiary } from "@/dev/diary";
 import { answerDownloads } from "@/dev/downloads";
+import { answerGenres } from "@/dev/genres";
 import { answerHome, type HomePools, ROW_PLAYLISTS } from "@/dev/home";
 import { answerInbox, type InboxPools } from "@/dev/inbox";
 import { answerResume } from "@/dev/resume";
@@ -240,6 +241,10 @@ const playlistsLiked: Playlist[] = [
     createdAt: "2007-10-10T00:00:00Z",
   },
 ];
+
+/** Comments written in this tab, per track, newest first; and those deleted. */
+const writtenComments = new Map<number, Comment[]>();
+const deletedComments = new Set<number>();
 
 const me: Me = {
   user: user(1, "solarka", "https://i1.sndcdn.com/avatars-iQdloPteC4sCvuuB-1thxeg-large.jpg"),
@@ -666,10 +671,29 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
         body,
         timestampMs: i % 4 === 3 ? null : Math.round((((i * 37) % 100) / 100) * length),
         createdAt: new Date(Date.now() - i * 2 * 86_400_000).toISOString(),
-        user: people[i % people.length] ?? null,
+        // One of them is yours, so «Удалить» can be seen.
+        user: i === 4 ? me.user : (people[i % people.length] ?? null),
       }));
-      return page(comments);
+      const written = writtenComments.get(Number(args.trackId)) ?? [];
+      return page([...written, ...comments].filter((c) => !deletedComments.has(c.id)));
     }
+    case "post_comment": {
+      const body = String(args.body).trim();
+      if (body === "") throw new ApiError("invalid-input", "dev: a comment needs some text");
+      const made: Comment = {
+        id: 50_000 + writtenComments.size * 100 + Math.floor(Math.random() * 100),
+        body,
+        timestampMs: (args.timestampMs as number | null) ?? null,
+        createdAt: new Date().toISOString(),
+        user: me.user,
+      };
+      const trackId = Number(args.trackId);
+      writtenComments.set(trackId, [made, ...(writtenComments.get(trackId) ?? [])]);
+      return made;
+    }
+    case "delete_comment":
+      deletedComments.add(Number(args.commentId));
+      return null;
     case "artist": {
       const found = Object.values(artists).find((a) => a.id === args.userId);
       if (!found) throw new ApiError("not-found", "dev: unknown artist");
@@ -765,6 +789,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (at >= 0) playlists.splice(at, 1);
       return null;
     }
+    case "clipboard_soundcloud_link":
+      return null;
     case "open_in_browser":
       window.open(String(args.url), "_blank", "noopener");
       return null;
@@ -873,6 +899,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
       if (home !== undefined) return home;
       const searched = answerSearch(searchPools, command, args);
       if (searched !== undefined) return searched;
+      const genre = answerGenres(searchPools.tracks, command, args);
+      if (genre !== undefined) return genre;
       const inbox = answerInbox(inboxPools, command, args);
       if (inbox !== undefined) return inbox;
       throw new ApiError("app", `dev backend: no stand-in for ${command}`);

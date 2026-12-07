@@ -1,4 +1,5 @@
 import type { Me } from "@/api/types";
+import { GenreShelf } from "@/features/genres/GenreShelf";
 import { Feed } from "@/features/home/Feed";
 import { Hero } from "@/features/home/Hero";
 import { LikesPreview } from "@/features/home/LikesPreview";
@@ -26,7 +27,8 @@ export function HomePage({
   me: Me;
   onOpenLibrary: (section: SectionId) => void;
 }) {
-  const parts = useT().home.parts;
+  const t = useT();
+  const parts = t.home.parts;
   // Each name's form is the Russian word's, for «… не загрузилась»; English has none.
   return (
     <>
@@ -56,6 +58,9 @@ export function HomePage({
       <div className="px-14 pt-2 pb-14 phone:px-4 phone:pb-10">
         <Part name={{ name: parts.shelves, form: "pl" }} frames={<ShelvesSkeleton />}>
           <SoundCloudShelves />
+        </Part>
+        <Part name={{ name: t.genres.title, form: "pl" }} frames={null}>
+          <GenreShelf />
         </Part>
         <Part name={{ name: parts.feed, form: "f" }} frames={<RowsSkeleton count={8} />}>
           <Feed />

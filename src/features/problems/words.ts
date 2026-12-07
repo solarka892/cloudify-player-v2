@@ -138,6 +138,7 @@ export function partOf(key: QueryKey): Part | null {
         return { name: names.results, form: "pl" };
     }
   }
+  if (head === "genre") return { name: names.genreTracks, form: "pl" };
   if (head === "diary") return { name: names.diary, form: "m" };
   if (head === "inbox") {
     switch (second) {

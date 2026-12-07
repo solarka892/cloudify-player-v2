@@ -1,10 +1,19 @@
-import { useRef } from "react";
-import type { Comment } from "@/api/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
+import { isLocal } from "@/api/localFiles";
+import type { Comment, Me, Track } from "@/api/types";
 import { useOpener } from "@/features/library/nav";
 import { StageNote } from "@/features/library/Stage";
 import { SectionTitle } from "@/features/library/views/actions";
 import { Held } from "@/features/problems/Held";
 import { useLoadMore } from "@/features/search/useLoadMore";
+import { CommentField } from "@/features/track/CommentField";
+import {
+  canDelete,
+  removeComment,
+  useCommentEdits,
+  useShownComments,
+} from "@/features/track/commentEdits";
 import { useTrackComments } from "@/features/track/queries";
 import { momentOf } from "@/features/track/text";
 import { useT } from "@/i18n";
@@ -24,14 +33,28 @@ function CommentsSkeleton() {
   );
 }
 
-function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: number) => void }) {
+function Row({
+  comment,
+  onPlayFrom,
+  onDelete,
+}: {
+  comment: Comment;
+  onPlayFrom: (seconds: number) => void;
+  /** Only for a comment of your own. */
+  onDelete?: (() => void) | undefined;
+}) {
   const t = useT();
   const open = useOpener();
+  const sending = useCommentEdits((s) => s.sending.has(comment.id));
   const user = comment.user;
   const moment = momentOf(comment);
   const when = comment.createdAt ? relativeDay(comment.createdAt) : "";
   return (
-    <li className="flex gap-3.5 py-2.5">
+    <li
+      aria-busy={sending}
+      title={sending ? t.track.write.sending : undefined}
+      className={`flex gap-3.5 py-2.5 transition-opacity duration-200 ${sending ? "opacity-55" : ""}`}
+    >
       {user ? (
         <button
           type="button"
@@ -68,6 +91,16 @@ function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: 
             </button>
           )}
           {when && <span className="font-bold text-[12.5px] text-fg-faint">{when}</span>}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={t.track.removeOne}
+              className="font-bold text-[12.5px] text-fg-faint underline-offset-2 transition-colors hover:text-fg hover:underline"
+            >
+              {t.track.remove}
+            </button>
+          )}
         </div>
         <p className="mt-1 whitespace-pre-line text-[14px] text-fg-muted leading-normal [overflow-wrap:anywhere]">
           {comment.body}
@@ -77,20 +110,33 @@ function Row({ comment, onPlayFrom }: { comment: Comment; onPlayFrom: (seconds: 
   );
 }
 
-/** «Комментарии»: newest first, the next ones paged in while scrolling. */
+/**
+ * «Комментарии»: the field to write one, then the comments, newest first, the
+ * next ones paged in while scrolling. Your own carry «Удалить».
+ */
 export function Comments({
-  trackId,
-  total,
+  track,
+  me,
   onPlayFrom,
 }: {
-  trackId: number;
-  total: number | null;
+  track: Track;
+  me: Me;
   onPlayFrom: (seconds: number) => void;
 }) {
   const t = useT();
-  const query = useTrackComments(trackId);
+  const client = useQueryClient();
+  const query = useTrackComments(track.id);
   const end = useRef<HTMLDivElement>(null);
-  const comments = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const fetched = useMemo(
+    () => query.data?.pages.flatMap((page) => page.items) ?? [],
+    [query.data],
+  );
+  const comments = useShownComments(track.id, fetched);
+  // SoundCloud's count, with what was written or deleted here since.
+  const total =
+    track.commentCount != null
+      ? Math.max(0, track.commentCount + comments.length - fetched.length)
+      : null;
   useLoadMore(end, {
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
@@ -104,16 +150,26 @@ export function Comments({
         title={t.track.comments}
         count={total != null && total > 0 ? formatCount(total) : null}
       />
+      {!isLocal(track) && <CommentField track={track} me={me} />}
       {query.isError && comments.length === 0 ? (
         <Held error={query.error} frames={<CommentsSkeleton />} />
-      ) : query.isPending ? (
+      ) : query.isPending && comments.length === 0 ? (
         <CommentsSkeleton />
       ) : comments.length === 0 ? (
         <StageNote text={t.track.noComments} />
       ) : (
         <ul className="fade-in flex max-w-[860px] flex-col">
           {comments.map((comment) => (
-            <Row key={comment.id} comment={comment} onPlayFrom={onPlayFrom} />
+            <Row
+              key={comment.id}
+              comment={comment}
+              onPlayFrom={onPlayFrom}
+              onDelete={
+                canDelete(comment, me.user.id)
+                  ? () => removeComment(client, track, comment)
+                  : undefined
+              }
+            />
           ))}
         </ul>
       )}

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { TrackFilters } from "@/api/types";
 import { useCommand } from "@/features/command/store";
+import { genreKey } from "@/features/genres/catalog";
 import { type LibraryView, useLibraryNav } from "@/features/library/nav";
 import { type Category, type Opened, useSearch } from "@/features/search/store";
 import { crossFade } from "@/ui/transition";
@@ -52,6 +53,8 @@ function viewKey(view: LibraryView): string {
       return `artist:${view.user.id}`;
     case "track":
       return `track:${view.track.id}`;
+    case "genre":
+      return `genre:${genreKey(view.genre)}`;
     case "cleanup":
       return "cleanup";
   }
@@ -66,6 +69,8 @@ function openedKey(opened: Opened | null): string {
       return `playlist:${opened.playlist.id}`;
     case "track":
       return `track:${opened.track.id}`;
+    case "genre":
+      return `genre:${genreKey(opened.genre)}`;
   }
 }
 

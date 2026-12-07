@@ -8,7 +8,8 @@
 //! the city their time zone is named after.
 //!
 //! «Подборка» reads it through [`Diary::taste`]: every closed play as plain
-//! numbers, and the tracks it can offer back.
+//! numbers, and the tracks it can offer back. «Статистика» on the diary's
+//! page reads [`Diary::stats`]: counts for a week, month, year or all of it.
 //!
 //! Start with [`Diary`]: [`Diary::start`] when a track's sound starts,
 //! [`Diary::progress`] while it plays, [`Diary::end`] when it ends.
@@ -17,6 +18,7 @@
 
 mod error;
 mod setting;
+mod stats;
 mod store;
 mod sun;
 mod taste;
@@ -26,6 +28,7 @@ pub use error::{Error, Result};
 pub use setting::{
     City, Now, PartOfDay, Place, PlaceFrom, PlayExtra, Season, Setting, Weekday, ZoneCity,
 };
+pub use stats::{Endings, Period, SourceShare, Stats, Streak, TopArtist, TopTrack, Totals};
 pub use store::{
     DaySummary, Diary, Heard, MAX_PAGE, NewPlay, Outcome, Page, Play, Settings, Source, SourceKind,
 };

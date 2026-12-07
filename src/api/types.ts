@@ -509,6 +509,41 @@ export interface DiaryTaste {
   artists: { id: number; name: string }[];
 }
 
+/** The stretch «Статистика» is about: from Monday, from the 1st, from 1 January, or all kept. */
+export type StatsPeriod = "week" | "month" | "year" | "all";
+
+/** «Статистика» for one stretch, counted in Rust from the diary. Mirrors `diary::Stats`. */
+export interface DiaryStats {
+  period: StatsPeriod;
+  /** The local date it starts, `2026-11-02`; `null` for all kept. */
+  from: string | null;
+  plays: number;
+  /** Sound really heard. */
+  heardMs: number;
+  /** Different tracks among the plays. */
+  tracks: number;
+  /** Days with music in the stretch. */
+  days: number;
+  /** Days the stretch has had so far, today included. */
+  spanDays: number;
+  /** Played to the end (and again); left early («не то» too); stopped or still playing. */
+  endings: { finished: number; skipped: number; other: number };
+  /** The period before, up to the same moment; `null` for all kept or a diary too young. */
+  previous: { plays: number; heardMs: number } | null;
+  /** Heard by the hour the plays started, 0–23. */
+  hours: number[];
+  /** Heard by weekday, Monday first. */
+  weekdays: number[];
+  /** Most heard first; `user` as the latest of their tracks carried it. */
+  artists: { user: User; plays: number; heardMs: number }[];
+  /** Most heard first. */
+  top: { track: Track; plays: number; heardMs: number; finished: number }[];
+  /** Most heard first. */
+  sources: { kind: PlaySource["kind"]; plays: number; heardMs: number }[];
+  /** Days in a row with music: going on now (0 when broken) and the longest. */
+  streak: { current: number; longest: number };
+}
+
 // --- saved tracks (src-tauri/src/downloads) ------------------------------------------
 
 /** A track saved on this computer. Mirrors `downloads::Saved`. */

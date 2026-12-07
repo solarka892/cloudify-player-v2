@@ -1280,3 +1280,211 @@ async fn notifications_named_only_by_id_are_filled_in() {
         ]
     );
 }
+
+#[tokio::test]
+async fn a_timed_comment_is_sent_and_read_back() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    let origin = world.web.uri();
+    Mock::given(method("POST"))
+        .and(path("/tracks/7/comments"))
+        .and(query_param("client_id", KEY_A))
+        .and(header("authorization", format!("OAuth {TOKEN}").as_str()))
+        .and(header("origin", origin.as_str()))
+        .and(header("content-type", "application/json"))
+        .and(body_json(json!({
+            "comment": { "body": "дроп на 1:23!", "timestamp": 83_000 }
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({
+            "id": 555,
+            "kind": "comment",
+            "body": "дроп на 1:23!",
+            "timestamp": 83_000,
+            "created_at": "2026-12-07T10:00:00Z",
+            "user": user(42),
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let comment = world
+        .signed_in_client()
+        .post_comment(7, "  дроп на 1:23!\n", Some(83_000))
+        .await
+        .unwrap()
+        .expect("the reply holds the comment");
+    assert_eq!(comment.id, 555);
+    assert_eq!(comment.timestamp_ms, Some(83_000));
+    assert_eq!(comment.user.map(|u| u.id), Some(42));
+}
+
+#[tokio::test]
+async fn an_untimed_comment_sends_no_timestamp_and_an_empty_reply_still_counts() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("POST"))
+        .and(path("/tracks/7/comments"))
+        .and(body_json(json!({ "comment": { "body": "класс" } })))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    let client = world.signed_in_client();
+    assert_eq!(client.post_comment(7, "класс", None).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn a_comment_refused_by_datadome_is_not_taken_for_done() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("POST"))
+        .and(path("/tracks/7/comments"))
+        .respond_with(
+            ResponseTemplate::new(403)
+                .insert_header("x-datadome", "protected")
+                .set_body_json(json!({ "url": "https://geo.captcha-delivery.com/captcha/" })),
+        )
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    let error = world
+        .signed_in_client()
+        .post_comment(7, "привет", Some(1000))
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::BotFiltered);
+}
+
+#[tokio::test]
+async fn a_blank_or_too_long_comment_is_never_sent() {
+    let world = World::new().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(201))
+        .expect(0)
+        .mount(&world.api)
+        .await;
+    let client = world.signed_in_client();
+    let blank = client.post_comment(7, " \n ", None).await.unwrap_err();
+    assert_eq!(blank.kind(), ErrorKind::InvalidInput);
+    let long = client
+        .post_comment(7, &"я".repeat(1001), None)
+        .await
+        .unwrap_err();
+    assert_eq!(long.kind(), ErrorKind::InvalidInput);
+    // Signed out, nothing is sent either.
+    let signed_out = world
+        .client()
+        .post_comment(7, "hi", None)
+        .await
+        .unwrap_err();
+    assert_eq!(signed_out.kind(), ErrorKind::SignInRequired);
+}
+
+#[tokio::test]
+async fn a_comment_is_deleted_by_its_own_id() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(method("DELETE"))
+        .and(path("/comments/555"))
+        .and(header("authorization", format!("OAuth {TOKEN}").as_str()))
+        .and(body_json(json!({})))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    world.signed_in_client().delete_comment(555).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_genres_newest_tracks_page_on_and_its_tag_stays_one_segment() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    let next_href = format!(
+        "{}/recent-tracks/drum%20&%20bass%2Fx?offset=2026-12-07T15%3A00%3A39.000Z%2Crecent-content-tracks-by-tag%2Csoundcloud%3Atracks%3A2&limit=2",
+        world.api.uri()
+    );
+    // The tag is lowercased, and its `/` is escaped rather than followed.
+    Mock::given(path("/recent-tracks/drum%20&%20bass%2Fx"))
+        .and(query_param_is_missing("offset"))
+        .and(query_param("limit", "2"))
+        .respond_with(ok_json(json!({
+            "collection": [track(1), track(2)],
+            "next_href": next_href,
+            "query_urn": "soundcloud:recent-tracks:x",
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    Mock::given(path("/recent-tracks/drum%20&%20bass%2Fx"))
+        .and(query_param(
+            "offset",
+            "2026-12-07T15:00:39.000Z,recent-content-tracks-by-tag,soundcloud:tracks:2",
+        ))
+        .respond_with(ok_json(json!({ "collection": [], "next_href": next_href })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.client();
+    let first = client
+        .recent_tracks(" Drum & Bass/x ", PageRequest::first(2))
+        .await
+        .unwrap();
+    assert_eq!(first.items.len(), 2);
+    let cursor = first.next.expect("a second page");
+    let second = client
+        .recent_tracks("ignored with a cursor", PageRequest::after(cursor))
+        .await
+        .unwrap();
+    // An empty page ends the list, whatever `next_href` says.
+    assert!(second.items.is_empty());
+    assert!(second.next.is_none());
+
+    for bad in ["  ", ".."] {
+        let error = client
+            .recent_tracks(bad, PageRequest::first(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidInput, "{bad:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_genres_popular_tracks_are_any_track_narrowed_by_genre_or_tag() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    Mock::given(path("/search/tracks"))
+        .and(query_param("q", "*"))
+        .and(query_param("filter.genre_or_tag", "r&b & soul"))
+        .and(query_param("offset", "0"))
+        .and(query_param("limit", "2"))
+        .respond_with(ok_json(json!({
+            "collection": [track(1), track(2)],
+            "total_results": 2_539_158,
+            "next_href": format!("{}/search/tracks?query_urn=x&offset=2&limit=2&q=*&filter.genre_or_tag=r%26b%20%26%20soul", world.api.uri()),
+        })))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+
+    let client = world.client();
+    let page = client
+        .tag_tracks(
+            "R&B & Soul",
+            OffsetRequest {
+                offset: 0,
+                limit: Some(2),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 2);
+    assert_eq!(page.total, Some(2_539_158));
+    assert_eq!(page.next_offset, Some(2));
+
+    let error = client
+        .tag_tracks(" ", OffsetRequest::default())
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::InvalidInput);
+}
