@@ -140,6 +140,16 @@ anonymous caller **only encrypted**: 22 of the first 50 results for
 (the list payloads carry the transcodings). Whether a session changes that
 is not known.
 
+**Seen 2026-12-07, signed in, through a VPN to the US (the library fetched
+after the VPN was up):** label releases (`MONETIZE` + `AD_SUPPORTED`, e.g.
+«Juliet», «Man On The Moon») still came as `playable = false`. By this app's rule
+that means no stream it can play; for label releases it has so far always been
+the encrypted-only case above (the raw transcodings of these four were not
+looked at). So the VPN did not change them. Of the author's 1,814 saved likes, 4
+were `BLOCK` («не в твоём регионе») and 215 `playable = false` («не играет
+здесь»). A track can also be `BLOCK` *because of* the VPN: a licence for one
+country only (a Russian band's release) closes from a US address.
+
 Resolving one into something playable is a second request:
 
 ```
