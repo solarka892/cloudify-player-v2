@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { create } from "zustand";
 
 /**
  * The element the page scrolls in (the shell's `<main>`, not the window): long
@@ -20,3 +21,10 @@ export const PageOverlay = createContext<HTMLElement | null>(null);
 export function usePageOverlay(): HTMLElement | null {
   return useContext(PageOverlay);
 }
+
+/**
+ * A page's row of actions stuck under the top bar: then that row draws one
+ * glass under both, so the bar drops its own and no seam shows where two
+ * blurs of different backgrounds would meet.
+ */
+export const useStuckRow = create<{ stuck: boolean }>()(() => ({ stuck: false }));

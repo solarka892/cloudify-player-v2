@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePageOverlay, useScrollRoot } from "@/app/scrollRoot";
+import { usePageOverlay, useScrollRoot, useStuckRow } from "@/app/scrollRoot";
 import { onEdges, onMac } from "@/features/player/hotkeys";
 import { tr, useT } from "@/i18n";
 import { stillMotion } from "@/ui/motion";
@@ -193,6 +193,10 @@ export interface Loading {
  * top bar, grown the same frosted backing, so play, shuffle and the filter are
  * never more than a glance away in a list of thousands.
  */
+/** The stuck row's glass, drawn from the window's top edge down to the row's bottom. */
+const glass =
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-[68px] before:bottom-0 before:-z-10 before:bg-ground/80 before:backdrop-blur-xl phone:before:-top-[var(--phone-top)]";
+
 export function StageActions({
   children,
   jump = true,
@@ -228,14 +232,21 @@ export function StageActions({
     return () => watch.disconnect();
   }, [scroller]);
 
+  // While stuck, this row's glass is the top bar's too.
+  useEffect(() => {
+    useStuckRow.setState({ stuck });
+    return () => useStuckRow.setState({ stuck: false });
+  }, [stuck]);
+
   return (
     <>
       <div ref={sentinel} aria-hidden="true" className="h-px" />
+      {/* Stuck, the glass reaches up under the top bar: one blur for both, no seam between. */}
       {/* On a phone the row runs edge to edge and, when its buttons need more than the width,
           scrolls sideways under the finger rather than wrapping into a taller header. */}
       <div
         ref={row}
-        className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 phone:top-[var(--phone-top)] phone:-mx-4 phone:gap-2 phone:overflow-x-auto phone:px-4 phone:scrollbar-none phone:[&>button]:shrink-0 ${stuck ? "bg-ground/80 backdrop-blur-xl" : ""} ${className}`}
+        className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 phone:top-[var(--phone-top)] phone:-mx-4 phone:gap-2 phone:overflow-x-auto phone:px-4 phone:scrollbar-none phone:[&>button]:shrink-0 ${stuck ? glass : ""} ${className}`}
       >
         {children}
       </div>

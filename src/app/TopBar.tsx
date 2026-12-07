@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
+import { useStuckRow } from "@/app/scrollRoot";
 import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { SETTINGS_KEYS } from "@/features/player/hotkeys";
@@ -233,6 +234,8 @@ export function TopBar({
   scrolled: boolean;
 }) {
   const t = useT();
+  // A stuck row of actions under the bar draws the glass for both.
+  const rowStuck = useStuckRow((s) => s.stuck);
   return (
     // A narrow window tightens the bar's spacing, so the inbox rounds keep their room. On a
     // phone the bar is compact and sits under the status bar: the mark, the search round and
@@ -242,7 +245,7 @@ export function TopBar({
       data-top-bar
       className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 phone:h-[var(--phone-top)] phone:gap-2 phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${
         roomForTrafficLights ? "pl-[94px]" : "pl-7"
-      } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
+      } ${scrolled && !rowStuck ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
       <Logo onHome={() => onTab("home")} label={t.shell.tabs.home} />
       <BackForward />
@@ -256,7 +259,7 @@ export function TopBar({
             type="button"
             onClick={() => onTab(id)}
             aria-current={id === tab ? "page" : undefined}
-            className="h-[38px] rounded-[19px] px-4 font-bold text-[15px] text-fg-muted transition-colors duration-150 hover:text-fg aria-[current=page]:bg-tint/10 aria-[current=page]:text-fg"
+            className="h-[38px] shrink-0 whitespace-nowrap rounded-[19px] px-4 font-bold text-[15px] text-fg-muted transition-colors duration-150 hover:text-fg aria-[current=page]:bg-tint/10 aria-[current=page]:text-fg"
           >
             {t.shell.tabs[id]}
           </button>
