@@ -60,3 +60,28 @@ export function lineAt(lines: readonly Line[], seconds: number): number {
 export function plainLines(text: string): string[] {
   return text.split(/\r?\n/).map((line) => line.trim());
 }
+
+/** An upload this close in length (seconds) to the timed song is the same recording. */
+export const CLOSE_SECONDS = 4;
+/** The slowest and the fastest version the lines can still be stretched to. */
+const FIT_FROM = 0.5;
+const FIT_TO = 2;
+
+/**
+ * How much longer (1.25) or shorter (0.8) this upload is than the song the
+ * lines were timed for — a «slowed» or «sped up» version. `null` when it is
+ * about the same length (nothing to stretch) or so far apart that stretching
+ * would be a guess.
+ */
+export function fitRatio(songSeconds: number, trackSeconds: number): number | null {
+  if (!(songSeconds > 0) || !(trackSeconds > 0)) return null;
+  if (Math.abs(songSeconds - trackSeconds) <= CLOSE_SECONDS) return null;
+  const ratio = trackSeconds / songSeconds;
+  return ratio >= FIT_FROM && ratio <= FIT_TO ? ratio : null;
+}
+
+/** The lines stretched by `ratio` and moved by `shift` seconds, never before the start. */
+export function fitLines(lines: readonly Line[], ratio: number, shift: number): Line[] {
+  if (ratio === 1 && shift === 0) return [...lines];
+  return lines.map((line) => ({ at: Math.max(0, line.at * ratio + shift), text: line.text }));
+}

@@ -3,6 +3,9 @@
 //! track's real name (see the frontend's `features/names`), first exactly
 //! (artist, title and length), then by search, keeping a match only when
 //! its length is close: a different version's lyrics would be out of time.
+//! Failing that, the same song at another length (a «slowed» or «sped up»
+//! upload) is returned too, with its own length, so the window can stretch
+//! the lines to fit.
 //!
 //! Only the artist's and the song's names and the length are sent, and the
 //! app introduces itself without anything about the person using it.
@@ -19,6 +22,8 @@ const USER_AGENT: &str = "Cloudify (desktop music player)";
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// A found song this much longer or shorter is another version.
 const CLOSE_SECONDS: f64 = 4.0;
+/// The slowest and the fastest version of a song the lines can still be stretched to.
+const FIT_RATIOS: std::ops::RangeInclusive<f64> = 0.5..=2.0;
 
 /// Lyrics as LRCLIB has them. Mirrored by `Lyrics` in `src/api/lyrics.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -126,6 +131,7 @@ impl Client {
                 return Ok(Some(lyrics));
             }
         }
+        let mut other_length: Option<Lyrics> = None;
         for query in [
             vec![("artist_name", artist), ("track_name", title)],
             vec![("q", &*format!("{artist} {title}"))],
@@ -135,11 +141,20 @@ impl Client {
             };
             let found: Vec<Found> =
                 serde_json::from_str(&text).map_err(|error| Error::Decode(error.to_string()))?;
-            if let Some(lyrics) = closest(found, seconds) {
+            let found: Vec<Lyrics> = found.into_iter().filter_map(Found::into_lyrics).collect();
+            if let Some(lyrics) = closest(&found, seconds) {
                 return Ok(Some(lyrics));
             }
+            if let Some(lyrics) = stretchable(&found, artist, title, seconds) {
+                let better = other_length
+                    .as_ref()
+                    .is_none_or(|kept| fit_rank(&lyrics, seconds) < fit_rank(kept, seconds));
+                if better {
+                    other_length = Some(lyrics);
+                }
+            }
         }
-        Ok(None)
+        Ok(other_length)
     }
 
     /// The body, or `None` for a 404.
@@ -170,20 +185,54 @@ impl Client {
 
 /// Of the search results about as long as the track, the best: synced lyrics
 /// before plain ones, then the closest length.
-fn closest(found: Vec<Found>, seconds: f64) -> Option<Lyrics> {
+fn closest(found: &[Lyrics], seconds: f64) -> Option<Lyrics> {
     found
-        .into_iter()
-        .filter_map(Found::into_lyrics)
+        .iter()
         .filter(|lyrics| (lyrics.duration - seconds).abs() <= CLOSE_SECONDS)
-        .min_by(|a, b| {
-            let rank = |lyrics: &Lyrics| {
-                (
-                    lyrics.synced.is_none(),
-                    ((lyrics.duration - seconds).abs() * 1000.0) as i64,
-                )
-            };
-            rank(a).cmp(&rank(b))
+        .min_by_key(|lyrics| {
+            (
+                lyrics.synced.is_none(),
+                ((lyrics.duration - seconds).abs() * 1000.0) as i64,
+            )
         })
+        .cloned()
+}
+
+/// Lower is better: synced before plain, then the length nearest the track's.
+fn fit_rank(lyrics: &Lyrics, seconds: f64) -> (bool, i64) {
+    let ratio = if lyrics.duration > 0.0 {
+        seconds / lyrics.duration
+    } else {
+        1.0
+    };
+    (
+        lyrics.synced.is_none(),
+        (ratio.ln().abs() * 1_000_000.0) as i64,
+    )
+}
+
+/// Letters and digits only, lower case: «Вязки (Slowed)» and «вязки slowed» meet.
+fn plain_name(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// Of the results of the same song (names alike) at a length the lines can be
+/// stretched to, the best: the version a «slowed» or «sped up» upload is made from.
+fn stretchable(found: &[Lyrics], artist: &str, title: &str, seconds: f64) -> Option<Lyrics> {
+    let (artist, title) = (plain_name(artist), plain_name(title));
+    let alike =
+        |a: &str, b: &str| !a.is_empty() && !b.is_empty() && (a.contains(b) || b.contains(a));
+    found
+        .iter()
+        .filter(|lyrics| lyrics.duration > 0.0 && FIT_RATIOS.contains(&(seconds / lyrics.duration)))
+        .filter(|lyrics| {
+            alike(&plain_name(&lyrics.artist), &artist) && alike(&plain_name(&lyrics.title), &title)
+        })
+        .min_by_key(|lyrics| fit_rank(lyrics, seconds))
+        .cloned()
 }
 
 #[cfg(test)]
@@ -255,17 +304,39 @@ mod tests {
             .await;
         Mock::given(method("GET"))
             .and(path("/api/search"))
-            .respond_with(
-                ResponseTemplate::new(200).set_body_json(serde_json::json!([found(
-                    "Вязки",
-                    200.0,
-                    true
-                )])),
-            )
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                found("Вязки", 100.0, true),
+                found("Другая песня", 200.0, true),
+            ])))
             .mount(&server)
             .await;
         let client = Client::with_base(&server.uri()).unwrap();
         assert_eq!(client.find("Баста", "Вязки", 329.0).await.unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn the_same_song_at_another_length_comes_back_to_be_stretched() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/api/get"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/api/search"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                found("Вязки", 200.0, true),
+                found("Вязки", 330.0, false),
+                found("Вязки", 340.0, true),
+                found("Другая песня", 250.0, true),
+            ])))
+            .mount(&server)
+            .await;
+        let client = Client::with_base(&server.uri()).unwrap();
+        // A slowed upload of 410 s: the 340 s timed lines, to be stretched by the window.
+        let lyrics = client.find("Баста", "Вязки", 410.0).await.unwrap().unwrap();
+        assert!(lyrics.synced.is_some());
+        assert!((lyrics.duration - 340.0).abs() < 1e-9);
     }
 
     #[tokio::test]

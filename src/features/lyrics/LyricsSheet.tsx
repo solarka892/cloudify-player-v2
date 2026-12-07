@@ -4,11 +4,12 @@ import { ApiError } from "@/api/invoke";
 import type { Track } from "@/api/types";
 import { ByEar } from "@/features/ai/ByEar";
 import { lineAt } from "@/features/lyrics/lrc";
+import { STEP, useLyricsShift } from "@/features/lyrics/shift";
 import { type LyricsView, useLyrics } from "@/features/lyrics/useLyrics";
 import { useShownName } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
-import { useT } from "@/i18n";
+import { locale, useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
 import { stillMotion } from "@/ui/motion";
 import { Presence } from "@/ui/presence";
@@ -96,7 +97,10 @@ function Sheet({ track }: { track: Track | null }) {
           none={{ title: t.lyrics.none, text: t.lyrics.noneHint(view.asked) }}
         />
       ) : (
-        <Body view={view} />
+        <>
+          {view.kind === "synced" && <FitBar view={view} />}
+          <Body view={view} />
+        </>
       )}
     </section>
   );
@@ -107,7 +111,9 @@ function Heading({ track, view }: { track: Track; view: LyricsView }) {
   const name = useShownName(track);
   const kind =
     view.kind === "synced"
-      ? t.lyrics.synced
+      ? view.stretched
+        ? t.lyrics.stretched(number(view.stretched))
+        : t.lyrics.synced
       : view.kind === "plain"
         ? view.offTime
           ? t.lyrics.plainOffTime
@@ -118,6 +124,70 @@ function Heading({ track, view }: { track: Track; view: LyricsView }) {
       {name.artist} — {name.title}
       {kind ? ` · ${kind}` : ""}
     </p>
+  );
+}
+
+const number = (value: number) =>
+  new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(value);
+
+/**
+ * «Не в такт?»: the lines can be moved by hand, half a second at a time. A
+ * «slowed» upload is rarely wrong in just one way, and what is set is kept for
+ * the track.
+ */
+export function FitBar({
+  view,
+  compact = false,
+}: {
+  view: Extract<LyricsView, { kind: "synced" }>;
+  /** The full-screen player's size: smaller, with no side inset. */
+  compact?: boolean;
+}) {
+  const t = useT();
+  const nudge = useLyricsShift((s) => s.nudge);
+  const reset = useLyricsShift((s) => s.reset);
+  const id = view.trackId;
+  const signed = new Intl.NumberFormat(locale(), {
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  }).format(view.shift);
+  const button =
+    "rounded-full px-3 py-1 font-bold text-[12.5px] text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg";
+  return (
+    <div className={`flex flex-wrap items-center gap-1 ${compact ? "pb-2" : "px-4 pb-1"}`}>
+      <span className="mr-1 px-1 font-bold text-[12.5px] text-fg-faint">{t.lyrics.offBeat}</span>
+      <button
+        type="button"
+        onClick={() => nudge(id, -STEP)}
+        title={t.lyrics.earlierHint}
+        className={button}
+      >
+        {t.lyrics.earlier}
+      </button>
+      <button
+        type="button"
+        onClick={() => nudge(id, STEP)}
+        title={t.lyrics.laterHint}
+        className={button}
+      >
+        {t.lyrics.later}
+      </button>
+      {view.shift !== 0 && (
+        <>
+          <span className="px-1 font-bold text-[12.5px] text-fg tabular-nums">
+            {t.lyrics.shifted(signed)}
+          </span>
+          <button
+            type="button"
+            onClick={() => reset(id)}
+            title={t.lyrics.unshiftHint}
+            className={button}
+          >
+            {t.lyrics.unshift}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

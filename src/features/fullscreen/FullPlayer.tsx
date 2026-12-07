@@ -26,7 +26,7 @@ import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/se
 import { Visualizer } from "@/features/fullscreen/Visualizer";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
-import { Body as LyricsBody, Source, Synced } from "@/features/lyrics/LyricsSheet";
+import { FitBar, Body as LyricsBody, Source, Synced } from "@/features/lyrics/LyricsSheet";
 import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
@@ -404,6 +404,7 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
     case "synced":
       return (
         <div className="flex h-full min-h-0 flex-col">
+          <FitBar view={view} compact />
           <Synced lines={view.lines} big />
         </div>
       );

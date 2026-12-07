@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineAt, parseLrc, plainLines } from "@/features/lyrics/lrc";
+import { fitLines, fitRatio, lineAt, parseLrc, plainLines } from "@/features/lyrics/lrc";
 
 describe("lyrics in time", () => {
   it("reads stamps, keeps pauses and sorts a chorus sung twice", () => {
@@ -31,5 +31,32 @@ describe("lyrics in time", () => {
 
   it("splits plain lyrics", () => {
     expect(plainLines("раз\r\n два \n")).toEqual(["раз", "два", ""]);
+  });
+});
+
+describe("lyrics of another version", () => {
+  it("stretches only an upload of another length, and only so far", () => {
+    expect(fitRatio(300, 302)).toBeNull();
+    expect(fitRatio(300, 375)).toBeCloseTo(1.25);
+    expect(fitRatio(300, 240)).toBeCloseTo(0.8);
+    expect(fitRatio(300, 100)).toBeNull();
+    expect(fitRatio(300, 900)).toBeNull();
+    expect(fitRatio(0, 300)).toBeNull();
+  });
+
+  it("stretches the lines and moves them, never before the start", () => {
+    const lines = [
+      { at: 0, text: "a" },
+      { at: 10, text: "b" },
+    ];
+    expect(fitLines(lines, 1.25, 0)).toEqual([
+      { at: 0, text: "a" },
+      { at: 12.5, text: "b" },
+    ]);
+    expect(fitLines(lines, 1, -2)).toEqual([
+      { at: 0, text: "a" },
+      { at: 8, text: "b" },
+    ]);
+    expect(fitLines(lines, 1, 0)).toEqual(lines);
   });
 });

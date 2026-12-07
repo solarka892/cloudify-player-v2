@@ -11,6 +11,8 @@ export const lyrics = area({
     nothingHint: "Включи песню — её текст появится здесь.",
     /** How the words are shown, after the song's name. */
     synced: "в такт песне",
+    /** After the song's name, when the timed lines were stretched to this upload; `ratio` is «1,25». */
+    stretched: (ratio: string) => `подогнано под эту версию (×${ratio})`,
     plainOffTime: "без подсветки: эта версия другой длины",
     plainOnly: "без подсветки: LRCLIB знает только слова",
     none: "Текста нет",
@@ -25,6 +27,16 @@ export const lyrics = area({
     retryLater: (why: string) => `${why} Текст поищется снова, когда откроешь его в следующий раз.`,
     source: "Текст — LRCLIB, открытая база текстов",
     playFrom: "Слушать отсюда",
+    /** The nudge under the heading: lines come too late or too early. */
+    offBeat: "Не в такт?",
+    earlier: "Раньше",
+    earlierHint: "Строки раньше на полсекунды",
+    later: "Позже",
+    laterHint: "Строки позже на полсекунды",
+    /** `seconds` is signed, «+1,5». */
+    shifted: (seconds: string) => `${seconds} с`,
+    unshift: "Как было",
+    unshiftHint: "Вернуть строки на место",
   },
   en: {
     name: "Lyrics",
@@ -32,6 +44,7 @@ export const lyrics = area({
     closeHint: "Close (L)",
     nothingHint: "Play a song, and its lyrics will show up here.",
     synced: "in time with the song",
+    stretched: (ratio: string) => `fitted to this version (×${ratio})`,
     plainOffTime: "no highlighting: this version is a different length",
     plainOnly: "no highlighting: LRCLIB only has the words",
     none: "No lyrics",
@@ -45,5 +58,13 @@ export const lyrics = area({
       `${why} The lyrics will be looked up again the next time you open them.`,
     source: "Lyrics from LRCLIB, an open lyrics database",
     playFrom: "Play from here",
+    offBeat: "Out of time?",
+    earlier: "Earlier",
+    earlierHint: "Lines half a second earlier",
+    later: "Later",
+    laterHint: "Lines half a second later",
+    shifted: (seconds: string) => `${seconds} s`,
+    unshift: "As it was",
+    unshiftHint: "Put the lines back",
   },
 });
