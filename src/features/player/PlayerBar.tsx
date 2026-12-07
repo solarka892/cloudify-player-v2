@@ -1,4 +1,5 @@
 import {
+  Ellipsis,
   Heart,
   ListMusic,
   LoaderCircle,
@@ -19,7 +20,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
 import { ArtistName } from "@/features/names/ArtistName";
@@ -37,6 +38,7 @@ import { whyLine } from "@/features/selection/why";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds } from "@/ui/format";
+import { Panel, panelOption } from "@/ui/Panel";
 
 const iconButton =
   "relative grid size-8 place-content-center rounded-full text-fg-muted transition-colors duration-150 hover:text-fg disabled:cursor-default disabled:opacity-40 disabled:hover:text-fg-muted";
@@ -53,8 +55,6 @@ export function PlayerBar() {
   const buffering = usePlayer((s) => s.buffering);
   const position = usePlayer((s) => s.position);
   const duration = usePlayer((s) => s.duration);
-  const volume = usePlayer((s) => s.volume);
-  const muted = usePlayer((s) => s.muted);
   const notice = usePlayer((s) => s.notice);
   const noticeAction = usePlayer((s) => s.noticeAction);
   const noticeShort = usePlayer((s) => s.noticeShort);
@@ -62,18 +62,13 @@ export function PlayerBar() {
   const shuffled = usePlayer((s) => s.original !== null);
   const repeat = usePlayer((s) => s.repeat);
   const endless = usePlayer((s) => Boolean(s.options.refill));
-  const queueOpen = usePanels((s) => s.queue);
-  const deskOpen = usePanels((s) => s.desk);
-  const soundOpen = usePanels((s) => s.sound);
-  const lyricsOpen = usePanels((s) => s.lyrics);
   const fromSelection = source?.kind === "selection";
   const pick = usePickOf(fromSelection ? (track?.id ?? null) : null);
   // «Больше такого» already pressed on this track: the round stays lit, like a mode that is on.
   const asked = useSelectionSession((s) =>
     track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
   );
-  const { toggle, next, previous, seek, setVolume, toggleMute, toggleShuffle, cycleRepeat, say } =
-    usePlayer.getState();
+  const { toggle, next, previous, seek, toggleShuffle, cycleRepeat, say } = usePlayer.getState();
   // After a restart: where the track picked up, pinned over the waveform for a few seconds.
   const pickedUp = useResume((s) => s.hint);
   const mark = useMemo(
@@ -98,8 +93,6 @@ export function PlayerBar() {
     return () => clearTimeout(timer);
   }, [notice, say]);
 
-  const shownVolume = muted ? 0 : volume;
-  const VolumeIcon = shownVolume === 0 ? VolumeX : shownVolume < 0.5 ? Volume1 : Volume2;
   // While the selection plays, a third line says why this track; where it came from is in it.
   const why = pick ? whyLine(pick.facts, Date.now()) : "";
   const fromLabel = why ? "" : from(t, source);
@@ -325,8 +318,7 @@ export function PlayerBar() {
         </div>
       </div>
 
-      {/* In a narrow window the waveform keeps its room: the gaps tighten, and the lyrics
-          button that does not work yet steps out while the selection's presses are here. */}
+      {/* In a narrow window the waveform keeps its room: the gaps tighten. */}
       <div className="flex items-center justify-end gap-2.5 max-[1100px]:gap-1.5 phone:hidden">
         {fromSelection && track && (
           <>
@@ -369,65 +361,125 @@ export function PlayerBar() {
             aria-hidden="true"
           />
         </button>
-        <button
-          type="button"
-          data-lyrics-toggle
-          disabled={!track}
-          onClick={() => usePanels.getState().showLyrics()}
-          aria-expanded={lyricsOpen}
-          aria-controls="lyrics-sheet"
-          aria-label={t.player.bar.lyrics}
-          title={`${t.player.bar.lyrics} (L)`}
-          className={`${iconButton} ${lyricsOpen ? "bg-tint/10 text-fg" : ""} ${fromSelection ? "max-[1100px]:hidden" : ""}`}
-        >
-          <MicVocal className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          data-sound-toggle
-          onClick={() => usePanels.getState().showSound()}
-          aria-expanded={soundOpen}
-          aria-controls="sound-desk"
-          aria-label={t.player.bar.sound}
-          title={`${t.player.bar.soundHint} (E)`}
-          className={`${iconButton} ${soundOpen ? "bg-tint/10 text-fg" : ""}`}
-        >
-          <SlidersVertical className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          data-desk-toggle
-          onClick={() => usePanels.getState().showDesk()}
-          aria-expanded={deskOpen}
-          aria-controls="selection-desk"
-          aria-label={t.player.bar.tuneMix}
-          title={t.player.bar.tuneMix}
-          className={`${iconButton} ${deskOpen ? "bg-tint/10 text-fg" : ""}`}
-        >
-          <SlidersHorizontal className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => usePanels.getState().showQueue()}
-          aria-expanded={queueOpen}
-          aria-controls="queue-sheet"
-          aria-label={t.player.bar.queue}
-          title={`${t.player.bar.queue} (Q)`}
-          className={`${iconButton} ${queueOpen ? "bg-tint/10 text-fg" : ""}`}
-        >
-          <ListMusic className="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={toggleMute}
-          aria-label={muted ? t.player.bar.unmute : t.player.bar.mute}
-          title={`${muted ? t.player.bar.unmute : t.player.bar.mute} (M)`}
-          className={iconButton}
-        >
-          <VolumeIcon className="size-5" aria-hidden="true" />
-        </button>
-        <VolumeSlider value={shownVolume} onChange={setVolume} />
+        <MoreMenu hasTrack={track !== null} />
       </div>
     </footer>
+  );
+}
+
+/**
+ * The bar's rarer controls behind one round: the lyrics, the sound desk, the
+ * mix's desk, the queue and the volume. Their keys (L, E, Q, M) still work
+ * without it.
+ */
+function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
+  const t = useT();
+  const words = t.player.bar;
+  const button = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const panels = usePanels();
+  const volume = usePlayer((s) => s.volume);
+  const muted = usePlayer((s) => s.muted);
+  const { setVolume, toggleMute } = usePlayer.getState();
+  const shownVolume = muted ? 0 : volume;
+  const VolumeIcon = shownVolume === 0 ? VolumeX : shownVolume < 0.5 ? Volume1 : Volume2;
+  const anyOpen = panels.queue || panels.desk || panels.sound || panels.lyrics;
+
+  const rows = [
+    {
+      icon: MicVocal,
+      label: words.lyrics,
+      key: "L",
+      on: panels.lyrics,
+      show: panels.showLyrics,
+      needsTrack: true,
+    },
+    {
+      icon: SlidersVertical,
+      label: words.sound,
+      key: "E",
+      on: panels.sound,
+      show: panels.showSound,
+      needsTrack: false,
+    },
+    {
+      icon: SlidersHorizontal,
+      label: words.tuneMix,
+      key: "",
+      on: panels.desk,
+      show: panels.showDesk,
+      needsTrack: false,
+    },
+    {
+      icon: ListMusic,
+      label: words.queue,
+      key: "Q",
+      on: panels.queue,
+      show: panels.showQueue,
+      needsTrack: false,
+    },
+  ];
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen((was) => !was)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={words.moreControls}
+        title={words.moreControls}
+        className={`${iconButton} ${open || anyOpen ? "bg-tint/10 text-fg" : ""}`}
+      >
+        <Ellipsis className="size-5" aria-hidden="true" />
+      </button>
+      {open && button.current && (
+        <Panel
+          anchor={button.current}
+          label={words.moreControls}
+          onClose={() => setOpen(false)}
+          width={260}
+        >
+          {/* Counts as the bar, so an open sheet or desk does not close itself on a press here. */}
+          <div data-player-bar className="flex flex-col">
+            {rows.map((row) => (
+              <button
+                key={row.label}
+                type="button"
+                disabled={row.needsTrack && !hasTrack}
+                aria-pressed={row.on}
+                onClick={() => {
+                  row.show(!row.on);
+                  setOpen(false);
+                }}
+                className={`${panelOption} disabled:opacity-40 disabled:hover:bg-transparent ${row.on ? "bg-tint/10 text-fg" : ""}`}
+              >
+                <row.icon className="size-[18px] shrink-0" aria-hidden="true" />
+                <span className="flex-1 truncate">{row.label}</span>
+                {row.key && (
+                  <kbd className="font-bold font-sans text-[12px] text-fg-faint">{row.key}</kbd>
+                )}
+              </button>
+            ))}
+            <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-tint/[0.08]" />
+            <div className="flex h-10 items-center gap-2.5 px-1.5">
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={muted ? words.unmute : words.mute}
+                title={`${muted ? words.unmute : words.mute} (M)`}
+                className={iconButton}
+              >
+                <VolumeIcon className="size-[18px]" aria-hidden="true" />
+              </button>
+              <div className="flex-1 pr-2.5">
+                <VolumeSlider value={shownVolume} onChange={setVolume} />
+              </div>
+            </div>
+          </div>
+        </Panel>
+      )}
+    </>
   );
 }

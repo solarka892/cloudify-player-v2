@@ -1,7 +1,6 @@
 import { Pause, Play, SkipForward, SlidersHorizontal, ThumbsDown } from "lucide-react";
 import { ApiError } from "@/api/invoke";
 import type { Me } from "@/api/types";
-import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { usePanels } from "@/features/player/panels";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -13,7 +12,6 @@ import { type Learning, useSelection } from "@/features/selection/useSelection";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
 import { useT, type Words } from "@/i18n";
-import { Artwork } from "@/ui/Artwork";
 import { Ribbon } from "@/ui/Ribbon";
 
 type HeroWords = Words["home"]["hero"];
@@ -43,7 +41,7 @@ function usualLine(words: HeroWords, learning: Learning, plays: number): string 
   }
 }
 
-/** «Подборка»: the endless selection, its light, its moods, and the cover that plays. */
+/** «Подборка»: the endless selection, its light and its moods. */
 export function Hero({ me }: { me: Me }) {
   const t = useT();
   const words = t.home.hero;
@@ -119,9 +117,8 @@ export function Hero({ me }: { me: Me }) {
         className="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-ground"
       />
       {/* On a phone it stacks: the word, its line, the actions (the pill across the width, the
-          rounds under it), the moods in one row that scrolls sideways, then what would play as
-          a small cover with its name. */}
-      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-8">
+          rounds under it), then the moods in one row that scrolls sideways. */}
+      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-8">
         <div className="@container min-w-0">
           <h1
             id="selection-title"
@@ -209,41 +206,6 @@ export function Hero({ me }: { me: Me }) {
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
         </div>
-        <figure className="-mt-1 -mb-[30px] w-[clamp(220px,21vw,300px)] min-w-0 phone:mt-6 phone:mb-0 phone:flex phone:w-full phone:items-center phone:gap-3.5">
-          {shown ? (
-            <Artwork
-              url={shown.artworkUrl}
-              size={500}
-              eager
-              className="aspect-square w-full rounded-[26px] shadow-[0_30px_60px_-24px_var(--color-shadow)] phone:w-16 phone:shrink-0 phone:rounded-[14px]"
-            />
-          ) : (
-            <div className="aspect-square w-full rounded-[26px] bg-panel/70 phone:w-16 phone:shrink-0 phone:rounded-[14px]" />
-          )}
-          <figcaption
-            key={shown?.id ?? "none"}
-            className="text-in mt-4 min-h-[44px] phone:mt-0 phone:min-w-0 phone:flex-1"
-          >
-            {shown && (
-              <Shown track={shown}>
-                {(name) => (
-                  <>
-                    <b className="block truncate font-bold text-[19px] leading-tight phone:text-[16px]">
-                      {name.title}
-                    </b>
-                    {shown.user && (
-                      <ArtistName
-                        track={shown}
-                        name={name}
-                        className="block max-w-full truncate rounded text-left font-bold text-fg-muted transition-colors duration-150 hover:text-fg"
-                      />
-                    )}
-                  </>
-                )}
-              </Shown>
-            )}
-          </figcaption>
-        </figure>
       </div>
     </section>
   );

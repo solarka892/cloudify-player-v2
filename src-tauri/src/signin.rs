@@ -42,10 +42,11 @@ pub fn open(app: &AppHandle, title: &str) -> CommandResult<()> {
         return Err(CommandError::App("sign-in is already open".into()));
     }
     let page = Url::parse(SIGN_IN_PAGE).map_err(|error| CommandError::App(error.to_string()))?;
+    let (width, height) = window_size(app);
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(page))
         .title(title)
-        .inner_size(480.0, 760.0)
-        .min_inner_size(380.0, 560.0)
+        .inner_size(width, height)
+        .min_inner_size(420.0, 560.0)
         .center()
         .incognito(true);
     #[cfg(target_os = "macos")]
@@ -54,6 +55,27 @@ pub fn open(app: &AppHandle, title: &str) -> CommandResult<()> {
         .build()
         .map(drop)
         .map_err(|error| CommandError::App(format!("the sign-in window did not open: {error}")))
+}
+
+/// SoundCloud's sign-in page is laid out for a desktop browser: narrower than
+/// about a thousand points it gets cut off and scrolls sideways. So the window
+/// is that wide, unless the screen is smaller.
+#[cfg(desktop)]
+fn window_size(app: &AppHandle) -> (f64, f64) {
+    const WIDTH: f64 = 1000.0;
+    const HEIGHT: f64 = 760.0;
+    let screen = app
+        .get_webview_window("main")
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())
+        .map(|monitor| monitor.size().to_logical::<f64>(monitor.scale_factor()));
+    match screen {
+        Some(screen) => (
+            WIDTH.min(screen.width * 0.9),
+            HEIGHT.min(screen.height * 0.85),
+        ),
+        None => (WIDTH, HEIGHT),
+    }
 }
 
 /// Waits until the person has signed in (the session is checked with

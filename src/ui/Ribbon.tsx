@@ -93,6 +93,11 @@ export function Ribbon({
     let lastDraw = 0;
     let frame = 0;
     let onScreen = true;
+    const edges = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    edges.addColorStop(0, "transparent");
+    edges.addColorStop(0.16, "#000");
+    edges.addColorStop(0.84, "#000");
+    edges.addColorStop(1, "transparent");
 
     const draw = () => {
       // The glow colours cross-fade in CSS; reading them here follows the fade.
@@ -131,6 +136,12 @@ export function Ribbon({
       }
       ctx.filter = "none";
       ctx.globalAlpha = 1;
+      // The soft top and bottom edges, painted into the light itself: a CSS mask
+      // over a canvas that redraws makes WebKit repaint the window in tiles, and
+      // stale tiles showed as black stripes and squares around buttons.
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = edges;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.globalCompositeOperation = "source-over";
     };
 
@@ -185,7 +196,9 @@ export function Ribbon({
         ref={canvas}
         width={WIDTH * SCALE}
         height={HEIGHT * SCALE}
-        className="block size-full"
+        // Its own compositing layer: painted into the page's tiles, the canvas
+        // got repainted only in parts (stripes, squares around hovered buttons).
+        className="block size-full will-change-transform"
         style={canvasCanBlur ? undefined : { filter: "blur(10px)" }}
       />
     </div>
