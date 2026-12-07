@@ -1,7 +1,8 @@
-import type { CoverEdit, LocalEdit, LocalInfo } from "@/api/localFiles";
+import type { CoverEdit, LocalEdit, LocalInfo, LocalSound } from "@/api/localFiles";
+import { sameCut } from "@/features/sound/cut";
 
-/** The edit panel's fields as typed, before «Сохранить». */
-export type Draft = LocalEdit;
+/** The edit panel's fields as typed, before «Сохранить»; the sound always goes with them. */
+export type Draft = LocalEdit & { sound: LocalSound };
 
 /** The panel's fields as the file is shown now; edits go into the copy's tags only where they can. */
 export function draftOf(info: LocalInfo): Draft {
@@ -13,6 +14,7 @@ export function draftOf(info: LocalInfo): Draft {
     genre: info.genre,
     cover: { kind: "keep" },
     writeTags: info.tagsWritable,
+    sound: info.sound,
   };
 }
 
@@ -28,6 +30,7 @@ const FIELDS = ["title", "artist", "album", "year", "genre"] as const;
 export function isChanged(draft: Draft, info: LocalInfo): boolean {
   return (
     draft.cover.kind !== "keep" ||
+    !sameCut(draft.sound, info.sound) ||
     FIELDS.some((field) => draft[field].trim() !== info[field].trim())
   );
 }

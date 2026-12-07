@@ -27,6 +27,8 @@ const info: LocalInfo = {
   format: "mp3",
   bytes: 1000,
   tagsWritable: true,
+  sound: { start: 0, end: null, fadeIn: 0, fadeOut: 0, gainDb: 0 },
+  seconds: 200,
 };
 
 describe("own files", () => {
@@ -72,6 +74,8 @@ describe("own files", () => {
     expect(isChanged({ ...draft, title: " Вязки " }, info)).toBe(false);
     expect(isChanged({ ...draft, artist: "Баста" }, info)).toBe(true);
     expect(isChanged({ ...draft, cover: { kind: "remove" } }, info)).toBe(true);
+    expect(isChanged({ ...draft, sound: { ...draft.sound, gainDb: -3 } }, info)).toBe(true);
+    expect(isChanged({ ...draft, cover: { kind: "data", data: "iVBO" } }, info)).toBe(true);
     expect(pictureName({ kind: "image", path: "C:\\pics\\cover.jpg" })).toBe("cover.jpg");
     expect(pictureName({ kind: "keep" })).toBe(null);
   });
