@@ -15,6 +15,8 @@ import { artistTopTracks } from "@/api/people";
 import type { LikedPlaylist, LikedTrack, Page, PlayedTrack, Playlist, Repost } from "@/api/types";
 import { useUnliked, withoutUnliked } from "@/features/library/unliked";
 import { useWholeList, type WholeList } from "@/features/library/useWholeList";
+import { useLocalLikes } from "@/features/local/likes";
+import { useLocalFiles } from "@/features/local/queries";
 
 // The signed-in user's library, cached by TanStack Query. Keys are shared, so
 // the home sections and the selection read the same requests.
@@ -63,6 +65,49 @@ export function useAllLikes(): WholeList<LikedTrack> {
   const unliked = useUnliked((s) => s.ids);
   const items = useMemo(() => withoutUnliked(list.items, unliked), [list.items, unliked]);
   return items === list.items ? list : { ...list, items };
+}
+
+/**
+ * Every like with the liked own files among them, latest like first: what
+ * «Лайки» shows and shuffles. SoundCloud never hears of an own file's heart,
+ * so its like is kept here (`useLocalLikes`) and slotted in by its time; one
+ * kept before times were kept goes by when the file was added. Everything that
+ * acts on SoundCloud's likes (cleanup, stations, the selection) keeps
+ * `useAllLikes`.
+ */
+export function useLikesWithOwn(): WholeList<LikedTrack> {
+  const likes = useAllLikes();
+  const files = useLocalFiles().data;
+  const ids = useLocalLikes((s) => s.ids);
+  const at = useLocalLikes((s) => s.at);
+  const items = useMemo(() => {
+    const own: LikedTrack[] = (files ?? [])
+      .filter((track) => ids.has(track.id))
+      .map((track) => ({ likedAt: at[track.id] ?? track.createdAt, track }))
+      .sort((x, y) => (y.likedAt ?? "").localeCompare(x.likedAt ?? ""));
+    return own.length === 0 ? likes.items : mergeByLikedAt(likes.items, own);
+  }, [likes.items, files, ids, at]);
+  return items === likes.items ? likes : { ...likes, items };
+}
+
+/** Both lists, latest like first; a like with no time goes last. Stable for equal times. */
+export function mergeByLikedAt(a: readonly LikedTrack[], b: readonly LikedTrack[]): LikedTrack[] {
+  const time = (like: LikedTrack) => (like.likedAt ? Date.parse(like.likedAt) || 0 : 0);
+  const out: LikedTrack[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    const x = a[i];
+    const y = b[j];
+    if (x && (!y || time(x) >= time(y))) {
+      out.push(x);
+      i++;
+    } else if (y) {
+      out.push(y);
+      j++;
+    }
+  }
+  return out;
 }
 
 export function useAllPlaylists(enabled = true) {

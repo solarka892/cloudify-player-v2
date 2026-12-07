@@ -4,7 +4,7 @@ import type { Me, Track, TrackOrPlaylist } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { useOpenView } from "@/features/library/nav";
 import { playInOrder, playShuffled, shuffleLikes, trackText } from "@/features/library/play";
-import { useAllLikes, useAllReposts, useRecentPlays } from "@/features/library/queries";
+import { useAllReposts, useLikesWithOwn, useRecentPlays } from "@/features/library/queries";
 import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
 import { byDate, TRACK_SORTS, useSort, useSortedTracks } from "@/features/library/sort";
@@ -20,7 +20,7 @@ import { formatCount } from "@/ui/format";
 export function LikesWallView({ me }: { me: Me }) {
   const t = useT();
   const words = t.library;
-  const likes = useAllLikes();
+  const likes = useLikesWithOwn();
   const tracks = useMemo(() => likes.items.map((like) => like.track), [likes.items]);
   const { stale } = useStaleLikes(me.user.id);
   const open = useOpenView();

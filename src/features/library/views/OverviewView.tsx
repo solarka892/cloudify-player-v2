@@ -13,6 +13,7 @@ import {
   useAllLikes,
   useAllPlaylists,
   useAllReposts,
+  useLikesWithOwn,
   useRecentPlays,
 } from "@/features/library/queries";
 import { CoverRow, RowSkeleton, Shelf, TileRow } from "@/features/library/Rows";
@@ -42,7 +43,9 @@ export function OverviewView({ me }: { me: Me }) {
   const sections = library.sections;
   const open = useOpenView();
   const counts = useSectionCounts(me);
-  const likes = useAllLikes();
+  const likes = useLikesWithOwn();
+  // Stations are SoundCloud's artist radio: own files have no artist there.
+  const scLikes = useAllLikes();
   const own = useAllPlaylists();
   const liked = useAllLikedPlaylists();
   const albums = useAllAlbums();
@@ -65,7 +68,14 @@ export function OverviewView({ me }: { me: Me }) {
   const recent = useMemo(() => plays.items.map((play) => play.track), [plays.items]);
   const saved = useSavedTracks();
   const savedTracks = useMemo(() => saved.map((one) => one.track), [saved]);
-  const stations = useMemo(() => topArtists(likeTracks, 24), [likeTracks]);
+  const stations = useMemo(
+    () =>
+      topArtists(
+        scLikes.items.map((like) => like.track),
+        24,
+      ),
+    [scLikes.items],
+  );
   // A shelf SoundCloud did not fill keeps its place, as quiet frames: nothing jumps.
   const failedPlaylists = playlists.length === 0 ? (own.error ?? liked.error) : null;
   const failedAlbums = albumList.length === 0 ? (albums.error ?? liked.error) : null;

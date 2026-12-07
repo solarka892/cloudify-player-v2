@@ -13,9 +13,9 @@ import {
   useAllAlbums,
   useAllFollowings,
   useAllLikedPlaylists,
-  useAllLikes,
   useAllPlaylists,
   useAllReposts,
+  useLikesWithOwn,
 } from "@/features/library/queries";
 import { useLocalFiles } from "@/features/local/LocalFilesView";
 import { useT } from "@/i18n";
@@ -23,7 +23,7 @@ import { formatCount } from "@/ui/format";
 
 /** How much each section holds, as each list arrives. Stations and history have no count. */
 export function useSectionCounts(me: Me): Partial<Record<SectionId, number | null>> {
-  const likes = useAllLikes();
+  const likes = useLikesWithOwn();
   const own = useAllPlaylists();
   const liked = useAllLikedPlaylists();
   const albums = useAllAlbums();
