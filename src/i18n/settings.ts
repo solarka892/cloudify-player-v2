@@ -76,7 +76,10 @@ export const settings = area({
       privacy: "Приватность",
       whereTo: "Куда ходит Cloudify",
       whereToText:
-        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты включил погоду в «Сейчас» — в Open-Meteo. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал.",
+        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты сам включил — в Open-Meteo за погодой и в iTunes, Deezer и MusicBrainz за оригиналами перезаливов. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал.",
+      catalog: "Искать оригинал перезаливов",
+      catalogHint:
+        "Для перезалива спрашивает каталоги iTunes (Apple), Deezer и MusicBrainz: настоящее имя, альбом и обложку. Уходят только название, артист и длина трека — без тебя и без твоего аккаунта. Выключено, пока не включишь.",
       signIn: "Вход",
       signInText:
         "Ключ входа лежит в защищённом хранилище системы (на Mac — в Связке ключей), а не в файлах. Выход из аккаунта его стирает.",
@@ -188,7 +191,10 @@ export const settings = area({
       privacy: "Privacy",
       whereTo: "Where Cloudify goes",
       whereToText:
-        "Only to SoundCloud, to LRCLIB for lyrics and — if you turned on the weather in “Now” — to Open-Meteo. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose.",
+        "Only to SoundCloud, to LRCLIB for lyrics and — if you turn them on yourself — to Open-Meteo for the weather and to iTunes, Deezer and MusicBrainz for the originals of re-uploads. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose.",
+      catalog: "Look up the original of re-uploads",
+      catalogHint:
+        "For a re-upload, asks the catalogs of iTunes (Apple), Deezer and MusicBrainz for the real name, album and cover. Only the title, the artist and the length go out — nothing about you or your account. Off until you turn it on.",
       signIn: "Sign-in",
       signInText:
         "The sign-in key is kept in the system's secure storage (the Keychain on a Mac), not in files. Signing out erases it.",

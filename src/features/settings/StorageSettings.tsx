@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useCatalog } from "@/features/catalog/store";
 import { KEEP } from "@/features/diary/Menus";
 import { useDiarySettings, useEraseDiary, useKeepDays } from "@/features/diary/queries";
 import { useLinkTrap } from "@/features/links/linkTrap";
@@ -15,6 +16,7 @@ export function StorageSettings() {
   const t = useT();
   const words = t.settings.storage;
   const linkTrap = useLinkTrap((s) => s.on);
+  const catalog = useCatalog((s) => s.on);
 
   return (
     <>
@@ -28,6 +30,13 @@ export function StorageSettings() {
             on={linkTrap}
             label={t.shell.linkTrap.label}
             onChange={(on) => useLinkTrap.getState().setOn(on)}
+          />
+        </SettingRow>
+        <SettingRow name={words.catalog} hint={words.catalogHint}>
+          <Switch
+            on={catalog}
+            label={words.catalog}
+            onChange={(on) => useCatalog.getState().setOn(on)}
           />
         </SettingRow>
         <SettingRow name={words.whereTo} hint={words.whereToText} />

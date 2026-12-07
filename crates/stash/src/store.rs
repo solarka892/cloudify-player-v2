@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 6;
+const SCHEMA_VERSION: i32 = 7;
 
 /// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
 const SCHEMA_V2: &str = "
@@ -51,6 +51,16 @@ CREATE INDEX locals_by_origin ON locals (origin);
 /// the file itself.
 const SCHEMA_V6: &str = "
 ALTER TABLE locals ADD COLUMN sound TEXT;
+";
+
+/// The originals of re-uploads the catalogs named, and lookups that found
+/// nothing (asked again later).
+const SCHEMA_V7: &str = "
+CREATE TABLE originals (
+    track_id INTEGER PRIMARY KEY,
+    found    TEXT,
+    asked_at INTEGER NOT NULL
+) STRICT;
 ";
 
 const SCHEMA_V1: &str = "
@@ -187,6 +197,12 @@ impl Stash {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V6)?;
             tx.pragma_update(None, "user_version", 6)?;
+            tx.commit()?;
+        }
+        if version < 7 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V7)?;
+            tx.pragma_update(None, "user_version", 7)?;
             tx.commit()?;
         }
         Ok(())
@@ -431,6 +447,44 @@ impl Stash {
     /// Forgets every lookup; returns how many there were.
     pub fn forget_lyrics(&mut self) -> Result<u64> {
         Ok(self.conn.execute("DELETE FROM lyrics", [])? as u64)
+    }
+
+    // Originals of re-uploads -----------------------------------------------
+
+    /// What a lookup found (`None` inside: nothing), and when it asked; `None` if never asked.
+    pub fn original(&self, track_id: u64) -> Result<Option<(Option<Value>, i64)>> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT found, asked_at FROM originals WHERE track_id = ?1",
+                [id(track_id)],
+                |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .optional()?;
+        row.map(|(found, asked_at)| {
+            let found = found.map(|text| serde_json::from_str(&text)).transpose()?;
+            Ok((found, asked_at))
+        })
+        .transpose()
+    }
+
+    pub fn save_original(
+        &mut self,
+        track_id: u64,
+        found: Option<&Value>,
+        asked_at: i64,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO originals (track_id, found, asked_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT (track_id) DO UPDATE SET found = excluded.found, asked_at = excluded.asked_at",
+            params![id(track_id), found.map(Value::to_string), asked_at],
+        )?;
+        Ok(())
+    }
+
+    /// Forgets every lookup; returns how many there were.
+    pub fn forget_originals(&mut self) -> Result<u64> {
+        Ok(self.conn.execute("DELETE FROM originals", [])? as u64)
     }
 
     // The person's own files -----------------------------------------------
@@ -774,6 +828,23 @@ mod tests {
         assert_eq!(stash.sounds_count().unwrap(), 1);
         assert_eq!(stash.forget_sounds().unwrap(), 1);
         assert_eq!(stash.sound(7).unwrap(), None);
+    }
+
+    #[test]
+    fn remembers_originals_and_lookups_that_found_nothing() {
+        let mut stash = Stash::in_memory().unwrap();
+        assert_eq!(stash.original(1).unwrap(), None);
+        stash
+            .save_original(1, Some(&json!({ "artist": "Баста" })), 10)
+            .unwrap();
+        stash.save_original(2, None, 20).unwrap();
+        assert_eq!(
+            stash.original(1).unwrap(),
+            Some((Some(json!({ "artist": "Баста" })), 10))
+        );
+        assert_eq!(stash.original(2).unwrap(), Some((None, 20)));
+        assert_eq!(stash.forget_originals().unwrap(), 2);
+        assert_eq!(stash.original(1).unwrap(), None);
     }
 
     #[test]

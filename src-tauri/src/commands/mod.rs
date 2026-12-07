@@ -3,6 +3,7 @@
 
 pub mod ai;
 pub mod app;
+pub mod catalog;
 pub mod clipboard;
 pub mod diary;
 pub mod downloads;

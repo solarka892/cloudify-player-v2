@@ -2,6 +2,7 @@ import { FileDown, Heart, Link, LoaderCircle, Pause, Play, Radio, Repeat2 } from
 import { type ReactNode, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Comment, Me, Track } from "@/api/types";
+import { useOriginal } from "@/features/catalog/store";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
@@ -156,6 +157,10 @@ export function TrackView({
   };
 
   const name = useShownName(track);
+  // The catalogs' word on a re-upload (only when the person allowed it), and whose cover shows.
+  const catalogued = useOriginal(track, name);
+  const [originalCover, setOriginalCover] = useState(false);
+  const coverUrl = originalCover && catalogued?.cover ? catalogued.cover : track.artworkUrl;
   const year = yearOf(track);
   const genre = track.genre?.trim() || null;
   const facts = (list: readonly (string | number | null | undefined)[]) =>
@@ -190,6 +195,24 @@ export function TrackView({
         </>
       )}
       {facts([badge])}
+      {catalogued && (
+        <span className="mt-1.5 block font-bold text-[14px] text-tint/60">
+          {t.track.foundOriginal(catalogued.artist, catalogued.title, catalogued.album)}
+          {` · ${t.track.originalFrom(catalogued.source)}`}
+          {catalogued.cover && (
+            <>
+              {" · "}
+              <button
+                type="button"
+                onClick={() => setOriginalCover((on) => !on)}
+                className="text-fg underline underline-offset-4 hover:text-glow-1"
+              >
+                {originalCover ? t.track.ownCover : t.track.originalCover}
+              </button>
+            </>
+          )}
+        </span>
+      )}
       {name.fixable && (
         <span className="mt-1.5 block font-bold text-[14px] text-tint/60">
           {name.fixed ? (
@@ -232,12 +255,7 @@ export function TrackView({
         lead={lead}
         back={back}
         aside={
-          <Artwork
-            url={track.artworkUrl}
-            size={500}
-            eager
-            className={`aspect-square ${asideCover}`}
-          />
+          <Artwork url={coverUrl} size={500} eager className={`aspect-square ${asideCover}`} />
         }
       />
       <StageActions jump={false}>

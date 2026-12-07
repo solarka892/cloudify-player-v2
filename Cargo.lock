@@ -541,6 +541,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "catalog"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "cbc"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -649,6 +662,7 @@ dependencies = [
  "ai",
  "arboard",
  "base64 0.22.1",
+ "catalog",
  "cloudsync",
  "diary",
  "gethostname",

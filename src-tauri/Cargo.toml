@@ -26,6 +26,7 @@ diary.workspace = true
 sound.workspace = true
 stash.workspace = true
 lyrics.workspace = true
+catalog.workspace = true
 # The optional AI layer, by the person's own key or a local Ollama.
 ai.workspace = true
 # Sync through a folder a cloud's own app keeps in sync (iCloud, Google Drive, Dropbox…).

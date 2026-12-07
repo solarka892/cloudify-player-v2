@@ -30,6 +30,12 @@ export const track = area({
     onSoundCloud: "Трек на SoundCloud",
     uploadedAs: (title: string) => `Загружено как «${title}»`,
     shownAsUploaded: "Показано как загружено",
+    /** The original the catalogs found, `album` may be empty; `source` is «iTunes» and so on. */
+    foundOriginal: (artist: string, title: string, album: string | null) =>
+      `Оригинал: ${artist} — ${title}${album ? ` · ${album}` : ""}`,
+    originalFrom: (source: string) => `по данным ${source}`,
+    originalCover: "Обложка оригинала",
+    ownCover: "Своя обложка",
     showUploaded: "показать как загружено",
     showReal: "показать настоящее имя",
     play: "Слушать",
@@ -123,6 +129,11 @@ export const track = area({
     onSoundCloud: "A track on SoundCloud",
     uploadedAs: (title: string) => `Uploaded as “${title}”`,
     shownAsUploaded: "Shown as uploaded",
+    foundOriginal: (artist: string, title: string, album: string | null) =>
+      `Original: ${artist} — ${title}${album ? ` · ${album}` : ""}`,
+    originalFrom: (source: string) => `from ${source}`,
+    originalCover: "Original's cover",
+    ownCover: "Upload's cover",
     showUploaded: "show as uploaded",
     showReal: "show the real name",
     play: "Play",

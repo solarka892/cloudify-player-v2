@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import type { Track } from "@/api/types";
 import { aiNameFor, noticeName, trusted, useAiNames } from "@/features/ai/names";
+import { noticeOriginal } from "@/features/catalog/store";
 import { type CleanName, cleanName, skeleton } from "@/features/names/clean";
 import { tr, useT } from "@/i18n";
 
@@ -124,6 +125,8 @@ function cleanOf(track: Track, uploader: string, known: ReadonlyMap<string, stri
     cleaned.set(key, name);
     // Where the rules are unsure, the AI layer (if set up and allowed) is asked, once.
     noticeName(track, uploader, name);
+    // The same, for the public catalogs (when the person allowed them).
+    noticeOriginal(track, uploader, name);
   }
   return name;
 }

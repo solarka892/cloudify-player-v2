@@ -23,6 +23,9 @@ pub enum CommandError {
     /// LRCLIB, where lyrics come from, could not answer.
     #[error(transparent)]
     Lyrics(#[from] lyrics::Error),
+    /// The public catalogs, where an upload's original is looked up, could not answer.
+    #[error(transparent)]
+    Catalog(#[from] catalog::Error),
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;
@@ -39,6 +42,14 @@ impl Serialize for CommandError {
                     lyrics::Error::Network(_) => "network",
                     lyrics::Error::Status(_) => "api",
                     lyrics::Error::Decode(_) => "decode",
+                };
+                return serialize_plain(serializer, kind, &error.to_string());
+            }
+            Self::Catalog(error) => {
+                let kind = match error {
+                    catalog::Error::Network(..) => "network",
+                    catalog::Error::Status(..) => "api",
+                    catalog::Error::Decode(..) => "decode",
                 };
                 return serialize_plain(serializer, kind, &error.to_string());
             }
