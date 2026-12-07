@@ -1,0 +1,8 @@
+# On macOS, `cargo run` (and so `pnpm tauri dev`) goes through a small script
+# that signs the app with your own code-signing certificate before starting it.
+# An unsigned build looks like a new app to the Keychain after every rebuild,
+# so macOS asks for the login password again and again; a build signed by the
+# same certificate is the same app, and «Always Allow» holds. No certificate —
+# the script just runs the binary as before. See scripts/dev-run.sh.
+[target.'cfg(target_os = "macos")']
+runner = "scripts/dev-run.sh"
