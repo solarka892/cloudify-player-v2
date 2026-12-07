@@ -201,8 +201,9 @@ export function startSync() {
     if (now !== lastSettings) useSync.getState().soon();
   }, LOOK_MS);
   window.addEventListener("focus", () => useSync.getState().soon());
+  // The list changed, or the account it belongs to became known.
   useLater.subscribe((state, before) => {
-    if (state.items !== before.items && state.userId === before.userId) useSync.getState().soon();
+    if (state.items !== before.items || state.userId !== before.userId) useSync.getState().soon();
   });
   // An own file added, edited or let go refreshes the list of them.
   queryClient.getQueryCache().subscribe((event) => {

@@ -13,17 +13,21 @@ use crate::local_files::LocalFilesState;
 /// Every cloud this computer can have: found ones first, with their folder;
 /// the rest with none (the window greys them out and says to install the app).
 #[tauri::command]
-pub fn sync_clouds(app: AppHandle) -> CommandResult<Vec<Place>> {
+pub async fn sync_clouds(app: AppHandle) -> CommandResult<Vec<Place>> {
     let home = app
         .path()
         .home_dir()
         .map_err(|error| CommandError::App(format!("no home folder: {error}")))?;
-    Ok(crate::cloud_sync::clouds(&home))
+    // A cloud's folder can be slow to answer (its app brings it down on demand): off the main thread.
+    Ok(tokio::task::block_in_place(|| {
+        crate::cloud_sync::clouds(&home)
+    }))
 }
 
+/// Where this computer syncs, and the other computers on the same folder.
 #[tauri::command]
-pub fn sync_status(sync: State<'_, SyncState>) -> Status {
-    sync.status()
+pub async fn sync_status(sync: State<'_, SyncState>) -> CommandResult<Status> {
+    Ok(tokio::task::block_in_place(|| sync.status()))
 }
 
 /// Starts syncing through a cloud's folder (`Cloudify/` is made inside it).
@@ -38,8 +42,9 @@ pub async fn sync_connect(
 
 /// Stops syncing; everything here and in the shared folder stays.
 #[tauri::command]
-pub fn sync_disconnect(sync: State<'_, SyncState>) -> CommandResult<Status> {
-    sync.disconnect()
+pub async fn sync_disconnect(sync: State<'_, SyncState>) -> CommandResult<Status> {
+    // Waits for a sync going on to finish: off the main thread.
+    tokio::task::block_in_place(|| sync.disconnect())
 }
 
 /// One sync. How far it is goes to the window as `sync-progress` events.

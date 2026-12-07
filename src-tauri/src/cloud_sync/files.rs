@@ -100,7 +100,14 @@ pub fn sync(
     let mut here: BTreeMap<String, Value> = BTreeMap::new();
     let mut uploads: Vec<(PathBuf, String)> = Vec::new();
     let mut present = Vec::new();
-    for (row, path, track) in rows {
+    let count = rows.len();
+    for (done, (row, path, track)) in rows.into_iter().enumerate() {
+        // Reading a song through for its content name is the slow part, the first time.
+        progress(Progress {
+            part: "files",
+            done,
+            total: count,
+        });
         let origin = stash
             .lock()
             .local(row)
