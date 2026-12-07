@@ -105,7 +105,20 @@ function Desk() {
           <X className="size-5" aria-hidden="true" />
         </button>
       </header>
-      {direct && reason && <p className={`mt-2 ${note}`}>{t.sound.why(reason)}</p>}
+      {direct && reason && (
+        <p className={`mt-2 ${note}`}>
+          {t.sound.why(reason)}
+          {why === "silence" && (
+            <button
+              type="button"
+              onClick={() => useRouting.getState().retry()}
+              className="ml-2 font-bold text-fg underline underline-offset-4 hover:text-glow-1"
+            >
+              {t.sound.retry}
+            </button>
+          )}
+        </p>
+      )}
       <div className="mt-[18px] grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-8 max-[1179px]:grid-cols-2 phone:grid-cols-1 phone:gap-7">
         <Equaliser />
         <Loudness />

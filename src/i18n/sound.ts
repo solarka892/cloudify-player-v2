@@ -14,6 +14,8 @@ export const sound = area({
     title: "Звук",
     direct: "Звук идёт напрямую — эквалайзер и переходы отдыхают",
     why: (reason: string) => `Почему: ${reason}.`,
+    /** Puts the sound back through the equaliser after it gave silence. */
+    retry: "Попробовать снова",
     /** Why the sound goes around the equaliser. */
     reasons: {
       noWebAudio: "в этом окне нет Web Audio",
@@ -81,6 +83,7 @@ export const sound = area({
     title: "Sound",
     direct: "Playing directly: the equalizer and transitions are off for now",
     why: (reason: string) => `Why: ${reason}.`,
+    retry: "Try again",
     reasons: {
       noWebAudio: "this window has no Web Audio",
       silence: "the equalizer gave only silence, so the sound goes directly, without it",

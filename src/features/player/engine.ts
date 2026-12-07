@@ -3,7 +3,7 @@ import { isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
 import { isLocal, type LocalSound, localTrackUrl } from "@/api/localFiles";
-import { stream as resolveStream } from "@/api/player";
+import { stream as resolveStream, streamFile } from "@/api/player";
 import type { Stream, Track } from "@/api/types";
 import { savedCopy } from "@/features/downloads/store";
 import { shownName } from "@/features/names/store";
@@ -45,6 +45,18 @@ const MAX_FAILURES_IN_A_ROW = 5;
 const PRELOAD_LEAD = 12;
 /** Exact silence through the graph for this long, mid-track, means the graph gives nothing. */
 const SILENT_SECONDS = 8;
+
+/**
+ * WebKit's Web Audio hears exact silence from a media element fed by Media
+ * Source Extensions (hls.js), and its own HLS never reaches Web Audio at all;
+ * a plain file it hears. So there the app joins a stream into one file first
+ * (`stream_file`), and the equaliser, the levelling, the crossfade, the
+ * visualizer and the dancing light all work. Chromium's webviews hear hls.js.
+ */
+const wholeFiles =
+  isTauri() &&
+  /AppleWebKit/.test(navigator.userAgent) &&
+  !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
 
 /** One `<audio>` and what it holds. Two of them take turns, so one track can cross into the next. */
 interface Deck {
@@ -418,7 +430,7 @@ export function startAudioEngine(): () => void {
         local: true,
       };
     }
-    const source = await resolveStream(track.id);
+    const source = await (wholeFiles ? streamFile(track.id) : resolveStream(track.id));
     requestSucceeded();
     return { source, local: false };
   };
@@ -677,6 +689,13 @@ export function startAudioEngine(): () => void {
       silentFor = 0;
       return;
     }
+    // A sleeping context (after the computer slept, or the output changed) is quiet only
+    // until woken: wake it instead of giving up on the graph.
+    if (graph.context.state !== "running") {
+      silentFor = 0;
+      void graph.context.resume().catch(() => {});
+      return;
+    }
     const samples = new Float32Array(graph.analyser.fftSize);
     graph.analyser.getFloatTimeDomainData(samples);
     const silent = samples.every((sample) => sample === 0);
@@ -693,6 +712,11 @@ export function startAudioEngine(): () => void {
   const goDirect = () => {
     useRouting.getState().setDirect("silence");
     state().say(tr().player.says.direct);
+    rebuild();
+  };
+
+  /** Fresh decks, the same track from the same second: how a change of the routing takes hold. */
+  const rebuild = () => {
     const s = state();
     const track = currentTrack(s);
     const at = cur().audio.currentTime ? playedAt(cur()) : s.position;
@@ -818,6 +842,13 @@ export function startAudioEngine(): () => void {
     }
   });
   const watchdog = setInterval(watchSilence, 1000);
+  // Asked to try the equaliser again: fresh decks, routed on the next play.
+  const unsubscribeRouting = useRouting.subscribe((now, before) => {
+    if (now.mode === "graph" && before.mode === "direct") {
+      rebuild();
+      if (state().playing) wake();
+    }
+  });
   void loadCuts();
   // An own file's sound edited while it is loaded: the decks follow at once.
   const unsubscribeCuts = useCuts.subscribe(({ byTrack }) => {
@@ -847,6 +878,7 @@ export function startAudioEngine(): () => void {
     unsubscribeSound();
     unsubscribeSpeed();
     unsubscribeCuts();
+    unsubscribeRouting();
     clearInterval(watchdog);
     stopFade();
     for (const deck of decks) {

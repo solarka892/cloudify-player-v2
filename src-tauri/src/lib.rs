@@ -21,6 +21,7 @@ mod signin;
 mod sounds;
 mod stash_file;
 mod state;
+mod stream_files;
 mod weather;
 
 use tauri::{Manager, WindowEvent};
@@ -33,6 +34,7 @@ use crate::resume_file::ResumeFiles;
 use crate::sounds::SoundsState;
 use crate::stash_file::SharedStash;
 use crate::state::AppState;
+use crate::stream_files::StreamFilesState;
 use crate::weather::WeatherState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -50,7 +52,10 @@ pub fn run() {
             tauri::async_runtime::spawn_blocking(move || {
                 let downloads = app.state::<DownloadsState>();
                 let local = app.state::<LocalFilesState>();
-                responder.respond(downloads::protocol::handle(&downloads, &local, &request));
+                let streams = app.state::<StreamFilesState>();
+                responder.respond(downloads::protocol::handle(
+                    &downloads, &local, &streams, &request,
+                ));
             });
         })
         .setup(|app| {
@@ -70,6 +75,9 @@ pub fn run() {
                 Err(reason) => DiaryState::unavailable(reason.clone()),
             };
             app.manage(diary);
+            // Streams joined into files, for a window that cannot hear HLS (see `stream_files`).
+            let cache = app.path().app_cache_dir().ok();
+            app.manage(StreamFilesState::open(cache.as_deref()));
             // What the app keeps besides the diary: saved tracks, their queue, how tracks sound.
             let stash = match &data {
                 Ok(folder) => SharedStash::open(folder),
@@ -212,6 +220,7 @@ pub fn run() {
             commands::search::search_albums,
             commands::search::search_suggestions,
             commands::player::stream,
+            commands::player::stream_file,
             commands::player::waveform,
             commands::player::track_station,
             commands::player::artist_station,

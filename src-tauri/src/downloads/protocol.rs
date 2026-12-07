@@ -7,6 +7,7 @@
 //! - `…/cover/<id>`: the saved cover.
 //!
 //! - `…/local/<id>` and `…/local-cover/<id>`: the person's own files.
+//! - `…/stream/<id>`: a stream joined into a file for the player (`stream_files`).
 //!
 //! Only saved tracks and own files answer; everything else is a 404. The audio is sent
 //! with `Access-Control-Allow-Origin: *` so it can go through Web Audio (the
@@ -20,6 +21,7 @@ use tauri::http::{Request, Response, StatusCode, header};
 
 use super::DownloadsState;
 use crate::local_files::{LocalFilesState, mime_of};
+use crate::stream_files::StreamFilesState;
 
 /// The most one answer carries; the player asks again for the rest.
 const MAX_PIECE: u64 = 2 * 1024 * 1024;
@@ -27,6 +29,7 @@ const MAX_PIECE: u64 = 2 * 1024 * 1024;
 pub fn handle(
     downloads: &DownloadsState,
     local: &LocalFilesState,
+    streams: &StreamFilesState,
     request: &Request<Vec<u8>>,
 ) -> Response<Vec<u8>> {
     let path = percent_decode(request.uri().path());
@@ -47,6 +50,7 @@ pub fn handle(
             (path, mime)
         }),
         Some("local-cover") => local.cover(id),
+        Some("stream") => streams.file(id),
         _ => None,
     };
     let Some((file, mime)) = found else {

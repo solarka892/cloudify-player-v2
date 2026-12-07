@@ -55,6 +55,8 @@ interface Routing {
   /** The playing track's level: its measured loudness and what was done about it. */
   level: { trackId: number; lufs: number; gainDb: number } | null;
   setDirect: (reason: DirectReason) => void;
+  /** Back through the equaliser after silence: the engine rebuilds its decks and tries again. */
+  retry: () => void;
   setLevel: (level: Routing["level"]) => void;
 }
 
@@ -63,6 +65,7 @@ export const useRouting = create<Routing>()((set) => ({
   reason: null,
   level: null,
   setDirect: (reason) => set({ mode: "direct", reason }),
+  retry: () => set((s) => (s.reason === "silence" ? { mode: "graph", reason: null } : s)),
   setLevel: (level) => set({ level }),
 }));
 

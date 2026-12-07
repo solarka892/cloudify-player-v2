@@ -5,6 +5,7 @@ use tauri::State;
 
 use crate::error::CommandResult;
 use crate::state::AppState;
+use crate::stream_files::{StreamFile, StreamFilesState};
 
 /// Tracks a station returns; SoundCloud sends about fifty whatever is asked.
 const STATION_SIZE: u32 = 50;
@@ -17,6 +18,18 @@ const RELATED_SIZE: u32 = 50;
 #[tauri::command]
 pub async fn stream(track_id: u64, state: State<'_, AppState>) -> CommandResult<Stream> {
     Ok(state.client().await.stream(track_id).await?)
+}
+
+/// A track's stream as a whole file in the app's cache, for windows whose
+/// Web Audio cannot hear HLS (WebKit): see `stream_files`.
+#[tauri::command]
+pub async fn stream_file(
+    track_id: u64,
+    state: State<'_, AppState>,
+    files: State<'_, StreamFilesState>,
+) -> CommandResult<StreamFile> {
+    let client = state.client().await.clone();
+    files.get(&client, track_id).await
 }
 
 /// The loudness outline behind a track's `waveformUrl`.

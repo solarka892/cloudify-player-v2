@@ -1,9 +1,22 @@
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { call } from "@/api/invoke";
 import type { Stream, Track, Waveform } from "@/api/types";
 
 /** Something playable for a track, as the signed-in user. Resolve right before playing. */
 export function stream(trackId: number): Promise<Stream> {
   return call<Stream>("stream", { trackId });
+}
+
+/**
+ * A track's stream as one whole file the app keeps for a while (HLS joined
+ * in Rust), played through the app's protocol; a progressive file comes back
+ * as the CDN's own. For WebKit, whose Web Audio hears exact silence from HLS.
+ */
+export async function streamFile(trackId: number): Promise<Stream> {
+  const answer = await call<{ local: boolean; stream: Stream }>("stream_file", { trackId });
+  return answer.local
+    ? { ...answer.stream, url: convertFileSrc(answer.stream.url, "cloudify") }
+    : answer.stream;
 }
 
 /** The loudness outline behind `track.waveformUrl`. */
