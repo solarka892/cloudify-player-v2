@@ -4,6 +4,8 @@
 //! from the file itself, so a table or column added later rides along
 //! without this code knowing it; one the other side does not have is skipped.
 
+use std::collections::BTreeMap;
+
 use rusqlite::types::{Value as Sql, ValueRef};
 use rusqlite::{OptionalExtension, params_from_iter};
 use serde_json::{Map, Value};
@@ -30,6 +32,32 @@ impl Stash {
             }
         }
         Ok(tables)
+    }
+
+    /// The carried tables and their columns (`track_id` left out): what this
+    /// version can take of a track's rows. What another version hands over
+    /// beyond it is kept aside by the caller, not lost.
+    pub fn track_schema(&self) -> Result<BTreeMap<String, Vec<String>>> {
+        Ok(self
+            .track_tables()?
+            .into_iter()
+            .map(|(table, columns)| {
+                let columns = columns
+                    .into_iter()
+                    .filter(|column| column != "track_id")
+                    .collect();
+                (table, columns)
+            })
+            .collect())
+    }
+
+    /// The own files' extra columns this version has (see [`Stash::local_extras`]).
+    pub fn local_extra_columns(&self) -> Result<Vec<String>> {
+        Ok(self
+            .columns("locals")?
+            .into_iter()
+            .filter(|column| !LOCAL_PLACE.contains(&column.as_str()))
+            .collect())
     }
 
     fn table_names(&self) -> Result<Vec<String>> {

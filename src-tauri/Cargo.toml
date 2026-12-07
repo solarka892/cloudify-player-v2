@@ -28,6 +28,10 @@ stash.workspace = true
 lyrics.workspace = true
 # The optional AI layer, by the person's own key or a local Ollama.
 ai.workspace = true
+# Sync through a folder a cloud's own app keeps in sync (iCloud, Google Drive, Dropbox…).
+cloudsync.workspace = true
+# This computer's name, for the other computers' list in «Синхронизация».
+gethostname = "1"
 url.workspace = true
 reqwest.workspace = true
 # «Добавить файлы…»: the system's own file picker.

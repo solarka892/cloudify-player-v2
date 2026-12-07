@@ -26,5 +26,6 @@ pub mod session;
 pub mod social;
 pub mod sound;
 pub mod storage;
+pub mod sync;
 pub mod tracks;
 pub mod weather;

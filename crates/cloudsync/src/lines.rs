@@ -9,16 +9,14 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// A play's name on every computer: its track and the moment its sound started.
-pub type PlayKey = (String, i64);
-
 /// The plays taken out of the diary on one computer.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Gone {
-    /// Plays forgotten one by one.
+    /// Plays forgotten one by one, by fingerprint (`diary::play_key`: the
+    /// track and the moment it started, without saying which track).
     #[serde(default)]
-    pub plays: Vec<PlayKey>,
+    pub plays: Vec<String>,
     /// The whole diary was erased then: every play that started before goes.
     #[serde(default)]
     pub cleared_at: Option<i64>,
@@ -35,13 +33,10 @@ impl Gone {
         self.cleared_at = self.cleared_at.max(other.cleared_at);
     }
 
-    /// Whether a play is to go.
-    pub fn covers(&self, track: &str, started_at: i64) -> bool {
+    /// Whether a play is to go, by its fingerprint and when it started.
+    pub fn covers(&self, key: &str, started_at: i64) -> bool {
         self.cleared_at.is_some_and(|cleared| started_at < cleared)
-            || self
-                .plays
-                .iter()
-                .any(|(urn, at)| urn == track && *at == started_at)
+            || self.plays.iter().any(|gone| gone == key)
     }
 }
 
@@ -106,19 +101,17 @@ mod tests {
     #[test]
     fn gone_lists_add_up() {
         let mut gone = Gone {
-            plays: vec![("soundcloud:tracks:1".into(), 10)],
+            plays: vec!["a1".into()],
             cleared_at: None,
         };
         gone.absorb(&Gone {
-            plays: vec![
-                ("soundcloud:tracks:1".into(), 10),
-                ("soundcloud:tracks:2".into(), 20),
-            ],
+            plays: vec!["a1".into(), "b2".into()],
             cleared_at: Some(5),
         });
         assert_eq!(gone.plays.len(), 2);
-        assert!(gone.covers("soundcloud:tracks:9", 4));
-        assert!(gone.covers("soundcloud:tracks:2", 20));
-        assert!(!gone.covers("soundcloud:tracks:2", 21));
+        // Started before the erasing: goes whatever it is.
+        assert!(gone.covers("zz", 4));
+        assert!(gone.covers("b2", 20));
+        assert!(!gone.covers("c3", 21));
     }
 }

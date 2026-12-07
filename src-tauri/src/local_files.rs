@@ -149,7 +149,7 @@ fn protocol_url(path: &str) -> String {
 
 /// An own track's cover address. `version` changes with the picture, so the
 /// window does not keep showing the one it read before.
-fn cover_url(id: u64, version: i64) -> String {
+pub(crate) fn cover_url(id: u64, version: i64) -> String {
     protocol_url(&format!("local-cover/{id}?v={version}"))
 }
 
@@ -166,7 +166,7 @@ impl LocalFilesState {
         }
     }
 
-    fn stash(&self) -> CommandResult<&SharedStash> {
+    pub(crate) fn stash(&self) -> CommandResult<&SharedStash> {
         self.stash
             .as_ref()
             .map_err(|reason| CommandError::Storage(reason.clone()))
@@ -425,7 +425,7 @@ impl LocalFilesState {
         std::fs::write(self.covers.join(format!("{id}.{extension}")), &cover.bytes)
     }
 
-    fn drop_cover(&self, id: u64) {
+    pub(crate) fn drop_cover(&self, id: u64) {
         for extension in ["jpg", "png"] {
             let _ = std::fs::remove_file(self.covers.join(format!("{id}.{extension}")));
         }
@@ -461,6 +461,26 @@ impl LocalFilesState {
             ))
         })
     }
+
+    // For sync (`cloud_sync/files.rs`) ------------------------------------
+
+    /// The app's own folder of copies.
+    pub(crate) fn music_folder(&self) -> &Path {
+        &self.music
+    }
+
+    /// Copies a file another computer shared into the app's own folder, under
+    /// `name` made safe and free (the shared file itself is named by its content).
+    pub(crate) fn copy_shared(&self, source: &Path, name: &str) -> std::io::Result<(PathBuf, u64)> {
+        copy_in_as(source, Path::new(name), &self.music)
+    }
+
+    /// Puts a picture another computer shared as an own track's cover.
+    pub(crate) fn set_cover_file(&self, id: u64, picture: &Path) -> std::io::Result<()> {
+        let cover = Cover::sniff(std::fs::read(picture)?)
+            .ok_or_else(|| std::io::Error::other("not a JPEG or PNG picture"))?;
+        self.save_cover(id, &cover)
+    }
 }
 
 /// The media type of an own file, by its extension.
@@ -494,7 +514,7 @@ fn extension_of(path: &Path) -> String {
 }
 
 /// Whether `path` lies inside `folder` (the app's own copies, and nothing else, are ever deleted).
-fn is_inside(path: &Path, folder: &Path) -> bool {
+pub(crate) fn is_inside(path: &Path, folder: &Path) -> bool {
     !folder.as_os_str().is_empty()
         && path.starts_with(folder)
         && !path
@@ -565,11 +585,16 @@ fn copy_name(source: &Path, taken: impl Fn(&str) -> bool) -> String {
 /// Copies a file into the app's own folder: under a free name, written beside
 /// it first and renamed, so a half-copied file is never there under its name.
 fn copy_in(source: &Path, folder: &Path) -> std::io::Result<(PathBuf, u64)> {
+    copy_in_as(source, source, folder)
+}
+
+/// [`copy_in`], the copy named after `named` (its name and extension) rather than the source.
+fn copy_in_as(source: &Path, named: &Path, folder: &Path) -> std::io::Result<(PathBuf, u64)> {
     if folder.as_os_str().is_empty() {
         return Err(std::io::Error::other("no folder for the app's data"));
     }
     std::fs::create_dir_all(folder)?;
-    let name = copy_name(source, |name| {
+    let name = copy_name(named, |name| {
         let path = folder.join(name);
         path.exists()
             || path
@@ -678,7 +703,7 @@ fn local_artist(username: String) -> User {
 /// An own file as a track: its tags, or its file name where it has none.
 /// Without an artist tag the artist has no name: the window shows one in the
 /// language chosen there (and a file stored before reads `Свой файл`).
-fn local_track(
+pub(crate) fn local_track(
     id: u64,
     row: i64,
     stem: &str,
