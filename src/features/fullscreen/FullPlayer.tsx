@@ -22,7 +22,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { roomForTrafficLights } from "@/app/chrome";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
-import { type FullLight, useFull } from "@/features/fullscreen/settings";
+import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/settings";
 import { Visualizer } from "@/features/fullscreen/Visualizer";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
@@ -69,6 +69,9 @@ const modeOn =
 
 /** The two lights the «…» menu offers. */
 const LIGHTS: readonly FullLight[] = ["glow", "cover"];
+/** What the right side shows. */
+const SIDES: readonly FullSide[] = ["lyrics", "visualizer"];
+const SIDE_ICONS: Record<FullSide, typeof Heart> = { lyrics: MicVocal, visualizer: AudioLines };
 
 function Full() {
   const t = useT();
@@ -153,9 +156,10 @@ function Full() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,color-mix(in_srgb,var(--color-ground)_75%,transparent)_100%)]" />
       </div>
 
+      {/* Above the stage below it: the «…» menu hangs down over it and must take the clicks. */}
       <header
         data-tauri-drag-region
-        className={`relative z-10 flex h-[68px] shrink-0 items-center gap-3 pr-7 phone:h-[var(--phone-top)] phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
+        className={`relative z-20 flex h-[68px] shrink-0 items-center gap-3 pr-7 phone:h-[var(--phone-top)] phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
       >
         <button
           type="button"
@@ -472,35 +476,19 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       aria-label={words.more}
       className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
-      <MenuItem
-        className={item}
-        icon={side === "lyrics" ? AudioLines : MicVocal}
-        onClick={() => setSide(side === "lyrics" ? "visualizer" : "lyrics")}
-      >
-        {side === "lyrics" ? words.visualizerInstead : t.lyrics.name}
-      </MenuItem>
-      <div className="px-3 pt-2.5 pb-1 font-extrabold text-[12.5px] text-fg-faint">
-        {words.light}
-      </div>
-      {/* biome-ignore lint/a11y/useSemanticElements: two options of one menu, not a form */}
-      <div
-        role="group"
-        aria-label={words.light}
-        className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
-      >
-        {LIGHTS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={light === id}
-            onClick={() => setLight(id)}
-            className={`h-8 rounded-lg font-bold text-[13px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
-          >
-            {words.lights[id]}
-          </button>
-        ))}
-      </div>
+      <Choice
+        label={words.show}
+        options={SIDES.map((id) => ({ id, name: words.sides[id], icon: SIDE_ICONS[id] }))}
+        value={side}
+        onChange={setSide}
+      />
+      <div className="my-1 h-px bg-line" />
+      <Choice
+        label={words.light}
+        options={LIGHTS.map((id) => ({ id, name: words.lights[id] }))}
+        value={light}
+        onChange={setLight}
+      />
       <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
         {words.strength}
         <input
@@ -546,6 +534,45 @@ function FullMenu({ onClose }: { onClose: () => void }) {
         </MenuItem>
       )}
     </div>
+  );
+}
+
+/** A titled row of options, one of them chosen: what the side shows, which light. */
+function Choice<Id extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: Id; name: string; icon?: typeof Heart }[];
+  value: Id;
+  onChange: (id: Id) => void;
+}) {
+  return (
+    <>
+      <div className="px-3 pt-2.5 pb-1 font-extrabold text-[12.5px] text-fg-faint">{label}</div>
+      {/* biome-ignore lint/a11y/useSemanticElements: options of one menu, not a form */}
+      <div
+        role="group"
+        aria-label={label}
+        className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
+      >
+        {options.map(({ id, name, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={value === id}
+            onClick={() => onChange(id)}
+            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg font-bold text-[13px] transition-colors ${value === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
+          >
+            {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
+            {name}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
