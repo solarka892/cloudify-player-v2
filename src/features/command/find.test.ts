@@ -60,6 +60,7 @@ describe("names", () => {
       "Следующий трек",
       "Next track",
       "Наступний трек",
+      "Наступны трэк",
       "Nächster Titel",
       "Pista siguiente",
       "Titre suivant",

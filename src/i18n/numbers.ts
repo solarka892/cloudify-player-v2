@@ -7,6 +7,7 @@ const LOCALES: Record<Lang, string> = {
   ru: "ru-RU",
   en: "en-US",
   uk: "uk-UA",
+  be: "be-BY",
   de: "de-DE",
   es: "es-ES",
   fr: "fr-FR",

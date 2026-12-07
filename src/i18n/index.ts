@@ -1,5 +1,6 @@
 import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
+import { words as be } from "@/i18n/be";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
 import { connect } from "@/i18n/connect";
@@ -81,7 +82,7 @@ type Areas = typeof AREAS;
 export type Words = { [K in keyof Areas]: Areas[K]["ru"] };
 
 /** The languages that live in a folder of their own, each one `Words` whole. */
-const FOLDERS: Record<Exclude<Lang, "ru" | "en">, Words> = { uk, de, es, fr };
+const FOLDERS: Record<Exclude<Lang, "ru" | "en">, Words> = { uk, be, de, es, fr };
 
 const built = new Map<Lang, Words>();
 

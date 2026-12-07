@@ -88,9 +88,9 @@ describe("the genre catalogue", () => {
     expect(trendingIn(rows, null)).toBeNull();
   });
 
-  it("answers to its names in both languages in the command line", () => {
+  it("answers to its names in every language in the command line", () => {
     const house = genreOf("house");
-    expect(house && genreAliases(house)).toEqual(["house", "Хаус", "House"]);
+    expect(house && genreAliases(house)).toEqual(["house", "Хаус", "House", "Хаўс"]);
   });
 });
 

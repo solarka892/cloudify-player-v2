@@ -12,6 +12,7 @@ describe("languages", () => {
     expect(pickLang(["en-GB", "en-BY", "ru-BY"])).toBe("ru");
     expect(pickLang(["de-DE", "en-GB"])).toBe("de");
     expect(pickLang(["uk-UA", "ru-RU"])).toBe("uk");
+    expect(pickLang(["be-BY", "ru-RU"])).toBe("be");
     expect(pickLang(["es-MX"])).toBe("es");
     expect(pickLang(["fr-CA"])).toBe("fr");
     expect(pickLang(["en-US", "de-DE"])).toBe("en");
@@ -31,7 +32,7 @@ describe("languages", () => {
     for (const { id } of LANGS) expect(shape(wordsIn(id))).toEqual(shape(wordsIn("ru")));
   });
 
-  it("has no Russian left in the other languages' words, and no English in Ukrainian's", () => {
+  it("has no Russian left in the other languages' words", () => {
     const strings = (value: unknown): string[] =>
       typeof value === "string"
         ? [value]
@@ -41,6 +42,16 @@ describe("languages", () => {
     for (const id of ["en", "de", "es", "fr"] as const) {
       expect(strings(wordsIn(id)).filter((text) => /[А-Яа-яЁё]/.test(text))).toEqual([]);
     }
+    // Belarusian writes no и, щ or ъ: one of them is a Russian word nobody translated.
+    expect(strings(wordsIn("be")).filter((text) => /[ИЩЪищъ]/.test(text))).toEqual([]);
+  });
+
+  it("writes Belarusian numbers and plurals", () => {
+    useLang.setState({ lang: "be" });
+    expect(tr().common.tracks(1)).toBe("1 трэк");
+    expect(tr().common.tracks(3)).toBe("3 трэкі");
+    expect(tr().common.tracks(12)).toBe("12 трэкаў");
+    expect(tr().common.tracks(21)).toBe("21 трэк");
   });
 
   it("switches what tr() says", () => {

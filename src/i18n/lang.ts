@@ -1,19 +1,21 @@
 import { create } from "zustand";
 import { crossFade } from "@/ui/transition";
 
-// The interface's language. Chosen in the account menu («Язык»); until then
-// the system's first language when the app speaks it, else Russian whenever the
-// system lists Russian among its languages (the app was written in it, and
-// many keep their computer in English while reading Russian first), else English. Switching takes effect at once: every part
-// that shows words reads them through `useT()` and draws again.
+// The interface's language. Chosen in «Настройки» → «Внешний вид» → «Язык»;
+// until then the system's first language when the app speaks it, else Russian
+// whenever the system lists Russian among its languages (the app was written
+// in it, and many keep their computer in English while reading Russian
+// first), else English. Switching takes effect at once: every part that shows
+// words reads them through `useT()` and draws again.
 
-export type Lang = "ru" | "en" | "uk" | "de" | "es" | "fr";
+export type Lang = "ru" | "en" | "uk" | "be" | "de" | "es" | "fr";
 
 /** Each language by its own name: these are never translated. */
 export const LANGS: readonly { id: Lang; name: string; short: string }[] = [
   { id: "ru", name: "Русский", short: "RU" },
   { id: "en", name: "English", short: "EN" },
   { id: "uk", name: "Українська", short: "UK" },
+  { id: "be", name: "Беларуская", short: "BE" },
   { id: "de", name: "Deutsch", short: "DE" },
   { id: "es", name: "Español", short: "ES" },
   { id: "fr", name: "Français", short: "FR" },
