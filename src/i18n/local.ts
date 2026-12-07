@@ -34,7 +34,15 @@ export const local = area({
         ? `${common.ru.tracks(count)} · ${countIn("ru", copies)} ${ruPlural(copies, ["копия", "копии", "копий"])} в Cloudify — ${size}`
         : common.ru.tracks(count),
     /** How the wall is laid out. */
-    view: { label: "Как показать", all: "Все", albums: "Альбомы", artists: "Артисты" },
+    view: {
+      label: "Как показать",
+      all: "Все",
+      liked: "Лайкнутые",
+      albums: "Альбомы",
+      artists: "Артисты",
+    },
+    noLiked:
+      "Лайкнутых своих файлов пока нет: поставь сердечко в плеере — лайк хранится в Cloudify.",
     noAlbum: "Без альбома",
     /** The system's picker. */
     dialog: { folder: "Папка с музыкой", files: "Музыка с компьютера", filter: "Музыка" },
@@ -114,7 +122,9 @@ export const local = area({
       copies > 0
         ? `${common.en.tracks(count)} · ${countIn("en", copies)} ${enPlural(copies, ["copy", "copies"])} in Cloudify — ${size}`
         : common.en.tracks(count),
-    view: { label: "Show as", all: "All", albums: "Albums", artists: "Artists" },
+    view: { label: "Show as", all: "All", liked: "Liked", albums: "Albums", artists: "Artists" },
+    noLiked:
+      "No liked files of your own yet: press the heart in the player — the like is kept in Cloudify.",
     noAlbum: "No album",
     dialog: { folder: "Music folder", files: "Music from this computer", filter: "Music" },
     added: (added: number, already: number, unreadable: number, uncopied = 0) => {

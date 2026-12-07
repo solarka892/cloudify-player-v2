@@ -7,6 +7,7 @@ import {
   Settings,
   Sun,
   SunMoon,
+  UserRound,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Me, Plan } from "@/api/types";
@@ -78,10 +79,18 @@ const PLANS: Record<Plan, string | null> = {
 };
 
 /**
- * The avatar's menu, kept light: who is signed in, «Настройки» (everything
+ * The avatar's menu, kept light: who is signed in, «Профиль» (your own page), «Настройки» (everything
  * else lives there), the theme as a quick switch, and signing out.
  */
-function AccountMenu({ me, onSettings }: { me: Me; onSettings: () => void }) {
+function AccountMenu({
+  me,
+  onSettings,
+  onProfile,
+}: {
+  me: Me;
+  onSettings: () => void;
+  onProfile: () => void;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -130,6 +139,18 @@ function AccountMenu({ me, onSettings }: { me: Me; onSettings: () => void }) {
               {plan ?? t.shell.freePlan}
             </span>
           </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onProfile();
+            }}
+            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+          >
+            <UserRound className="size-[18px]" aria-hidden="true" />
+            <span className="flex-1 text-left">{t.shell.profile}</span>
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -200,12 +221,15 @@ export function TopBar({
   me,
   tab,
   onTab,
+  onProfile,
   scrolled,
 }: {
   me: Me;
   /** `null` while the search page is open: then no tab is current. */
   tab: Tab | null;
   onTab: (tab: Tab) => void;
+  /** Opens your own page, the one others see on SoundCloud. */
+  onProfile: () => void;
   scrolled: boolean;
 }) {
   const t = useT();
@@ -220,7 +244,7 @@ export function TopBar({
         roomForTrafficLights ? "pl-[94px]" : "pl-7"
       } ${scrolled ? "bg-ground/80 backdrop-blur-xl" : ""}`}
     >
-      <Logo />
+      <Logo onHome={() => onTab("home")} label={t.shell.tabs.home} />
       <BackForward />
       <nav
         aria-label={t.shell.sections}
@@ -243,7 +267,7 @@ export function TopBar({
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">
         <InboxButtons me={me} />
-        <AccountMenu me={me} onSettings={() => onTab("settings")} />
+        <AccountMenu me={me} onSettings={() => onTab("settings")} onProfile={onProfile} />
       </div>
     </header>
   );

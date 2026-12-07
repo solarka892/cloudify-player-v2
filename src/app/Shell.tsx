@@ -39,6 +39,7 @@ import { useHotkeys } from "@/features/player/hotkeys";
 import { KeysHelp } from "@/features/player/KeysHelp";
 import { startLockScreen } from "@/features/player/lockScreen";
 import { PlayerBar } from "@/features/player/PlayerBar";
+import { PlayerNotice } from "@/features/player/PlayerNotice";
 import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
@@ -241,7 +242,17 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     <OpenerContext value={opener}>
       <div data-light={lightsOut ? "out" : undefined} className="flex h-full flex-col">
         <div className="relative min-h-0 flex-1">
-          <TopBar me={me} tab={searching ? null : tab} onTab={open} scrolled={scrolled} />
+          <TopBar
+            me={me}
+            tab={searching ? null : tab}
+            onTab={open}
+            onProfile={() => {
+              // Your page opens in the library, not over search results.
+              useSearch.getState().close();
+              opener.artist(me.user);
+            }}
+            scrolled={scrolled}
+          />
           <main
             ref={page}
             onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 8)}
@@ -270,6 +281,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           </main>
           {/* What a long list keeps at the window's edge, still while the page scrolls. */}
           <div ref={layer} className="pointer-events-none absolute inset-0 z-[21]" />
+          {/* What the player says, just above it, over the page. */}
+          <PlayerNotice />
         </div>
         <Part
           name={part("player")}

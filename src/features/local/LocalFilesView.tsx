@@ -20,6 +20,7 @@ import { TRACK_SORTS, useSort, useSortedTracks } from "@/features/library/sort";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTitle, SectionTop } from "@/features/library/views/actions";
 import { albumOf, artistOf, groupTracks, type LocalLayout } from "@/features/local/group";
+import { useLocalLikes } from "@/features/local/likes";
 import { LOCAL_KEY, useLocalFiles, useLocalSummary } from "@/features/local/queries";
 import { useLocalPrefs } from "@/features/local/store";
 import { usePlayer } from "@/features/player/store";
@@ -62,13 +63,18 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
   const start = useRef<HTMLDivElement>(null);
   const order = useSort("files", TRACK_SORTS);
   const sorted = useSortedTracks(tracks, order.sort);
-  const { query, onQuery, shown, filtering } = useListFilter(sorted, ownText, start);
+  const { query, onQuery, shown: matched, filtering } = useListFilter(sorted, ownText, start);
+  const likedIds = useLocalLikes((s) => s.ids);
+  const [layout, setLayout] = useState<LocalLayout>("all");
+  const shown = useMemo(
+    () => (layout === "liked" ? matched.filter((track) => likedIds.has(track.id)) : matched),
+    [matched, layout, likedIds],
+  );
   const [dropping, setDropping] = useState(false);
   const copy = useLocalPrefs((s) => s.copy);
-  const [layout, setLayout] = useState<LocalLayout>("all");
   const source = { kind: "files" } as const;
   const groups = useMemo(
-    () => (layout === "all" ? null : groupTracks(shown, layout)),
+    () => (layout === "all" || layout === "liked" ? null : groupTracks(shown, layout)),
     [shown, layout],
   );
 
@@ -218,7 +224,7 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
           {tracks.length > 0 && (
             // biome-ignore lint/a11y/useSemanticElements: a row of pressed chips, not a form's fieldset
             <div role="group" aria-label={words.view.label} className="mb-[18px] flex gap-2">
-              {(["all", "albums", "artists"] as const).map((id) => (
+              {(["all", "liked", "albums", "artists"] as const).map((id) => (
                 <button
                   key={id}
                   type="button"
@@ -243,6 +249,8 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
           <WallSkeleton />
         ) : tracks.length === 0 ? (
           <StageNote text={words.empty} />
+        ) : shown.length === 0 && layout === "liked" && !filtering ? (
+          <StageNote text={words.noLiked} />
         ) : shown.length === 0 ? (
           <NoMatch query={query} />
         ) : groups ? (

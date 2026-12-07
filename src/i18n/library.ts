@@ -176,7 +176,6 @@ export const library = area({
       removedMany: (n: number) => `Убрал из лайков ${ruTracks(n)}`,
       undo: "Вернуть",
       added: (title: string) => `В лайках: ${title}`,
-      ownFile: "Свой файл нельзя лайкнуть: его нет на SoundCloud",
     },
     playlists: {
       find: "Найти плейлист",
@@ -407,7 +406,6 @@ export const library = area({
       removedMany: (n: number) => `Removed ${enTracks(n)} from likes`,
       undo: "Undo",
       added: (title: string) => `Added to likes: ${title}`,
-      ownFile: "You can't like your own file: it isn't on SoundCloud",
     },
     playlists: {
       find: "Find a playlist",

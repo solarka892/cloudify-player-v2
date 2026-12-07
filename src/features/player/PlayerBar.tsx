@@ -21,7 +21,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { hasMini } from "@/api/mini";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
@@ -60,9 +60,6 @@ export function PlayerBar() {
   const buffering = usePlayer((s) => s.buffering);
   const position = usePlayer((s) => s.position);
   const duration = usePlayer((s) => s.duration);
-  const notice = usePlayer((s) => s.notice);
-  const noticeAction = usePlayer((s) => s.noticeAction);
-  const noticeShort = usePlayer((s) => s.noticeShort);
   const canNext = usePlayer(hasNext);
   const shuffled = usePlayer((s) => s.original !== null);
   const repeat = usePlayer((s) => s.repeat);
@@ -72,7 +69,7 @@ export function PlayerBar() {
   const asked = useSelectionSession((s) =>
     track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
   );
-  const { toggle, next, previous, seek, toggleShuffle, cycleRepeat, say } = usePlayer.getState();
+  const { toggle, next, previous, seek, toggleShuffle, cycleRepeat } = usePlayer.getState();
   // After a restart: where the track picked up, pinned over the waveform for a few seconds.
   const pickedUp = useResume((s) => s.hint);
   const mark = useMemo(
@@ -89,13 +86,6 @@ export function PlayerBar() {
   const name = useNameOf(track);
   // Every like, not only the latest two hundred: a liked track deep in the list still shows.
   const liked = track !== null && likedIds.has(track.id);
-
-  // A notice is news, not a state: it steps aside after a while.
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => say(null), 7000);
-    return () => clearTimeout(timer);
-  }, [notice, say]);
 
   const fromLabel = from(t, source);
   const words = t.player.controls;
@@ -162,41 +152,9 @@ export function PlayerBar() {
           ) : (
             <b className="block truncate font-extrabold text-[15px]">{words.nothing}</b>
           )}
-          {/* In a narrow window a notice keeps its words: its «Вернуть» moves to the line below.
-              On a phone there is room for one line: the short words, «Вернуть» beside them. */}
-          <span
-            role="status"
-            className={`flex min-w-0 font-bold text-[13px] max-[1100px]:flex-wrap phone:flex-nowrap ${notice ? "text-fg" : "text-fg-muted"}`}
-          >
-            {notice ? (
-              <>
-                <span
-                  className="truncate max-[1100px]:line-clamp-2 max-[1100px]:basis-full max-[1100px]:whitespace-normal max-[1100px]:leading-tight phone:line-clamp-1 phone:basis-auto"
-                  title={notice}
-                >
-                  {noticeShort ? (
-                    <>
-                      <span className="max-[1100px]:hidden">{notice}</span>
-                      <span className="hidden max-[1100px]:inline">{noticeShort}</span>
-                    </>
-                  ) : (
-                    notice
-                  )}
-                </span>
-                {noticeAction && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      noticeAction.run();
-                      say(null);
-                    }}
-                    className="ml-2 shrink-0 font-extrabold text-glow-1 underline-offset-2 hover:underline max-[1100px]:ml-0 phone:relative phone:z-10 phone:ml-2"
-                  >
-                    {noticeAction.label}
-                  </button>
-                )}
-              </>
-            ) : track ? (
+          {/* Notices float over the page (`PlayerNotice`): this line is always the artist. */}
+          <span className="flex min-w-0 font-bold text-[13px] text-fg-muted">
+            {track ? (
               <>
                 {track.user && name && (
                   <ArtistName
@@ -219,7 +177,7 @@ export function PlayerBar() {
           </span>
         </div>
         {/* On a phone the whole track is the way to «Сейчас играет» (the cover is that way for
-            the keyboard); only a notice's «Вернуть» stays its own. */}
+            the keyboard). */}
         {track && (
           <button
             type="button"

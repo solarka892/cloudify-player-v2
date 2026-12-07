@@ -1,7 +1,7 @@
 import type { Track } from "@/api/types";
 
-/** How «Мои файлы» lays its wall out: one wall, or one per album or artist. */
-export type LocalLayout = "all" | "albums" | "artists";
+/** How «Мои файлы» lays its wall out: one wall, only the liked, or one per album or artist. */
+export type LocalLayout = "all" | "liked" | "albums" | "artists";
 
 export interface TrackGroup {
   /** The album's or artist's name as written; `""` for tracks without one. */

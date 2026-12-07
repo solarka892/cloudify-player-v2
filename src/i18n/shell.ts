@@ -22,6 +22,7 @@ export const shell = area({
     openFailed: "Браузер не открылся",
     account: (name: string) => `Аккаунт ${name}`,
     freePlan: "Бесплатный аккаунт",
+    profile: "Мой профиль",
     linkTrap: {
       label: "Ловить ссылки",
       hint: "Скопировал ссылку SoundCloud и вернулся в окно — Cloudify предложит её открыть. Буфер читается только в этот момент, ссылки не сохраняются.",
@@ -69,6 +70,7 @@ export const shell = area({
     openFailed: "The browser did not open",
     account: (name: string) => `Account ${name}`,
     freePlan: "Free account",
+    profile: "My profile",
     linkTrap: {
       label: "Catch links",
       hint: "Copy a SoundCloud link and come back to the window — Cloudify offers to open it. The clipboard is read only then; links are not kept.",

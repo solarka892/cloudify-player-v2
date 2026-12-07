@@ -6,6 +6,7 @@ import type { LikedTrack, Page, Track } from "@/api/types";
 import { noteLiked } from "@/features/diary/record";
 import { useAllLikes } from "@/features/library/queries";
 import { hideLike, showLike } from "@/features/library/unliked";
+import { useLocalLikes } from "@/features/local/likes";
 import { usePlayer } from "@/features/player/store";
 import { useConnection } from "@/features/problems/store";
 import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
@@ -24,7 +25,12 @@ type LikePages = InfiniteData<Page<LikedTrack>, string | null>;
 /** The ids of every liked track, for hearts anywhere in the library. */
 export function useLikedIds(): ReadonlySet<number> {
   const likes = useAllLikes();
-  return useMemo(() => new Set(likes.items.map((like) => like.track.id)), [likes.items]);
+  // Own files' hearts live on this computer (`useLocalLikes`); their ids never meet SoundCloud's.
+  const local = useLocalLikes((s) => s.ids);
+  return useMemo(
+    () => new Set([...likes.items.map((like) => like.track.id), ...local]),
+    [likes.items, local],
+  );
 }
 
 function pageWithout(page: Page<LikedTrack>, id: number): Page<LikedTrack> {
@@ -221,7 +227,13 @@ export function useToggleLike() {
   return useCallback(
     (track: Track, liked: boolean) => {
       if (isLocal(track)) {
-        usePlayer.getState().say(tr().library.likes.ownFile);
+        // Not on SoundCloud: the like is kept here.
+        useLocalLikes.getState().set(track.id, !liked);
+        const words = tr().library.likes;
+        usePlayer.getState().say(liked ? words.removed(track.title) : words.added(track.title), {
+          label: words.undo,
+          run: () => useLocalLikes.getState().set(track.id, liked),
+        });
         return;
       }
       if (liked) unlike(client, track);
