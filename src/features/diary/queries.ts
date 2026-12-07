@@ -10,7 +10,6 @@ import { create } from "zustand";
 import {
   diaryCity,
   diaryClear,
-  diaryDays,
   diaryForget,
   diaryKeep,
   diaryPlays,
@@ -30,8 +29,6 @@ import { tr } from "@/i18n";
 
 /** Plays per page: a few heavy days. */
 const PAGE = 300;
-/** Days the strip can show. */
-const STRIP_DAYS = 62;
 /** How long «Вернуть» can take a forgotten play back. */
 const UNDO_MS = 7_000;
 
@@ -63,11 +60,6 @@ export function useDiaryPlays(find: string) {
     /** Loads the next page and says whether there is one after it. */
     loadNext: async () => (await query.fetchNextPage()).hasNextPage,
   };
-}
-
-/** How much was played on each of the latest days, for the strip. */
-export function useDiaryDays() {
-  return useQuery({ queryKey: ["diary", "days"], queryFn: () => diaryDays(STRIP_DAYS) });
 }
 
 /** «Статистика» for a period, counted in Rust; the last answer stays while the next is read. */

@@ -90,10 +90,6 @@ export const diary = area({
     playAgain: (part: string) => `Включить снова: ${part}`,
     playAgainHint: "Включить снова, по порядку",
     moreTracks: (n: number) => `Ещё ${ru(n)} ${ruPlural(n, ["трек", "трека", "треков"])}`,
-    days: "Дни",
-    /** A day on the strip of days: «Сегодня, 4 ноября: 2 ч 10 мин». */
-    stripDay: (day: string, date: string, heard: string | null) =>
-      `${day}, ${date}: ${heard ?? "ничего не играло"}`,
 
     // One play.
     ending: {
@@ -367,9 +363,6 @@ export const diary = area({
     playAgain: (part: string) => `Play again: ${part}`,
     playAgainHint: "Play again, in order",
     moreTracks: (n: number) => `${en(n)} more ${enPlural(n, ["track", "tracks"])}`,
-    days: "Days",
-    stripDay: (day: string, date: string, heard: string | null) =>
-      `${day}, ${date}: ${heard ?? "nothing played"}`,
 
     ending: {
       playing: (at: string) => `playing · ${at}`,

@@ -1,9 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, ChevronDown, Laptop, MapPin, Moon, Play, Sun, Sunset } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { useScrollRoot } from "@/app/scrollRoot";
 import { keptCityName, zoneCityName } from "@/features/diary/cities";
-import { DayStrip } from "@/features/diary/DayStrip";
 import {
   type DayGroup,
   dayDate,
@@ -20,7 +18,6 @@ import { KeepMenu, PlaceMenu } from "@/features/diary/Menus";
 import { PlayRow } from "@/features/diary/PlayRow";
 import {
   forgetPlay,
-  useDiaryDays,
   useDiaryLive,
   useDiaryPlays,
   useDiarySettings,
@@ -35,17 +32,10 @@ import { useLoadMore } from "@/features/search/useLoadMore";
 import { useSelection } from "@/features/selection/useSelection";
 import { useT, type Words } from "@/i18n";
 import { formatLength } from "@/ui/format";
-import { isPhone } from "@/ui/phone";
 import { Presence, useLast } from "@/ui/presence";
 
 /** Rows a part shows before «Ещё N треков». */
 const PART_ROWS = 7;
-/** Under the top bar and the stuck row: where a day counts as the one on screen. */
-const READ_LINE = 220;
-/** The same on a phone, whose stuck row holds the find well over the strip (124 px). */
-const phoneReadLine = () =>
-  (document.querySelector<HTMLElement>("[data-top-bar]")?.offsetHeight ?? 56) + 124 + 40;
-
 /** «2 ч 10 мин», or «меньше минуты» for a part just begun. */
 const heardWords = (ms: number, t: Words) => (ms < 60_000 ? t.diary.underMinute : formatLength(ms));
 
@@ -278,7 +268,7 @@ function SettingChip({
 /**
  * «Дневник»: what played in Cloudify, a page per day — its night, morning,
  * day and evening, newest first — and how each play ended. Every part plays
- * again in its own order; the strip of days goes to any day; it is all kept
+ * again in its own order; it is all kept
  * on this computer for as long as the person says. «Статистика» beside «Дни»
  * counts it up for a week, month, year or all of it.
  */
@@ -288,7 +278,6 @@ export function DiaryPage() {
   const [query, setQuery] = useState("");
   const find = useDebounced(query.trim(), 200);
   const plays = useDiaryPlays(find);
-  const days = useDiaryDays();
   const settings = useDiarySettings();
   const view = useDiaryView((s) => s.view);
   useDiaryLive();
@@ -298,53 +287,9 @@ export function DiaryPage() {
   const [menu, setMenu] = useState<{ kind: "keep" | "place"; anchor: HTMLElement } | null>(null);
   // A menu keeps drawing what it showed while it leaves.
   const shownMenu = useLast(menu);
-  const [current, setCurrent] = useState<string | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
-  const scroller = useScrollRoot();
   const list = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   useLoadMore(end, plays);
-
-  const firstDay = groups[0]?.key ?? null;
-  // The day at the top of the screen is the one lit on the strip.
-  useEffect(() => {
-    if (!scroller) return;
-    let frame = 0;
-    const spy = () => {
-      frame = 0;
-      const sections = list.current?.querySelectorAll<HTMLElement>("[data-day]") ?? [];
-      const line = isPhone() ? phoneReadLine() : READ_LINE;
-      let at = sections[0]?.dataset.day ?? firstDay;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= line) at = section.dataset.day ?? at;
-      }
-      setCurrent(at);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(spy);
-    };
-    spy();
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      scroller.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [scroller, firstDay]);
-
-  // A day picked on the strip: brought in page by page if it is not read yet, then shown.
-  useEffect(() => {
-    if (!target) return;
-    const node = document.getElementById(`day-${target}`);
-    if (node) {
-      node.scrollIntoView({ block: "start", behavior: "smooth" });
-      setTarget(null);
-      return;
-    }
-    const oldest = groups.at(-1)?.key;
-    if (plays.hasMore && (!oldest || oldest > target)) {
-      if (!plays.loadingMore) plays.loadMore();
-    } else setTarget(null);
-  }, [target, groups, plays]);
 
   const data = settings.data;
   const place = data?.city
@@ -437,15 +382,13 @@ export function DiaryPage() {
             <PeriodChips />
           </StageActions>
         ) : (
-          // On a phone the find well takes the width and the strip goes under it.
-          <StageActions jump={false} className="phone:flex-wrap phone:gap-y-2">
+          <StageActions jump={false}>
             <FilterField
               value={query}
               onChange={setQuery}
               placeholder={t.diary.find}
               className="phone:w-full"
             />
-            <DayStrip days={days.data ?? []} today={today} current={current} onPick={setTarget} />
           </StageActions>
         )}
         {body}
