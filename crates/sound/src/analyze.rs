@@ -78,6 +78,22 @@ fn analyse(
     source: Box<dyn symphonia::core::io::MediaSource>,
     extension: &str,
 ) -> Result<Option<SoundProfile>> {
+    let mut meter: Option<Meter> = None;
+    decode_each(source, extension, |rate, channels, samples| {
+        meter
+            .get_or_insert_with(|| Meter::new(rate, channels))
+            .push(samples);
+    })?;
+    Ok(meter.and_then(Meter::finish))
+}
+
+/// Decodes audio and hands each decoded piece on as interleaved samples,
+/// with its sample rate and channel count.
+pub(crate) fn decode_each(
+    source: Box<dyn symphonia::core::io::MediaSource>,
+    extension: &str,
+    mut each: impl FnMut(u32, usize, &[f32]),
+) -> Result<()> {
     let source = MediaSourceStream::new(source, Default::default());
     let mut hint = Hint::new();
     hint.with_extension(extension);
@@ -99,7 +115,6 @@ fn analyse(
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
         .map_err(|error| Error::Decode(error.to_string()))?;
-    let mut meter: Option<Meter> = None;
     let mut buffer: Option<SampleBuffer<f32>> = None;
     loop {
         let packet = match format.next_packet() {
@@ -131,10 +146,9 @@ fn analyse(
             continue;
         };
         buffer.copy_interleaved_ref(decoded);
-        let meter = meter.get_or_insert_with(|| Meter::new(spec.rate, spec.channels.count()));
-        meter.push(buffer.samples());
+        each(spec.rate, spec.channels.count(), buffer.samples());
     }
-    Ok(meter.and_then(Meter::finish))
+    Ok(())
 }
 
 /// A K-weighting stage: one biquad, its state per channel.

@@ -265,6 +265,10 @@ pub fn run() {
             commands::local_files::local_files_summary,
             commands::local_files::local_file_info,
             commands::local_files::edit_local_file,
+            commands::local_files::local_sounds,
+            commands::local_files::local_waveform,
+            commands::local_files::local_cover_bytes,
+            commands::local_files::local_picture,
             commands::storage::storage_summary,
             commands::storage::reveal_data_folder,
         ])

@@ -7,7 +7,7 @@ use crate::error::{Error, Result};
 
 /// Raised with a step in `migrate` when the tables change in a way an older
 /// version could not read.
-const SCHEMA_VERSION: i32 = 5;
+const SCHEMA_VERSION: i32 = 6;
 
 /// Lyrics looked up on LRCLIB, and lookups that found nothing (asked again later).
 const SCHEMA_V2: &str = "
@@ -44,6 +44,13 @@ CREATE TABLE locals (
 const SCHEMA_V5: &str = "
 ALTER TABLE locals ADD COLUMN origin TEXT;
 CREATE INDEX locals_by_origin ON locals (origin);
+";
+
+/// How an own file is played: where it starts and ends, its fades and its
+/// gain, as JSON the app hands in (`NULL`: as the file is). Never written into
+/// the file itself.
+const SCHEMA_V6: &str = "
+ALTER TABLE locals ADD COLUMN sound TEXT;
 ";
 
 const SCHEMA_V1: &str = "
@@ -174,6 +181,12 @@ impl Stash {
             let tx = self.conn.transaction()?;
             tx.execute_batch(SCHEMA_V5)?;
             tx.pragma_update(None, "user_version", 5)?;
+            tx.commit()?;
+        }
+        if version < 6 {
+            let tx = self.conn.transaction()?;
+            tx.execute_batch(SCHEMA_V6)?;
+            tx.pragma_update(None, "user_version", 6)?;
             tx.commit()?;
         }
         Ok(())
@@ -495,6 +508,44 @@ impl Stash {
         Ok(())
     }
 
+    /// How an own file is played (its trim, fades and gain); `None` when as the file is.
+    pub fn local_sound(&self, id: i64) -> Result<Option<Value>> {
+        let sound = self
+            .conn
+            .query_row("SELECT sound FROM locals WHERE id = ?1", [id], |row| {
+                row.get::<_, Option<String>>(0)
+            })
+            .optional()?
+            .flatten();
+        sound
+            .map(|sound| Ok(serde_json::from_str(&sound)?))
+            .transpose()
+    }
+
+    /// Sets how an own file is played; `None` plays it as the file is.
+    pub fn set_local_sound(&mut self, id: i64, sound: Option<&Value>) -> Result<()> {
+        self.conn.execute(
+            "UPDATE locals SET sound = ?2 WHERE id = ?1",
+            params![id, sound.map(Value::to_string)],
+        )?;
+        Ok(())
+    }
+
+    /// Every own file played otherwise than as the file is: id and how.
+    pub fn local_sounds(&self) -> Result<Vec<(i64, Value)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT id, sound FROM locals WHERE sound IS NOT NULL ORDER BY id")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })?;
+        rows.map(|row| {
+            let (id, sound) = row?;
+            Ok((id, serde_json::from_str(&sound)?))
+        })
+        .collect()
+    }
+
     /// Every own file, newest first: id, path, track.
     pub fn locals(&self) -> Result<Vec<(i64, String, Value)>> {
         let mut statement = self
@@ -763,6 +814,21 @@ mod tests {
         );
         assert_eq!(stash.remove_locals(&[first, 99]).unwrap(), 1);
         assert_eq!(stash.locals().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn remembers_how_an_own_file_is_played() {
+        let mut stash = Stash::in_memory().unwrap();
+        let first = stash.add_local("/music/a.mp3", 1).unwrap().unwrap();
+        let second = stash.add_local("/music/b.mp3", 2).unwrap().unwrap();
+        assert_eq!(stash.local_sound(first).unwrap(), None);
+        let cut = json!({ "start": 1.5, "end": null, "gainDb": -3.0 });
+        stash.set_local_sound(second, Some(&cut)).unwrap();
+        assert_eq!(stash.local_sound(second).unwrap(), Some(cut.clone()));
+        assert_eq!(stash.local_sounds().unwrap(), [(second, cut)]);
+        stash.set_local_sound(second, None).unwrap();
+        assert!(stash.local_sounds().unwrap().is_empty());
+        assert_eq!(stash.local_sound(99).unwrap(), None);
     }
 
     #[test]

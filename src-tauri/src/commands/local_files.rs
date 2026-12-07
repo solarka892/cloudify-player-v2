@@ -1,12 +1,16 @@
 //! The person's own files. Twins: `src/api/localFiles.ts`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use sound::Peaks;
 use soundcloud::Track;
 use tauri::State;
+use tauri::ipc::Response;
 
 use crate::error::CommandResult;
-use crate::local_files::{Added, Edit, Edited, Info, LocalFilesState, Summary};
+use crate::local_files::{
+    Added, Edit, Edited, Info, LocalFilesState, SoundOf, Summary, picture_bytes,
+};
 
 /// Every own file, newest first.
 #[tauri::command]
@@ -53,4 +57,33 @@ pub async fn edit_local_file(
     local: State<'_, LocalFilesState>,
 ) -> CommandResult<Edited> {
     tokio::task::block_in_place(|| local.edit(id, edit))
+}
+
+/// How every own file that is trimmed, faded or made louder is played.
+#[tauri::command]
+pub fn local_sounds(local: State<'_, LocalFilesState>) -> CommandResult<Vec<SoundOf>> {
+    local.sounds()
+}
+
+/// An own file's outline, decoded from the file (a worker thread's work).
+#[tauri::command]
+pub async fn local_waveform(id: u64, local: State<'_, LocalFilesState>) -> CommandResult<Peaks> {
+    tokio::task::block_in_place(|| local.waveform(id))
+}
+
+/// A cover's bytes, to crop in the window: the saved one, or the file's own (`fromFile`).
+#[tauri::command]
+pub async fn local_cover_bytes(
+    id: u64,
+    from_file: Option<bool>,
+    local: State<'_, LocalFilesState>,
+) -> CommandResult<Response> {
+    tokio::task::block_in_place(|| local.cover_bytes(id, from_file.unwrap_or(false)))
+        .map(Response::new)
+}
+
+/// A JPEG or PNG from this computer, to crop in the window before it becomes a cover.
+#[tauri::command]
+pub async fn local_picture(path: String) -> CommandResult<Response> {
+    tokio::task::block_in_place(|| picture_bytes(Path::new(&path))).map(Response::new)
 }
