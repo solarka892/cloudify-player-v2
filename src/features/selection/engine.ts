@@ -1,5 +1,6 @@
 import type { Track } from "@/api/types";
 import { shuffled } from "@/features/library/shuffle";
+import { proxyReady } from "@/features/proxy/store";
 import {
   fitsActivity,
   type Moment,
@@ -348,8 +349,17 @@ function signalsOf(
   return out;
 }
 
-/** Whether this account can hear the track here at all. */
+/**
+ * Whether this account can hear the track here at all. A track SoundCloud
+ * closes for this region still counts when the person's own proxy is set up
+ * and on: it may open through it (and is skipped like any other if it does not).
+ */
 export function canPlay(track: Track): boolean {
+  return canPlayHere(track) || proxyReady();
+}
+
+/** The same without the proxy: what the selection picks from (it never goes hunting). */
+export function canPlayHere(track: Track): boolean {
   return track.access.playable && track.access.policy !== "block";
 }
 
@@ -402,7 +412,7 @@ export function select(input: SelectionInput): Selection {
   const sentAway = new Set(steers.filter((s) => s.kind === "less").map((s) => s.track.id));
   // A Go+ preview is half a minute of a song: fine when picked by hand, not in an endless mix.
   const usable = (track: Track) =>
-    canPlay(track) &&
+    canPlayHere(track) &&
     !track.access.preview &&
     !input.skipped.has(track.id) &&
     !sentAway.has(track.id) &&

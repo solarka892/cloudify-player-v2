@@ -4,6 +4,7 @@ use soundcloud::{PageRequest, Stream, Track, Waveform};
 use tauri::State;
 
 use crate::error::CommandResult;
+use crate::proxy_state::ProxyState;
 use crate::state::AppState;
 use crate::stream_files::{StreamFile, StreamFilesState};
 
@@ -25,11 +26,21 @@ pub async fn stream(track_id: u64, state: State<'_, AppState>) -> CommandResult<
 #[tauri::command]
 pub async fn stream_file(
     track_id: u64,
+    via_proxy: Option<bool>,
     state: State<'_, AppState>,
     files: State<'_, StreamFilesState>,
+    proxy: State<'_, ProxyState>,
 ) -> CommandResult<StreamFile> {
     let client = state.client().await.clone();
-    files.get(&client, track_id).await
+    // Through the person's own proxy only when the window asks, which it does
+    // only after the normal way was refused for the track's region.
+    let whole = via_proxy == Some(true);
+    let client = if whole {
+        proxy.client(&client).await?
+    } else {
+        client
+    };
+    files.get(&client, track_id, whole).await
 }
 
 /// The loudness outline behind a track's `waveformUrl`.

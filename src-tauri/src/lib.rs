@@ -20,6 +20,7 @@ mod local_files;
 mod lyrics_cache;
 mod me_file;
 mod mini;
+mod proxy_state;
 mod resume_file;
 mod signin;
 mod sounds;
@@ -36,6 +37,7 @@ use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
 use crate::local_files::LocalFilesState;
 use crate::lyrics_cache::LyricsState;
+use crate::proxy_state::ProxyState;
 use crate::resume_file::ResumeFiles;
 use crate::sounds::SoundsState;
 use crate::stash_file::SharedStash;
@@ -99,6 +101,7 @@ pub fn run() {
             app.manage(LyricsState::new(stash.clone()));
             app.manage(CatalogState::new(stash.clone()));
             app.manage(ConnectState::default());
+            app.manage(ProxyState::default());
             // The optional AI layer: its setup, this month's cost and its answers, in `data/ai/`.
             app.manage(ai_state::AiState::open(data.as_deref().ok()));
             app.manage(commands::mirror::MirrorState(stash.clone()));
@@ -266,6 +269,9 @@ pub fn run() {
             commands::lyrics::lyrics_forget,
             commands::catalog::catalog_original,
             commands::catalog::catalog_forget,
+            commands::proxy::proxy_status,
+            commands::proxy::proxy_save,
+            commands::proxy::proxy_test,
             commands::connect::lastfm_status,
             commands::connect::lastfm_save_keys,
             commands::connect::lastfm_begin,

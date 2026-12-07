@@ -12,6 +12,7 @@ import { currentTrack, usePlayer } from "@/features/player/store";
 import { useProblems } from "@/features/problems/store";
 import { requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
+import { proxyReady, refusedHere } from "@/features/proxy/store";
 import {
   envelopeAhead,
   envelopeAt,
@@ -430,7 +431,15 @@ export function startAudioEngine(): () => void {
         local: true,
       };
     }
-    const source = await (wholeFiles ? streamFile(track.id) : resolveStream(track.id));
+    let source: Stream;
+    try {
+      source = await (wholeFiles ? streamFile(track.id) : resolveStream(track.id));
+    } catch (error) {
+      // Refused for this region: only now, and only with the person's own
+      // proxy set up, the same track is asked for through it.
+      if (!proxyReady() || !refusedHere(error)) throw error;
+      source = await streamFile(track.id, true);
+    }
     requestSucceeded();
     return { source, local: false };
   };

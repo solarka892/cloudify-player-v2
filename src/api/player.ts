@@ -11,9 +11,14 @@ export function stream(trackId: number): Promise<Stream> {
  * A track's stream as one whole file the app keeps for a while (HLS joined
  * in Rust), played through the app's protocol; a progressive file comes back
  * as the CDN's own. For WebKit, whose Web Audio hears exact silence from HLS.
+ * `viaProxy`: through the person's own proxy, always as a whole file — only
+ * after the normal way was refused for the track's region.
  */
-export async function streamFile(trackId: number): Promise<Stream> {
-  const answer = await call<{ local: boolean; stream: Stream }>("stream_file", { trackId });
+export async function streamFile(trackId: number, viaProxy = false): Promise<Stream> {
+  const answer = await call<{ local: boolean; stream: Stream }>("stream_file", {
+    trackId,
+    viaProxy,
+  });
   return answer.local
     ? { ...answer.stream, url: convertFileSrc(answer.stream.url, "cloudify") }
     : answer.stream;

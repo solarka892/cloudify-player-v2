@@ -21,6 +21,8 @@ const ACCOUNT: &str = "soundcloud";
 const AI_ACCOUNT: &str = "ai-provider";
 /// The person's Last.fm API key, secret and session, as one JSON entry.
 const LASTFM_ACCOUNT: &str = "lastfm";
+/// The person's own proxy address (it may carry a user name and password).
+const PROXY_ACCOUNT: &str = "proxy";
 
 /// The stored token, if there is one. A stored value that cannot be a token
 /// (damaged, edited by hand) counts as none.
@@ -50,6 +52,20 @@ pub async fn save_ai_key(key: String) -> CommandResult<()> {
 /// Deletes the AI provider's key; nothing stored is not an error.
 pub async fn forget_ai_key() -> CommandResult<()> {
     blocking(|| delete(AI_ACCOUNT)).await
+}
+
+/// The person's proxy address, if they gave one.
+pub async fn load_proxy() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(PROXY_ACCOUNT)?.filter(|value| !value.trim().is_empty()))).await
+}
+
+pub async fn save_proxy(value: String) -> CommandResult<()> {
+    blocking(move || write(PROXY_ACCOUNT, &value)).await
+}
+
+/// Deletes the proxy address; nothing stored is not an error.
+pub async fn forget_proxy() -> CommandResult<()> {
+    blocking(|| delete(PROXY_ACCOUNT)).await
 }
 
 /// The Last.fm entry (keys and session, as JSON), if there is one.

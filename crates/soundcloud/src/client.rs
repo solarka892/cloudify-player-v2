@@ -94,6 +94,11 @@ impl Client {
             .map(drop)
     }
 
+    /// The session's token, for a second client that must act as the same person.
+    pub fn current_token(&self) -> Option<Token> {
+        self.token()
+    }
+
     pub(crate) fn token(&self) -> Option<Token> {
         self.session().token.clone()
     }
@@ -160,6 +165,7 @@ pub struct ClientBuilder {
     user_agent: String,
     timeout: Duration,
     token: Option<Token>,
+    proxy: Option<reqwest::Proxy>,
 }
 
 impl Default for ClientBuilder {
@@ -170,6 +176,7 @@ impl Default for ClientBuilder {
             user_agent: USER_AGENT.to_owned(),
             timeout: TIMEOUT,
             token: None,
+            proxy: None,
         }
     }
 }
@@ -206,14 +213,38 @@ impl ClientBuilder {
         self
     }
 
+    /// Sends every request through a proxy the person gave (`http://`,
+    /// `https://`, `socks5://` or `socks5h://`, with `user:pass@` if it wants
+    /// one). Used only for a track SoundCloud refused in the person's region.
+    pub fn proxy(mut self, url: &str) -> Result<Self> {
+        let parsed =
+            Url::parse(url.trim()).map_err(|_| Error::invalid("the proxy is not an address"))?;
+        if !matches!(parsed.scheme(), "http" | "https" | "socks5" | "socks5h")
+            || parsed.host_str().is_none()
+        {
+            return Err(Error::invalid(
+                "the proxy must start with http://, https://, socks5:// or socks5h://",
+            ));
+        }
+        self.proxy = Some(
+            reqwest::Proxy::all(parsed.as_str())
+                .map_err(|_| Error::invalid("the proxy is not an address"))?,
+        );
+        Ok(self)
+    }
+
     pub fn build(self) -> Result<Client> {
         let api_base = origin(self.api_base, API_BASE)?;
         let web_base = origin(self.web_base, WEB_BASE)?;
         let http_client = || {
-            reqwest::Client::builder()
+            let builder = reqwest::Client::builder()
                 .user_agent(self.user_agent.as_str())
                 .timeout(self.timeout)
-                .connect_timeout(CONNECT_TIMEOUT.min(self.timeout))
+                .connect_timeout(CONNECT_TIMEOUT.min(self.timeout));
+            match &self.proxy {
+                Some(proxy) => builder.proxy(proxy.clone()),
+                None => builder,
+            }
         };
         let http = http_client().build().map_err(Error::network)?;
         let no_redirects = http_client()
@@ -338,5 +369,42 @@ mod tests {
             .build()
             .unwrap_err();
         assert_eq!(bad.kind(), crate::ErrorKind::InvalidInput);
+    }
+}
+
+#[cfg(test)]
+mod proxy_tests {
+    use super::Client;
+
+    #[test]
+    fn only_proxy_addresses_are_taken() {
+        for good in [
+            "http://10.0.0.2:8080",
+            "https://proxy.example",
+            "socks5://user:pass@10.0.0.2:1080",
+            "socks5h://localhost:9050",
+        ] {
+            assert!(Client::builder().proxy(good).is_ok(), "{good}");
+        }
+        for bad in [
+            "",
+            "ftp://10.0.0.2",
+            "10.0.0.2:8080",
+            "file:///etc/passwd",
+            "http://",
+        ] {
+            assert!(Client::builder().proxy(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_proxied_client_builds() {
+        assert!(
+            Client::builder()
+                .proxy("socks5://127.0.0.1:1080")
+                .unwrap()
+                .build()
+                .is_ok()
+        );
     }
 }

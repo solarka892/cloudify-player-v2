@@ -22,6 +22,7 @@ pub mod my_playlists;
 pub mod original;
 pub mod people;
 pub mod player;
+pub mod proxy;
 pub mod resume;
 pub mod search;
 pub mod session;

@@ -39,4 +39,25 @@ export const connect: Words["connect"] = {
     idPlaceholder: "Application ID",
     needsId: "Activé, mais il n’y a pas d’ID d’application : le statut ne s’affichera pas.",
   },
+  proxy: {
+    title: "Titres fermés par pays",
+    about:
+      "Si SoundCloud ne donne pas un titre dans ta région, Cloudify peut réessayer via ton propre proxy (un intermédiaire sur le réseau). Seulement pour ces titres et seulement si tu l’actives ; tout le reste passe directement.",
+    switchName: "Essayer via le proxy",
+    switchHint:
+      "Active-le seulement si tu as le droit d’utiliser ce proxy. Cloudify ne cherche ni ne fournit de proxy.",
+    addressName: "Adresse du proxy",
+    addressNone: "Par exemple socks5://127.0.0.1:1080 ou http://nom:mot_de_passe@hôte:port.",
+    placeholder: "socks5://127.0.0.1:1080",
+    save: "Enregistrer",
+    forget: "Retirer",
+    test: "Tester",
+    testing: "Test en cours…",
+    works: "SoundCloud répond via le proxy.",
+    listNote:
+      "Avec le proxy activé, ces titres ne sont pas grisés : un appui essaie d’abord le chemin normal, puis le proxy. Le mix ne les choisit jamais seul.",
+    addressSaved: (shown: string) =>
+      `Enregistré : ${shown}. Le nom d’utilisateur et le mot de passe, s’il y en a, sont dans le stockage sécurisé et ne reviennent jamais dans la fenêtre.`,
+    failed: (why: string) => `Ça n’a pas marché : ${why}`,
+  },
 };

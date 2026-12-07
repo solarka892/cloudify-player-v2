@@ -25,6 +25,7 @@ tauri-plugin-cloudify-mobile = { path = "plugins/mobile" }
 reqwest = { version = "0.13", default-features = false, features = [
   "rustls",
   "http2",
+  "socks",
   "system-proxy",
   "charset",
   "json",

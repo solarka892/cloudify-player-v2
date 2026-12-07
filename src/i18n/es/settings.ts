@@ -71,7 +71,7 @@ export const settings: Words["settings"] = {
     privacy: "Privacidad",
     whereTo: "A dónde va Cloudify",
     whereToText:
-      "Solo a SoundCloud, a LRCLIB para las letras y, si tú mismo lo activas, a Open-Meteo para el clima y a iTunes, Deezer y MusicBrainz para los originales de las resubidas. La app no tiene servidor propio; al desarrollador no se envía nada. Con la sincronización activada, los ajustes, tus archivos y el diario también van a la carpeta de la nube que elegiste. Last.fm y Discord, solo si los conectaste tú.",
+      "Solo a SoundCloud, a LRCLIB para las letras y, si tú mismo lo activas, a Open-Meteo para el clima y a iTunes, Deezer y MusicBrainz para los originales de las resubidas. La app no tiene servidor propio; al desarrollador no se envía nada. Con la sincronización activada, los ajustes, tus archivos y el diario también van a la carpeta de la nube que elegiste. Last.fm y Discord, solo si los conectaste tú. A través de tu proxy, solo para una pista cerrada por país y solo si lo indicaste y lo activaste.",
     catalog: "Buscar el original de las resubidas",
     catalogHint:
       "Para una resubida, consulta los catálogos de iTunes (Apple), Deezer y MusicBrainz para obtener el nombre, el álbum y la portada reales. Solo salen el título, el artista y la duración: nada sobre ti ni tu cuenta. Desactivado hasta que lo actives.",

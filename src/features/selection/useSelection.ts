@@ -19,7 +19,7 @@ import {
   useMoment,
 } from "@/features/selection/context";
 import {
-  canPlay,
+  canPlayHere,
   LEARNING_PLAYS,
   type Pick,
   type Pool,
@@ -208,7 +208,7 @@ function seedsOf(
   now = Date.now(),
 ): { stations: Seed[]; related: Seed[] } {
   const finished = (taste?.finished ?? [])
-    .filter((f) => canPlay(f.track) && !isLocal(f.track))
+    .filter((f) => canPlayHere(f.track) && !isLocal(f.track))
     .slice(0, SEEDS)
     .map((f): Seed => ({ track: f.track, reason: "finished", at: f.at }));
   if (finished.length > 0) {
@@ -218,7 +218,10 @@ function seedsOf(
       .slice(0, ANCHOR_FROM)
       .filter(
         (track) =>
-          canPlay(track) && !isLocal(track) && !taken.has(track.id) && !artists.has(track.user?.id),
+          canPlayHere(track) &&
+          !isLocal(track) &&
+          !taken.has(track.id) &&
+          !artists.has(track.user?.id),
       );
     const anchor = anchors[Math.floor(now / 86_400_000) % Math.max(1, anchors.length)];
     const seeds = anchor
@@ -227,9 +230,9 @@ function seedsOf(
     return { stations: seeds, related: seeds };
   }
   // Nothing heard out yet: the radio grows from what played last, as it always did.
-  const played = history.find((track) => canPlay(track) && !isLocal(track));
+  const played = history.find((track) => canPlayHere(track) && !isLocal(track));
   if (played) return { stations: [{ track: played, reason: "played", at: null }], related: [] };
-  const liked = likes.find(canPlay);
+  const liked = likes.find(canPlayHere);
   return { stations: liked ? [{ track: liked, reason: "liked", at: null }] : [], related: [] };
 }
 

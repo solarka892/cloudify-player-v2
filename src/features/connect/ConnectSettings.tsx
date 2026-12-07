@@ -7,7 +7,9 @@ import {
   lastfmSaveKeys,
 } from "@/api/connect";
 import { ApiError } from "@/api/invoke";
+import { proxySave, proxyTest } from "@/api/proxy";
 import { useDiscord, useLastfm } from "@/features/connect/store";
+import { useProxy } from "@/features/proxy/store";
 import { actionPill, SettingRow, SettingsGroup, yesPill } from "@/features/settings/parts";
 import { useT } from "@/i18n";
 import { Switch } from "@/ui/Switch";
@@ -23,6 +25,7 @@ export function ConnectSettings() {
     <>
       <LastfmGroup />
       <DiscordGroup />
+      <ProxyGroup />
     </>
   );
 }
@@ -175,6 +178,101 @@ function DiscordGroup() {
           className={field}
         />
       </SettingRow>
+    </SettingsGroup>
+  );
+}
+
+function ProxyGroup() {
+  const t = useT();
+  const words = t.connect.proxy;
+  const on = useProxy((s) => s.on);
+  const status = useProxy((s) => s.status);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  const run = async (job: () => Promise<string | null>) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      setNote(await job());
+    } catch (error) {
+      setNote(words.failed(ApiError.from(error).message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = (address: string) =>
+    run(async () => {
+      useProxy.getState().set(await proxySave(address));
+      setDraft("");
+      return null;
+    });
+
+  return (
+    <SettingsGroup title={words.title}>
+      <SettingRow name={words.title} hint={words.about} />
+      <SettingRow name={words.switchName} hint={words.switchHint}>
+        <Switch
+          on={on}
+          label={words.switchName}
+          onChange={(next) => useProxy.getState().setOn(next)}
+        />
+      </SettingRow>
+      <SettingRow
+        name={words.addressName}
+        hint={note ?? (status?.shown ? words.addressSaved(status.shown) : words.addressNone)}
+      >
+        <input
+          type="password"
+          value={draft}
+          aria-label={words.addressName}
+          placeholder={status?.configured ? (status.shown ?? words.placeholder) : words.placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter" && draft.trim()) void save(draft);
+          }}
+          className={field}
+        />
+        <button
+          type="button"
+          disabled={busy || !draft.trim()}
+          onClick={() => void save(draft)}
+          className={actionPill}
+        >
+          {words.save}
+        </button>
+        {status?.configured && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await proxyTest();
+                  return words.works;
+                })
+              }
+              className={actionPill}
+            >
+              {busy ? words.testing : words.test}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void save("")}
+              className={actionPill}
+            >
+              {words.forget}
+            </button>
+          </>
+        )}
+      </SettingRow>
+      {on && status?.configured && <SettingRow name={words.listNote} />}
     </SettingsGroup>
   );
 }

@@ -107,7 +107,16 @@ impl StreamFilesState {
     }
 
     /// The track's stream as a file: joined now, or kept from before.
-    pub async fn get(&self, client: &Client, track_id: u64) -> CommandResult<StreamFile> {
+    ///
+    /// `whole`: a stream the CDN would play as it is (a progressive file) is
+    /// fetched here too — for a client behind a proxy, whose signed address the
+    /// window itself could not use.
+    pub async fn get(
+        &self,
+        client: &Client,
+        track_id: u64,
+        whole: bool,
+    ) -> CommandResult<StreamFile> {
         let lock = self.lock_for(track_id);
         let _held = lock.lock().await;
         if let Some(kept) = self.found(track_id) {
@@ -124,11 +133,26 @@ impl StreamFilesState {
             Some(Shape::Fmp4) => (join_fmp4(client, &stream.url).await?, "audio/mp4", "m4a"),
             Some(Shape::Mp3Segments) => (join_mp3(client, &stream.url).await?, "audio/mpeg", "mp3"),
             // The CDN's own file is heard as it is.
-            None => {
+            None if !whole => {
                 return Ok(StreamFile {
                     local: false,
                     stream,
                 });
+            }
+            None => {
+                let mime = stream
+                    .mime_type
+                    .split(';')
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase();
+                let (mime, extension) = match mime.as_str() {
+                    "audio/mpeg" => ("audio/mpeg", "mp3"),
+                    "audio/mp4" => ("audio/mp4", "m4a"),
+                    _ => return Err(unplayable("a stream of a kind this app cannot keep")),
+                };
+                (client.media(&stream.url).await?.to_vec(), mime, extension)
             }
         };
         let path = folder.join(format!("{track_id}.{extension}"));

@@ -71,7 +71,7 @@ export const settings: Words["settings"] = {
     privacy: "Confidentialité",
     whereTo: "Où va Cloudify",
     whereToText:
-      "Uniquement vers SoundCloud, vers LRCLIB pour les paroles et — si tu les actives toi-même — vers Open-Meteo pour la météo et vers iTunes, Deezer et MusicBrainz pour les originaux des ré-uploads. L’app n’a pas de serveur à elle ; rien n’est envoyé au développeur. Avec la synchronisation activée, les réglages, tes fichiers et le journal vont aussi dans le dossier du cloud que tu as choisi. Last.fm et Discord, seulement si tu les as connectés toi-même.",
+      "Uniquement vers SoundCloud, vers LRCLIB pour les paroles et — si tu les actives toi-même — vers Open-Meteo pour la météo et vers iTunes, Deezer et MusicBrainz pour les originaux des ré-uploads. L’app n’a pas de serveur à elle ; rien n’est envoyé au développeur. Avec la synchronisation activée, les réglages, tes fichiers et le journal vont aussi dans le dossier du cloud que tu as choisi. Last.fm et Discord, seulement si tu les as connectés toi-même. Via ton propre proxy, seulement pour un titre fermé par pays et seulement si tu en as indiqué un et activé.",
     catalog: "Chercher l’original des ré-uploads",
     catalogHint:
       "Pour un ré-upload, interroge les catalogues d’iTunes (Apple), de Deezer et de MusicBrainz pour trouver le vrai nom, l’album et la pochette. Seuls le titre, l’artiste et la durée sortent — rien sur toi ni sur ton compte. Désactivé tant que tu ne l’actives pas.",
