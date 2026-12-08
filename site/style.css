@@ -74,6 +74,8 @@ section { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
 .hero { padding-top: 9vh; text-align: left; }
 .eyebrow { color: var(--soft); font-weight: 700; letter-spacing: 0.04em; font-size: 14px; text-transform: uppercase; margin: 0 0 22px; }
 .hero h1 { font-size: clamp(46px, 8.4vw, 116px); }
+/* «Прокачанный» is one long word: on a phone it must fit the width. */
+@media (max-width: 560px) { .hero h1 { font-size: 9.6vw; } }
 .lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--soft); max-width: 640px; margin: 28px 0 0; }
 .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 38px; }
 .fine { color: var(--mute); font-size: 14px; margin: 16px 0 0; }

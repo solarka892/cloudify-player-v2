@@ -1,6 +1,6 @@
 <div align="center">
 
-![Cloudify — your SoundCloud, at home](docs/screenshots/banner-en.jpg)
+![Cloudify — SoundCloud, upgraded](docs/screenshots/banner-en.jpg)
 
 **A free desktop client for SoundCloud.** All your likes, a mix drawn from your own listening diary, and a careful player — in a few-megabyte app built with Rust and Tauri.
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-![Cloudify — твой SoundCloud, как дома](docs/screenshots/banner-ru.jpg)
+![Cloudify — прокачанный SoundCloud](docs/screenshots/banner-ru.jpg)
 
 **Бесплатное приложение для SoundCloud на компьютер.** Все твои лайки, своя подборка из дневника прослушиваний и бережный плеер — в приложении на несколько мегабайт, сделанном на Rust и Tauri.
 

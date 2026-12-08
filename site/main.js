@@ -11,7 +11,7 @@ const RU = {
   "nav.privacy": "Приватность",
   "nav.download": "Скачать",
   "hero.eyebrow": "Бесплатно · Открытый код · v1.0",
-  "hero.title": "Твой SoundCloud —<br>как дома.",
+  "hero.title": "Прокачанный<br>SoundCloud.",
   "hero.lead":
     "Приложение для компьютера: все твои лайки, своя подборка из дневника прослушиваний и бережный плеер. Тёмная комната с одним светом — обложкой того, что играет.",
   "hero.get": "Скачать",
@@ -124,7 +124,7 @@ function apply() {
     source.src = `/video/cloudify-${lang}.mp4`;
     video.load();
   }
-  document.title = lang === "ru" ? "Cloudify — твой SoundCloud, как дома" : "Cloudify — your SoundCloud, at home";
+  document.title = lang === "ru" ? "Cloudify — прокачанный SoundCloud" : "Cloudify — SoundCloud, upgraded";
   document.querySelector(".lang").textContent = lang === "ru" ? "EN" : "RU";
   if (os) document.getElementById("get-label").textContent = GET[lang][os];
 }

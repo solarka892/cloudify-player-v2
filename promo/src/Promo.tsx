@@ -29,7 +29,7 @@ export interface PromoProps {
 
 const T = {
   ru: {
-    tagline: ["Твой SoundCloud —", "как дома."],
+    tagline: ["Прокачанный", "SoundCloud."],
     room: ["Тёмная комната.", "Один свет — от обложки."],
     likes: ["Все лайки.", "А не последние двадцать."],
     shuffle: "Перемешать все",
@@ -44,7 +44,7 @@ const T = {
     disc: "Неофициальный клиент. Не связан с SoundCloud.",
   },
   en: {
-    tagline: ["Your SoundCloud,", "at home."],
+    tagline: ["SoundCloud,", "upgraded."],
     room: ["A dark room.", "One light — from the cover."],
     likes: ["Every like.", "Not the last twenty."],
     shuffle: "Shuffle all",
