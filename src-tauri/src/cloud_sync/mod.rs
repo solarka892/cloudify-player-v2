@@ -748,7 +748,9 @@ mod tests {
         laptop.sync.disconnect().unwrap();
         assert!(laptop.sync.status().folder.is_none());
         assert_eq!(laptop.plays(), 1);
-        std::fs::remove_dir_all(root).unwrap();
+        // Windows keeps the open database's files locked until the state goes; the
+        // leftovers are only a temp folder, so tidying up must not fail the test.
+        let _ = std::fs::remove_dir_all(root);
     }
 
     fn laptop_first_id(computer: &Computer) -> u64 {

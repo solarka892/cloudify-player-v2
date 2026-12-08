@@ -1279,7 +1279,9 @@ mod tests {
         assert_eq!(state.remove(vec![id, kept_id]).unwrap(), 2);
         assert!(!copy.exists(), "the app's copy goes");
         assert!(kept.is_file(), "the person's file stays");
-        std::fs::remove_dir_all(root).unwrap();
+        // Windows keeps the open database's files locked until the state goes; the
+        // leftovers are only a temp folder, so tidying up must not fail the test.
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
@@ -1297,7 +1299,9 @@ mod tests {
         assert!(written.starts_with(b"ID3"));
         assert!(written.ends_with(&[0xFF, 0xFB, 0x90, 0x64]));
         assert!(!copy.with_extension("mp3.part").exists());
-        std::fs::remove_dir_all(root).unwrap();
+        // Windows keeps the open database's files locked until the state goes; the
+        // leftovers are only a temp folder, so tidying up must not fail the test.
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
