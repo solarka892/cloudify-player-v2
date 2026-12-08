@@ -59,7 +59,17 @@ function user(id: number, username: string, avatarUrl: string | null = null): Us
   };
 }
 
-const artists = {
+/**
+ * `?songs=en` or `?songs=ru`: a library of only English or only Russian songs, so the
+ * screenshots of each language show music of that language. Without it, the mix of both.
+ */
+const SONGS: "en" | "ru" | null = (() => {
+  if (typeof location === "undefined") return null;
+  const wanted = new URLSearchParams(location.search).get("songs");
+  return wanted === "en" || wanted === "ru" ? wanted : null;
+})();
+
+const mixedArtists = {
   bicep: user(11, "Bicep"),
   kateNv: user(12, "Kate NV"),
   depo: user(13, "Boulevard Depo"),
@@ -70,6 +80,27 @@ const artists = {
   radiohead: user(18, "Radiohead"),
   molchat: user(19, "Molchat Doma"),
 };
+
+// The same places in the library, filled by English artists or by Russian ones.
+const englishArtists: typeof mixedArtists = {
+  bicep: user(11, "Bicep"),
+  kateNv: user(12, "Billie Eilish"),
+  depo: user(13, "Fred again.."),
+  pyro: user(14, "Arctic Monkeys"),
+  skrip: user(15, "Glass Animals"),
+  ugly: user(16, "Flume, Tove Lo"),
+  basta: user(17, "Tame Impala"),
+  radiohead: user(18, "Radiohead"),
+  molchat: user(19, "ODESZA"),
+};
+const russianArtists: typeof mixedArtists = {
+  ...mixedArtists,
+  bicep: user(11, "Монеточка"),
+  kateNv: user(12, "Кино"),
+  radiohead: user(18, "Земфира"),
+  molchat: user(19, "Молчат Дома"),
+};
+const artists = SONGS === "en" ? englishArtists : SONGS === "ru" ? russianArtists : mixedArtists;
 
 function track(
   id: number,
@@ -117,7 +148,7 @@ function track(
   };
 }
 
-const likes: Track[] = [
+const mixedLikes: Track[] = [
   track(
     1157075890,
     "Я приду к тебе с клубникой в декабре",
@@ -150,7 +181,7 @@ const likes: Track[] = [
   track(2424259065, "АЧЧА", artists.ugly, "2:18", "cUfq96L5WULULXPJ-v4vwtw", { genre: "Phonk" }),
 ];
 
-const played = track(
+const mixedPlayed = track(
   496612449,
   "судно (Борис Рыжий)",
   artists.molchat,
@@ -160,6 +191,62 @@ const played = track(
     genre: "Post-punk",
   },
 );
+
+const englishLikes: Track[] = [
+  track(256241332, "The Less I Know The Better", artists.basta, "3:36", "TSjkLE6sjuQ6-0", {
+    genre: "Psychedelic",
+  }),
+  track(255984192, "Do I Wanna Know?", artists.pyro, "4:32", "eXxuPzCKBBsn-0", { genre: "Rock" }),
+  track(268859298, "Weird Fishes / Arpeggi", artists.radiohead, "5:18", "mh2YnflSFifI-0", {
+    preview: true,
+    genre: "Rock",
+    artworkUrl: art("mh2YnflSFifI-0", "png"),
+  }),
+  track(1343788699, "Delilah (pull me out of this)", artists.depo, "4:33", "jLteCDxMKhlF-0", {
+    blocked: true,
+  }),
+  track(828639601, "Heat Waves", artists.skrip, "3:58", "dmBkr1JZaY5P-0", { genre: "Indie" }),
+  track(902162737, "Apricots", artists.bicep, "4:06", "hNuUXFWIn2orCPpz-KxrAew", {
+    genre: "House",
+  }),
+  track(597146499, "bad guy", artists.kateNv, "3:14", "lLXrj1kzR0gt-0", { genre: "Pop" }),
+  track(1897173054, "Rumble", artists.depo, "3:40", "Qz9sakOFzSGg-0", { genre: "Electronic" }),
+  track(431099817, "lovely", artists.kateNv, "3:20", "O4Z0zcukmIMv-0", { genre: "Pop" }),
+  track(280047041, "Say It", artists.ugly, "4:22", "CtwS89iGuHT1-0", { genre: "Electronic" }),
+  track(341471474, "A Moment Apart", artists.molchat, "3:54", "nU2mhziz3vmX-0", {
+    genre: "Electronic",
+  }),
+  track(1822834458, "BIRDS OF A FEATHER", artists.kateNv, "3:30", "UMCMlAzFBWD7-0", {
+    genre: "Pop",
+  }),
+];
+const englishPlayed = track(
+  265069091,
+  "No Surprises",
+  artists.radiohead,
+  "3:49",
+  "szxOjhpBnrSG-0",
+  {
+    genre: "Rock",
+  },
+);
+
+const russianLikes: Track[] = mixedLikes
+  .filter((t) => /[а-яё]/i.test(t.title))
+  .map((t) =>
+    t.title === "Положение"
+      ? { ...t, access: { ...t.access, policy: "block" as const } }
+      : t.title === "Цветами радуги"
+        ? {
+            ...t,
+            durationMs: 30_000,
+            access: { ...t.access, policy: "snip" as const, goPlus: true, preview: true },
+          }
+        : t,
+  );
+
+const likes = SONGS === "en" ? englishLikes : SONGS === "ru" ? russianLikes : mixedLikes;
+const played = SONGS === "en" ? englishPlayed : mixedPlayed;
 
 // The stand-in artists have no pictures of their own: lend them a cover each.
 for (const liked of likes) {
@@ -174,7 +261,7 @@ const stationArtists = {
   tezzus: user(22, "Tezzus"),
 };
 
-const station: Track[] = [
+const mixedStation: Track[] = [
   track(799094587, "Plans", artists.kateNv, "3:48", "2NtS3vNB8BrD-0", { genre: "Electronic" }),
   track(2194656115, "Баста - 8800", stationArtists.gabris, "3:12", "qxQGZJ1fRxnQ6Qui-8MIgjg", {
     genre: "Hip-hop",
@@ -195,10 +282,42 @@ const station: Track[] = [
     genre: "Phonk",
   }),
 ];
+const englishStation: Track[] = [
+  track(265069063, "Karma Police", artists.radiohead, "4:24", "8OgXdkIX5EOe-0", { genre: "Rock" }),
+  track(
+    265069081,
+    "Radiohead - Creep (Official Audio) [HQ]",
+    stationArtists.gabris,
+    "3:58",
+    "exnFAx4ErkK2-0",
+    {
+      genre: "Rock",
+    },
+  ),
+  track(292435140, "ocean eyes", artists.kateNv, "3:20", "AyzsJ57Ldou2-0", { genre: "Pop" }),
+  track(792819826, "Shelter", user(23, "Porter Robinson"), "3:39", "mBVYWJ7524KA-0", {
+    genre: "Electronic",
+  }),
+  track(60173536, "The Mother We Share", user(24, "CHVRCHES"), "3:12", "CGKWRafL11TO-0", {
+    genre: "Synth-pop",
+  }),
+  track(134452052, "Gooey", artists.skrip, "4:49", "actz7EC2yjPo-0", { genre: "Indie" }),
+];
+const russianStation: Track[] = mixedStation.filter((t) => /[а-яё]/i.test(t.title));
+const station = SONGS === "en" ? englishStation : SONGS === "ru" ? russianStation : mixedStation;
 
 const covers = (keys: string[]) => keys.map((key) => art(key).replace("-large", "-t500x500"));
 
-function playlist(id: number, title: string, count: number, keys: string[]): Playlist {
+// In a library of one language the playlists wear its own covers, not the other's.
+const libraryKeys = [...likes, ...station].flatMap(
+  (t) => t.artworkUrl?.match(/artworks-(.+)-large/)?.[1] ?? [],
+);
+
+function playlist(id: number, title: string, count: number, given: string[]): Playlist {
+  const keys =
+    SONGS && !(SONGS === "en" && id === 5)
+      ? given.map((_, i) => libraryKeys[(id * 3 + i) % libraryKeys.length] as string)
+      : given;
   return {
     id,
     urn: `soundcloud:playlists:${id}`,
@@ -221,13 +340,13 @@ function playlist(id: number, title: string, count: number, keys: string[]): Pla
 }
 
 const playlists: Playlist[] = [
-  playlist(1, "ночь на 14-е", 38, [
+  playlist(1, SONGS === "en" ? "late night drive" : "ночь на 14-е", 38, [
     "EG4dwznPj88NkhfW-e4P1NA",
     "000401307828-xmmzyc",
     "000152760858-gios79",
     "fIyU231zLp5SUYfA-y4f7Sw",
   ]),
-  playlist(2, "фонк в зал", 64, [
+  playlist(2, SONGS === "en" ? "gym, loud" : "фонк в зал", 64, [
     "MjyyzhDjzyz162hP-hi809Q",
     "i5clKUgr20uW-0",
     "BD8r4Zlg1zZJ76sO-yEd0LA",
@@ -237,7 +356,7 @@ const playlists: Playlist[] = [
 
 const playlistsLiked: Playlist[] = [
   {
-    ...playlist(3, "Ночной эфир", 112, [
+    ...playlist(3, SONGS === "en" ? "After Hours" : "Ночной эфир", 112, [
       "000152760858-gios79",
       "2NtS3vNB8BrD-0",
       "qxQGZJ1fRxnQ6Qui-8MIgjg",
@@ -246,14 +365,17 @@ const playlistsLiked: Playlist[] = [
     user: artists.kateNv,
   },
   {
-    ...playlist(4, "Этажи", 9, ["zqBLxK2rN5bMyQOA-0SXiXA", "f2ywWgsyWsuVlQR4-Pf6iqQ"]),
+    ...playlist(4, SONGS === "en" ? "Actual Life" : "Этажи", 9, [
+      "zqBLxK2rN5bMyQOA-0SXiXA",
+      "f2ywWgsyWsuVlQR4-Pf6iqQ",
+    ]),
     user: artists.depo,
     isAlbum: true,
     createdAt: "2021-09-17T00:00:00Z",
   },
   {
-    ...playlist(5, "In Rainbows", 10, ["mh2YnflSFifI-0"]),
-    user: artists.radiohead,
+    ...playlist(5, SONGS === "ru" ? "Цветами радуги" : "In Rainbows", 10, ["mh2YnflSFifI-0"]),
+    user: SONGS === "ru" ? artists.pyro : artists.radiohead,
     isAlbum: true,
     createdAt: "2007-10-10T00:00:00Z",
   },
@@ -327,8 +449,8 @@ function silence(seconds: number): string {
 const reuploaders = [
   user(31, "music archive"),
   user(32, "slowed + reverb"),
-  user(33, "Русская Рэп-Сцена"),
-  user(34, "nightdrive"),
+  user(33, SONGS === "en" ? "indie uploads" : "Русская Рэп-Сцена"),
+  user(34, SONGS === "ru" ? "ночной вайб" : "nightdrive"),
 ];
 const houseSessions = user(41, "Deep House Sessions", art("2NtS3vNB8BrD-0"));
 const houseMixes = [
@@ -718,7 +840,8 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
         ...found,
         followersCount: 1000 + found.id * 7919,
         trackCount: 40 + found.id,
-        city: "Москва",
+        // A Moscow city only fits the Russian names.
+        city: SONGS === "en" ? null : "Москва",
       } satisfies User;
     }
     case "artist_tracks": {
@@ -739,12 +862,16 @@ async function standIn(command: string, args: Record<string, unknown>): Promise<
           item: { kind: "playlist", ...(playlistsLiked[0] as Playlist) },
         },
       ] satisfies Repost[]);
-    case "artist_spotlight":
+    case "artist_spotlight": {
+      // Pinned are the artist's own tracks when there are any.
+      const mine = everything.filter((t) => t.user?.id === args.userId);
+      const [a, b] = mine.length >= 2 ? mine : [station[0], station[2]];
       return [
-        { kind: "track", ...(station[0] as Track) },
-        { kind: "track", ...(station[2] as Track) },
+        { kind: "track", ...(a as Track) },
+        { kind: "track", ...(b as Track) },
         { kind: "playlist", ...(playlists[1] as Playlist) },
       ];
+    }
     case "related_artists":
       return Object.values(artists)
         .filter((a) => a.id !== args.userId)

@@ -46,15 +46,26 @@ export async function answerSound(
       const id = Number(args.trackId);
       if (id % 4 === 0) return null;
       const seconds = Number(args.seconds) || 200;
-      const words = [
-        "Где-то в городе ночь",
-        "Фонари за окном",
-        "Мы идём не спеша",
-        "И молчим об одном",
-        "",
-        "Припев звучит опять",
-        "Пусть играет вот так",
-      ];
+      // Made-up lines, not any song's words; English ones for the English library (`?songs=en`).
+      const english = new URLSearchParams(location.search).get("songs") === "en";
+      const words = english
+        ? [
+            "City lights in the rain",
+            "Walking slow, you and me",
+            "Nothing left to explain",
+            "",
+            "Here's the chorus again",
+            "Let it play like this",
+          ]
+        : [
+            "Где-то в городе ночь",
+            "Фонари за окном",
+            "Мы идём не спеша",
+            "И молчим об одном",
+            "",
+            "Припев звучит опять",
+            "Пусть играет вот так",
+          ];
       const synced = Array.from({ length: Math.floor(seconds / 6) }, (_, i) => {
         const at = 8 + i * 5.5;
         const mm = String(Math.floor(at / 60)).padStart(2, "0");

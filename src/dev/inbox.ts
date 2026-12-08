@@ -52,7 +52,8 @@ const asItem = (thing: Track | Playlist): TrackOrPlaylist =>
   "isAlbum" in thing ? { kind: "playlist", ...thing } : { kind: "track", ...thing };
 
 function find(tracks: readonly Track[], title: string): Track {
-  const found = tracks.find((track) => track.title === title);
+  // A library of one language (`?songs=`) may not have it: then its first track stands in.
+  const found = tracks.find((track) => track.title === title) ?? tracks[0];
   if (!found) throw new Error(`dev inbox: no stand-in track «${title}»`);
   return found;
 }
