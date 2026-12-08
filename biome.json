@@ -14,7 +14,9 @@
       "!**/dist",
       "!**/.impeccable",
       "!pnpm-workspace.yaml",
-      "!**/*.md"
+      "!**/*.md",
+      "!**/site",
+      "!**/promo"
     ]
   },
   "formatter": {
