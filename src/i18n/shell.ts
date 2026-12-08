@@ -1,0 +1,103 @@
+import { area } from "@/i18n/area";
+
+// The window's frame: the top bar, its tabs, the account menu, and the parts
+// of the window that may break on their own. The theme, language, icon, real
+// names and link trap words are also the settings page's.
+
+export const shell = area({
+  ru: {
+    tabs: {
+      home: "Главная",
+      library: "Библиотека",
+      files: "Мои файлы",
+      diary: "Дневник",
+      settings: "Настройки",
+    },
+    sections: "Разделы",
+    back: "Назад",
+    forward: "Вперёд",
+    backKeys: "Alt + ←",
+    forwardKeys: "Alt + →",
+    openOnSoundCloud: "Открыть на SoundCloud",
+    openFailed: "Браузер не открылся",
+    account: (name: string) => `Аккаунт ${name}`,
+    freePlan: "Бесплатный аккаунт",
+    profile: "Мой профиль",
+    linkTrap: {
+      label: "Ловить ссылки",
+      hint: "Скопировал ссылку SoundCloud и вернулся в окно — Cloudify предложит её открыть. Буфер читается только в этот момент, ссылки не сохраняются.",
+      found: "Скопирована ссылка SoundCloud",
+      open: "Открыть",
+    },
+    realNames: "Настоящие имена",
+    realNamesHint:
+      "Перезаливы показываются с настоящим артистом и названием, без «ПРЕМЬЕРА» и «[HQ]»; на SoundCloud ничего не меняется",
+    theme: "Тема",
+    themes: { dark: "Тёмная", light: "Светлая", system: "Как в системе" },
+    language: "Язык",
+    icon: "Иконка",
+    icons: { night: "Ночь", day: "День" },
+    iconHint: "Картинка в Доке; Finder и Launchpad показывают основную",
+    signOut: "Выйти из аккаунта",
+    /** The window's parts, as «Что не так» names one that broke («Очередь сломалась»). */
+    parts: {
+      page: "Страница",
+      player: "Плеер",
+      queue: "Очередь",
+      lyrics: "Текст песни",
+      keys: "Справка по клавишам",
+      desk: "«Настроить подборку»",
+      sound: "«Звук»",
+      command: "Командная строка",
+      full: "«Сейчас играет»",
+      editor: "«Изменить трек»",
+    },
+  },
+  en: {
+    tabs: {
+      home: "Home",
+      library: "Library",
+      files: "My files",
+      diary: "Diary",
+      settings: "Settings",
+    },
+    sections: "Sections",
+    back: "Back",
+    forward: "Forward",
+    backKeys: "Alt + ←",
+    forwardKeys: "Alt + →",
+    openOnSoundCloud: "Open on SoundCloud",
+    openFailed: "The browser did not open",
+    account: (name: string) => `Account ${name}`,
+    freePlan: "Free account",
+    profile: "My profile",
+    linkTrap: {
+      label: "Catch links",
+      hint: "Copy a SoundCloud link and come back to the window — Cloudify offers to open it. The clipboard is read only then; links are not kept.",
+      found: "A SoundCloud link was copied",
+      open: "Open",
+    },
+    realNames: "Real names",
+    realNamesHint:
+      "Re-uploads show the real artist and title, without “PREMIERE” and “[HQ]”; nothing changes on SoundCloud",
+    theme: "Theme",
+    themes: { dark: "Dark", light: "Light", system: "System" },
+    language: "Language",
+    icon: "Icon",
+    icons: { night: "Night", day: "Day" },
+    iconHint: "The picture in the Dock; the Finder and Launchpad show the main one",
+    signOut: "Sign out",
+    parts: {
+      page: "Page",
+      player: "Player",
+      queue: "Queue",
+      lyrics: "Lyrics",
+      keys: "Keyboard shortcuts",
+      desk: "“Tune the mix”",
+      sound: "“Sound”",
+      command: "Command line",
+      full: "“Now playing”",
+      editor: "“Edit track”",
+    },
+  },
+});

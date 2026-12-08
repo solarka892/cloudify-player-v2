@@ -1,0 +1,20 @@
+[package]
+name = "tauri-plugin-cloudify-mobile"
+description = "Cloudify's Android side: the token's safe, sign-in on SoundCloud's page, playing with the screen off"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+# Tauri finds the plugin's Android library through this name.
+links = "tauri-plugin-cloudify-mobile"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

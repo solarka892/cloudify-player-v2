@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { isTauri } from "@/api/app";
+import { isLocal, localWaveform } from "@/api/localFiles";
 import { waveform } from "@/api/player";
 import type { Track, Waveform } from "@/api/types";
+import { sliceOutline } from "@/features/sound/cut";
+import { useCuts } from "@/features/sound/cuts";
 
 const POINTS = 240;
 
@@ -24,9 +29,24 @@ export function normalizeWaveform({ samples }: Pick<Waveform, "samples">): numbe
   });
 }
 
-/** The track's loudness outline, or `null` while it loads (or when SoundCloud has none). */
+/** An own file's whole outline, decoded from the file by the app; `null` while it loads. */
+export function useLocalOutline(trackId: number | null) {
+  return useQuery({
+    queryKey: ["local-waveform", trackId],
+    queryFn: () => localWaveform(trackId ?? 0),
+    enabled: trackId !== null && isTauri(),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+/**
+ * The track's loudness outline, or `null` while it loads (or when SoundCloud
+ * has none). An own file's comes from the file itself: the part that plays.
+ */
 export function useLoudness(track: Track | null): number[] | null {
-  const url = track?.waveformUrl ?? null;
+  const local = track !== null && isLocal(track);
+  const url = local ? null : (track?.waveformUrl ?? null);
   const query = useQuery({
     queryKey: ["waveform", url],
     queryFn: async () => normalizeWaveform(await waveform(url ?? "")),
@@ -34,5 +54,14 @@ export function useLoudness(track: Track | null): number[] | null {
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
-  return query.data ?? null;
+  const outline = useLocalOutline(local && track ? track.id : null).data;
+  const cut = useCuts((s) => (local && track ? (s.byTrack.get(track.id) ?? null) : null));
+  const own = useMemo(
+    () =>
+      outline && outline.peaks.length > 0
+        ? normalizeWaveform({ samples: sliceOutline(outline.peaks, outline.seconds, cut) })
+        : null,
+    [outline, cut],
+  );
+  return local ? own : (query.data ?? null);
 }

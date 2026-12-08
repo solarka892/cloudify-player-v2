@@ -12,5 +12,35 @@ export function appInfo(): Promise<AppInfo> {
 
 /** True inside the Tauri window, false in a plain browser tab (e.g. `pnpm dev`). */
 export function isTauri(): boolean {
-  return "__TAURI_INTERNALS__" in window;
+  // No window at all in the tests (Node).
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+/** The Dock's two pictures. Mirrors `dock_icon::DockIcon`. */
+export type DockIcon = "night" | "day";
+
+/** Shows the chosen picture in the Dock (macOS; elsewhere nothing happens). */
+export function setDockIcon(icon: DockIcon): Promise<void> {
+  return invoke<void>("set_dock_icon", { icon });
+}
+
+/** The project's own pages. Mirrors `commands::app::ProjectPage`. */
+export type ProjectPage = "home" | "issues" | "license";
+
+/** Opens one of the project's pages in the default browser (a plain tab while developing). */
+export function openProjectPage(page: ProjectPage): Promise<void> {
+  if (!isTauri()) {
+    const paths: Record<ProjectPage, string> = {
+      home: "",
+      issues: "/issues",
+      license: "/blob/main/LICENSE",
+    };
+    window.open(
+      `https://github.com/solarka892/cloudify-player-v2${paths[page]}`,
+      "_blank",
+      "noopener",
+    );
+    return Promise.resolve();
+  }
+  return invoke<void>("open_project_page", { page });
 }

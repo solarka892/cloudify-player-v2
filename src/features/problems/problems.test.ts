@@ -1,17 +1,32 @@
 import { QueryObserver } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/invoke";
 import { queryClient } from "@/app/queryClient";
 import { isActive, useConnection, useProblems } from "@/features/problems/store";
+import { watchConnection } from "@/features/problems/watch";
 import {
   crashWords,
   detailsOf,
-  EXPIRED,
+  expiredWords,
   likeWords,
   loadWords,
+  type Part,
   partOf,
   reportOf,
 } from "@/features/problems/words";
+import { useLang } from "@/i18n/lang";
+import { describeError } from "@/ui/errors";
+
+// Rust's word that the way to the internet changed, said by the test instead.
+const network = vi.hoisted(() => ({ changed: null as (() => void) | null }));
+vi.mock("@/api/network", () => ({
+  onNetworkChange: (then: () => void) => {
+    network.changed = then;
+    return () => {
+      network.changed = null;
+    };
+  },
+}));
 
 const playlists = { name: "Плейлисты", form: "pl" } as const;
 const history = { name: "История", form: "f" } as const;
@@ -42,7 +57,10 @@ describe("words", () => {
   });
 
   it("turn a refused sign-in into one message", () => {
-    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401))).toBe(EXPIRED);
+    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401))).toEqual(
+      expiredWords(),
+    );
+    expect(expiredWords().title).toBe("Вход устарел");
   });
 
   it("tell the bot filter apart from other refusals of a like", () => {
@@ -62,6 +80,17 @@ describe("words", () => {
     expect(partOf(["search", "suggest", "molch"])).toBeNull();
     expect(partOf(["waveform", "https://wave"])).toBeNull();
     expect(partOf(["session"])).toBeNull();
+    // The home page below «Подборка»: SoundCloud's rows, its own playlists, the feed.
+    expect(partOf(["home", "selections"])).toEqual({ name: "Подборки SoundCloud", form: "pl" });
+    expect(
+      partOf(["system-playlist", "soundcloud:system-playlists:trending-by-genre:house"]),
+    ).toEqual({ name: "Плейлист", form: "m" });
+    expect(loadWords(partOf(["home", "feed"]) as Part, new ApiError("api", "502")).title).toBe(
+      "Лента не загрузилась",
+    );
+    // The notifications panel is a part; what the bell's dot asks every few minutes is not.
+    expect(partOf(["inbox", "notifications"])?.name).toBe("Уведомления");
+    expect(partOf(["inbox", "newest-notifications"])).toBeNull();
   });
 
   it("say what SoundCloud answered, and to what", () => {
@@ -77,6 +106,48 @@ describe("words", () => {
     const report = reportOf("Лайк не прошёл", Date.UTC(2026, 10, 4, 12), details);
     expect(report).toContain("Cloudify: Лайк не прошёл");
     expect(report).toContain("Что спрашивали: Лайк (like_track)");
+  });
+});
+
+describe("words in English", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
+  it("never need to agree with what broke", () => {
+    useLang.setState({ lang: "en" });
+    const failed = new ApiError("api", "SoundCloud answered 502: …", 502);
+    // «Подписки» are many in Russian, one list in English: nothing in the sentence minds.
+    const following = partOf(["library", "followings"]) as Part;
+    expect(following.name).toBe("Following");
+    expect(loadWords(following, failed).title).toBe("Following didn't load");
+    expect(loadWords(following, failed, true).title).toBe("Following didn't fully load");
+    expect(crashWords(following).title).toBe("Following crashed");
+    const offline = loadWords(following, new ApiError("network", "dns"));
+    expect(offline.title).toBe("Following couldn't load");
+    expect(offline.short).toBe("No connection");
+    expect(loadWords(following, new ApiError("rate-limited", "slow down", 429, 20)).text).toBe(
+      "Too many requests in a row. Following will load automatically in 20 s.",
+    );
+  });
+
+  it("say what did not happen, why, and what SoundCloud answered", () => {
+    useLang.setState({ lang: "en" });
+    const offline = likeWords("Alma Mater", true, new ApiError("network", "dns"));
+    expect(offline.title).toBe("Like didn't go through");
+    expect(offline.text).toBe("The heart on “Alma Mater” didn't stick. No connection.");
+    expect(loadWords(playlists, new ApiError("unauthorized", "refused", 401)).title).toBe(
+      "Sign-in expired",
+    );
+    expect(describeError(new ApiError("not-found", "gone", 404))).toBe(
+      "This is no longer on SoundCloud.",
+    );
+    const filtered = new ApiError("bot-filtered", "DataDome refused", 403);
+    filtered.command = "like_track";
+    const details = detailsOf(filtered);
+    expect(details.answer).toBe("403 Forbidden · DataDome bot protection");
+    expect(details.asked).toBe("Like (like_track)");
+    const report = reportOf("Like didn't go through", Date.UTC(2026, 10, 4, 12), details);
+    expect(report).toContain("Asked for: Like (like_track)");
+    expect(report).toContain("2026");
   });
 });
 
@@ -149,6 +220,22 @@ describe("the connection", () => {
     expect(useConnection.getState().asking).toBe(false);
     useConnection.getState().renewed();
     expect(useConnection.getState().expired).toBe(false);
+  });
+
+  it("asks for every list again when a VPN is switched on or off", async () => {
+    vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+    const likes = ["library", "likes", "all"];
+    queryClient.setQueryData(likes, { pages: [], pageParams: [] });
+    const stop = watchConnection(queryClient);
+    expect(queryClient.getQueryState(likes)?.isInvalidated).toBe(false);
+
+    network.changed?.();
+    await vi.waitFor(() => expect(queryClient.getQueryState(likes)?.isInvalidated).toBe(true));
+
+    stop();
+    expect(network.changed).toBeNull();
+    vi.unstubAllGlobals();
+    queryClient.clear();
   });
 });
 

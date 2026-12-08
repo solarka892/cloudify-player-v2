@@ -24,13 +24,14 @@ mod raw;
 
 pub use auth::Token;
 pub use client::{Client, ClientBuilder};
+pub use endpoints::media::MediaBody;
 pub use endpoints::search::{
     CreatedWithin, DurationFilter, GenreCount, LicenseFilter, TrackFilters,
 };
 pub use error::{Error, ErrorKind, Result};
 pub use model::{
-    ArtworkSize, Comment, FeedItem, LikedPlaylist, LikedTrack, Me, Monetization, Plan, PlayedTrack,
-    Playlist, Policy, Repost, Resource, Selection, Stream, StreamProtocol, Suggestion, Track,
-    TrackAccess, TrackOrPlaylist, User, Waveform, artwork_url,
+    ArtworkSize, Comment, FeedItem, LikedPlaylist, LikedTrack, Me, Monetization, Notification,
+    NotificationKind, Plan, PlayedTrack, Playlist, Policy, Repost, Resource, Selection, Stream,
+    StreamProtocol, Suggestion, Track, TrackAccess, TrackOrPlaylist, User, Waveform, artwork_url,
 };
 pub use paging::{Cursor, MAX_LIMIT, OffsetRequest, Page, PageRequest, SearchPage};

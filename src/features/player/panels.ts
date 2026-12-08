@@ -1,18 +1,66 @@
 import { create } from "zustand";
+import { isPhone } from "@/ui/phone";
 
-/** What floats over the window from the player: the queue sheet and the key help. */
+/**
+ * What floats over the window from the player: the queue sheet, the lyrics,
+ * the key help, the selection's desk and the sound desk. The queue, the
+ * lyrics and the two desks take turns (opening one closes the others); the key help covers them while it
+ * is open, and they come back after.
+ */
 interface Panels {
   queue: boolean;
   keys: boolean;
+  desk: boolean;
+  sound: boolean;
+  lyrics: boolean;
+  /** «Сейчас играет» across the whole window. */
+  full: boolean;
   /** Opens or closes the queue; without an argument, flips it. */
   showQueue: (open?: boolean) => void;
   /** Opens or closes the key help; without an argument, flips it. */
   showKeys: (open?: boolean) => void;
+  /** Opens or closes «Настроить подборку»; without an argument, flips it. */
+  showDesk: (open?: boolean) => void;
+  /** Opens or closes «Звук»; without an argument, flips it. */
+  showSound: (open?: boolean) => void;
+  /** Opens or closes «Текст»; without an argument, flips it. */
+  showLyrics: (open?: boolean) => void;
+  /** Opens or closes «Сейчас играет»; without an argument, flips it. */
+  showFull: (open?: boolean) => void;
 }
 
 export const usePanels = create<Panels>()((set) => ({
   queue: false,
   keys: false,
-  showQueue: (open) => set((s) => ({ queue: open ?? !s.queue })),
-  showKeys: (open) => set((s) => ({ keys: open ?? !s.keys })),
+  desk: false,
+  sound: false,
+  lyrics: false,
+  full: false,
+  showQueue: (open) =>
+    set((s) => {
+      const queue = open ?? !s.queue;
+      return queue ? { queue, desk: false, sound: false, lyrics: false } : { queue };
+    }),
+  // A phone has no keyboard to learn: the key help never opens there.
+  showKeys: (open) => set((s) => ({ keys: isPhone() ? false : (open ?? !s.keys) })),
+  showDesk: (open) =>
+    set((s) => {
+      const desk = open ?? !s.desk;
+      return desk ? { desk, queue: false, sound: false, lyrics: false } : { desk };
+    }),
+  showSound: (open) =>
+    set((s) => {
+      const sound = open ?? !s.sound;
+      return sound ? { sound, queue: false, desk: false, lyrics: false } : { sound };
+    }),
+  showLyrics: (open) =>
+    set((s) => {
+      const lyrics = open ?? !s.lyrics;
+      return lyrics ? { lyrics, queue: false, desk: false, sound: false } : { lyrics };
+    }),
+  showFull: (open) =>
+    set((s) => {
+      const full = open ?? !s.full;
+      return full ? { full, queue: false, desk: false, sound: false, lyrics: false } : { full };
+    }),
 }));

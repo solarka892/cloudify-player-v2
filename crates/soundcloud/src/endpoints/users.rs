@@ -3,7 +3,9 @@
 use crate::client::Client;
 use crate::error::Result;
 use crate::http::Kind;
-use crate::model::{LikedPlaylist, LikedTrack, Playlist, Repost, Track, User, repost};
+use crate::model::{
+    LikedPlaylist, LikedTrack, Playlist, Repost, Track, TrackOrPlaylist, User, repost,
+};
 use crate::paging::{Page, PageRequest};
 use crate::raw;
 
@@ -71,6 +73,32 @@ impl Client {
     pub async fn user_reposts(&self, id: u64, page: PageRequest) -> Result<Page<Repost>> {
         let path = format!("/stream/users/{id}/reposts");
         self.page(&path, &[], page, Kind::Read, repost).await
+    }
+
+    /// What the user pinned to the top of their profile: tracks and
+    /// playlists mixed, each read by its own `kind`; anything else is skipped.
+    pub async fn user_spotlight(
+        &self,
+        id: u64,
+        page: PageRequest,
+    ) -> Result<Page<TrackOrPlaylist>> {
+        let path = format!("/users/{id}/spotlight");
+        self.page(
+            &path,
+            &[],
+            page,
+            Kind::Read,
+            |value: serde_json::Value| match value["kind"].as_str()? {
+                "track" => serde_json::from_value(value)
+                    .ok()
+                    .map(|raw| TrackOrPlaylist::Track(Track::from_raw(raw))),
+                "playlist" => serde_json::from_value(value)
+                    .ok()
+                    .map(|raw| TrackOrPlaylist::Playlist(Playlist::from_raw(raw))),
+                _ => None,
+            },
+        )
+        .await
     }
 
     /// "Fans also like".

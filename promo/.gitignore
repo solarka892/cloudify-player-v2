@@ -1,0 +1,4 @@
+node_modules/
+out/
+# Rendered from music/compose.mjs; run `node music/compose.mjs` to make it again.
+public/music/theme.wav

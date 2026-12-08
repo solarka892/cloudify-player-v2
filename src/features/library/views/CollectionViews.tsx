@@ -1,20 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
-import { playlist as fetchPlaylist } from "@/api/library";
+import { Plus } from "lucide-react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { Me, Playlist } from "@/api/types";
 import { type SectionId, useOpenView } from "@/features/library/nav";
-import { playInOrder } from "@/features/library/play";
-import { useAllAlbums, useAllLikedPlaylists, useAllPlaylists } from "@/features/library/queries";
+import { playInOrder, playlistSource } from "@/features/library/play";
+import {
+  useAllAlbums,
+  useAllLikedPlaylists,
+  useAllPlaylists,
+  wholePlaylist,
+} from "@/features/library/queries";
+import { SortButton } from "@/features/library/SortButton";
 import { foundLine, NoMatch, StageNote } from "@/features/library/Stage";
+import { PLAYLIST_SORTS, sortPlaylists, useSort } from "@/features/library/sort";
 import { PlaylistTile, TileGrid, TileSkeleton } from "@/features/library/Tiles";
 import { useListFilter } from "@/features/library/useListFilter";
 import { SectionTop, useShuffleAllLikes } from "@/features/library/views/actions";
+import { withOwnTracks } from "@/features/playlists/ownFiles";
+import { NewPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { Held } from "@/features/problems/Held";
 import { actionFailed } from "@/features/problems/watch";
 import { actionWords } from "@/features/problems/words";
-import { formatCount, plural } from "@/ui/format";
-
-const TRACKS = ["трек", "трека", "треков"] as const;
+import { tr, useT } from "@/i18n";
+import { Presence, useLast } from "@/ui/presence";
 
 const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?.username ?? ""}`;
 
@@ -22,23 +30,26 @@ const playlistText = (playlist: Playlist) => `${playlist.title} ${playlist.user?
 export function usePlayPlaylist() {
   const client = useQueryClient();
   const play = useMutation({
-    mutationFn: (item: Playlist) =>
-      client.fetchQuery({
-        queryKey: ["playlist", item.id],
-        queryFn: () => fetchPlaylist(item.id),
-      }),
-    onSuccess: (full) =>
-      playInOrder(full.tracks ?? [], { kind: "playlist", title: full.title, id: full.id }),
-    onError: (error, item) =>
+    mutationFn: async (item: Playlist) => {
+      const full = await client.fetchQuery(wholePlaylist(item));
+      // Own files put in it play among its tracks.
+      return { full, tracks: await withOwnTracks(client, full) };
+    },
+    onSuccess: ({ full, tracks }) => playInOrder(tracks, playlistSource(full)),
+    onError: (error, item) => {
+      const failed = tr().library.failed.playlist;
       actionFailed(
         "play-playlist",
-        actionWords("Плейлист не включился", `«${item.title}» не загрузился.`, error),
+        actionWords(failed.title, failed.what(item.title), error),
         error,
-      ),
+      );
+    },
   });
   return {
     play: (item: Playlist) => play.mutate(item),
     busyId: play.isPending ? (play.variables?.id ?? null) : null,
+    /** What tells SoundCloud's own playlists apart: they all have id 0. */
+    busyUrn: play.isPending ? (play.variables?.urn ?? null) : null,
   };
 }
 
@@ -48,7 +59,7 @@ export function tileLine(playlist: Playlist, me: Me): string {
     const year = playlist.isAlbum && playlist.createdAt ? playlist.createdAt.slice(0, 4) : null;
     return year ? `${playlist.user.username} · ${year}` : playlist.user.username;
   }
-  return `${formatCount(playlist.trackCount)} ${plural(playlist.trackCount, TRACKS)}`;
+  return tr().common.tracks(playlist.trackCount);
 }
 
 /** Playlists and albums as tiles: the tile opens, the white round plays. */
@@ -90,6 +101,7 @@ function CollectionView({
   items,
   pending,
   error,
+  action,
 }: {
   me: Me;
   section: SectionId;
@@ -99,10 +111,14 @@ function CollectionView({
   items: Playlist[];
   pending: boolean;
   error: unknown;
+  /** Something to do above the tiles: «Новый плейлист». */
+  action?: ReactNode;
 }) {
   const shuffle = useShuffleAllLikes(me);
   const start = useRef<HTMLDivElement>(null);
-  const { query, onQuery, shown, filtering } = useListFilter(items, playlistText, start);
+  const order = useSort(section, PLAYLIST_SORTS);
+  const sorted = useMemo(() => sortPlaylists(items, order.sort), [items, order.sort]);
+  const { query, onQuery, shown, filtering } = useListFilter(sorted, playlistText, start);
 
   return (
     <>
@@ -113,8 +129,10 @@ function CollectionView({
         onQuery={onQuery}
         placeholder={placeholder}
         found={foundLine(filtering, shown.length, items.length)}
+        sort={<SortButton {...order} />}
       />
       <div ref={start} />
+      {action && <div className="mb-6">{action}</div>}
       {error && items.length === 0 ? (
         <Held error={error} frames={<TileSkeleton />} />
       ) : pending ? (
@@ -131,8 +149,39 @@ function CollectionView({
   );
 }
 
+/** «Новый плейлист»: a name and who sees it; the new playlist opens once it is made. */
+function NewPlaylistButton() {
+  const t = useT();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const shownAnchor = useLast(anchor);
+  const open = useOpenView();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}
+        aria-expanded={anchor !== null}
+        className="inline-flex h-9 items-center gap-2 rounded-full bg-tint/[0.07] px-4 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:bg-tint/[0.12] hover:text-fg aria-expanded:bg-tint/[0.12] aria-expanded:text-fg"
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        {t.playlists.newPlaylist.title}
+      </button>
+      <Presence show={anchor !== null}>
+        {shownAnchor && (
+          <NewPlaylistPanel
+            anchor={shownAnchor}
+            onClose={() => setAnchor(null)}
+            onMade={(playlist) => open({ kind: "playlist", playlist, from: "playlists" })}
+          />
+        )}
+      </Presence>
+    </>
+  );
+}
+
 /** «Плейлисты»: your own first, then the ones you liked. */
 export function PlaylistsView({ me }: { me: Me }) {
+  const t = useT();
   const own = useAllPlaylists();
   const liked = useAllLikedPlaylists();
   const likedOnly = useMemo(() => liked.items.filter((p) => !p.isAlbum), [liked.items]);
@@ -141,18 +190,20 @@ export function PlaylistsView({ me }: { me: Me }) {
     <CollectionView
       me={me}
       section="playlists"
-      title="Плейлисты"
-      placeholder="Найти плейлист"
-      empty="Плейлистов пока нет: ни своих, ни лайкнутых. Собери первый на SoundCloud — он появится здесь."
+      title={t.library.sections.playlists}
+      placeholder={t.library.playlists.find}
+      empty={t.library.playlists.empty}
       items={items}
       pending={own.pending || liked.pending}
       error={own.error ?? liked.error}
+      action={<NewPlaylistButton />}
     />
   );
 }
 
 /** «Альбомы»: your own releases and the albums you liked. */
 export function AlbumsView({ me }: { me: Me }) {
+  const t = useT();
   const own = useAllAlbums();
   const liked = useAllLikedPlaylists();
   const likedAlbums = useMemo(() => liked.items.filter((p) => p.isAlbum), [liked.items]);
@@ -161,9 +212,9 @@ export function AlbumsView({ me }: { me: Me }) {
     <CollectionView
       me={me}
       section="albums"
-      title="Альбомы"
-      placeholder="Найти альбом"
-      empty="Альбомов пока нет. Лайкни альбом на SoundCloud — он появится здесь."
+      title={t.library.sections.albums}
+      placeholder={t.library.albums.find}
+      empty={t.library.albums.empty}
       items={items}
       pending={own.pending || liked.pending}
       error={own.error ?? liked.error}

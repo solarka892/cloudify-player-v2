@@ -1,18 +1,27 @@
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Track } from "@/api/types";
-import { TrackTile } from "@/features/library/CoverWall";
+import { CAPTION, TrackTile } from "@/features/library/CoverWall";
 import { leavesGroup, usePointing } from "@/features/library/light";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { keysOf, type Place, useCoverMotion } from "@/features/library/motion";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { Part } from "@/features/problems/Part";
+import { usePhone } from "@/ui/phone";
 
 // «Всё» as shelves: each section shows exactly one row, as much as fits the
 // window, and its title opens the whole section.
 
-/** How many items at least `min` px wide fit side by side in the element. */
-function useRowFit(min: number, gap: number) {
-  const row = useRef<HTMLUListElement>(null);
+/** How many items at least `min` px wide fit side by side in the element, and how wide each is. */
+function useRowFit(row: RefObject<HTMLUListElement | null>, min: number, gap: number) {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const node = row.current;
@@ -22,17 +31,23 @@ function useRowFit(min: number, gap: number) {
     const resize = new ResizeObserver(measure);
     resize.observe(node);
     return () => resize.disconnect();
-  }, []);
-  return { row, count: Math.max(1, Math.floor((width + gap) / (min + gap))) };
+  }, [row]);
+  const count = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  return { count, cell: width > 0 ? (width - gap * (count - 1)) / count : min };
 }
 
-/** A shelf: its title is the way to the whole section. */
+/**
+ * A shelf: its title is the way to the whole section. A shelf whose rest has
+ * no page of its own (SoundCloud's rows on the home page) says `unfolded`: its
+ * title then shows the rest in place, and folds it back.
+ */
 export function Shelf({
   id,
   title,
   count,
   onOpen,
   one = false,
+  unfolded,
   children,
 }: {
   id: string;
@@ -41,17 +56,21 @@ export function Shelf({
   onOpen: () => void;
   /** The title names one thing («История»), so «сломалась», not «сломались». */
   one?: boolean;
+  /** Whether the whole row shows in place, for a shelf that unfolds instead of opening. */
+  unfolded?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="mb-10">
+    <section aria-labelledby={id} className="fade-in mb-10">
       <h2 id={id} className="mb-[18px]">
         <button
           type="button"
           onClick={onOpen}
-          className="group inline-flex items-center gap-2.5 rounded-lg pr-1"
+          aria-expanded={unfolded}
+          className="group inline-flex items-center gap-2.5 rounded-lg pr-1 phone:text-left"
         >
-          <span className="font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
+          {/* A long name may take two lines on a phone. */}
+          <span className="font-bold font-display text-[19px] leading-none tracking-[-0.02em] phone:leading-[1.1]">
             {title}
           </span>
           {count && (
@@ -60,7 +79,7 @@ export function Shelf({
             </span>
           )}
           <ChevronRight
-            className="-ml-1 size-5 text-fg-muted transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-fg"
+            className={`-ml-1 size-5 text-fg-muted transition-[translate,rotate,color] duration-150 group-hover:text-fg ${unfolded ? "rotate-90 group-hover:translate-y-0.5" : "group-hover:translate-x-0.5"}`}
             aria-hidden="true"
           />
         </button>
@@ -73,7 +92,17 @@ export function Shelf({
   );
 }
 
-/** One row of track tiles, as many as fit; pointing at one lends the light its colours. */
+const ROW_GAP = 18;
+/** On a phone the cells are narrower and closer, so a row still holds two. */
+const PHONE_MIN = 140;
+const PHONE_GAP = 12;
+
+/**
+ * One row of track tiles, as many as fit; pointing at one lends the light its
+ * colours. A cover that leaves greys and shrinks away while the rest slide
+ * over and the next one comes in from the end; a new like comes in first and
+ * pushes the last one out.
+ */
 export function CoverRow({
   tracks,
   label,
@@ -85,36 +114,70 @@ export function CoverRow({
   source: QueueSource;
   onPlay: (track: Track) => void;
 }) {
-  const { row, count } = useRowFit(168, 18);
+  const list = useRef<HTMLUListElement>(null);
+  const phone = usePhone();
+  const gap = phone ? PHONE_GAP : ROW_GAP;
+  const { count, cell } = useRowFit(list, phone ? PHONE_MIN : 168, gap);
+  const keys = useMemo(() => keysOf(tracks), [tracks]);
+  const place = useCallback<Place>((index) => [index * (cell + gap), 0], [cell, gap]);
+  const { ghosts } = useCoverMotion(tracks, keys, place, { shown: count, list });
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
   const playing = usePlayer((s) => s.playing);
   const pointAt = usePointing();
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
+  const tile = (track: Track) => {
+    const isNow = track.id === nowId;
+    const liked = likedIds.has(track.id);
+    return (
+      <TrackTile
+        track={track}
+        isNow={isNow}
+        playing={isNow && playing}
+        liked={liked}
+        source={source}
+        onPoint={() => pointAt(track.artworkUrl)}
+        onLike={() => toggleLike(track, liked)}
+        onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
+      />
+    );
+  };
   return (
     <ul
-      ref={row}
+      ref={list}
       aria-label={label}
       onMouseLeave={() => pointAt(null)}
       onBlur={(event) => leavesGroup(event) && pointAt(null)}
-      className="grid gap-[18px]"
-      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      className="relative"
+      style={{ height: cell + CAPTION }}
     >
-      {tracks.slice(0, count).map((track) => {
-        const isNow = track.id === nowId;
-        const liked = likedIds.has(track.id);
+      {tracks.slice(0, count).map((track, index) => {
+        const key = keys[index] as string;
+        const [x] = place(index);
         return (
-          <li key={track.id} className="relative min-w-0 focus-within:z-10 hover:z-10">
-            <TrackTile
-              track={track}
-              isNow={isNow}
-              playing={isNow && playing}
-              liked={liked}
-              source={source}
-              onPoint={() => pointAt(track.artworkUrl)}
-              onLike={() => toggleLike(track, liked)}
-              onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
-            />
+          <li
+            key={key}
+            data-key={key}
+            className="absolute top-0 left-0 focus-within:z-10 hover:z-10"
+            style={{ width: cell, transform: `translate(${x}px, 0px)` }}
+          >
+            {tile(track)}
+          </li>
+        );
+      })}
+      {ghosts.map((ghost) => {
+        const [x] = place(ghost.index);
+        return (
+          <li
+            key={ghost.key}
+            data-key={ghost.key}
+            data-ghost=""
+            inert
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0"
+            style={{ width: cell, transform: `translate(${x}px, 0px)` }}
+          >
+            {tile(ghost.track)}
           </li>
         );
       })}
@@ -122,27 +185,35 @@ export function CoverRow({
   );
 }
 
-/** One row of tiles (playlists, people, stations), as many as fit. */
+/**
+ * One row of tiles (playlists, people, stations), as many as fit. With `all`,
+ * every item in the same columns: the first row stays where it was and the
+ * rest comes in under it.
+ */
 export function TileRow<T>({
   items,
   label,
   min = 168,
+  all = false,
   render,
 }: {
   items: readonly T[];
   label: string;
   min?: number;
+  all?: boolean;
   render: (item: T) => ReactNode;
 }) {
-  const { row, count } = useRowFit(min, 18);
+  const row = useRef<HTMLUListElement>(null);
+  const phone = usePhone();
+  const { count } = useRowFit(row, phone ? Math.min(min, PHONE_MIN) : min, phone ? PHONE_GAP : 18);
   return (
     <ul
       ref={row}
       aria-label={label}
-      className="grid gap-[18px]"
+      className="grid gap-x-[18px] gap-y-5 phone:gap-x-3 phone:gap-y-4"
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
-      {items.slice(0, count).map(render)}
+      {(all ? items : items.slice(0, count)).map(render)}
     </ul>
   );
 }
@@ -152,8 +223,7 @@ export function RowSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="grid h-[232px] auto-rows-[232px] gap-[18px] overflow-hidden"
-      style={{ gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))" }}
+      className="grid h-[232px] auto-rows-[232px] grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-[18px] overflow-hidden phone:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] phone:gap-3"
     >
       {["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"].map((key) => (
         <span key={key} className="rounded-xl bg-panel" />

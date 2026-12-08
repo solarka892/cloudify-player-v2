@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::artwork::track_artwork;
-use super::stream::rank_transcodings;
+use super::stream::{only_encrypted, rank_transcodings};
 use super::tags::parse_tags;
 use super::{User, text};
 use crate::raw;
@@ -56,6 +56,11 @@ pub struct TrackAccess {
     /// Offers a stream this app can play — not only DRM-encrypted ones.
     /// Taken from the transcodings in the payload; `true` when it had none to judge by.
     pub playable: bool,
+    /// Not playable because every stream it offers is DRM-encrypted: a label's
+    /// release, which the official apps play and this one cannot, in any
+    /// country. Kept apart so the window can say so instead of blaming the region.
+    #[serde(default)]
+    pub encrypted: bool,
 }
 
 /// `policy`, as the web app declares it.
@@ -115,12 +120,17 @@ impl TrackAccess {
                 .media
                 .as_ref()
                 .is_none_or(|media| !rank_transcodings(&media.transcodings.0).is_empty());
+        let encrypted = raw
+            .media
+            .as_ref()
+            .is_some_and(|media| only_encrypted(&media.transcodings.0));
         Self {
             policy,
             monetization,
             go_plus: monetization == Monetization::SubHighTier,
             preview: policy == Policy::Snip,
             playable,
+            encrypted,
         }
     }
 }
@@ -184,6 +194,7 @@ mod tests {
         assert!(track.access.go_plus);
         assert!(track.access.preview);
         assert!(track.access.playable);
+        assert!(!track.access.encrypted);
         assert_eq!(track.duration_ms, 30_000);
         assert_eq!(track.full_duration_ms, 201_000);
     }
@@ -197,6 +208,7 @@ mod tests {
                   "format":{"protocol":"cbc-encrypted-hls","mime_type":"audio/mp4; codecs=\"mp4a.40.2\""}}]}}"#,
         ));
         assert!(!track.access.playable);
+        assert!(track.access.encrypted);
         assert!(!track.access.go_plus);
         assert_eq!(track.access.policy, Policy::Monetize);
         assert_eq!(track.access.monetization, Monetization::AdSupported);

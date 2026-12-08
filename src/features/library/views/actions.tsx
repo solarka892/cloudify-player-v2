@@ -1,10 +1,11 @@
 import { Shuffle } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Me } from "@/api/types";
 import { Chips } from "@/features/library/Chips";
 import { shuffleLikes } from "@/features/library/play";
 import { useAllLikes } from "@/features/library/queries";
-import { FilterField, primaryButton, StageActions } from "@/features/library/Stage";
-import { formatCount } from "@/ui/format";
+import { FilterField, type Loading, primaryButton, StageActions } from "@/features/library/Stage";
+import { useT } from "@/i18n";
 
 /**
  * What every section starts with: the white «Перемешать» pill and the filter,
@@ -17,6 +18,8 @@ export function SectionTop({
   onQuery,
   placeholder,
   found,
+  loading = null,
+  sort = null,
 }: {
   me: Me;
   /** The pill: its words, and what it shuffles. */
@@ -25,20 +28,26 @@ export function SectionTop({
   onQuery: (value: string) => void;
   placeholder: string;
   found: string | null;
+  /** The list is still arriving: how much of it is in. */
+  loading?: Loading | null;
+  /** The order the list is shown in, and the other orders it can take. */
+  sort?: ReactNode;
 }) {
   return (
     <>
-      <StageActions>
+      <StageActions loading={loading}>
+        {/* On a phone the pill is a white round, so the filter keeps the rest of the row. */}
         <button
           type="button"
           disabled={shuffle.disabled}
           onClick={shuffle.run}
-          className={primaryButton}
+          className={`${primaryButton} phone:w-[54px] phone:justify-center phone:p-0`}
         >
           <Shuffle className="size-5" aria-hidden="true" />
-          {shuffle.label}
+          <span className="phone:sr-only">{shuffle.label}</span>
         </button>
         <FilterField value={query} onChange={onQuery} placeholder={placeholder} found={found} />
+        {sort}
       </StageActions>
       <Chips me={me} />
     </>
@@ -47,11 +56,12 @@ export function SectionTop({
 
 /** The library's own big button: every like, really all of them, in a fresh order. */
 export function useShuffleAllLikes(me: Me) {
+  const t = useT();
   const likes = useAllLikes();
   const tracks = likes.items.map((like) => like.track);
   const count = likes.complete ? tracks.length : me.user.likesCount;
   return {
-    label: count ? `Перемешать все ${formatCount(count)}` : "Перемешать все",
+    label: t.library.shuffle.all(count),
     run: () => shuffleLikes(tracks, "", likes.complete),
     disabled: tracks.length === 0,
   };

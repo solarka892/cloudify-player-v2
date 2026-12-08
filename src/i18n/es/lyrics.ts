@@ -1,0 +1,30 @@
+import type { Words } from "@/i18n";
+
+export const lyrics: Words["lyrics"] = {
+  name: "Letra",
+  title: "Letra",
+  closeHint: "Cerrar (L)",
+  nothingHint: "Reproduce una canción y su letra aparecerá aquí.",
+  synced: "al compás de la canción",
+  stretched: (ratio: string) => `ajustada a esta versión (×${ratio})`,
+  plainOffTime: "sin resaltado: esta versión dura distinto",
+  plainOnly: "sin resaltado: LRCLIB solo tiene las palabras",
+  none: "Sin letra",
+  noneHint: (asked: string) =>
+    `LRCLIB no tiene la letra de esta canción. Busqué «${asked}» con su nombre real, sin «premiere» ni «[HQ]».`,
+  instrumental: "Es un instrumental",
+  instrumentalHint: "Esta canción no tiene palabras, solo música.",
+  offline: "Sin conexión",
+  noAnswer: "LRCLIB no respondió",
+  retryLater: (why: string) => `${why} La letra se buscará de nuevo la próxima vez que la abras.`,
+  source: "Letra de LRCLIB, una base de datos de letras abierta",
+  playFrom: "Reproducir desde aquí",
+  offBeat: "¿Desfasada?",
+  earlier: "Antes",
+  earlierHint: "Las líneas medio segundo antes",
+  later: "Después",
+  laterHint: "Las líneas medio segundo después",
+  shifted: (seconds: string) => `${seconds} s`,
+  unshift: "Como estaba",
+  unshiftHint: "Volver a poner las líneas en su sitio",
+};

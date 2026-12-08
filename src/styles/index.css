@@ -1,6 +1,47 @@
 @import "tailwindcss";
 
 /*
+ * A phone: the window is narrower than 640 px. The layout is designed for the
+ * desktop window (960 px and wider); `phone:` classes give each part its
+ * compact form, and everything wider stays exactly as it is.
+ */
+@custom-variant phone (@media (width < 40rem));
+/*
+ * A screen that is touched, not pointed at: there is no hover, so what shows
+ * on hover (the play round on a playlist, a tile's heart and «…») is simply
+ * shown. Tailwind's own `hover:` already stays off there.
+ */
+@custom-variant touch (@media (hover: none));
+/*
+ * Less motion: asked by the system, or by «Уменьшить движение» in Cloudify's
+ * own settings, which marks <html> with `data-motion="reduce"` (see
+ * src/ui/motion.ts). Tailwind's two motion variants answer to both.
+ */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion="reduce"], [data-motion="reduce"] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion="reduce"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* A row a finger scrolls sideways (the moods, the chips, the day strip) shows no bar for it. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
  * Cloudify's ground is near-black; colour comes only from the music. The three
  * --glow-* colours are taken from the cover of what is playing (see
  * features/player/coverGlow.ts) and cross-fade when the track changes.
@@ -16,6 +57,27 @@
   --color-fg-faint: rgb(244 244 246 / 0.5);
   /* Text on the white pills. */
   --color-ink: #0b0b0d;
+  /* The primary pill and the knobs: white on the dark ground. */
+  --color-pill: #ffffff;
+  /* What a translucent wash is made of: white on dark (the light theme turns it to black). */
+  --color-tint: #ffffff;
+  /* The translucent fill of what sits on the light, and its hover: see DESIGN.md «Smoke». */
+  --color-smoke: rgb(10 10 12 / 0.62);
+  --color-smoke-deep: rgb(10 10 12 / 0.72);
+  --color-smoke-light: rgb(10 10 12 / 0.45);
+  --color-smoke-hover: rgb(40 40 46 / 0.72);
+  /* Smoke that must read over anything (a tooltip over a waveform), and the
+     raised grey glass of the floating rounds and the month handle. */
+  --color-smoke-solid: rgb(10 10 12 / 0.86);
+  --color-glass: rgb(24 24 28 / 0.83);
+  --color-glass-hover: rgb(40 40 46 / 0.91);
+  /* The 1 px inner edge of smoke. */
+  --color-rim: rgb(255 255 255 / 0.16);
+  /* What panels cast, and the haze behind big words over the light. */
+  --color-shadow: rgb(0 0 0 / 0.8);
+  --color-haze: rgb(0 0 0 / 0.38);
+  /* Text and marks on the glow colours: always dark, the glow is bright in both themes. */
+  --color-on-glow: #0b0b0d;
 
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
@@ -43,6 +105,69 @@
   --color-glow-3: var(--glow-3);
 }
 
+/*
+ * The light theme: the same room with the lights on. Chosen in the account
+ * menu («Тема»); «как в системе» is resolved to one of the two by
+ * features/theme/theme.ts. The music still paints: the glow colours are the
+ * cover's either way. A `.dark-room` (the full-screen player, a stage lit by
+ * the cover) stays dark whatever the theme.
+ */
+@layer base {
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --color-ground: #f4f3f0;
+    --color-panel: #ffffff;
+    --color-panel-hover: #ecebe7;
+    --color-dock: #faf9f7;
+    --color-line: rgb(0 0 0 / 0.09);
+    --color-fg: #141416;
+    --color-fg-muted: rgb(20 20 22 / 0.64);
+    --color-fg-faint: rgb(20 20 22 / 0.52);
+    --color-ink: #ffffff;
+    --color-pill: #141416;
+    --color-tint: #000000;
+    --color-smoke: rgb(255 255 255 / 0.62);
+    --color-smoke-deep: rgb(255 255 255 / 0.78);
+    --color-smoke-light: rgb(255 255 255 / 0.5);
+    --color-smoke-hover: rgb(255 255 255 / 0.86);
+    --color-smoke-solid: rgb(255 255 255 / 0.9);
+    --color-glass: rgb(255 255 255 / 0.82);
+    --color-glass-hover: rgb(255 255 255 / 0.95);
+    --color-rim: rgb(0 0 0 / 0.12);
+    --color-shadow: rgb(0 0 0 / 0.22);
+    --color-haze: rgb(255 255 255 / 0.55);
+  }
+  :root[data-theme="light"] .dark-room {
+    color-scheme: dark;
+    color: var(--color-fg);
+    --color-ground: #08080a;
+    --color-panel: #121215;
+    --color-panel-hover: #18181c;
+    --color-dock: #0c0c0f;
+    --color-line: rgb(255 255 255 / 0.08);
+    --color-fg: #f4f4f6;
+    --color-fg-muted: rgb(244 244 246 / 0.62);
+    --color-fg-faint: rgb(244 244 246 / 0.5);
+    --color-ink: #0b0b0d;
+    --color-pill: #ffffff;
+    --color-tint: #ffffff;
+    --color-smoke: rgb(10 10 12 / 0.62);
+    --color-smoke-deep: rgb(10 10 12 / 0.72);
+    --color-smoke-light: rgb(10 10 12 / 0.45);
+    --color-smoke-hover: rgb(40 40 46 / 0.72);
+    --color-smoke-solid: rgb(10 10 12 / 0.86);
+    --color-glass: rgb(24 24 28 / 0.83);
+    --color-glass-hover: rgb(40 40 46 / 0.91);
+    --color-rim: rgb(255 255 255 / 0.16);
+    --color-shadow: rgb(0 0 0 / 0.8);
+    --color-haze: rgb(0 0 0 / 0.38);
+  }
+  /* No network: the light goes grey, and on a light ground it fades rather than darkens. */
+  :root[data-theme="light"] [data-light="out"] .ribbon-fade {
+    filter: grayscale(1) opacity(0.55);
+  }
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -51,6 +176,22 @@
       --glow-1 1.6s ease,
       --glow-2 1.6s ease,
       --glow-3 1.6s ease;
+    /*
+     * A phone draws edge to edge (Android's edge-to-edge): the status bar
+     * covers the top of the window and the gesture bar its bottom. Zero on a
+     * computer. The native side may set these itself on <html>.
+     */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    /*
+     * The phone's floors: the top bar under the status bar; at the bottom the
+     * mini player, then the sections bar over the gesture bar.
+     */
+    --phone-top: calc(56px + var(--safe-top));
+    --phone-player: 64px;
+    --phone-tabs: calc(56px + var(--safe-bottom));
+    /* All that stays at the bottom: what rises (sheets, panels) stops above it. */
+    --phone-dock: calc(var(--phone-player) + var(--phone-tabs));
   }
 
   html,
@@ -70,6 +211,12 @@
     cursor: default;
   }
 
+  /* The mini player's window is see-through around its rounded body (features/mini). */
+  :root[data-window="mini"],
+  :root[data-window="mini"] body {
+    background: transparent;
+  }
+
   input,
   textarea {
     user-select: text;
@@ -84,7 +231,7 @@
 
   ::selection {
     background: var(--glow-1);
-    color: var(--color-ink);
+    color: var(--color-on-glow);
   }
 
   :focus-visible {
@@ -94,7 +241,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+    scrollbar-color: var(--color-rim) transparent;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -106,10 +253,10 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.16) padding-box;
+    background: var(--color-rim) padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(255 255 255 / 0.26);
+    background-color: color-mix(in srgb, var(--color-tint) 26%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -120,16 +267,19 @@
 }
 
 @layer components {
-  /* Film grain over the light, so the gradients never band. */
+  /*
+   * Film grain over the light, so the gradients never band: faint white specks,
+   * laid on plainly. A blend mode here (it was overlay) made WebKit repaint the
+   * moving light in tiles — black stripes, and squares around hovered buttons.
+   */
   .grain::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    mix-blend-mode: overlay;
-    opacity: 0.45;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2 0 0 0 -1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
 
   /* A light that takes its own cover's colours crosses over to them like the app's own. */
@@ -153,15 +303,44 @@
     }
   }
 
-  /* The light's soft edges: its box never shows as a line, wherever it sits. */
+  /* The light (its soft edges are painted into the canvas, see Ribbon.tsx). */
   .ribbon-fade {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
     transition: filter 1.6s ease;
   }
   /* No network, or a sign-in SoundCloud no longer takes: the light goes grey until it is back. */
   [data-light="out"] .ribbon-fade {
     filter: grayscale(1) brightness(0.5);
+  }
+
+  /*
+   * A long wall's month handle stands in for the window's own scrollbar while
+   * it is there. A phone has no handle, so it keeps its scrollbar.
+   */
+  @media (width >= 40rem) {
+    main[data-handle] {
+      scrollbar-width: none;
+    }
+    main[data-handle]::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* How much of a list has arrived, as a ring round the corner's jump round. */
+  .jump-ring {
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: conic-gradient(
+      var(--glow-1) calc(var(--done, 0) * 1turn),
+      color-mix(in srgb, var(--color-tint) 10%, transparent) 0
+    );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 2px),
+      #000 calc(100% - 2px)
+    );
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
   }
 
   /* The status button arrives quietly; something that did not happen makes it catch the eye. */
@@ -211,6 +390,40 @@
     }
   }
 
+  /* A long list of lyrics fades out at its top and bottom instead of being cut. */
+  .lyrics-fade {
+    mask-image: linear-gradient(to bottom, transparent, black 12%, black 82%, transparent);
+    scrollbar-width: none;
+  }
+  .lyrics-fade::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* «Сейчас играет» grows out of the player; a new cover's blurred light fades in over the old. */
+  .full-in {
+    animation: full-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes full-in {
+    from {
+      opacity: 0;
+      transform: scale(0.985) translateY(12px);
+    }
+  }
+  .cover-in {
+    animation: cover-in 1600ms ease;
+  }
+  @keyframes cover-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .full-in,
+    .cover-in {
+      animation: none;
+    }
+  }
+
   /* The queue rises out of its button in the player; the key help rises from the bar. */
   .sheet-rise {
     transform-origin: calc(100% - 172px) calc(100% + 54px);
@@ -231,11 +444,167 @@
       transform: translateY(24px);
     }
   }
+  /* On a phone the queue and the lyrics are sheets across the width: they rise from its middle. */
+  @media (width < 40rem) {
+    .sheet-rise {
+      transform-origin: 50% 100%;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .sheet-rise,
     .sheet-up {
       animation: none;
     }
+  }
+
+  /* The command line comes up over the dimmed window, a little from above. */
+  .command-scrim {
+    animation: command-scrim 160ms ease-out;
+  }
+  .command-in {
+    animation: command-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes command-scrim {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes command-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .command-scrim,
+    .command-in {
+      animation: none;
+    }
+  }
+
+  /* Something that arrives where a placeholder stood: it fades in, it doesn't pop. */
+  .fade-in {
+    animation: fade-in 220ms ease-out;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /*
+   * A press: round buttons, pills and chips give a little under the pointer.
+   * An animation rather than a transition, so it works whatever transitions a
+   * button already has; it lets go the moment the press does.
+   */
+  :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+    animation: press 110ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes press {
+    to {
+      scale: 0.95;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+      animation: none;
+    }
+  }
+
+  /* A new track's title and artist rise in a little, as its cover fades in. */
+  .text-in {
+    animation: text-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes text-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  /* A cover fades in once its picture has arrived (src/ui/Artwork.tsx). */
+  .art-in {
+    animation: fade-in 260ms ease-out;
+  }
+  /* Under reduced motion nothing fades, and nothing waits to leave (presence.tsx). */
+  @media (prefers-reduced-motion: reduce) {
+    .fade-in,
+    .art-in,
+    .text-in {
+      animation: none;
+    }
+  }
+
+  /*
+   * Exits: what came in leaves the way it came, a little quicker (src/ui/presence.tsx
+   * keeps it on screen meanwhile). Nothing that is leaving can be pressed.
+   */
+  [data-presence="leaving"] > *,
+  [data-leaving] {
+    pointer-events: none;
+  }
+  [data-presence="leaving"] > .drop-in,
+  [data-presence="leaving"] > * > .drop-in,
+  .drop-in[data-leaving] {
+    animation: drop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .sheet-rise,
+  [data-presence="leaving"] > * > .sheet-rise {
+    animation: sheet-fall 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .sheet-up,
+  [data-presence="leaving"] > * > .sheet-up {
+    animation: sheet-down 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .command-scrim,
+  [data-presence="leaving"] .command-in {
+    animation: command-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .full-in {
+    animation: full-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  [data-presence="leaving"] > .fade-in {
+    animation: fade-out 140ms ease-in forwards;
+  }
+  @keyframes drop-out {
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes sheet-fall {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes sheet-down {
+    to {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+  @keyframes command-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.99);
+    }
+  }
+  @keyframes full-out {
+    to {
+      opacity: 0;
+      transform: scale(0.985) translateY(12px);
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Going somewhere else in the window is a short cross-fade (src/ui/transition.ts). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   /* Your music under the light: three columns, two rows in a narrow window. */
@@ -255,4 +624,42 @@
         "likes likes";
     }
   }
+  /* On a phone: one column, in the wide window's order. */
+  @media (width < 40rem) {
+    .home-grid {
+      row-gap: 32px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "resume"
+        "likes"
+        "pls";
+    }
+  }
+}
+
+/*
+ * «Уменьшить движение» in the settings does what the system's switch does,
+ * for this app only: whatever the components' own `prefers-reduced-motion`
+ * rules stop, this stops too — nothing flies in, slides or pulses; things are
+ * simply there. (The light and the covers ask `stillMotion()` in code.)
+ */
+/* biome-ignore-start lint/complexity/noImportantStyles: it must outrank every part's own motion, as the system's switch does */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: — */
+:root[data-motion="reduce"] {
+  transition: none;
+}
+
+/* The light behind a page's big word, as strong as the settings say (`--page-light`). */
+.page-light {
+  opacity: var(--page-light, 1);
 }

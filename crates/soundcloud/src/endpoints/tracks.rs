@@ -5,7 +5,7 @@ use futures_util::{StreamExt, TryStreamExt, stream};
 use crate::client::Client;
 use crate::error::Result;
 use crate::http::Kind;
-use crate::model::{Comment, Track, restore_order};
+use crate::model::{Comment, Playlist, Track, User, restore_order};
 use crate::paging::{Page, PageRequest};
 use crate::raw;
 
@@ -56,6 +56,17 @@ impl Client {
         Ok(tracks.0)
     }
 
+    /// Where the artist's own file can be fetched from, when the artist allows
+    /// downloads (`Track::downloadable`). The address is short-lived and on
+    /// SoundCloud's media hosts; fetch it with [`Client::media_body`].
+    pub async fn original_file_url(&self, id: u64) -> Result<String> {
+        let url = self.api_url(&format!("/tracks/{id}/download"), &[]);
+        let reply: raw::DownloadLink = self.get_json(url, Kind::PrivateRead).await?;
+        reply
+            .redirect_uri
+            .ok_or_else(|| crate::error::Error::invalid("SoundCloud gave no address for the file"))
+    }
+
     /// Tracks like this one: what powers radio and autoplay.
     pub async fn related_tracks(&self, id: u64, page: PageRequest) -> Result<Page<Track>> {
         let path = format!("/tracks/{id}/related");
@@ -71,6 +82,33 @@ impl Client {
         let extra = [("threaded", "0"), ("filter_replies", "0")];
         self.page(&path, &extra, page, Kind::Read, |raw| {
             Some(Comment::from_raw(raw))
+        })
+        .await
+    }
+
+    /// Who liked the track, the latest first.
+    pub async fn track_likers(&self, id: u64, page: PageRequest) -> Result<Page<User>> {
+        let path = format!("/tracks/{id}/likers");
+        self.page(&path, &[], page, Kind::Read, |raw| {
+            Some(User::from_raw(raw))
+        })
+        .await
+    }
+
+    /// Who reposted the track, the latest first.
+    pub async fn track_reposters(&self, id: u64, page: PageRequest) -> Result<Page<User>> {
+        let path = format!("/tracks/{id}/reposters");
+        self.page(&path, &[], page, Kind::Read, |raw| {
+            Some(User::from_raw(raw))
+        })
+        .await
+    }
+
+    /// The playlists the track is in (albums have no list of their own here).
+    pub async fn track_in_playlists(&self, id: u64, page: PageRequest) -> Result<Page<Playlist>> {
+        let path = format!("/tracks/{id}/playlists_without_albums");
+        self.page(&path, &[], page, Kind::Read, |raw| {
+            Some(Playlist::from_raw(raw))
         })
         .await
     }

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { useT } from "@/i18n";
 
 interface VolumeSliderProps {
   value: number;
@@ -6,6 +7,7 @@ interface VolumeSliderProps {
 }
 
 export function VolumeSlider({ value, onChange }: VolumeSliderProps) {
+  const t = useT();
   const [dragging, setDragging] = useState(false);
 
   const valueAt = (event: PointerEvent<HTMLDivElement>) => {
@@ -32,7 +34,7 @@ export function VolumeSlider({ value, onChange }: VolumeSliderProps) {
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Громкость"
+      aria-label={t.player.bar.volume}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
@@ -45,9 +47,9 @@ export function VolumeSlider({ value, onChange }: VolumeSliderProps) {
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
       onKeyDown={onKeyDown}
-      className="group flex h-5 w-[72px] touch-none items-center rounded-sm min-[1101px]:w-[92px]"
+      className="group flex h-5 w-full touch-none items-center rounded-sm"
     >
-      <span className="relative h-1 w-full rounded-sm bg-white/[0.14]">
+      <span className="relative h-1 w-full rounded-sm bg-tint/[0.14]">
         <span
           className="absolute inset-y-0 left-0 rounded-sm bg-fg-muted transition-colors group-hover:bg-fg"
           style={{ width: `${value * 100}%` }}

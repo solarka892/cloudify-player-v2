@@ -1,6 +1,10 @@
 //! The session token's only home: the OS keychain (Keychain on macOS,
-//! Credential Manager on Windows, the Secret Service on Linux). Never a file,
-//! never a log line.
+//! Credential Manager on Windows, the Secret Service on Linux) — on Android,
+//! a store sealed by a key that never leaves Android's keystore (the
+//! `cloudify-mobile` plugin). Never a file in the clear, never a log line.
+//!
+//! The key for the person's AI provider, if they gave one, lives beside it
+//! as its own entry (`ai-provider`), by the same rules.
 //!
 //! Every call runs on a blocking thread: on macOS the keychain may stop to ask
 //! the person for permission, and that must not freeze the window.
@@ -10,45 +14,120 @@ use soundcloud::Token;
 use crate::error::{CommandError, CommandResult};
 
 /// The app's bundle identifier, so the entry is easy to find in Keychain Access.
+#[cfg(desktop)]
 const SERVICE: &str = "io.github.solarka892.cloudify";
 const ACCOUNT: &str = "soundcloud";
+/// The AI provider's key: never the frontend's, never a file, never a log line.
+const AI_ACCOUNT: &str = "ai-provider";
+/// The person's Last.fm API key, secret and session, as one JSON entry.
+const LASTFM_ACCOUNT: &str = "lastfm";
+/// The person's own proxy address (it may carry a user name and password).
+const PROXY_ACCOUNT: &str = "proxy";
 
 /// The stored token, if there is one. A stored value that cannot be a token
 /// (damaged, edited by hand) counts as none.
 pub async fn load() -> CommandResult<Option<Token>> {
-    blocking(|| match entry()?.get_password() {
-        Ok(value) => Ok(Token::new(&value).ok()),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(error) => Err(refused(&error)),
-    })
-    .await
+    blocking(|| Ok(read(ACCOUNT)?.and_then(|value| Token::new(&value).ok()))).await
 }
 
 pub async fn save(token: &Token) -> CommandResult<()> {
     let value = token.expose().to_owned();
-    blocking(move || {
-        entry()?
-            .set_password(&value)
-            .map_err(|error| refused(&error))
-    })
-    .await
+    blocking(move || write(ACCOUNT, &value)).await
 }
 
 /// Deletes the stored token; nothing stored is not an error.
 pub async fn forget() -> CommandResult<()> {
-    blocking(|| match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(error) => Err(refused(&error)),
-    })
-    .await
+    blocking(|| delete(ACCOUNT)).await
 }
 
-fn entry() -> CommandResult<keyring::Entry> {
-    keyring::Entry::new(SERVICE, ACCOUNT).map_err(|error| refused(&error))
+/// The AI provider's key, if one is stored.
+pub async fn load_ai_key() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))).await
+}
+
+pub async fn save_ai_key(key: String) -> CommandResult<()> {
+    blocking(move || write(AI_ACCOUNT, &key)).await
+}
+
+/// Deletes the AI provider's key; nothing stored is not an error.
+pub async fn forget_ai_key() -> CommandResult<()> {
+    blocking(|| delete(AI_ACCOUNT)).await
+}
+
+/// The person's proxy address, if they gave one.
+pub async fn load_proxy() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(PROXY_ACCOUNT)?.filter(|value| !value.trim().is_empty()))).await
+}
+
+pub async fn save_proxy(value: String) -> CommandResult<()> {
+    blocking(move || write(PROXY_ACCOUNT, &value)).await
+}
+
+/// Deletes the proxy address; nothing stored is not an error.
+pub async fn forget_proxy() -> CommandResult<()> {
+    blocking(|| delete(PROXY_ACCOUNT)).await
+}
+
+/// The Last.fm entry (keys and session, as JSON), if there is one.
+pub async fn load_lastfm() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(LASTFM_ACCOUNT)?.filter(|value| !value.trim().is_empty()))).await
+}
+
+pub async fn save_lastfm(value: String) -> CommandResult<()> {
+    blocking(move || write(LASTFM_ACCOUNT, &value)).await
+}
+
+/// Deletes the Last.fm entry; nothing stored is not an error.
+pub async fn forget_lastfm() -> CommandResult<()> {
+    blocking(|| delete(LASTFM_ACCOUNT)).await
+}
+
+#[cfg(desktop)]
+fn read(account: &str) -> CommandResult<Option<String>> {
+    match entry(account)?.get_password() {
+        Ok(value) => Ok(Some(value)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(error) => Err(refused(&error)),
+    }
+}
+
+#[cfg(desktop)]
+fn write(account: &str, value: &str) -> CommandResult<()> {
+    entry(account)?
+        .set_password(value)
+        .map_err(|error| refused(&error))
+}
+
+#[cfg(desktop)]
+fn delete(account: &str) -> CommandResult<()> {
+    match entry(account)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(refused(&error)),
+    }
+}
+
+#[cfg(desktop)]
+fn entry(account: &str) -> CommandResult<keyring::Entry> {
+    keyring::Entry::new(SERVICE, account).map_err(|error| refused(&error))
+}
+
+#[cfg(target_os = "android")]
+fn read(account: &str) -> CommandResult<Option<String>> {
+    tauri_plugin_cloudify_mobile::secret_get(account).map_err(|error| refused(&error))
+}
+
+#[cfg(target_os = "android")]
+fn write(account: &str, value: &str) -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_set(account, value).map_err(|error| refused(&error))
+}
+
+#[cfg(target_os = "android")]
+fn delete(account: &str) -> CommandResult<()> {
+    tauri_plugin_cloudify_mobile::secret_delete(account).map_err(|error| refused(&error))
 }
 
 /// Keychain errors describe the platform's refusal, never the secret.
-fn refused(error: &keyring::Error) -> CommandError {
+fn refused(error: &impl std::fmt::Display) -> CommandError {
     CommandError::Keychain(error.to_string())
 }
 

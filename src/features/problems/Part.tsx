@@ -3,6 +3,7 @@ import { ApiError } from "@/api/invoke";
 import { Held } from "@/features/problems/Held";
 import { type Problem, useProblems } from "@/features/problems/store";
 import { crashWords, type Part as Named } from "@/features/problems/words";
+import { tr } from "@/i18n";
 
 interface Props {
   /** What this part is, for «Подписки сломались». */
@@ -99,23 +100,23 @@ export class WholeApp extends Component<{ children: ReactNode }, { error: string
 
   override render() {
     if (this.state.error === null) return this.props.children;
+    const words = tr().problems.wholeApp;
     return (
       <main className="flex h-full flex-col justify-center gap-5 bg-ground px-14">
         <h1 className="font-display font-extrabold text-[length:min(132px,15vw)] leading-[0.92] tracking-[-0.055em]">
-          Сломалось
+          {words.title}
         </h1>
-        <p className="max-w-[52ch] text-pretty font-semibold text-[17px] text-white/80 leading-[1.45]">
-          Что-то в Cloudify сломалось целиком. Перезапусти окно: вход сохранится, а музыка продолжит
-          с того же места.
+        <p className="max-w-[52ch] text-pretty font-semibold text-[17px] text-tint/80 leading-[1.45]">
+          {words.text}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="h-[54px] w-fit rounded-full bg-white px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+          className="h-[54px] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
         >
-          Перезапустить окно
+          {words.restart}
         </button>
-        <code className="block max-h-40 max-w-[760px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-white/5 px-3.5 py-3 font-mono font-semibold text-[12px] text-fg-muted">
+        <code className="block max-h-40 max-w-[760px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-tint/5 px-3.5 py-3 font-mono font-semibold text-[12px] text-fg-muted">
           {this.state.error}
         </code>
       </main>

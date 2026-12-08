@@ -52,7 +52,9 @@ impl Client {
         Ok(page)
     }
 
-    /// New posts and reposts from the people the user follows.
+    /// New posts and reposts from the people the user follows, newest first.
+    /// The same track can come more than once (posted, then reposted by
+    /// others); entries of unknown types (promotions) are left out.
     pub async fn feed(&self, page: PageRequest) -> Result<Page<FeedItem>> {
         self.page("/stream", &[], page, Kind::PrivateRead, feed_item)
             .await

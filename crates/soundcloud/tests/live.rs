@@ -390,9 +390,41 @@ fn discovery_answers() {
         let rows = CLIENT.mixed_selections(10).await.unwrap();
         println!(
             "home rows: {:?}",
-            rows.iter().map(|row| &row.title).collect::<Vec<_>>()
+            rows.iter()
+                .map(|row| (&row.id, &row.title, row.playlists.len()))
+                .collect::<Vec<_>>()
         );
         assert!(rows.iter().all(|row| !row.playlists.is_empty()));
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn opens_a_system_playlist_from_the_home_rows() {
+    live(async {
+        let rows = CLIENT.mixed_selections(10).await.unwrap();
+        let system = rows
+            .iter()
+            .flat_map(|row| &row.playlists)
+            .find(|playlist| playlist.is_system())
+            .expect("a row of SoundCloud's own playlists (\"Trending by genre\")");
+        let opened = CLIENT.system_playlist(&system.urn).await.unwrap();
+        let tracks = opened.tracks.as_deref().expect("all tracks");
+        println!(
+            "system playlist {} «{}»: {} of {} tracks filled in, {} min",
+            opened.urn,
+            opened.title,
+            tracks.len(),
+            opened.track_count,
+            opened.duration_ms / 60_000
+        );
+        assert!(opened.is_system());
+        assert_eq!(opened.urn, system.urn);
+        assert!(opened.artwork_url.is_some());
+        // Some tracks may be gone or private since the list was made.
+        assert!(tracks.len() * 10 >= opened.track_count as usize * 9);
+        assert!(tracks.iter().all(|track| !track.title.is_empty()));
+        assert!(opened.duration_ms > 0);
     });
 }
 
@@ -409,5 +441,108 @@ fn refusals_are_classified() {
             .await
             .unwrap_err();
         assert_eq!(error.kind(), ErrorKind::NotFound);
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_tracks_page_reads_who_liked_reposted_and_listed_it() {
+    live(async {
+        let likers = CLIENT
+            .track_likers(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("likers");
+        assert!(!likers.items.is_empty(), "a 2007 track has likers");
+        assert!(likers.items.iter().all(|user| !user.username.is_empty()));
+
+        let reposters = CLIENT
+            .track_reposters(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("reposters");
+        println!("reposters on the first page: {}", reposters.items.len());
+
+        let playlists = CLIENT
+            .track_in_playlists(KNOWN_TRACK_ID, PageRequest::first(10))
+            .await
+            .expect("playlists with the track");
+        println!("playlists on the first page: {}", playlists.items.len());
+        assert!(playlists.items.iter().all(|playlist| playlist.id > 0));
+
+        let comments = CLIENT
+            .track_comments(KNOWN_TRACK_ID, PageRequest::first(20))
+            .await
+            .expect("comments");
+        let timed = comments
+            .items
+            .iter()
+            .filter(|comment| comment.timestamp_ms.is_some())
+            .count();
+        println!(
+            "comments on the first page: {}, timed: {timed}",
+            comments.items.len()
+        );
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_profiles_spotlight_and_related_artists_decode() {
+    live(async {
+        let pinned = CLIENT
+            .user_spotlight(KNOWN_USER_ID, PageRequest::first(10))
+            .await
+            .expect("spotlight");
+        println!("pinned on the profile: {}", pinned.items.len());
+        let related = CLIENT
+            .related_artists(KNOWN_USER_ID, PageRequest::first(10))
+            .await
+            .expect("related artists");
+        println!("related artists: {}", related.items.len());
+    });
+}
+
+#[test]
+#[ignore = "talks to the real SoundCloud"]
+fn a_genre_has_newest_and_popular_tracks() {
+    live(async {
+        // Newest first, paged by cursor; the genre matched in any case.
+        let newest = CLIENT
+            .recent_tracks("Deep House", PageRequest::first(5))
+            .await
+            .unwrap();
+        assert!(!newest.items.is_empty());
+        let dates: Vec<_> = newest
+            .items
+            .iter()
+            .filter_map(|track| track.created_at.clone())
+            .collect();
+        println!("recent: {} items, {dates:?}", newest.items.len());
+        let cursor = newest.next.expect("more recent tracks");
+        let second = CLIENT
+            .recent_tracks("deep house", PageRequest::after(cursor))
+            .await
+            .unwrap();
+        assert!(!second.items.is_empty());
+        // A tag in another script works here (not in the search below).
+        let russian = CLIENT
+            .recent_tracks("русский рэп", PageRequest::first(3))
+            .await
+            .unwrap();
+        println!("recent «русский рэп»: {}", russian.items.len());
+
+        let popular = CLIENT.tag_tracks("phonk", first(5)).await.unwrap();
+        println!(
+            "popular phonk: {} items, total {:?}, plays {:?}",
+            popular.items.len(),
+            popular.total,
+            popular
+                .items
+                .iter()
+                .map(|track| track.playback_count)
+                .collect::<Vec<_>>()
+        );
+        assert!(!popular.items.is_empty());
+        assert!(popular.total.unwrap_or(0) > 1000);
+        assert_eq!(popular.next_offset, Some(5));
     });
 }

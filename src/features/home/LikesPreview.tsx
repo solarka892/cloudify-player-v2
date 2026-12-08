@@ -1,10 +1,11 @@
 import type { Track } from "@/api/types";
 import { SectionHeader, SectionProblem } from "@/features/home/SectionHeader";
-import { useOpener } from "@/features/library/nav";
 import { useLikes } from "@/features/library/queries";
+import { ArtistName, Shown } from "@/features/names/ArtistName";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { Held } from "@/features/problems/Held";
-import { canPlay } from "@/features/selection/buildQueue";
+import { canPlay } from "@/features/selection/engine";
+import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration } from "@/ui/format";
 import { stateBadge } from "@/ui/trackState";
@@ -22,9 +23,9 @@ export function LikesPreview({
   onAll: () => void;
   className?: string;
 }) {
+  const words = useT().home.likes;
   const likes = useLikes();
   const nowId = usePlayer((s) => currentTrack(s)?.id ?? null);
-  const open = useOpener();
   const tracks = likes.data?.items.map((item) => item.track) ?? [];
 
   const play = (track: Track) => {
@@ -37,7 +38,7 @@ export function LikesPreview({
     <section aria-labelledby="likes-title" className={className}>
       <SectionHeader
         id="likes-title"
-        title="Лайки"
+        title={words.title}
         count={count !== null ? formatCount(count) : null}
         onAll={onAll}
       />
@@ -46,9 +47,9 @@ export function LikesPreview({
       ) : likes.isPending ? (
         <LikesSkeleton />
       ) : tracks.length === 0 ? (
-        <SectionProblem text="Пока нет лайков. Поставь сердечко треку на SoundCloud — он появится здесь." />
+        <SectionProblem text={words.empty} />
       ) : (
-        <ul className="mt-3">
+        <ul className="fade-in mt-3">
           {tracks.slice(0, SHOWN).map((track) => {
             const note = stateBadge(track);
             const off = !canPlay(track);
@@ -57,14 +58,14 @@ export function LikesPreview({
             return (
               <li
                 key={track.id}
-                className={`relative -mx-2 grid h-[50px] w-[calc(100%+16px)] grid-cols-[44px_minmax(0,1fr)_auto_46px] items-center gap-3.5 rounded-xl px-2 text-left transition-colors duration-150 ${off ? "" : "hover:bg-white/5"}`}
+                className={`relative -mx-2 grid h-[50px] w-[calc(100%+16px)] grid-cols-[44px_minmax(0,1fr)_auto_46px] items-center gap-3.5 rounded-xl px-2 text-left transition-colors duration-150 ${off ? "" : "hover:bg-tint/5"}`}
               >
                 {/* The whole row plays; the artist's name on it opens their page. */}
                 <button
                   type="button"
                   disabled={off}
                   onClick={() => play(track)}
-                  aria-label={`Слушать: ${track.title}${note ? `, ${note}` : ""}`}
+                  aria-label={words.play(track.title, note)}
                   className="absolute inset-0 rounded-xl"
                 />
                 <Artwork
@@ -73,24 +74,28 @@ export function LikesPreview({
                   className={`pointer-events-none relative size-11 rounded-[9px] ${off ? "opacity-40" : ""}`}
                 />
                 <span className={`pointer-events-none relative min-w-0 ${off ? "opacity-40" : ""}`}>
-                  <b
-                    className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
-                  >
-                    {track.title}
-                  </b>
-                  {artist && (
-                    <button
-                      type="button"
-                      onClick={() => open.artist(artist)}
-                      className="pointer-events-auto block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg"
-                    >
-                      {artist.username}
-                    </button>
-                  )}
+                  <Shown track={track}>
+                    {(name) => (
+                      <>
+                        <b
+                          className={`block truncate font-extrabold text-[14.5px] ${isNow ? "text-glow-1" : ""}`}
+                        >
+                          {name.title}
+                        </b>
+                        {artist && (
+                          <ArtistName
+                            track={track}
+                            name={name}
+                            className="pointer-events-auto block max-w-full truncate rounded text-left font-bold text-[13px] text-fg-muted transition-colors duration-150 hover:text-fg"
+                          />
+                        )}
+                      </>
+                    )}
+                  </Shown>
                 </span>
                 <span className="pointer-events-none relative">
                   {note && (
-                    <span className="whitespace-nowrap rounded-lg bg-white/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
+                    <span className="whitespace-nowrap rounded-lg bg-tint/[0.07] px-2 py-1 font-extrabold text-[11px] text-fg-muted leading-none">
                       {note}
                     </span>
                   )}

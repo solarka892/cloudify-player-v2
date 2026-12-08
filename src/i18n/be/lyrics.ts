@@ -1,0 +1,30 @@
+import type { Words } from "@/i18n";
+
+export const lyrics: Words["lyrics"] = {
+  name: "Тэкст песні",
+  title: "Тэкст",
+  closeHint: "Закрыць (L)",
+  nothingHint: "Уключы песню — яе тэкст з'явіцца тут.",
+  synced: "у такт песні",
+  stretched: (ratio: string) => `падагнана пад гэту версію (×${ratio})`,
+  plainOffTime: "без падсветкі: гэта версія іншай даўжыні",
+  plainOnly: "без падсветкі: LRCLIB ведае толькі словы",
+  none: "Тэксту няма",
+  noneHint: (asked: string) =>
+    `У LRCLIB няма слоў гэтай песні. Шукаў «${asked}» — па сапраўдным імені, без «прэм'ер» і «[HQ]».`,
+  instrumental: "Гэта інструментал",
+  instrumentalHint: "У гэтай песні няма слоў — толькі музыка.",
+  offline: "Няма сеткі",
+  noAnswer: "LRCLIB не адказаў",
+  retryLater: (why: string) => `${why} Пашукаю тэкст зноў, калі адкрыеш яго наступным разам.`,
+  source: "Тэкст — LRCLIB, адкрытая база тэкстаў",
+  playFrom: "Слухаць адсюль",
+  offBeat: "Не ў такт?",
+  earlier: "Раней",
+  earlierHint: "Радкі раней на паўсекунды",
+  later: "Пазней",
+  laterHint: "Радкі пазней на паўсекунды",
+  shifted: (seconds: string) => `${seconds} с`,
+  unshift: "Як было",
+  unshiftHint: "Вярнуць радкі на месца",
+};

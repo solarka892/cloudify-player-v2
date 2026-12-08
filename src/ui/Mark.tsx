@@ -14,13 +14,36 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-export function Logo() {
-  return (
-    <div data-tauri-drag-region className="flex items-center gap-2.5">
+/**
+ * The mark and the name. Given `onHome`, it is a button to «Главная», as a
+ * site's logo is; without it (the sign-in screen) it is only a picture.
+ */
+export function Logo({ onHome, label }: { onHome?: () => void; label?: string }) {
+  const inside = (
+    <>
       <Mark className="pointer-events-none size-[30px] text-glow-1" />
-      <span className="pointer-events-none font-bold font-display text-[19px] leading-none tracking-[-0.02em]">
+      {/* A phone's bar keeps only the mark: the rounds beside it need the room. */}
+      <span className="pointer-events-none font-bold font-display text-[19px] leading-none tracking-[-0.02em] phone:hidden">
         Cloudify
       </span>
-    </div>
+    </>
+  );
+  if (!onHome) {
+    return (
+      <div data-tauri-drag-region className="flex items-center gap-2.5">
+        {inside}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onHome}
+      aria-label={label}
+      title={label}
+      className="-mx-1.5 flex items-center gap-2.5 rounded-full px-1.5 py-1 transition-opacity duration-150 hover:opacity-80"
+    >
+      {inside}
+    </button>
   );
 }

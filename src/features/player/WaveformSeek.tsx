@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
 
 interface WaveformSeekProps {
@@ -8,6 +9,11 @@ interface WaveformSeekProps {
   duration: number;
   onSeek: (seconds: number) => void;
   disabled?: boolean;
+  /**
+   * A few words pinned over one moment of the track («Продолжил с 3:41»), with
+   * a thread down to it; it fades in, and fades out once it is `null` again.
+   */
+  mark?: { at: number; text: string } | null;
 }
 
 const BAR = 4;
@@ -20,10 +26,17 @@ export function WaveformSeek({
   duration,
   onSeek,
   disabled = false,
+  mark = null,
 }: WaveformSeekProps) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(90);
   const [dragging, setDragging] = useState<number | null>(null);
+  // The last mark stays drawn while it fades out.
+  const [shownMark, setShownMark] = useState(mark);
+  useEffect(() => {
+    if (mark) setShownMark(mark);
+  }, [mark]);
 
   useEffect(() => {
     const node = box.current;
@@ -84,30 +97,45 @@ export function WaveformSeek({
   };
 
   return (
-    <div
-      ref={box}
-      role="slider"
-      tabIndex={disabled ? -1 : 0}
-      aria-label="Перемотка"
-      aria-disabled={disabled}
-      aria-valuemin={0}
-      aria-valuemax={Math.round(duration)}
-      aria-valuenow={Math.round(played * duration)}
-      aria-valuetext={`${formatSeconds(played * duration)} из ${formatSeconds(duration)}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => setDragging(null)}
-      onKeyDown={onKeyDown}
-      className="flex h-[34px] touch-none items-center gap-0.5 rounded-sm aria-disabled:cursor-default"
-    >
-      {bars.map((bar) => (
-        <i
-          key={bar.id}
-          className={`flex-1 rounded-[2px] ${bar.done ? "bg-linear-to-b from-glow-1 to-glow-2" : "bg-white/[0.18]"}`}
-          style={{ height: `${Math.round(bar.height)}px` }}
-        />
-      ))}
+    <div className="relative min-w-0">
+      <div
+        ref={box}
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={t.player.bar.seek}
+        aria-disabled={disabled}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(duration)}
+        aria-valuenow={Math.round(played * duration)}
+        aria-valuetext={t.player.bar.seekAt(
+          formatSeconds(played * duration),
+          formatSeconds(duration),
+        )}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDragging(null)}
+        onKeyDown={onKeyDown}
+        className="flex h-[34px] touch-none items-center gap-0.5 rounded-sm aria-disabled:cursor-default"
+      >
+        {bars.map((bar) => (
+          <i
+            key={bar.id}
+            className={`flex-1 rounded-[2px] ${bar.done ? "bg-linear-to-b from-glow-1 to-glow-2" : "bg-tint/[0.18]"}`}
+            style={{ height: `${Math.round(bar.height)}px` }}
+          />
+        ))}
+      </div>
+      {shownMark && duration > 0 && (
+        <span
+          role="status"
+          data-on={mark ? "" : undefined}
+          style={{ left: `${Math.min(1, shownMark.at / duration) * 100}%` }}
+          className="pointer-events-none absolute bottom-[calc(100%+30px)] -translate-x-1/2 whitespace-nowrap rounded-xl bg-panel-hover px-3 py-1.5 font-extrabold text-[12.5px] text-fg leading-tight opacity-0 shadow-[inset_0_0_0_1px_var(--color-line)] transition-[opacity,translate] duration-300 ease-out after:absolute after:top-full after:left-1/2 after:-ml-px after:h-8 after:w-0.5 after:rounded-[1px] after:bg-linear-to-b after:from-tint/35 after:to-glow-1 data-on:-translate-y-0.5 data-on:opacity-100 motion-reduce:transition-none"
+        >
+          {shownMark.text}
+        </span>
+      )}
     </div>
   );
 }

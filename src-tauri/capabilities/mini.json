@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mini",
+  "description": "What the mini player's window is allowed to call: events to and from the main window, and dragging itself",
+  "windows": ["mini"],
+  "platforms": ["macOS", "windows", "linux"],
+  "permissions": ["core:event:default", "core:window:allow-start-dragging"]
+}

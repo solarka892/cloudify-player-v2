@@ -7,19 +7,25 @@
 //! read from Rust, because the cookie is HttpOnly. The window is incognito, so
 //! nothing of the session stays in it and switching accounts works.
 
+#[cfg(desktop)]
 use std::time::Duration;
 
 use soundcloud::{Client, ErrorKind, Me, Token};
-use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::AppHandle;
+#[cfg(desktop)]
+use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
 use crate::error::{CommandError, CommandResult};
 use crate::keychain;
 
 pub const LABEL: &str = "signin";
-const SIGN_IN_PAGE: &str = "https://soundcloud.com/signin";
-const COOKIE: &str = "oauth_token";
+pub const SIGN_IN_PAGE: &str = "https://soundcloud.com/signin";
+/// The cookie soundcloud.com keeps the session in.
+pub const COOKIE: &str = "oauth_token";
 /// Phones are sent to m.soundcloud.com, where the cookie is set host-only.
+#[cfg(desktop)]
 const HOSTS: [&str; 2] = ["https://soundcloud.com/", "https://m.soundcloud.com/"];
+#[cfg(desktop)]
 const POLL: Duration = Duration::from_millis(600);
 
 /// A current Safari: Google and Apple sign-in refuse what looks like an embedded webview.
@@ -27,17 +33,20 @@ const POLL: Duration = Duration::from_millis(600);
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) \
     AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
-/// Opens the sign-in window. Only one at a time: a second request focuses it.
-pub fn open(app: &AppHandle) -> CommandResult<()> {
+/// Opens the sign-in window, titled `title` in the interface's language. Only
+/// one at a time: a second request focuses it.
+#[cfg(desktop)]
+pub fn open(app: &AppHandle, title: &str) -> CommandResult<()> {
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.set_focus();
         return Err(CommandError::App("sign-in is already open".into()));
     }
     let page = Url::parse(SIGN_IN_PAGE).map_err(|error| CommandError::App(error.to_string()))?;
+    let (width, height) = window_size(app);
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(page))
-        .title("Вход в SoundCloud")
-        .inner_size(480.0, 760.0)
-        .min_inner_size(380.0, 560.0)
+        .title(title)
+        .inner_size(width, height)
+        .min_inner_size(420.0, 560.0)
         .center()
         .incognito(true);
     #[cfg(target_os = "macos")]
@@ -48,12 +57,34 @@ pub fn open(app: &AppHandle) -> CommandResult<()> {
         .map_err(|error| CommandError::App(format!("the sign-in window did not open: {error}")))
 }
 
+/// SoundCloud's sign-in page is laid out for a desktop browser: narrower than
+/// about a thousand points it gets cut off and scrolls sideways. So the window
+/// is that wide, unless the screen is smaller.
+#[cfg(desktop)]
+fn window_size(app: &AppHandle) -> (f64, f64) {
+    const WIDTH: f64 = 1000.0;
+    const HEIGHT: f64 = 760.0;
+    let screen = app
+        .get_webview_window("main")
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())
+        .map(|monitor| monitor.size().to_logical::<f64>(monitor.scale_factor()));
+    match screen {
+        Some(screen) => (
+            WIDTH.min(screen.width * 0.9),
+            HEIGHT.min(screen.height * 0.85),
+        ),
+        None => (WIDTH, HEIGHT),
+    }
+}
+
 /// Waits until the person has signed in (the session is checked with
 /// SoundCloud, stored in the keychain and given to `client`) or has closed the
 /// window (`None`).
 ///
 /// Polls from an async command, never from the main thread: reading cookies
 /// there deadlocks on Windows.
+#[cfg(desktop)]
 pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>> {
     let hosts: Vec<Url> = HOSTS
         .iter()
@@ -83,27 +114,75 @@ pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>>
             refused = Some(value);
             continue;
         };
-        client.set_token(token.clone());
-        match client.me().await {
-            Ok(me) => {
-                let stored = keychain::save(&token).await;
+        match try_cookie(client, token).await {
+            Ok(Tried::SignedIn(me)) => {
                 let _ = window.close();
-                if let Err(error) = stored {
-                    // Signed in for this run only would surprise on the next start: say so now.
-                    client.clear_token();
-                    return Err(error);
-                }
-                return Ok(Some(me));
+                return Ok(Some(*me));
             }
-            Err(error) if error.kind() == ErrorKind::Unauthorized => {
-                client.clear_token();
-                refused = Some(value);
-            }
+            Ok(Tried::Refused) => refused = Some(value),
             Err(error) => {
-                client.clear_token();
                 let _ = window.close();
-                return Err(error.into());
+                return Err(error);
             }
+        }
+    }
+}
+
+/// On a phone there is no second window: SoundCloud's page opens in an
+/// activity of its own (the `cloudify-mobile` plugin) once `wait` starts.
+#[cfg(target_os = "android")]
+pub fn open(_app: &AppHandle, _title: &str) -> CommandResult<()> {
+    Ok(())
+}
+
+/// Shows SoundCloud's sign-in page and waits until the person has signed in
+/// there (the session checked with SoundCloud and kept) or gone back
+/// (`None`). A session SoundCloud refuses counts as going back: the person
+/// simply tries again.
+#[cfg(target_os = "android")]
+pub async fn wait(_app: &AppHandle, client: &Client) -> CommandResult<Option<Me>> {
+    let found = tokio::task::spawn_blocking(tauri_plugin_cloudify_mobile::sign_in)
+        .await
+        .map_err(|_| CommandError::App("sign-in stopped".into()))?
+        .map_err(|error| CommandError::App(error.to_string()))?;
+    let Some(token) = found.and_then(|value| Token::new(&value).ok()) else {
+        return Ok(None);
+    };
+    match try_cookie(client, token).await? {
+        Tried::SignedIn(me) => Ok(Some(*me)),
+        Tried::Refused => Ok(None),
+    }
+}
+
+/// What SoundCloud said about a session cookie found during sign-in.
+pub enum Tried {
+    /// Accepted and stored in the keychain: the client is signed in with it.
+    SignedIn(Box<Me>),
+    /// Refused (a stale or revoked session); the client is left signed out.
+    Refused,
+}
+
+/// Checks a session cookie with SoundCloud (`/me`) and stores it in the
+/// keychain once accepted. Any other trouble (no network, a keychain that
+/// refuses) leaves the client signed out and comes back as the error.
+pub async fn try_cookie(client: &Client, token: Token) -> CommandResult<Tried> {
+    client.set_token(token.clone());
+    match client.me().await {
+        Ok(me) => {
+            if let Err(error) = keychain::save(&token).await {
+                // Signed in for this run only would surprise on the next start: say so now.
+                client.clear_token();
+                return Err(error);
+            }
+            Ok(Tried::SignedIn(Box::new(me)))
+        }
+        Err(error) if error.kind() == ErrorKind::Unauthorized => {
+            client.clear_token();
+            Ok(Tried::Refused)
+        }
+        Err(error) => {
+            client.clear_token();
+            Err(error.into())
         }
     }
 }
@@ -112,6 +191,7 @@ pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>>
 /// soundcloud.com or a subdomain of it. The cookies come from
 /// `cookies_for_url` for a SoundCloud page, so one without a domain is a
 /// host-only cookie of that page.
+#[cfg(desktop)]
 fn session_cookie<'a>(
     cookies: impl IntoIterator<Item = (&'a str, &'a str, Option<&'a str>)>,
 ) -> Option<&'a str> {
@@ -123,7 +203,8 @@ fn session_cookie<'a>(
         .map(|(_, value, _)| value)
 }
 
-fn is_soundcloud(domain: &str) -> bool {
+/// soundcloud.com itself or a subdomain of it, never a lookalike.
+pub fn is_soundcloud(domain: &str) -> bool {
     let domain = domain.trim_start_matches('.').to_ascii_lowercase();
     domain == "soundcloud.com" || domain.ends_with(".soundcloud.com")
 }

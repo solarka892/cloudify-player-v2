@@ -1,0 +1,103 @@
+use std::sync::OnceLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::Wry;
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::plugin::{PluginApi, PluginHandle};
+
+use crate::{Error, MediaAction, MediaState};
+
+const PLUGIN: &str = "io.github.solarka892.cloudify.mobile";
+
+static HANDLE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
+
+pub(crate) fn register(api: PluginApi<Wry, ()>) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = api.register_android_plugin(PLUGIN, "MobilePlugin")?;
+    let _ = HANDLE.set(handle);
+    Ok(())
+}
+
+/// Runs a Kotlin command and waits for its answer: call it off the async
+/// runtime (`spawn_blocking`) — sign-in waits as long as the person takes.
+fn run<T: for<'de> Deserialize<'de>>(command: &str, payload: impl Serialize) -> Result<T, Error> {
+    HANDLE
+        .get()
+        .ok_or(Error::NotReady)?
+        .run_mobile_plugin::<T>(command, payload)
+        .map_err(|error| Error::Refused(error.to_string()))
+}
+
+#[derive(Serialize)]
+struct Name<'a> {
+    name: &'a str,
+}
+
+#[derive(Serialize)]
+struct Secret<'a> {
+    name: &'a str,
+    value: &'a str,
+}
+
+#[derive(Deserialize)]
+struct Found {
+    #[serde(default)]
+    value: Option<String>,
+}
+
+/// A secret, if one is kept under `name`. One that no longer opens (the
+/// keystore was reset) counts as none.
+pub fn secret_get(name: &str) -> Result<Option<String>, Error> {
+    run::<Found>("secretGet", Name { name }).map(|found| found.value)
+}
+
+pub fn secret_set(name: &str, value: &str) -> Result<(), Error> {
+    run::<Value>("secretSet", Secret { name, value }).map(drop)
+}
+
+/// Forgets a secret; nothing kept is not an error.
+pub fn secret_delete(name: &str) -> Result<(), Error> {
+    run::<Value>("secretDelete", Name { name }).map(drop)
+}
+
+#[derive(Deserialize)]
+struct SignedIn {
+    #[serde(default)]
+    token: Option<String>,
+}
+
+/// Opens SoundCloud's sign-in page and waits until the person has signed in
+/// (the `oauth_token` cookie's value) or gone back (`None`).
+pub fn sign_in() -> Result<Option<String>, Error> {
+    run::<SignedIn>("signIn", ()).map(|signed| signed.token)
+}
+
+/// Shows (or updates) the playing track on the lock screen and keeps the app alive.
+pub fn media_update(state: &MediaState) -> Result<(), Error> {
+    run::<Value>("mediaUpdate", state).map(drop)
+}
+
+/// Nothing to play any more: the notification goes, and the app may sleep.
+pub fn media_stop() -> Result<(), Error> {
+    run::<Value>("mediaStop", ()).map(drop)
+}
+
+#[derive(Serialize)]
+struct Handler {
+    handler: Channel,
+}
+
+/// Hands every press to `callback`.
+pub fn on_media_action(
+    callback: impl Fn(MediaAction) + Send + Sync + 'static,
+) -> Result<(), Error> {
+    let channel = Channel::new(move |body| {
+        if let InvokeResponseBody::Json(text) = body
+            && let Ok(action) = serde_json::from_str::<MediaAction>(&text)
+        {
+            callback(action);
+        }
+        Ok(())
+    });
+    run::<Value>("setEventHandler", Handler { handler: channel }).map(drop)
+}

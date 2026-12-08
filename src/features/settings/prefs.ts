@@ -1,0 +1,117 @@
+import { create } from "zustand";
+import { hasMini, setGlobalKeys } from "@/api/mini";
+
+// The settings no other part of the app owns: less motion, how strong the
+// pages' light is, what happens when a queue runs out, the mini player
+// instead of minimizing, and the keys that work from anywhere. Kept in the
+// window's storage, like the volume; the settings page shows them next to the
+// ones each part keeps itself (the theme, the sound, the names…).
+
+const KEY = "cloudify.prefs";
+
+/** «Как в системе», or less motion in this app whatever the system says. */
+export type Motion = "system" | "reduce";
+/** How strong the light behind the pages' big word is. */
+export type PageLight = "soft" | "medium" | "full";
+
+export const MOTIONS: readonly Motion[] = ["system", "reduce"];
+export const PAGE_LIGHTS: readonly PageLight[] = ["soft", "medium", "full"];
+
+/** The light's opacity for each strength. */
+const LIGHT_OPACITY: Record<PageLight, number> = { soft: 0.4, medium: 0.7, full: 1 };
+
+export interface Prefs {
+  motion: Motion;
+  pageLight: PageLight;
+  /** A queue that runs out (repeat off) goes on as «Подборка», from what was just heard. */
+  intoSelection: boolean;
+  /** Minimizing the big window opens the mini player in its place. */
+  miniOnMinimize: boolean;
+  /** Play, pause, next, previous and the mini player from anywhere. */
+  globalKeys: boolean;
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  motion: "system",
+  pageLight: "full",
+  intoSelection: true,
+  miniOnMinimize: false,
+  globalKeys: true,
+};
+
+/** Whatever was stored, made safe to use. */
+export function sanePrefs(value: unknown): Prefs {
+  if (typeof value !== "object" || value === null) return DEFAULT_PREFS;
+  const kept = value as Partial<Record<keyof Prefs, unknown>>;
+  const flag = (key: "intoSelection" | "miniOnMinimize" | "globalKeys") =>
+    typeof kept[key] === "boolean" ? (kept[key] as boolean) : DEFAULT_PREFS[key];
+  return {
+    motion: MOTIONS.find((one) => one === kept.motion) ?? DEFAULT_PREFS.motion,
+    pageLight: PAGE_LIGHTS.find((one) => one === kept.pageLight) ?? DEFAULT_PREFS.pageLight,
+    intoSelection: flag("intoSelection"),
+    miniOnMinimize: flag("miniOnMinimize"),
+    globalKeys: flag("globalKeys"),
+  };
+}
+
+function read(): Prefs {
+  try {
+    return sanePrefs(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+interface PrefsStore extends Prefs {
+  set: <K extends keyof Prefs>(key: K, value: Prefs[K]) => void;
+  reset: () => void;
+}
+
+export const usePrefs = create<PrefsStore>()((set, get) => {
+  const save = () => {
+    const { motion, pageLight, intoSelection, miniOnMinimize, globalKeys } = get();
+    try {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ motion, pageLight, intoSelection, miniOnMinimize, globalKeys }),
+      );
+    } catch {
+      // Storage unavailable: it holds for this run.
+    }
+  };
+  return {
+    ...read(),
+    set: (key, value) => {
+      set({ [key]: value } as Partial<Prefs>);
+      save();
+    },
+    reset: () => {
+      set(DEFAULT_PREFS);
+      save();
+    },
+  };
+});
+
+/**
+ * Puts what the page draws from on <html>: `data-motion="reduce"` (read by
+ * `ui/motion.ts` and the stylesheet) and `--page-light`. Both windows call it.
+ */
+export function applyLook(prefs: Pick<Prefs, "motion" | "pageLight"> = usePrefs.getState()) {
+  const html = document.documentElement;
+  if (prefs.motion === "reduce") html.dataset.motion = "reduce";
+  else delete html.dataset.motion;
+  html.style.setProperty("--page-light", String(LIGHT_OPACITY[prefs.pageLight]));
+}
+
+/** Called once in the main window before the first render; follows every change from then on. */
+export function startPrefs() {
+  applyLook();
+  // The keys are taken at every start; turned off, they are given straight back.
+  if (hasMini() && !usePrefs.getState().globalKeys) void setGlobalKeys(false).catch(() => {});
+  usePrefs.subscribe((now, before) => {
+    if (now.motion !== before.motion || now.pageLight !== before.pageLight) applyLook(now);
+    if (now.globalKeys !== before.globalKeys && hasMini()) {
+      void setGlobalKeys(now.globalKeys).catch(() => {});
+    }
+  });
+}

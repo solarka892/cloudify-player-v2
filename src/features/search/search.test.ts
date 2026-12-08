@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { User } from "@/api/types";
 import { bestArtist } from "@/features/search/best";
 import { cleanFilters, genreName, hasFilters } from "@/features/search/filters";
 import { remember } from "@/features/search/recent";
+import { tr } from "@/i18n";
+import { useLang } from "@/i18n/lang";
+
+afterEach(() => useLang.setState({ lang: "ru" }));
 
 function user(username: string, extra: Partial<User> = {}): User {
   return {
@@ -83,5 +87,22 @@ describe("filters", () => {
 
   it("name genres with a capital", () => {
     expect(genreName("hip-hop & rap")).toBe("Hip-hop & rap");
+  });
+});
+
+describe("the found line", () => {
+  it("lists what SoundCloud found, each language its own way", () => {
+    expect(tr().search.found(265, 44, 206)).toBe(
+      "На SoundCloud 265 треков, 44 человека и 206 плейлистов.",
+    );
+    expect(tr().search.found(1, null, 3)).toBe("На SoundCloud 1 трек и 3 плейлиста.");
+    expect(tr().search.found(0, null, 0)).toBe("На SoundCloud ничего не нашлось.");
+    useLang.setState({ lang: "en" });
+    expect(tr().search.found(265, 44, 206)).toBe(
+      "Found on SoundCloud: 265 tracks, 44 people, and 206 playlists.",
+    );
+    expect(tr().search.found(1, null, 3)).toBe("Found on SoundCloud: 1 track and 3 playlists.");
+    expect(tr().search.found(null, 1, null)).toBe("Found on SoundCloud: 1 person.");
+    expect(tr().search.found(0, null, 0)).toBe("Nothing found on SoundCloud.");
   });
 });

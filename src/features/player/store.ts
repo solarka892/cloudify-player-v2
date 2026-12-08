@@ -15,8 +15,8 @@ import {
   startOrder,
   without,
 } from "@/features/player/queue";
-import { loadResumePoint } from "@/features/player/resume";
-import { formatCount, plural } from "@/ui/format";
+import { usePrefs } from "@/features/settings/prefs";
+import { tr } from "@/i18n";
 
 export type { QueueEntry } from "@/features/player/queue";
 
@@ -29,9 +29,43 @@ export type QueueSource =
   | { kind: "reposts" }
   | { kind: "artist"; title: string }
   | { kind: "station"; title: string }
-  | { kind: "search"; title: string };
+  | { kind: "search"; title: string }
+  /** A night or an evening played again from the diary. */
+  | { kind: "diary"; title: string }
+  /** «Лента»: the feed from the people you follow, on the home page. */
+  | { kind: "feed" }
+  /** The tracks the notifications are about, newest first. */
+  | { kind: "notifications" }
+  /** The tracks sent in a conversation; the title is who it is with. */
+  | { kind: "messages"; title: string }
+  /** The tracks saved on this computer. */
+  | { kind: "downloads" }
+  /** The person's own files. */
+  | { kind: "files" };
 
 export type SkipReason = "skip" | "dislike" | "ended" | "unavailable";
+
+/**
+ * Why the playing track stops being the one playing: a skip reason, or it
+ * starts over («again»: on repeat, or sent back to its start), or a new queue
+ * takes its place, or the player stops.
+ */
+export type LeaveReason = SkipReason | "again" | "replaced" | "stopped";
+
+type LeaveListener = (track: Track, reason: LeaveReason, position: number) => void;
+
+const leaveListeners = new Set<LeaveListener>();
+
+/**
+ * Hears every time the playing track is left, and why, while it is still the
+ * playing one (`position` is where it was): the listening diary writes it down.
+ */
+export function onLeave(listener: LeaveListener): () => void {
+  leaveListeners.add(listener);
+  return () => {
+    leaveListeners.delete(listener);
+  };
+}
 
 /** Off; the whole queue round and round; one track over and over. */
 export type Repeat = "off" | "all" | "one";
@@ -63,6 +97,8 @@ interface PlayerState extends QueueOrder {
   muted: boolean;
   /** One honest line about what just happened; the player bar shows it for a while. */
   notice: string | null;
+  /** The notice in a few words, for a narrow window; the notice itself when it has none. */
+  noticeShort: string | null;
   /** A way to take back what the notice reports («Вернуть»), when there is one. */
   noticeAction: { label: string; run: () => void } | null;
   /** Bumped whenever the current track must be (re)loaded from `startAt`. */
@@ -73,6 +109,17 @@ interface PlayerState extends QueueOrder {
   options: QueueOptions;
 
   playQueue: (tracks: Track[], index: number, source: QueueSource, options?: QueueOptions) => void;
+  /**
+   * Puts back the queue the last run left, paused where it stopped: nothing
+   * plays until asked, and the sound is asked for again then. Only into an
+   * empty player; `false` when something is queued already.
+   */
+  restore: (
+    order: QueueOrder & { heard: ReadonlySet<number> },
+    source: QueueSource | null,
+    position: number,
+    options?: QueueOptions,
+  ) => boolean;
   toggle: () => void;
   setPlaying: (playing: boolean) => void;
   next: (reason?: SkipReason) => void;
@@ -89,6 +136,8 @@ interface PlayerState extends QueueOrder {
   moveBy: (key: number, step: 1 | -1) => boolean;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  /** One mode straight away (the command line names each); an endless queue has no «all». */
+  setRepeat: (mode: Repeat) => void;
   seek: (seconds: number) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
@@ -98,10 +147,21 @@ interface PlayerState extends QueueOrder {
   extendSource: (tracks: Track[]) => void;
   /** Puts a track right after the current one; with nothing playing, plays it. */
   playNext: (track: Track, source: QueueSource) => void;
-  say: (notice: string | null, action?: { label: string; run: () => void }) => void;
+  say: (notice: string | null, action?: { label: string; run: () => void }, short?: string) => void;
   /** Reports from the audio engine. */
   report: (patch: Partial<Pick<PlayerState, "position" | "duration" | "buffering">>) => void;
   stop: () => void;
+}
+
+/**
+ * What plays when a queue runs out (repeat off): the selection, from the
+ * tracks just heard. Set by the selection, which knows how; `true` when it
+ * took over. The player knows nothing of the selection itself.
+ */
+let afterTheEnd: (() => boolean) | null = null;
+
+export function continueAfterTheEnd(next: (() => boolean) | null) {
+  afterTheEnd = next;
 }
 
 const VOLUME_KEY = "cloudify.volume";
@@ -126,59 +186,39 @@ function savedRepeat(): Repeat {
   }
 }
 
-const tracksWord = (n: number) => `${formatCount(n)} ${plural(n, ["трек", "трека", "треков"])}`;
-
-/** «Вернул порядок …»: whose order came back. */
+/** «Вернул порядок …»: whose order came back, in the chosen language. */
 function orderOf(source: QueueSource | null): string {
+  const of = tr().player.orderOf;
   switch (source?.kind) {
     case "likes":
-      return "лайков";
+      return of.likes;
     case "playlist":
-      return `«${source.title}»`;
+      return of.playlist(source.title);
     case "reposts":
-      return "репостов";
+      return of.reposts;
     case "history":
-      return "истории";
+      return of.history;
     case "artist":
-      return "популярного";
+      return of.artist;
     case "station":
-      return "радио";
+      return of.station;
     case "search":
-      return "поиска";
+      return of.search;
+    case "diary":
+      return of.diary;
+    case "feed":
+      return of.feed;
+    case "notifications":
+      return of.notifications;
+    case "messages":
+      return of.messages;
+    case "downloads":
+      return of.downloads;
+    case "files":
+      return of.files;
     default:
-      return "списка";
+      return of.list;
   }
-}
-
-/** After a restart the last track waits, paused, where it stopped. */
-function restored(): Pick<
-  PlayerState,
-  "queue" | "index" | "original" | "heard" | "source" | "position" | "duration" | "startAt"
-> {
-  const point = loadResumePoint();
-  if (!point) {
-    return {
-      queue: [],
-      index: -1,
-      original: null,
-      heard: new Set(),
-      source: null,
-      position: 0,
-      duration: 0,
-      startAt: 0,
-    };
-  }
-  const first = entry(point.track);
-  return {
-    queue: [first],
-    index: 0,
-    original: null,
-    heard: new Set([first.key]),
-    source: { kind: "history" },
-    position: point.position,
-    duration: point.track.durationMs / 1000,
-    startAt: point.position,
-  };
 }
 
 export const usePlayer = create<PlayerState>()((set, get) => {
@@ -198,21 +238,37 @@ export const usePlayer = create<PlayerState>()((set, get) => {
     }));
   };
 
+  /** Tells whoever listens (the diary) that the playing track is being left, and why. */
+  const leave = (reason: LeaveReason) => {
+    const { queue, index, position } = get();
+    const now = queue[index];
+    if (now) for (const listener of leaveListeners) listener(now.track, reason, position);
+  };
+
   /** Reports an entry left early, so an endless source can learn from it. */
   const leaving = (reason: SkipReason) => {
+    leave(reason);
     const { queue, index, options, position } = get();
     const now = queue[index];
     if (now && reason !== "ended") options.onSkip?.(now.track, reason, position);
   };
 
   return {
-    ...restored(),
+    queue: [],
+    index: -1,
+    original: null,
+    heard: new Set(),
+    source: null,
+    position: 0,
+    duration: 0,
+    startAt: 0,
     repeat: savedRepeat(),
     playing: false,
     buffering: false,
     volume: savedVolume(),
     muted: false,
     notice: null,
+    noticeShort: null,
     noticeAction: null,
     loadId: 0,
     seekId: 0,
@@ -222,6 +278,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const order = startOrder(tracks, index, options.shuffle ?? false);
       const now = order.queue[order.index];
       if (!now) return;
+      leave("replaced");
       const startAt = options.startAt ?? 0;
       set((s) => ({
         ...order,
@@ -233,9 +290,33 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         duration: now.track.durationMs / 1000,
         startAt,
         notice: null,
+        noticeShort: null,
         noticeAction: null,
         loadId: s.loadId + 1,
       }));
+    },
+
+    restore: (order, source, position, options = {}) => {
+      const now = order.queue[order.index];
+      if (!now || get().index >= 0) return false;
+      set((s) => ({
+        queue: order.queue,
+        index: order.index,
+        original: order.original,
+        heard: order.heard,
+        source,
+        options,
+        playing: false,
+        buffering: false,
+        position,
+        duration: now.track.durationMs / 1000,
+        startAt: position,
+        notice: null,
+        noticeShort: null,
+        noticeAction: null,
+        loadId: s.loadId + 1,
+      }));
+      return true;
     },
 
     toggle: () => {
@@ -254,6 +335,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       if (index < 0) return;
       if (reason === "ended" && repeat === "one") {
         // The same track again, from the top: a fresh load, as if it had just been chosen.
+        leave("again");
         set((s) => ({ position: 0, startAt: 0, playing: true, loadId: s.loadId + 1 }));
         return;
       }
@@ -271,12 +353,23 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         playAt(upcoming, 0);
         return;
       }
+      // The music does not stop: the selection goes on from what was just heard
+      // (unless the settings say a queue that ends simply ends).
+      if (
+        !options.refill &&
+        get().source?.kind !== "selection" &&
+        usePrefs.getState().intoSelection &&
+        afterTheEnd?.()
+      )
+        return;
       set({
         queue: upcoming,
         playing: false,
         position: 0,
         startAt: 0,
-        ...(reason === "ended" ? { notice: "Очередь доиграла", noticeAction: null } : {}),
+        ...(reason === "ended"
+          ? { notice: tr().player.says.ended, noticeAction: null, noticeShort: null }
+          : {}),
       });
     },
 
@@ -284,9 +377,12 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const { index, position, queue } = get();
       if (index < 0) return;
       if (position > 3 || !queue[index - 1]) {
+        // Back to its start: heard a while, it is played again.
+        if (position > 3) leave("again");
         get().seek(0);
         return;
       }
+      leave("skip");
       playAt(queue, index - 1);
     },
 
@@ -310,8 +406,9 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const beforeKey = s.queue[at + 1]?.key ?? null;
       const originalThen = s.original;
       set(without(s, new Set([key])));
-      get().say(`Убрал «${gone.track.title}»`, {
-        label: "Вернуть",
+      const says = tr().player.says;
+      get().say(says.removed(gone.track.title), {
+        label: says.undo,
         run: () => set((now) => putBack(now, [gone], beforeKey, originalThen)),
       });
     },
@@ -322,12 +419,11 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       if (s.index < 0 || lost.length === 0) return;
       const originalThen = s.original;
       set(without(s, new Set(lost.map((e) => e.key))));
-      get().say(
-        s.options.refill
-          ? `Убрал ${tracksWord(lost.length)} — подборка подберёт новые`
-          : `Очередь очищена: убрал ${tracksWord(lost.length)}`,
-        { label: "Вернуть", run: () => set((now) => putBack(now, lost, null, originalThen)) },
-      );
+      const says = tr().player.says;
+      get().say(s.options.refill ? says.clearedMix(lost.length) : says.cleared(lost.length), {
+        label: says.undo,
+        run: () => set((now) => putBack(now, lost, null, originalThen)),
+      });
     },
 
     move: (key, beforeKey) => set((s) => moveBefore(s, key, beforeKey)),
@@ -342,46 +438,41 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       const s = get();
       const now = s.queue[s.index];
       if (!now) return;
+      const t = tr().player;
       if (s.options.refill) {
-        get().say("Подборка и так вперемешку");
+        get().say(t.controls.mixShuffled);
         return;
       }
       if (s.original) {
         set(shuffleOff(s));
-        get().say(`Вернул порядок ${orderOf(s.source)}`);
+        get().say(t.says.orderBack(orderOf(s.source)));
         return;
       }
       const left = s.queue.filter((e) => e.key !== now.key && !e.added && !s.heard.has(e.key));
       if (left.length === 0) {
-        get().say(
-          s.queue.length <= 1
-            ? "Перемешивать нечего: в очереди один трек"
-            : "Перемешивать нечего: всё в очереди уже играло",
-        );
+        get().say(s.queue.length <= 1 ? t.says.shuffleOne : t.says.shufflePlayed);
         return;
       }
       set(shuffleOn(s, s.heard));
-      get().say(`Перемешал всё, что ещё не играло: ${tracksWord(left.length)}`);
+      get().say(t.says.shuffled(left.length));
     },
 
     cycleRepeat: () => {
       const { repeat, options } = get();
       // An endless queue never ends, so it has nothing to start again.
       const cycle: readonly Repeat[] = options.refill ? ["off", "one"] : REPEATS;
-      const next = cycle[(cycle.indexOf(repeat) + 1) % cycle.length] ?? "off";
+      get().setRepeat(cycle[(cycle.indexOf(repeat) + 1) % cycle.length] ?? "off");
+    },
+
+    setRepeat: (mode) => {
+      const next = mode === "all" && get().options.refill ? "off" : mode;
       set({ repeat: next });
       try {
         localStorage.setItem(REPEAT_KEY, next);
       } catch {
         // Private storage unavailable: the mode just won't survive a restart.
       }
-      get().say(
-        next === "all"
-          ? "Повтор очереди: после последнего трека — снова первый"
-          : next === "one"
-            ? "Повтор трека: этот трек по кругу"
-            : "Повтор выключен",
-      );
+      get().say(tr().player.says.repeat[next]);
     },
 
     seek: (seconds) => {
@@ -418,14 +509,16 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         return;
       }
       set((s) => insertNext(s, track));
-      get().say(`Дальше: ${track.title}`);
+      get().say(tr().player.says.playNext(track.title));
     },
 
-    say: (notice, action) => set({ notice, noticeAction: action ?? null }),
+    say: (notice, action, short) =>
+      set({ notice, noticeAction: action ?? null, noticeShort: short ?? null }),
 
     report: (patch) => set(patch),
 
-    stop: () =>
+    stop: () => {
+      leave("stopped");
       set((s) => ({
         queue: [],
         index: -1,
@@ -439,9 +532,11 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         duration: 0,
         startAt: 0,
         notice: null,
+        noticeShort: null,
         noticeAction: null,
         loadId: s.loadId + 1,
-      })),
+      }));
+    },
   };
 });
 

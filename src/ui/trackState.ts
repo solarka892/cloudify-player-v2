@@ -1,9 +1,11 @@
 import type { Track } from "@/api/types";
+import { tr } from "@/i18n";
 
 /** Why a track won't play in full, said before anyone presses play. */
 export function stateBadge(track: Track): string | null {
-  if (track.access.policy === "block") return "не в твоём регионе";
-  if (!track.access.playable) return "не играет здесь";
-  if (track.access.preview) return "Go+ · 30 с";
+  const badges = tr().ui.badges;
+  if (track.access.policy === "block") return badges.blocked;
+  if (!track.access.playable) return track.access.encrypted ? badges.protected : badges.unplayable;
+  if (track.access.preview) return badges.preview;
   return null;
 }

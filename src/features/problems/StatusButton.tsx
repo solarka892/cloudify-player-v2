@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Globe,
   KeyRound,
   LoaderCircle,
   LogIn,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { isAndroidApp } from "@/api/media";
 import {
   type Group,
   grouped,
@@ -20,11 +22,14 @@ import {
   useConnection,
   useProblems,
 } from "@/features/problems/store";
-import { detailsOf, EXPIRED, reportOf } from "@/features/problems/words";
+import { detailsOf, reportOf } from "@/features/problems/words";
+import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
+import { locale, useT } from "@/i18n";
 import { describeError } from "@/ui/errors";
-import { plural } from "@/ui/format";
+import { phoneDrop } from "@/ui/phone";
+import { Presence } from "@/ui/presence";
 
 // «Одно место»: whatever goes wrong gathers in one button in the top bar. It is
 // there only while something is wrong, says what in a few words, and opens
@@ -34,10 +39,8 @@ import { plural } from "@/ui/format";
 /** «Сеть вернулась» shows this long after the network is back. */
 const BACK_MS = 3500;
 
-const PROBLEMS = ["проблема", "проблемы", "проблем"] as const;
-
 const clock = (at: number) =>
-  new Date(at).toLocaleTimeString("ru-RU", {
+  new Date(at).toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -59,12 +62,17 @@ export function Countdown({ until }: { until: number }) {
 }
 
 const quietButton =
-  "inline-flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-white/10 px-[13px] font-bold text-[13.5px] text-fg transition-colors hover:bg-white/[0.16] [&_svg]:size-4";
+  "inline-flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-tint/10 px-[13px] font-bold text-[13.5px] text-fg transition-colors hover:bg-tint/[0.16] [&_svg]:size-4";
+const otherWay =
+  "inline-flex items-center gap-2 font-bold text-[13px] text-fg-faint transition-colors hover:text-fg aria-expanded:text-fg";
+
 const moreButton =
   "inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 font-extrabold text-[13.5px] text-fg-muted transition-colors hover:text-fg [&_svg]:size-4 [&_svg]:transition-transform aria-expanded:[&_svg]:rotate-180";
 
 /** What SoundCloud answered, and a way to hand it over in a bug report. */
 function Details({ problem }: { problem: Problem }) {
+  const t = useT();
+  const words = t.problems.details;
   const details = detailsOf(problem.error, problem.kind === "crash", problem.stack);
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -74,15 +82,15 @@ function Details({ problem }: { problem: Problem }) {
     });
   };
   const rows: [string, string][] = [
-    ["Ответ SoundCloud", details.answer],
-    ...(details.asked ? ([["Что спрашивали", details.asked]] as [string, string][]) : []),
+    [words.answer, details.answer],
+    ...(details.asked ? ([[words.asked, details.asked]] as [string, string][]) : []),
     [
-      "Когда",
-      `${clock(problem.at)}${problem.resolvedAt ? ` · прошло в ${clock(problem.resolvedAt)}` : ""}`,
+      words.when,
+      `${clock(problem.at)}${problem.resolvedAt ? ` · ${t.problems.status.resolvedAt(clock(problem.resolvedAt))}` : ""}`,
     ],
   ];
   return (
-    <div className="mt-3 rounded-xl bg-white/[0.04] px-3.5 pt-3 pb-3.5">
+    <div className="mt-3 rounded-xl bg-tint/[0.04] px-3.5 pt-3 pb-3.5">
       <dl className="grid gap-[9px] font-bold text-[13px] leading-[1.45]">
         {rows.map(([name, value]) => (
           <div key={name} className="grid grid-cols-[124px_minmax(0,1fr)] gap-3.5">
@@ -91,17 +99,17 @@ function Details({ problem }: { problem: Problem }) {
           </div>
         ))}
         <div className="grid grid-cols-[124px_minmax(0,1fr)] gap-3.5">
-          <dt className="text-fg-faint">Текст ответа</dt>
+          <dt className="text-fg-faint">{words.responseText}</dt>
           <dd className="min-w-0">
-            <code className="block max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-white/5 px-[11px] py-[9px] font-mono font-semibold text-[12px] text-fg-muted leading-normal">
+            <code className="block max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-tint/5 px-[11px] py-[9px] font-mono font-semibold text-[12px] text-fg-muted leading-normal">
               {details.message}
             </code>
           </dd>
         </div>
       </dl>
-      <button type="button" onClick={copy} className={`${quietButton} mt-3 bg-white/[0.08]`}>
+      <button type="button" onClick={copy} className={`${quietButton} mt-3 bg-tint/[0.08]`}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        {copied ? "Скопировано" : "Скопировать для отчёта"}
+        {copied ? t.problems.status.copied : t.problems.status.copy}
       </button>
     </div>
   );
@@ -118,6 +126,8 @@ function ProblemCard({
   onToggle: () => void;
   hot: boolean;
 }) {
+  const t = useT();
+  const words = t.problems.status;
   const problem = group.lead;
   const ask = useConnection((s) => s.ask);
   const resolve = useProblems((s) => s.resolve);
@@ -128,10 +138,10 @@ function ProblemCard({
       actions.push(
         <span
           key="wait"
-          className="inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full bg-white/[0.06] px-[13px] font-extrabold text-[13px] text-fg-muted [&_svg]:size-[15px]"
+          className="inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full bg-tint/[0.06] px-[13px] font-extrabold text-[13px] text-fg-muted [&_svg]:size-[15px]"
         >
           <Timer aria-hidden="true" />
-          Повторю сам через <Countdown until={problem.waitUntil} /> с
+          {words.retryIn.before} <Countdown until={problem.waitUntil} /> {words.retryIn.after}
         </span>,
       );
     }
@@ -139,7 +149,7 @@ function ProblemCard({
       actions.push(
         <button key="retry" type="button" onClick={group.retry} className={quietButton}>
           <RotateCw aria-hidden="true" />
-          Повторить
+          {t.common.retry}
         </button>,
       );
     }
@@ -147,7 +157,7 @@ function ProblemCard({
       actions.push(
         <button key="restart" type="button" onClick={problem.restart} className={quietButton}>
           <RotateCcw aria-hidden="true" />
-          Перезапустить
+          {words.restart}
         </button>,
       );
     }
@@ -155,7 +165,7 @@ function ProblemCard({
       actions.push(
         <button key="sign-in" type="button" onClick={() => ask(true)} className={quietButton}>
           <LogIn aria-hidden="true" />
-          Войти снова
+          {words.signInAgain}
         </button>,
       );
     }
@@ -171,7 +181,7 @@ function ProblemCard({
           className={quietButton}
         >
           <Check aria-hidden="true" />
-          Понятно
+          {words.gotIt}
         </button>,
       );
     }
@@ -179,7 +189,7 @@ function ProblemCard({
   return (
     <article
       id={`problem-${problem.id}`}
-      className={`rounded-2xl ${past ? "py-2.5" : "py-3.5"} pr-3.5 pl-4 ${hot ? "bg-white/[0.04]" : ""}`}
+      className={`rounded-2xl ${past ? "py-2.5" : "py-3.5"} pr-3.5 pl-4 ${hot ? "bg-tint/[0.04]" : ""}`}
     >
       <b
         className={`block font-extrabold leading-[1.3] ${past ? "text-[14px] text-fg-muted" : "text-[15px]"}`}
@@ -194,11 +204,13 @@ function ProblemCard({
       <div className={`flex flex-wrap items-center gap-1.5 ${past ? "mt-1.5" : "mt-3"}`}>
         {actions}
         <button type="button" onClick={onToggle} aria-expanded={open} className={moreButton}>
-          Подробнее
+          {words.details}
           <ChevronDown aria-hidden="true" />
         </button>
         <span className="ml-auto font-bold text-[12.5px] text-fg-faint tabular-nums">
-          {past && problem.resolvedAt ? `прошло в ${clock(problem.resolvedAt)}` : clock(problem.at)}
+          {past && problem.resolvedAt
+            ? words.resolvedAt(clock(problem.resolvedAt))
+            : clock(problem.at)}
         </span>
       </div>
       {open && <Details problem={problem} />}
@@ -207,6 +219,8 @@ function ProblemCard({
 }
 
 function ProblemsPanel() {
+  const t = useT();
+  const words = t.problems.status;
   const list = useProblems((s) => s.list);
   const focus = useProblems((s) => s.focus);
   const hide = useProblems((s) => s.hide);
@@ -243,16 +257,18 @@ function ProblemsPanel() {
 
   return (
     <section
-      aria-label="Что не так"
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      aria-label={words.title}
+      className={`drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(440px,calc(100vw-44px))] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-panel p-2 shadow-[0_18px_40px_-16px_var(--color-shadow)] ${phoneDrop}`}
     >
       <header className="flex items-center gap-2.5 pt-2.5 pr-2 pb-1.5 pl-3">
-        <h2 className="flex-1 font-bold font-display text-[19px] tracking-[-0.02em]">Что не так</h2>
+        <h2 className="flex-1 font-bold font-display text-[19px] tracking-[-0.02em]">
+          {words.title}
+        </h2>
         <button
           type="button"
           onClick={hide}
-          aria-label="Закрыть"
-          className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-white/[0.08] hover:text-fg"
+          aria-label={t.common.close}
+          className="grid size-8 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/[0.08] hover:text-fg"
         >
           <X className="size-[18px]" aria-hidden="true" />
         </button>
@@ -261,13 +277,12 @@ function ProblemsPanel() {
         now.map(card)
       ) : (
         <p className="px-4 pt-2 pb-4 font-semibold text-[13.5px] text-fg-muted leading-normal">
-          Сейчас всё работает. Если SoundCloud что-то не отдаст, это появится здесь, а кнопка
-          наверху подскажет.
+          {words.allGood}
         </p>
       )}
       {past.length > 0 && (
         <>
-          <h3 className="mx-4 mt-3.5 mb-1.5 font-bold text-[12.5px] text-fg-faint">Уже прошло</h3>
+          <h3 className="mx-4 mt-3.5 mb-1.5 font-bold text-[12.5px] text-fg-faint">{words.past}</h3>
           {past.map(card)}
         </>
       )}
@@ -277,51 +292,53 @@ function ProblemsPanel() {
 
 /** «Вход устарел»: the window stays as it is; signing in again brings everything back. */
 function ExpiredSheet() {
+  const t = useT();
   const ask = useConnection((s) => s.ask);
   const problem = useProblems((s) => s.list.find((p) => p.id === "session" && isActive(p)));
   const viaWindow = useSignInWithWindow();
   const [more, setMore] = useState(false);
-  const [byKey, setByKey] = useState(false);
+  // One of the other ways in at a time.
+  const [other, setOther] = useState<"browser" | "token" | null>(null);
   const waiting = viaWindow.isPending;
   const note = waiting
-    ? "Откроется страница входа SoundCloud. Войди там как обычно — окно закроется само."
+    ? t.session.window.opening
     : viaWindow.isError
       ? describeError(viaWindow.error)
       : viaWindow.isSuccess && viaWindow.data === null
-        ? "Окно закрылось до входа. Можно попробовать ещё раз."
+        ? t.session.window.closed
         : null;
 
   return (
     <section
       role="alertdialog"
       aria-labelledby="expired-title"
-      className="drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)]"
+      className={`drop-in fixed top-[62px] right-[22px] z-40 max-h-[calc(100vh-190px)] w-[min(460px,calc(100vw-44px))] overflow-y-auto rounded-[22px] border border-line bg-panel px-[22px] pt-[22px] pb-5 shadow-[0_18px_40px_-16px_var(--color-shadow)] ${phoneDrop}`}
     >
       <h2
         id="expired-title"
         className="font-display font-extrabold text-[30px] leading-none tracking-[-0.045em]"
       >
-        {EXPIRED.title}
+        {t.problems.expired.title}
       </h2>
       <p className="mt-2.5 text-pretty font-semibold text-[14px] text-fg-muted leading-normal">
-        {EXPIRED.text}
+        {t.problems.expired.text}
       </p>
       <div className="mt-[18px] flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={() => viaWindow.mutate()}
           disabled={waiting}
-          className="flex h-[46px] items-center gap-2.5 rounded-full bg-white pr-[22px] pl-[18px] font-extrabold text-[15px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
+          className="flex h-[46px] items-center gap-2.5 rounded-full bg-pill pr-[22px] pl-[18px] font-extrabold text-[15px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
         >
           {waiting ? (
             <LoaderCircle className="size-[18px] motion-safe:animate-spin" aria-hidden="true" />
           ) : (
             <LogIn className="size-[18px]" aria-hidden="true" />
           )}
-          {waiting ? "Жду вход в окне SoundCloud…" : "Войти снова"}
+          {waiting ? t.session.window.waiting : t.problems.status.signInAgain}
         </button>
         <button type="button" onClick={() => ask(false)} className={moreButton}>
-          Позже
+          {t.problems.status.later}
         </button>
         {problem && (
           <button
@@ -330,7 +347,7 @@ function ExpiredSheet() {
             aria-expanded={more}
             className={moreButton}
           >
-            Подробнее
+            {t.problems.status.details}
             <ChevronDown aria-hidden="true" />
           </button>
         )}
@@ -341,22 +358,37 @@ function ExpiredSheet() {
         </p>
       )}
       {more && problem && <Details problem={problem} />}
-      <button
-        type="button"
-        onClick={() => setByKey((open) => !open)}
-        aria-expanded={byKey}
-        className="mt-4 inline-flex items-center gap-2 font-bold text-[13px] text-fg-faint transition-colors hover:text-fg"
-      >
-        <KeyRound className="size-4" aria-hidden="true" />
-        Вставить ключ вручную
-      </button>
-      {byKey && <TokenForm className="mt-2.5 rounded-2xl bg-white/[0.04] p-3.5" />}
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+        {!isAndroidApp() && (
+          <button
+            type="button"
+            onClick={() => setOther((open) => (open === "browser" ? null : "browser"))}
+            aria-expanded={other === "browser"}
+            className={otherWay}
+          >
+            <Globe className="size-4" aria-hidden="true" />
+            {t.session.viaBrowser}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setOther((open) => (open === "token" ? null : "token"))}
+          aria-expanded={other === "token"}
+          className={otherWay}
+        >
+          <KeyRound className="size-4" aria-hidden="true" />
+          {t.session.viaToken}
+        </button>
+      </div>
+      {other === "browser" && <BrowserSignIn className="mt-2.5 rounded-2xl bg-tint/[0.04] p-3.5" />}
+      {other === "token" && <TokenForm className="mt-2.5 rounded-2xl bg-tint/[0.04] p-3.5" />}
     </section>
   );
 }
 
 /** The one place for what is wrong, beside the account in the top bar. */
 export function StatusButton() {
+  const t = useT();
   const list = useProblems((s) => s.list);
   const open = useProblems((s) => s.open);
   const pings = useProblems((s) => s.pings);
@@ -400,42 +432,36 @@ export function StatusButton() {
     };
   }, [open, asking, hide, ask]);
 
-  let label: ReactNode = null;
+  // The sign and the words. In a narrow window the words shorten first, and at
+  // 1100 px and less only the sign stays (the words are in its title and the
+  // panel), so the top bar's rounds are never pushed off its end.
+  let sign: ReactNode = null;
+  let words = "";
   if (expired) {
-    label = (
-      <>
-        <LogIn aria-hidden="true" className="size-[17px]" />
-        Войти снова
-      </>
-    );
+    sign = <LogIn aria-hidden="true" className="size-[17px] shrink-0" />;
+    words = t.problems.status.signInAgain;
   } else if (offline) {
-    label = (
-      <>
-        <i
-          aria-hidden="true"
-          className="size-2 rounded-full bg-fg-faint motion-safe:animate-pulse"
-        />
-        Нет сети
-      </>
+    sign = (
+      <i
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-full bg-fg-faint motion-safe:animate-pulse"
+      />
     );
+    words = t.problems.noConnection;
   } else if (now.length === 0 && back) {
-    label = (
-      <>
-        <i aria-hidden="true" className="size-2 rounded-full bg-glow-1" />
-        Сеть вернулась
-      </>
-    );
+    sign = <i aria-hidden="true" className="size-2 shrink-0 rounded-full bg-glow-1" />;
+    words = t.problems.status.back;
   } else if (now.length > 0) {
     const first = now[0];
-    label = (
-      <>
-        <TriangleAlert aria-hidden="true" className="size-[17px] text-glow-1" />
-        {now.length === 1 && first
-          ? first.lead.short
-          : `${now.length} ${plural(now.length, PROBLEMS)}`}
-      </>
-    );
+    sign = <TriangleAlert aria-hidden="true" className="size-[17px] shrink-0 text-glow-1" />;
+    words = now.length === 1 && first ? first.lead.short : t.problems.status.count(now.length);
   }
+  const label: ReactNode = sign ? (
+    <>
+      {sign}
+      <span className="min-w-0 truncate max-[1100px]:sr-only">{words}</span>
+    </>
+  ) : null;
 
   const toggle = () => {
     if (expired) {
@@ -446,7 +472,7 @@ export function StatusButton() {
   };
 
   return (
-    <div ref={box} className="relative shrink-0">
+    <div ref={box} className="relative min-w-[38px] shrink">
       {label && (
         <button
           key={pings}
@@ -454,17 +480,22 @@ export function StatusButton() {
           onClick={toggle}
           aria-expanded={expired ? asking : open}
           aria-haspopup="dialog"
-          className={`flex h-[38px] items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 ${
+          title={words}
+          className={`flex h-[38px] max-w-full items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 max-[1100px]:w-[38px] max-[1100px]:justify-center max-[1100px]:px-0 ${
             expired
-              ? "bg-white text-ink"
-              : "bg-white/[0.08] text-fg hover:bg-white/[0.13] aria-expanded:bg-white/[0.16]"
+              ? "bg-pill text-ink"
+              : "bg-tint/[0.08] text-fg hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
           } ${pings > 0 ? "status-ping" : "status-in"}`}
         >
           {label}
         </button>
       )}
-      {open && !expired && <ProblemsPanel />}
-      {expired && asking && <ExpiredSheet />}
+      <Presence show={open && !expired}>
+        <ProblemsPanel />
+      </Presence>
+      <Presence show={expired && asking}>
+        <ExpiredSheet />
+      </Presence>
     </div>
   );
 }

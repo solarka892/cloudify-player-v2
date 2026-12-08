@@ -86,6 +86,25 @@ pub(crate) fn rank_transcodings(transcodings: &[raw::Transcoding]) -> Vec<Candid
     ranked.into_iter().map(|(_, candidate)| candidate).collect()
 }
 
+/// Whether the track offers streams but every one of them is DRM-encrypted
+/// (FairPlay, Widevine): label releases, which the official apps play with the
+/// system's copy protection and this app cannot. Streams of other kinds this
+/// app cannot play do not count: only the encrypted ones say «protected».
+pub(crate) fn only_encrypted(transcodings: &[raw::Transcoding]) -> bool {
+    let encrypted = |transcoding: &raw::Transcoding| {
+        transcoding
+            .format
+            .as_ref()
+            .and_then(|format| format.protocol.as_deref())
+            .is_some_and(|protocol| protocol.contains("encrypted"))
+            || transcoding
+                .preset
+                .as_deref()
+                .is_some_and(|preset| preset.contains("encrypted"))
+    };
+    rank_transcodings(transcodings).is_empty() && transcodings.iter().any(encrypted)
+}
+
 /// `audio/mp4; codecs="mp4a.40.2"` → `audio/mp4`.
 fn base_mime(mime_type: &str) -> String {
     mime_type
@@ -188,6 +207,20 @@ mod tests {
             transcoding("progressive", AAC, "aac_160k", "sq", false),
         ];
         assert!(rank_transcodings(&list).is_empty());
+    }
+
+    #[test]
+    fn only_encrypted_means_protected_streams_and_nothing_else_to_play() {
+        let encrypted = transcoding("cbc-encrypted-hls", AAC, "aac_160k", "sq", false);
+        let adaptive = transcoding("hls", "audio/mpegurl", "abr_sq", "sq", false);
+        let open = transcoding("hls", AAC, "aac_160k", "sq", false);
+        // Protected streams only (with the adaptive one that never resolves).
+        assert!(only_encrypted(&[encrypted.clone(), adaptive.clone()]));
+        // Something plays besides: not «protected».
+        assert!(!only_encrypted(&[encrypted, open]));
+        // Nothing encrypted among what cannot be played: another reason.
+        assert!(!only_encrypted(&[adaptive]));
+        assert!(!only_encrypted(&[]));
     }
 
     #[test]

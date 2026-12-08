@@ -1,4 +1,7 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+
+use crate::dock_icon::{self, DockIcon};
+use crate::error::CommandResult;
 
 /// Mirrored by `AppInfo` in `src/api/app.ts`.
 #[derive(Debug, Serialize)]
@@ -13,5 +16,52 @@ pub fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
         name: package.name.clone(),
         version: package.version.to_string(),
+    }
+}
+
+/// Shows the chosen picture in the Dock (macOS; elsewhere nothing happens).
+#[tauri::command]
+pub fn set_dock_icon(app: tauri::AppHandle, icon: DockIcon) -> CommandResult<()> {
+    dock_icon::set(&app, icon)
+}
+
+/// The project's own pages «О приложении» links to. Mirrored by `ProjectPage`
+/// in `src/api/app.ts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ProjectPage {
+    Home,
+    Issues,
+    License,
+}
+
+/// Where a project page is: always under the repository the app was built
+/// from, so the window cannot be made to open anything else.
+fn project_url(page: ProjectPage) -> String {
+    let home = env!("CARGO_PKG_REPOSITORY").trim_end_matches('/');
+    match page {
+        ProjectPage::Home => home.to_owned(),
+        ProjectPage::Issues => format!("{home}/issues"),
+        ProjectPage::License => format!("{home}/blob/main/LICENSE"),
+    }
+}
+
+/// Opens one of the project's pages in the default browser.
+#[tauri::command]
+pub fn open_project_page(page: ProjectPage) -> CommandResult<()> {
+    super::links::launch(&project_url(page))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn project_pages_stay_in_the_repository() {
+        for page in [ProjectPage::Home, ProjectPage::Issues, ProjectPage::License] {
+            let url = project_url(page);
+            assert!(url.starts_with("https://github.com/"), "{url}");
+            assert!(url.starts_with(env!("CARGO_PKG_REPOSITORY")), "{url}");
+        }
     }
 }

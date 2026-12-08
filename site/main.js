@@ -1,0 +1,199 @@
+// Cloudify's site: two languages, a download button that knows your system,
+// and the light that changes colour like the app's does with each cover.
+// No trackers, no cookies: the language choice stays in localStorage only.
+
+const REPO = "solarka892/cloudify-player-v2";
+const RELEASES = `https://github.com/${REPO}/releases/latest`;
+
+const RU = {
+  "nav.features": "Возможности",
+  "nav.video": "Видео",
+  "nav.privacy": "Приватность",
+  "nav.download": "Скачать",
+  "hero.eyebrow": "Бесплатно · Открытый код · v1.0",
+  "hero.title": "Прокачанный<br>SoundCloud.",
+  "hero.lead":
+    "Приложение для компьютера: все твои лайки, своя подборка из дневника прослушиваний и бережный плеер. Тёмная комната с одним светом — обложкой того, что играет.",
+  "hero.get": "Скачать",
+  "hero.other": "Другие системы",
+  "hero.gh": "Код на GitHub",
+  "priv.check": "Не верь на слово — загляни в код →",
+  "open.title": "Открытый код с первой строчки.",
+  "open.p": "Cloudify делается открыто, под лицензией MIT. Посмотри, как он устроен, собери сам, расскажи, что сломалось, — или просто поставь звезду, если нравится.",
+  "open.star": "Звезда на GitHub",
+  "open.bug": "Сообщить об ошибке",
+  "open.rel": "Все версии",
+  "dl.all": "Все файлы, контрольные суммы и старые версии — на GitHub →",
+  "foot.issues": "Ошибки и идеи",
+  "foot.rel": "Релизы",
+  "hero.fine": "macOS · Windows · Linux",
+  "video.title": "Cloudify за минуту",
+  "f1.k": "Библиотека",
+  "f1.t": "Все лайки. А не последние двадцать.",
+  "f1.p":
+    "Лайки, плейлисты, альбомы, репосты, станции и история — стеной обложек, которую можно листать по месяцам. «Перемешать все» мешает весь список, каждый твой лайк, а не только то, что успело загрузиться.",
+  "f2.k": "Подборка и дневник",
+  "f2.t": "Подборка, которая знает, что ты правда слушаешь.",
+  "f2.p":
+    "Cloudify ведёт дневник: что ты дослушал, что пропустил и когда, — и подбирает следующее по нему, с короткой строкой «почему». Настроения, ползунок между знакомым и новым, «больше такого» и «не то» прямо в плеере.",
+  "f3.k": "Плеер",
+  "f3.t": "Бережный плеер.",
+  "f3.p":
+    "Плавные переходы, одинаковая громкость у громких и тихих заливов, эквалайзер на 10 полос, ночной режим, тексты в такт — даже у замедленных и ускоренных версий, и полноэкранное «Сейчас играет», где свет пляшет под музыку.",
+  "f4.k": "Звук",
+  "f4.t": "Настроил один раз — и так и осталось.",
+  "f4.p":
+    "Готовые настройки или десять полос руками, баланс, плавный переход до двенадцати секунд и ночной режим, который делает громкие места тише, — чтобы ночью не тянуться к громкости.",
+  "f5.k": "Всё остальное",
+  "f5.t": "Одна строка для всего.",
+  "f5.p":
+    "Нажми ⌘K или Ctrl+K и пиши: трек, раздел, настройку, команду. Артисты открываются со своим радио и закреплённым, перезаливы — с настоящими названиями, а весь SoundCloud — в паре клавиш.",
+  "more.title": "И много приятных мелочей",
+  "g1.t": "Без интернета",
+  "g1.p": "Скачивай треки и плейлисты. Без сети приложение сразу открывается на них.",
+  "g2.t": "Свои файлы",
+  "g2.p": "mp3, m4a, flac, ogg и wav в библиотеке и плейлистах — обрезанные и с затуханием, как хочешь.",
+  "g3.t": "Настоящие названия",
+  "g3.p": "«Баста - Вязки (ПРЕМЬЕРА) [HQ] 2026» превращается в «Вязки» от Басты.",
+  "g4.t": "Чистка лайков",
+  "g4.p": "Находит лайки, которые ты всё время пропускаешь, и говорит почему.",
+  "g5.t": "Last.fm и Discord",
+  "g5.p": "Скробблинг и статус — по твоей настройке.",
+  "g6.t": "Синхронизация",
+  "g6.p": "Настройки, дневник и файлы через твою облачную папку — iCloud, Google Диск, Dropbox.",
+  "g7.t": "Нейросеть по желанию",
+  "g7.p": "«Что-то грустное под дождь» — по твоему ключу или локальной Ollama. Выключена, пока не включишь.",
+  "g8.t": "Семь языков, две темы",
+  "g8.p": "Русский, английский, украинский, белорусский, немецкий, испанский, французский. Тёмная, светлая или как в системе.",
+  "priv.title": "Твоя музыка остаётся твоей.",
+  "priv.p1":
+    "Токен SoundCloud живёт в связке ключей системы — никогда в файле и никогда в логах. Приложение ходит в SoundCloud и в LRCLIB за текстами песен.",
+  "priv.p2":
+    "Всё остальное — погода, Last.fm, Discord, нейросеть — выключено, пока сам не включишь, и в настройках написано, что именно уходит. Ни телеметрии, ни аналитики, ни своего сервера. Этот сайт тоже за тобой не следит.",
+  "dl.title": "Скачать Cloudify",
+  "dl.sub": "Бесплатно и навсегда. Версия",
+  "dl.mac": "Apple silicon и Intel · .dmg",
+  "dl.win": "Windows 10 и 11 · .exe",
+  "dl.linux": ".AppImage · .deb · .rpm",
+  "dl.first": "При первом запуске нужен один лишний клик — вот почему",
+  "dl.why": "Cloudify не подписан платным сертификатом Apple или Microsoft, поэтому система его пока не знает.",
+  "dl.macsteps":
+    "<b>macOS:</b> открой приложение один раз, потом зайди в Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть» рядом с Cloudify.",
+  "dl.winsteps":
+    "<b>Windows:</b> если SmartScreen предупреждает о неизвестном издателе, нажми «Подробнее» → «Выполнить в любом случае».",
+  "foot.disc":
+    "Неофициальный клиент. Не связан с SoundCloud. SoundCloud — товарный знак SoundCloud Global Limited &amp; Co. KG.",
+  "foot.lic": "Лицензия MIT",
+};
+
+const GET = {
+  en: { mac: "Download for macOS", win: "Download for Windows", linux: "Download for Linux" },
+  ru: { mac: "Скачать для macOS", win: "Скачать для Windows", linux: "Скачать для Linux" },
+};
+
+// The English text is the page itself; keep it to switch back.
+const EN = {};
+for (const el of document.querySelectorAll("[data-t]")) EN[el.dataset.t] = el.innerHTML;
+
+const os = (() => {
+  const ua = navigator.userAgent;
+  if (/Windows/.test(ua)) return "win";
+  if (/Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua)) return "mac";
+  if (/Linux/.test(ua) && !/Android/.test(ua)) return "linux";
+  return null;
+})();
+
+let lang = (() => {
+  const kept = localStorage.getItem("lang");
+  if (kept === "ru" || kept === "en") return kept;
+  return navigator.languages.some((l) => /^(ru|uk|be|kk)\b/i.test(l)) ? "ru" : "en";
+})();
+
+function apply() {
+  const dict = lang === "ru" ? RU : EN;
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const text = dict[el.dataset.t];
+    if (text) el.innerHTML = text;
+  }
+  for (const img of document.querySelectorAll("img[data-shot]")) img.src = `/img/${lang}-${img.dataset.shot}.jpg`;
+  const video = document.getElementById("promo");
+  video.poster = `/img/video-poster-${lang}.jpg`;
+  const source = video.querySelector("source");
+  if (!source.src.endsWith(`cloudify-${lang}.mp4`)) {
+    source.src = `/video/cloudify-${lang}.mp4`;
+    video.load();
+  }
+  document.title = lang === "ru" ? "Cloudify — прокачанный SoundCloud" : "Cloudify — SoundCloud, upgraded";
+  document.querySelector(".lang").textContent = lang === "ru" ? "EN" : "RU";
+  if (os) document.getElementById("get-label").textContent = GET[lang][os];
+}
+
+document.querySelector(".lang").addEventListener("click", () => {
+  lang = lang === "ru" ? "en" : "ru";
+  localStorage.setItem("lang", lang);
+  apply();
+});
+
+// macOS window buttons on every framed screen.
+for (const win of document.querySelectorAll(".window")) {
+  const lights = document.createElement("span");
+  lights.className = "lights";
+  lights.innerHTML = "<i></i><i></i><i></i>";
+  win.append(lights);
+}
+
+// Straight links to the files of the latest release, picked by name.
+async function links() {
+  if (os) document.querySelector(`.os[data-os="${os}"]`)?.classList.add("mine");
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+    if (!res.ok) return;
+    const release = await res.json();
+    const pick = (re) => release.assets.find((a) => re.test(a.name))?.browser_download_url ?? RELEASES;
+    const files = {
+      mac: pick(/universal\.dmg$/),
+      win: pick(/x64-setup\.exe$/),
+      linux: pick(/\.AppImage$/),
+    };
+    for (const card of document.querySelectorAll(".os")) card.href = files[card.dataset.os];
+    if (os) document.getElementById("get").href = files[os];
+    document.getElementById("ver").textContent = release.tag_name.replace(/^v/, "");
+  } catch {
+    // Offline or rate-limited: the buttons keep pointing at the releases page.
+  }
+}
+
+// The light changes colour now and then, as it does with each new cover.
+const PALETTES = [
+  ["#f2876f", "#e85aa0", "#7d6cf2"],
+  ["#4fd18b", "#c7e86a", "#3f8cf0"],
+  ["#ff9f43", "#ff5e7e", "#b05cff"],
+  ["#3fc6e0", "#7d6cf2", "#e85aa0"],
+];
+let turn = 0;
+const root = document.documentElement.style;
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  setInterval(() => {
+    turn = (turn + 1) % PALETTES.length;
+    const [a, b, c] = PALETTES[turn];
+    root.setProperty("--a", a);
+    root.setProperty("--b", b);
+    root.setProperty("--c", c);
+  }, 7000);
+}
+
+const seen = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries)
+      if (e.isIntersecting) {
+        e.target.classList.add("in");
+        seen.unobserve(e.target);
+      }
+  },
+  { rootMargin: "0px 0px -10% 0px" },
+);
+for (const el of document.querySelectorAll(".reveal")) seen.observe(el);
+
+apply();
+links();

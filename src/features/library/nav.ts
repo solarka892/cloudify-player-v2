@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { create } from "zustand";
-import type { Playlist, User } from "@/api/types";
+import { isLocal } from "@/api/localFiles";
+import type { Playlist, Track, User } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
+import type { GenreRef } from "@/features/genres/catalog";
+import { crossFade } from "@/ui/transition";
 
 export type SectionId =
   | "all"
@@ -11,18 +14,25 @@ export type SectionId =
   | "reposts"
   | "followings"
   | "stations"
-  | "history";
+  | "history"
+  | "downloads"
+  | "files"
+  | "later";
 
-export const SECTION_NAMES: Record<SectionId, string> = {
-  all: "Библиотека",
-  likes: "Лайки",
-  playlists: "Плейлисты",
-  albums: "Альбомы",
-  reposts: "Репосты",
-  followings: "Подписки",
-  stations: "Станции",
-  history: "История",
-};
+/** Every section, in the order its chip stands in. */
+export const SECTION_IDS: readonly SectionId[] = [
+  "all",
+  "likes",
+  "playlists",
+  "albums",
+  "reposts",
+  "followings",
+  "stations",
+  "history",
+  "downloads",
+  "files",
+  "later",
+];
 
 /**
  * What the library shows: one of its sections, or one thing opened from it.
@@ -32,7 +42,12 @@ export const SECTION_NAMES: Record<SectionId, string> = {
 export type LibraryView =
   | { kind: "section"; section: SectionId }
   | { kind: "playlist"; playlist: Playlist; from: SectionId }
-  | { kind: "artist"; user: User; from: SectionId };
+  | { kind: "artist"; user: User; from: SectionId }
+  | { kind: "track"; track: Track; from: SectionId }
+  /** A genre's or a tag's own page: what is trending, new and popular in it. */
+  | { kind: "genre"; genre: GenreRef; from: SectionId }
+  /** «Чистка лайков»: likes the diary says you keep leaving. */
+  | { kind: "cleanup"; from: SectionId };
 
 interface LibraryNav {
   view: LibraryView;
@@ -49,10 +64,11 @@ export const useLibraryNav = create<LibraryNav>()((set) => ({
 export function useOpenView(): (view: LibraryView) => void {
   const scroller = useScrollRoot();
   return useCallback(
-    (view: LibraryView) => {
-      useLibraryNav.getState().open(view);
-      scroller?.scrollTo({ top: 0 });
-    },
+    (view: LibraryView) =>
+      crossFade(() => {
+        useLibraryNav.getState().open(view);
+        scroller?.scrollTo({ top: 0 });
+      }),
     [scroller],
   );
 }
@@ -62,10 +78,12 @@ export function sectionOf(view: LibraryView): SectionId {
   return view.kind === "section" ? view.section : view.from;
 }
 
-/** Where an artist or a playlist pressed on a tile or in a menu opens. */
+/** Where an artist, a playlist, a track's or a genre's own page pressed on a tile or in a menu opens. */
 export interface Opener {
   artist: (user: User) => void;
   playlist: (playlist: Playlist) => void;
+  track: (track: Track) => void;
+  genre: (genre: GenreRef) => void;
 }
 
 /**
@@ -84,6 +102,12 @@ export function useOpener(): Opener {
           open({ kind: "artist", user, from: sectionOf(useLibraryNav.getState().view) }),
         playlist: (playlist) =>
           open({ kind: "playlist", playlist, from: sectionOf(useLibraryNav.getState().view) }),
+        track: (track) =>
+          isLocal(track)
+            ? open({ kind: "section", section: "files" })
+            : open({ kind: "track", track, from: sectionOf(useLibraryNav.getState().view) }),
+        genre: (genre) =>
+          open({ kind: "genre", genre, from: sectionOf(useLibraryNav.getState().view) }),
       },
     [own, open],
   );

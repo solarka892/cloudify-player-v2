@@ -4,7 +4,7 @@ use crate::client::Client;
 use crate::error::{Error, ErrorKind, Result};
 use crate::http::{self, Kind};
 use crate::links;
-use crate::model::{Stream, Waveform, rank_transcodings};
+use crate::model::{Stream, Track, Waveform, rank_transcodings};
 use crate::raw;
 
 impl Client {
@@ -23,7 +23,39 @@ impl Client {
             .media
             .map(|media| media.transcodings.0)
             .unwrap_or_default();
-        let candidates = rank_transcodings(&transcodings);
+        self.resolve_stream(&transcodings, track.track_authorization.as_deref())
+            .await
+    }
+
+    /// The track as it is now (its tags, and whether it may be saved at all)
+    /// and something to save it from, chosen and resolved like [`stream`]:
+    /// the same two hops, as the signed-in user.
+    ///
+    /// [`stream`]: Self::stream
+    pub async fn download_source(&self, track_id: u64) -> Result<(Track, Stream)> {
+        let url = self.api_url(&format!("/tracks/{track_id}"), &[]);
+        let raw: raw::Track = self.get_json(url, Kind::Read).await?;
+        let transcodings = raw
+            .media
+            .as_ref()
+            .map(|media| media.transcodings.0.clone())
+            .unwrap_or_default();
+        let authorization = raw.track_authorization.clone();
+        let track = Track::from_raw(raw);
+        let stream = self
+            .resolve_stream(&transcodings, authorization.as_deref())
+            .await?;
+        Ok((track, stream))
+    }
+
+    /// Resolves the best of a track's transcodings into a signed URL; when
+    /// one is refused, the next best is tried.
+    async fn resolve_stream(
+        &self,
+        transcodings: &[raw::Transcoding],
+        authorization: Option<&str>,
+    ) -> Result<Stream> {
+        let candidates = rank_transcodings(transcodings);
         if candidates.is_empty() {
             return Err(Error::NotAvailable(
                 "SoundCloud offers no stream this app can play (only encrypted ones, or none)"
@@ -43,7 +75,7 @@ impl Client {
                 );
                 continue;
             }
-            if let Some(authorization) = &track.track_authorization {
+            if let Some(authorization) = authorization {
                 url.query_pairs_mut()
                     .append_pair("track_authorization", authorization);
             }
@@ -76,7 +108,7 @@ impl Client {
         if !links::is_waveform_url(&url) {
             return Err(Error::invalid("waveforms only come from wave.sndcdn.com"));
         }
-        let body = http::fetch_plain(&self.inner.http, url, "application/json", None).await?;
+        let body = http::fetch_plain(&self.http(), url, "application/json", None).await?;
         let raw: raw::Waveform =
             serde_json::from_slice(&body).map_err(|err| Error::decode("waveform", &err))?;
         Ok(Waveform::from_raw(raw))

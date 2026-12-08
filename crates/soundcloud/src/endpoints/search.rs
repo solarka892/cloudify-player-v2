@@ -235,6 +235,21 @@ impl Client {
         .await
     }
 
+    /// The tracks of a genre or tag, the most listened to first (SoundCloud's
+    /// own order for the website's tag page; its `sort` changes nothing). The
+    /// genre and the tags both count, lowercase only. Pages stop coming at an
+    /// offset of 1 000 or so, and a non-Latin tag finds nothing here
+    /// (2026-12-07): [`Client::recent_tracks`] has those.
+    pub async fn tag_tracks(&self, tag: &str, page: OffsetRequest) -> Result<SearchPage<Track>> {
+        let tag = super::discovery::clean_tag(tag)?;
+        let extra = [("filter.genre_or_tag", tag)];
+        // Any track at all, narrowed by the filter alone.
+        self.search_page("/search/tracks", "*", &extra, page, |raw| {
+            Some(Track::from_raw(raw))
+        })
+        .await
+    }
+
     /// The genres among the tracks a search finds, most tracks first: what a
     /// genre filter can offer for this search. Counted with the other filters
     /// applied but not the genre, so choosing one never hides the rest.

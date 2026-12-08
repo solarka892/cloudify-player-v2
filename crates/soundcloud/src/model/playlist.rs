@@ -7,11 +7,18 @@ use super::tags::parse_tags;
 use super::{Track, User, text};
 use crate::raw;
 
-/// A playlist or an album.
+/// How the URN of one of SoundCloud's own playlists begins.
+const SYSTEM_URN: &str = "soundcloud:system-playlists:";
+
+/// A playlist or an album — or one of SoundCloud's own playlists (genre
+/// trends, stations, mixes), which has a URN and no number.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Playlist {
+    /// `0` for one of SoundCloud's own playlists: those are named by `urn`
+    /// alone (see [`Playlist::is_system`]).
     pub id: u64,
+    /// `soundcloud:playlists:{id}`, or `soundcloud:system-playlists:…`.
     pub urn: String,
     pub title: String,
     pub permalink_url: Option<String>,
@@ -51,13 +58,9 @@ impl Playlist {
     pub(crate) fn split(mut raw: raw::Playlist) -> (Self, Vec<raw::Track>) {
         let entries = std::mem::take(&mut raw.tracks.0);
         let user = raw.user.map(User::from_raw);
-        let first_track_art = entries
-            .first()
-            .and_then(|track| track.artwork_url.as_deref())
-            .filter(|url| !url.trim().is_empty());
         let artwork_url = playlist_artwork(
             text(raw.artwork_url),
-            first_track_art,
+            first_track_art(&entries),
             user.as_ref().and_then(|user| user.avatar_url.as_deref()),
         );
         let covers = mosaic(&entries);
@@ -85,6 +88,70 @@ impl Playlist {
         };
         (playlist, entries)
     }
+
+    /// One of SoundCloud's own playlists as a summary, without tracks; `None`
+    /// for anything that is not named like one.
+    pub(crate) fn from_system(raw: raw::SystemPlaylist) -> Option<Self> {
+        Self::split_system(raw).map(|(playlist, _)| playlist)
+    }
+
+    /// One of SoundCloud's own playlists in the same shape as any other: `id`
+    /// is `0`, the URN names it, and it counts the stubs it came with (they
+    /// are all stubs). Its art is the one the website calculates when it has
+    /// none of its own. `None` for anything that is not named like one.
+    pub(crate) fn split_system(mut raw: raw::SystemPlaylist) -> Option<(Self, Vec<raw::Track>)> {
+        let urn = text(raw.urn.take()).filter(|urn| is_system_urn(urn))?;
+        let entries = std::mem::take(&mut raw.tracks.0);
+        let user = raw.user.map(User::from_raw);
+        let artwork_url = playlist_artwork(
+            text(raw.artwork_url).or_else(|| text(raw.calculated_artwork_url)),
+            first_track_art(&entries),
+            user.as_ref().and_then(|user| user.avatar_url.as_deref()),
+        );
+        let playlist = Self {
+            id: 0,
+            urn,
+            title: text(raw.title)
+                .or_else(|| text(raw.short_title))
+                .unwrap_or_default(),
+            permalink_url: text(raw.permalink_url),
+            artwork_url,
+            is_album: false,
+            user,
+            track_count: u32::try_from(entries.len()).unwrap_or(u32::MAX),
+            // Not sent; worked out once the tracks are filled in.
+            duration_ms: 0,
+            private: false,
+            created_at: text(raw.last_updated),
+            likes_count: raw.likes_count,
+            reposts_count: None,
+            description: text(raw.description),
+            genre: None,
+            tags: Vec::new(),
+            covers: mosaic(&entries),
+            tracks: None,
+        };
+        Some((playlist, entries))
+    }
+
+    /// One of SoundCloud's own playlists, opened by URN
+    /// (`Client::system_playlist`) rather than by id.
+    pub fn is_system(&self) -> bool {
+        is_system_urn(&self.urn)
+    }
+}
+
+pub(crate) fn is_system_urn(urn: &str) -> bool {
+    urn.strip_prefix(SYSTEM_URN)
+        .is_some_and(|rest| !rest.is_empty())
+}
+
+/// The first entry's own art, when it came whole enough to have some.
+fn first_track_art(entries: &[raw::Track]) -> Option<&str> {
+    entries
+        .first()
+        .and_then(|track| track.artwork_url.as_deref())
+        .filter(|url| !url.trim().is_empty())
 }
 
 /// Covers in a playlist mosaic.
@@ -210,6 +277,68 @@ mod tests {
         let bare: raw::Playlist = serde_json::from_str(r#"{"id":6,"title":"empty"}"#).unwrap();
         let json = serde_json::to_value(Playlist::from_raw(bare)).unwrap();
         assert_eq!(json["covers"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn system_playlists_take_the_same_shape() {
+        // As `/mixed-selections` and `/system-playlists/{urn}` sent one (2026-11).
+        let raw: raw::SystemPlaylist = serde_json::from_str(
+            r#"{"urn":"soundcloud:system-playlists:trending-by-genre:trap",
+                "id":"soundcloud:system-playlists:trending-by-genre:trap",
+                "kind":"system-playlist","title":"Trap","short_title":"Trap",
+                "description":"Trending tracks in Trap","short_description":"Trending",
+                "permalink_url":"https://soundcloud.com/discover/sets/trending-by-genre:trap",
+                "artwork_url":null,
+                "calculated_artwork_url":"https://i1.sndcdn.com/artworks-jrvIRzVaug2O-0-large.jpg",
+                "likes_count":2185,"last_updated":null,"is_public":true,
+                "user":{"id":193,"username":"SoundCloud","verified":true},
+                "tracks":[{"id":2429028426,"kind":"track","policy":"MONETIZE"},
+                          {"id":2433254058,"kind":"track","policy":"MONETIZE"}]}"#,
+        )
+        .unwrap();
+        let (playlist, entries) = Playlist::split_system(raw).unwrap();
+        assert_eq!(playlist.id, 0);
+        assert_eq!(
+            playlist.urn,
+            "soundcloud:system-playlists:trending-by-genre:trap"
+        );
+        assert!(playlist.is_system());
+        assert_eq!(playlist.title, "Trap");
+        assert_eq!(
+            playlist.artwork_url.as_deref(),
+            Some("https://i1.sndcdn.com/artworks-jrvIRzVaug2O-0-large.jpg")
+        );
+        assert_eq!(playlist.track_count, 2);
+        assert_eq!(playlist.user.as_ref().unwrap().username, "SoundCloud");
+        assert!(playlist.covers.is_empty(), "stubs have no art");
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().all(|entry| !entry.is_complete()));
+
+        let json = serde_json::to_value(&playlist).unwrap();
+        assert_eq!(json["id"], 0);
+        assert!(json.get("tracks").is_none());
+    }
+
+    #[test]
+    fn only_system_urns_make_system_playlists() {
+        for urn in [
+            r#""soundcloud:playlists:5""#,
+            r#""soundcloud:system-playlists:""#,
+            r#""""#,
+            "null",
+        ] {
+            let raw: raw::SystemPlaylist =
+                serde_json::from_str(&format!(r#"{{"urn":{urn},"title":"x"}}"#)).unwrap();
+            assert!(Playlist::from_system(raw).is_none(), "{urn}");
+        }
+        let short: raw::SystemPlaylist = serde_json::from_str(
+            r#"{"urn":"soundcloud:system-playlists:weekly:1","title":"","short_title":"Weekly"}"#,
+        )
+        .unwrap();
+        assert_eq!(Playlist::from_system(short).unwrap().title, "Weekly");
+
+        let regular: raw::Playlist = serde_json::from_str(r#"{"id":5,"title":"p"}"#).unwrap();
+        assert!(!Playlist::from_raw(regular).is_system());
     }
 
     #[test]

@@ -49,8 +49,7 @@ impl Client {
     async fn expand_short_link(&self, short: Url) -> Result<Url> {
         tracing::debug!(path = short.path(), "expanding a short link");
         let response = self
-            .inner
-            .no_redirects
+            .no_redirects()
             .get(short.clone())
             .send()
             .await

@@ -1,13 +1,25 @@
 import { useEffect } from "react";
-import type { Track } from "@/api/types";
+import { isSystemPlaylist } from "@/api/home";
+import { trackStation } from "@/api/player";
+import type { Playlist, Track } from "@/api/types";
 import { makeFilter } from "@/features/library/filter";
 import { useAllLikes } from "@/features/library/queries";
 import { type QueueSource, usePlayer } from "@/features/player/store";
-import { canPlay } from "@/features/selection/buildQueue";
+import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
+import { actionWords } from "@/features/problems/words";
+import { canPlay } from "@/features/selection/engine";
+import { tr } from "@/i18n";
 
 /** What the filter reads of a track: its title and who uploaded it. */
 export function trackText(track: Track): string {
   return `${track.title} ${track.user?.username ?? ""}`;
+}
+
+/** A playlist as the queue's source: its title, and its id when it has one (SoundCloud's own have none). */
+export function playlistSource(playlist: Playlist): QueueSource {
+  return isSystemPlaylist(playlist)
+    ? { kind: "playlist", title: playlist.title }
+    : { kind: "playlist", title: playlist.title, id: playlist.id };
 }
 
 /**
@@ -18,7 +30,7 @@ export function playInOrder(tracks: readonly Track[], source: QueueSource, start
   const playable = tracks.filter(canPlay);
   const index = start ? playable.findIndex((track) => track.id === start.id) : 0;
   if (playable.length === 0 || index < 0) {
-    usePlayer.getState().say("Здесь нечего включить: ни один трек не играет в этом приложении");
+    usePlayer.getState().say(tr().library.nothingToPlay);
     return false;
   }
   usePlayer.getState().playQueue(playable, index, source);
@@ -32,12 +44,28 @@ export function playInOrder(tracks: readonly Track[], source: QueueSource, start
 export function playShuffled(tracks: readonly Track[], source: QueueSource): boolean {
   const playable = tracks.filter(canPlay);
   if (playable.length === 0) {
-    usePlayer.getState().say("Здесь нечего включить: ни один трек не играет в этом приложении");
+    usePlayer.getState().say(tr().library.nothingToPlay);
     return false;
   }
   const first = Math.floor(Math.random() * playable.length);
   usePlayer.getState().playQueue(playable, first, source, { shuffle: true });
   return true;
+}
+
+/** A station from one track, started with it; whoever asked may be gone by the time it arrives. */
+export async function playRadio(track: Track) {
+  try {
+    const tracks = await trackStation(track.id);
+    requestSucceeded();
+    playInOrder([track, ...tracks.filter((t) => t.id !== track.id)], {
+      kind: "station",
+      title: track.title,
+    });
+  } catch (error) {
+    requestFailed(error);
+    const failed = tr().library.failed.trackRadio;
+    actionFailed("track-radio", actionWords(failed.title, failed.what(track.title), error), error);
+  }
 }
 
 /** A shuffle of the likes started before every page was in; the rest joins once it is. */

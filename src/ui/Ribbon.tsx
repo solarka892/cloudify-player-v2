@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { stillMotion } from "@/ui/motion";
 
 // The light behind a screen's big word («Подборка», what the library has open,
 // sign-in): three soft bands in the cover's colours whose swell follows the
@@ -48,6 +49,11 @@ export interface RibbonProps {
   pace: number;
   /** The playing track's loudness, 0…1 across its length; `null` breathes evenly. */
   loudness: readonly number[] | null;
+  /**
+   * The sound as it plays, read every frame («Свет пляшет под музыку»): the
+   * bass swells the wide band, the middle the next, the highs the thin one.
+   */
+  live?: (() => { bass: number; mid: number; high: number } | null) | null;
   className?: string;
 }
 
@@ -61,18 +67,25 @@ function swellAt(loudness: readonly number[] | null, u: number): number {
   return 0.35 + 0.65 * (a * (1 - t) + b * t);
 }
 
-export function Ribbon({ playing, energy, pace, loudness, className = "" }: RibbonProps) {
+export function Ribbon({
+  playing,
+  energy,
+  pace,
+  loudness,
+  live: listen = null,
+  className = "",
+}: RibbonProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ playing, energy, pace, loudness });
+  const live = useRef({ playing, energy, pace, loudness, listen });
   useEffect(() => {
-    live.current = { playing, energy, pace, loudness };
-  }, [playing, energy, pace, loudness]);
+    live.current = { playing, energy, pace, loudness, listen };
+  }, [playing, energy, pace, loudness, listen]);
 
   useEffect(() => {
     const node = canvas.current;
     const ctx = node?.getContext("2d");
     if (!node || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = stillMotion();
     let phase = 0;
     // Mood changes ease in rather than jump.
     let shownEnergy = live.current.energy;
@@ -81,20 +94,28 @@ export function Ribbon({ playing, energy, pace, loudness, className = "" }: Ribb
     let lastDraw = 0;
     let frame = 0;
     let onScreen = true;
+    const edges = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    edges.addColorStop(0, "transparent");
+    edges.addColorStop(0.16, "#000");
+    edges.addColorStop(0.84, "#000");
+    edges.addColorStop(1, "transparent");
 
     const draw = () => {
       // The glow colours cross-fade in CSS; reading them here follows the fade.
       // They are read where the light sits, so a wrapper can relight it locally.
       const style = getComputedStyle(node);
       const glow = [1, 2, 3].map((n) => style.getPropertyValue(`--glow-${n}`).trim() || "#ff9d6b");
-      const { loudness: wave } = live.current;
+      const { loudness: wave, listen: hear, playing: on } = live.current;
+      // Dancing: each band swells with its part of the sound as it plays now.
+      const heard = on && hear ? hear() : null;
+      const dance = heard ? [heard.bass, heard.mid, heard.high] : null;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, node.width, node.height);
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
       ctx.globalCompositeOperation = "screen";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      for (const band of BANDS) {
+      for (const [index, band] of BANDS.entries()) {
         const gradient = ctx.createLinearGradient(0, 0, WIDTH, 0);
         for (const [offset, colour] of GRADIENTS[band.gradient]) {
           gradient.addColorStop(offset, glow[colour - 1] ?? "#ff9d6b");
@@ -107,7 +128,8 @@ export function Ribbon({ playing, energy, pace, loudness, className = "" }: Ribb
         for (let x = -60; x <= WIDTH + 60; x += STEP) {
           const u = x / WIDTH;
           const sway = Math.sin(u * Math.PI * 2 * band.freq + phase * band.speed * 6);
-          const y = band.y + sway * band.amp * shownEnergy * swellAt(wave, u + phase * 0.02);
+          const swell = dance ? 0.25 + 1.15 * (dance[index] ?? 0) : swellAt(wave, u + phase * 0.02);
+          const y = band.y + sway * band.amp * shownEnergy * swell;
           if (x === -60) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -115,6 +137,12 @@ export function Ribbon({ playing, energy, pace, loudness, className = "" }: Ribb
       }
       ctx.filter = "none";
       ctx.globalAlpha = 1;
+      // The soft top and bottom edges, painted into the light itself: a CSS mask
+      // over a canvas that redraws makes WebKit repaint the window in tiles, and
+      // stale tiles showed as black stripes and squares around buttons.
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = edges;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.globalCompositeOperation = "source-over";
     };
 
@@ -169,7 +197,9 @@ export function Ribbon({ playing, energy, pace, loudness, className = "" }: Ribb
         ref={canvas}
         width={WIDTH * SCALE}
         height={HEIGHT * SCALE}
-        className="block size-full"
+        // Its own compositing layer: painted into the page's tiles, the canvas
+        // got repainted only in parts (stripes, squares around hovered buttons).
+        className="block size-full will-change-transform"
         style={canvasCanBlur ? undefined : { filter: "blur(10px)" }}
       />
     </div>

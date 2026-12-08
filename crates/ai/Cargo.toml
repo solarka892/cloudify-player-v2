@@ -1,0 +1,23 @@
+[package]
+name = "ai"
+description = "An optional language model the person brings: a local Ollama, an OpenAI-compatible service or Anthropic, asked only for strict JSON"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# `multipart`: audio for transcription goes as a form, the way `/audio/transcriptions` takes it.
+reqwest = { workspace = true, features = ["multipart"] }
+chrono.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+wiremock.workspace = true

@@ -34,4 +34,20 @@ describe("makeFilter", () => {
     expect(filter("баста кино")).toHaveLength(1);
     expect(filter("баста радио")).toHaveLength(0);
   });
+
+  it("finds across the alphabets, by how words sound", () => {
+    const filter = makeFilter(
+      [
+        { title: "Вязки", artist: "Баста" },
+        { title: "Цветами радуги", artist: "pyrokinesis" },
+        { title: "Apricots", artist: "Bicep" },
+      ],
+      (item) => `${item.title} ${item.artist}`,
+    );
+    expect(filter("vyazki").map((item) => item.title)).toEqual(["Вязки"]);
+    expect(filter("пирокинезис").map((item) => item.title)).toEqual(["Цветами радуги"]);
+    expect(filter("tsvetami").map((item) => item.title)).toEqual(["Цветами радуги"]);
+    // Two letters are too few to guess another alphabet: only as written.
+    expect(filter("ap").map((item) => item.title)).toEqual(["Apricots"]);
+  });
 });
