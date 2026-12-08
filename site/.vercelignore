@@ -1,3 +1,4 @@
 .env*
 .gitignore
 build-ru.mjs
+fetch-release.mjs
