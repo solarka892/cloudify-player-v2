@@ -166,19 +166,34 @@ for (const liked of likes) {
   if (liked.user && !liked.user.avatarUrl) liked.user.avatarUrl = liked.artworkUrl;
 }
 
-const radio = user(20, "Станция SoundCloud");
+// What a SoundCloud station plays after your music: real tracks under their real uploaders
+// (one a re-upload, so «Настоящие названия» has something to fix).
+const stationArtists = {
+  gabris: user(20, "Gabris"),
+  workshop: user(21, "Phonk Workshop"),
+  tezzus: user(22, "Tezzus"),
+};
 
 const station: Track[] = [
-  track(799094587, "Похожий трек 1", radio, "3:48", "2NtS3vNB8BrD-0", { genre: "Electronic" }),
-  track(2194656115, "Похожий трек 2", radio, "3:12", "qxQGZJ1fRxnQ6Qui-8MIgjg", {
-    genre: "Post-punk",
+  track(799094587, "Plans", artists.kateNv, "3:48", "2NtS3vNB8BrD-0", { genre: "Electronic" }),
+  track(2194656115, "Баста - 8800", stationArtists.gabris, "3:12", "qxQGZJ1fRxnQ6Qui-8MIgjg", {
+    genre: "Hip-hop",
   }),
-  track(253792840, "Похожий трек 3", radio, "2:51", "000152760858-gios79", { genre: "Ambient" }),
-  track(940952896, "Похожий трек 4", radio, "4:05", "fIyU231zLp5SUYfA-y4f7Sw", {
-    genre: "Synth-pop",
+  track(253792840, "Kata", artists.kateNv, "2:51", "000152760858-gios79", { genre: "Ambient" }),
+  track(940952896, "Альма-матер", artists.pyro, "4:05", "fIyU231zLp5SUYfA-y4f7Sw", {
+    genre: "Rap",
   }),
-  track(1394754046, "Похожий трек 5", radio, "3:33", "BD8r4Zlg1zZJ76sO-yEd0LA", { genre: "Rock" }),
-  track(1779261945, "Похожий трек 6", radio, "2:58", "MjyyzhDjzyz162hP-hi809Q", { genre: "Phonk" }),
+  track(
+    1394754046,
+    "GHOST! - phonk.me & KIIXSHI",
+    stationArtists.workshop,
+    "3:33",
+    "BD8r4Zlg1zZJ76sO-yEd0LA",
+    { genre: "Phonk" },
+  ),
+  track(1779261945, "KING PHØNK", stationArtists.tezzus, "2:58", "MjyyzhDjzyz162hP-hi809Q", {
+    genre: "Phonk",
+  }),
 ];
 
 const covers = (keys: string[]) => keys.map((key) => art(key).replace("-large", "-t500x500"));

@@ -71,9 +71,9 @@ function ownTracks(pools: InboxPools) {
     access: { ...base.access, policy: "allow", goPlus: false, preview: false, playable: true },
   });
   return {
-    loop: own(find(pools.tracks, "Похожий трек 3"), 9101, "ночной луп #3", 2.6),
-    snow: own(find(pools.tracks, "Похожий трек 1"), 9102, "демо — снег на проводах", 3.1),
-    homework: own(find(pools.tracks, "Похожий трек 4"), 9103, "битик для домашки", 2.2),
+    loop: own(find(pools.tracks, "Kata"), 9101, "ночной луп #3", 2.6),
+    snow: own(find(pools.tracks, "Plans"), 9102, "демо — снег на проводах", 3.1),
+    homework: own(find(pools.tracks, "Альма-матер"), 9103, "битик для домашки", 2.2),
   };
 }
 
