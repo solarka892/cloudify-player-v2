@@ -1,2 +1,4 @@
 .vercel
 .env*
+# Release files, copied in by fetch-release.mjs: GitHub keeps them.
+download/

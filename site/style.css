@@ -121,6 +121,7 @@ section { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
 .os.mine { border-color: rgba(232, 90, 160, 0.55); box-shadow: 0 20px 60px -30px rgba(232, 90, 160, .7); }
 .os b { font: 700 22px Unbounded, sans-serif; }
 .os span { color: var(--mute); font-size: 14px; }
+.os[data-size]::after { content: attr(data-size); color: var(--mute); font-size: 13px; }
 .first { max-width: 680px; margin: 34px auto 0; text-align: left; color: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 16px 22px; }
 .first summary { cursor: pointer; font-weight: 700; color: var(--ink); }
 .first p { margin: 12px 0 0; font-size: 15px; }
@@ -158,6 +159,7 @@ a.inline:hover { border-color: var(--ink); }
 .open-card { text-align: center; border: 1px solid var(--line); border-radius: 28px; padding: 64px 32px; background: radial-gradient(ellipse at top, rgba(255,255,255,.06), rgba(255,255,255,.015) 70%); }
 .open-card svg { margin: 0 auto 22px; }
 .open-card p { color: var(--soft); max-width: 620px; margin: 20px auto 0; }
-.more-dl { margin: 26px 0 0; }
+.more-dl { margin: 26px 0 0; color: var(--mute); line-height: 1.9; }
+.more-dl + .more-dl { margin-top: 10px; }
 .more-dl a { color: var(--soft); font-weight: 700; text-decoration: none; }
 .more-dl a:hover { color: var(--ink); }

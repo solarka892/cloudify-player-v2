@@ -23,7 +23,9 @@ const RU = {
   "open.star": "Звезда на GitHub",
   "open.bug": "Сообщить об ошибке",
   "open.rel": "Все версии",
-  "dl.all": "Все файлы, контрольные суммы и старые версии — на GitHub →",
+  "dl.all": "Контрольные суммы и старые версии →",
+  "dl.also": "Ещё:",
+  "dl.gh": "Или скачай те же файлы с GitHub →",
   "foot.issues": "Ошибки и идеи",
   "foot.rel": "Релизы",
   "hero.fine": "macOS · Windows · Linux",
@@ -103,7 +105,12 @@ const os = (() => {
   return null;
 })();
 
+// /ru is its own page, written in Russian (made by build-ru.mjs), so search engines
+// see both languages. The main page still switches itself for Russian browsers.
+const onRuPage = document.documentElement.dataset.page === "ru";
+
 let lang = (() => {
+  if (onRuPage) return "ru";
   const kept = localStorage.getItem("lang");
   if (kept === "ru" || kept === "en") return kept;
   return navigator.languages.some((l) => /^(ru|uk|be|kk)\b/i.test(l)) ? "ru" : "en";
@@ -132,7 +139,9 @@ function apply() {
 document.querySelector(".lang").addEventListener("click", () => {
   lang = lang === "ru" ? "en" : "ru";
   localStorage.setItem("lang", lang);
-  apply();
+  // The Russian page has no English text in it: go to the main page for English.
+  if (onRuPage) location.href = "/";
+  else apply();
 });
 
 // macOS window buttons on every framed screen.
@@ -143,25 +152,63 @@ for (const win of document.querySelectorAll(".window")) {
   win.append(lights);
 }
 
-// Straight links to the files of the latest release, picked by name.
+// The files are served by this site itself (download/latest.json, written by
+// fetch-release.mjs); without it, straight links to the latest GitHub release.
 async function links() {
   if (os) document.querySelector(`.os[data-os="${os}"]`)?.classList.add("mine");
+  const mb = (bytes) => `${Math.round(bytes / 1048576)} ${lang === "ru" ? "МБ" : "MB"}`;
+  let version;
+  let files;
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
-    if (!res.ok) return;
-    const release = await res.json();
-    const pick = (re) => release.assets.find((a) => re.test(a.name))?.browser_download_url ?? RELEASES;
-    const files = {
-      mac: pick(/universal\.dmg$/),
-      win: pick(/x64-setup\.exe$/),
-      linux: pick(/\.AppImage$/),
-    };
-    for (const card of document.querySelectorAll(".os")) card.href = files[card.dataset.os];
-    if (os) document.getElementById("get").href = files[os];
-    document.getElementById("ver").textContent = release.tag_name.replace(/^v/, "");
+    const res = await fetch("/download/latest.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(String(res.status));
+    const latest = await res.json();
+    version = latest.version;
+    files = Object.fromEntries(
+      Object.entries(latest.files).map(([key, f]) => [key, { href: `/download/${f.name}`, size: f.size }]),
+    );
   } catch {
-    // Offline or rate-limited: the buttons keep pointing at the releases page.
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+      if (!res.ok) return;
+      const release = await res.json();
+      version = release.tag_name.replace(/^v/, "");
+      const pick = (re) => {
+        const a = release.assets.find((x) => re.test(x.name));
+        return { href: a?.browser_download_url ?? RELEASES, size: a?.size };
+      };
+      files = {
+        mac: pick(/universal\.dmg$/),
+        win: pick(/x64-setup\.exe$/),
+        appimage: pick(/\.AppImage$/),
+        msi: pick(/\.msi$/),
+        deb: pick(/\.deb$/),
+        rpm: pick(/\.rpm$/),
+      };
+    } catch {
+      return; // Offline or rate-limited: the buttons keep pointing at the releases page.
+    }
   }
+  const byOs = { mac: files.mac, win: files.win, linux: files.appimage };
+  for (const card of document.querySelectorAll(".os")) {
+    const file = byOs[card.dataset.os];
+    card.href = file.href;
+    card.toggleAttribute("download", file.href.startsWith("/"));
+    if (file.size) card.dataset.size = mb(file.size);
+  }
+  for (const link of document.querySelectorAll("[data-file]")) {
+    const file = files[link.dataset.file];
+    if (file) {
+      link.href = file.href;
+      link.toggleAttribute("download", file.href.startsWith("/"));
+    }
+  }
+  if (os) {
+    const get = document.getElementById("get");
+    get.href = byOs[os].href;
+    get.toggleAttribute("download", byOs[os].href.startsWith("/"));
+  }
+  document.getElementById("ver").textContent = version;
 }
 
 // The light changes colour now and then, as it does with each new cover.

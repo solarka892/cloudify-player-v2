@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cloudify-player-v2.vercel.app/sitemap.xml

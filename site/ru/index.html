@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru" data-page="ru">
+<head>
+  <!-- Made by build-ru.mjs from index.html: edit those, not this. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloudify — прокачанный SoundCloud</title>
+  <meta name="description" content="Бесплатный клиент SoundCloud для компьютера: все твои лайки, своя подборка по дневнику прослушиваний и бережный плеер. macOS, Windows, Linux.">
+  <meta name="theme-color" content="#060607">
+  <link rel="icon" href="/favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Cloudify — прокачанный SoundCloud">
+  <meta property="og:description" content="Бесплатный клиент SoundCloud для компьютера: все твои лайки, своя подборка по дневнику прослушиваний и бережный плеер. macOS, Windows, Linux.">
+  <meta property="og:image" content="https://cloudify-player-v2.vercel.app/img/og-ru.png">
+  <meta property="og:url" content="https://cloudify-player-v2.vercel.app/ru">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://cloudify-player-v2.vercel.app/ru">
+  <link rel="alternate" hreflang="en" href="https://cloudify-player-v2.vercel.app/">
+  <link rel="alternate" hreflang="ru" href="https://cloudify-player-v2.vercel.app/ru">
+  <link rel="alternate" hreflang="x-default" href="https://cloudify-player-v2.vercel.app/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Cloudify",
+    "description": "Бесплатный неофициальный клиент SoundCloud для компьютера.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "macOS, Windows, Linux",
+    "softwareVersion": "1.0.0",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "downloadUrl": "https://github.com/solarka892/cloudify-player-v2/releases/latest",
+    "url": "https://cloudify-player-v2.vercel.app/ru",
+    "image": "https://cloudify-player-v2.vercel.app/img/og-ru.png"
+  }
+  </script>
+  <link rel="preload" href="/fonts/unbounded-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="nav">
+    <a class="brand" href="#top"><img src="/img/icon.png" alt="" width="40" height="40">Cloudify</a>
+    <nav class="links">
+      <a href="#features" data-t="nav.features">Возможности</a>
+      <a href="#video" data-t="nav.video">Видео</a>
+      <a href="#privacy" data-t="nav.privacy">Приватность</a>
+      <a href="https://github.com/solarka892/cloudify-player-v2" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <button class="lang" type="button" aria-label="Язык">RU</button>
+    <a class="btn small" href="#download" data-t="nav.download">Скачать</a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow" data-t="hero.eyebrow">Бесплатно · Открытый код · v1.0</p>
+      <h1 data-t="hero.title">Прокачанный<br>SoundCloud.</h1>
+      <p class="lead" data-t="hero.lead">Приложение для компьютера: все твои лайки, своя подборка из дневника прослушиваний и бережный плеер. Тёмная комната с одним светом — обложкой того, что играет.</p>
+      <div class="cta">
+        <a class="btn primary" id="get" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="get-label" data-t="hero.get">Скачать</span>
+        </a>
+        <a class="btn ghost" href="#download" data-t="hero.other">Другие системы</a>
+        <a class="btn ghost" href="https://github.com/solarka892/cloudify-player-v2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg><span data-t="hero.gh">Код на GitHub</span></a>
+      </div>
+      <p class="fine" id="get-fine" data-t="hero.fine">macOS · Windows · Linux</p>
+      <figure class="window hero-shot reveal">
+        <img data-shot="home" src="/img/ru-home.jpg" alt="Главный экран Cloudify: подборка в свете обложки" width="1920" height="1200">
+      </figure>
+    </section>
+
+    <section class="video reveal" id="video">
+      <h2 data-t="video.title">Cloudify за минуту</h2>
+      <div class="frame">
+        <video id="promo" controls preload="none" playsinline poster="/img/video-poster-ru.jpg">
+          <source data-video src="/video/cloudify-ru.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <article class="feature reveal">
+        <div class="text">
+          <p class="kicker" data-t="f1.k">Библиотека</p>
+          <h2 data-t="f1.t">Все лайки. А не последние двадцать.</h2>
+          <p data-t="f1.p">Лайки, плейлисты, альбомы, репосты, станции и история — стеной обложек, которую можно листать по месяцам. «Перемешать все» мешает весь список, каждый твой лайк, а не только то, что успело загрузиться.</p>
+        </div>
+        <figure class="window"><img data-shot="library" src="/img/ru-library.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+      </article>
+
+      <article class="feature flip reveal">
+        <div class="text">
+          <p class="kicker" data-t="f2.k">Подборка и дневник</p>
+          <h2 data-t="f2.t">Подборка, которая знает, что ты правда слушаешь.</h2>
+          <p data-t="f2.p">Cloudify ведёт дневник: что ты дослушал, что пропустил и когда, — и подбирает следующее по нему, с короткой строкой «почему». Настроения, ползунок между знакомым и новым, «больше такого» и «не то» прямо в плеере.</p>
+        </div>
+        <figure class="window"><img data-shot="diary" src="/img/ru-diary.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+      </article>
+
+      <article class="feature reveal">
+        <div class="text">
+          <p class="kicker" data-t="f3.k">Плеер</p>
+          <h2 data-t="f3.t">Бережный плеер.</h2>
+          <p data-t="f3.p">Плавные переходы, одинаковая громкость у громких и тихих заливов, эквалайзер на 10 полос, ночной режим, тексты в такт — даже у замедленных и ускоренных версий, и полноэкранное «Сейчас играет», где свет пляшет под музыку.</p>
+        </div>
+        <figure class="window"><img data-shot="playing" src="/img/ru-playing.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+      </article>
+
+      <article class="feature flip reveal">
+        <div class="text">
+          <p class="kicker" data-t="f4.k">Звук</p>
+          <h2 data-t="f4.t">Настроил один раз — и так и осталось.</h2>
+          <p data-t="f4.p">Готовые настройки или десять полос руками, баланс, плавный переход до двенадцати секунд и ночной режим, который делает громкие места тише, — чтобы ночью не тянуться к громкости.</p>
+        </div>
+        <figure class="window"><img data-shot="sound" src="/img/ru-sound.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+      </article>
+
+      <article class="feature reveal">
+        <div class="text">
+          <p class="kicker" data-t="f5.k">Всё остальное</p>
+          <h2 data-t="f5.t">Одна строка для всего.</h2>
+          <p data-t="f5.p">Нажми ⌘K или Ctrl+K и пиши: трек, раздел, настройку, команду. Артисты открываются со своим радио и закреплённым, перезаливы — с настоящими названиями, а весь SoundCloud — в паре клавиш.</p>
+        </div>
+        <figure class="window"><img data-shot="command" src="/img/ru-command.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+      </article>
+    </section>
+
+    <section class="grid-wrap reveal">
+      <h2 data-t="more.title">И много приятных мелочей</h2>
+      <ul class="grid">
+        <li><b data-t="g1.t">Без интернета</b><span data-t="g1.p">Скачивай треки и плейлисты. Без сети приложение сразу открывается на них.</span></li>
+        <li><b data-t="g2.t">Свои файлы</b><span data-t="g2.p">mp3, m4a, flac, ogg и wav в библиотеке и плейлистах — обрезанные и с затуханием, как хочешь.</span></li>
+        <li><b data-t="g3.t">Настоящие названия</b><span data-t="g3.p">«Баста - Вязки (ПРЕМЬЕРА) [HQ] 2026» превращается в «Вязки» от Басты.</span></li>
+        <li><b data-t="g4.t">Чистка лайков</b><span data-t="g4.p">Находит лайки, которые ты всё время пропускаешь, и говорит почему.</span></li>
+        <li><b data-t="g5.t">Last.fm и Discord</b><span data-t="g5.p">Скробблинг и статус — по твоей настройке.</span></li>
+        <li><b data-t="g6.t">Синхронизация</b><span data-t="g6.p">Настройки, дневник и файлы через твою облачную папку — iCloud, Google Диск, Dropbox.</span></li>
+        <li><b data-t="g7.t">Нейросеть по желанию</b><span data-t="g7.p">«Что-то грустное под дождь» — по твоему ключу или локальной Ollama. Выключена, пока не включишь.</span></li>
+        <li><b data-t="g8.t">Семь языков, две темы</b><span data-t="g8.p">Русский, английский, украинский, белорусский, немецкий, испанский, французский. Тёмная, светлая или как в системе.</span></li>
+      </ul>
+      <figure class="window light-shot"><img data-shot="light" src="/img/ru-light.jpg" alt="" loading="lazy" width="1920" height="1200"></figure>
+    </section>
+
+    <section class="privacy reveal" id="privacy">
+      <h2 data-t="priv.title">Твоя музыка остаётся твоей.</h2>
+      <div class="cols">
+        <p data-t="priv.p1">Токен SoundCloud живёт в связке ключей системы — никогда в файле и никогда в логах. Приложение ходит в SoundCloud и в LRCLIB за текстами песен.</p>
+        <p><span data-t="priv.p2">Всё остальное — погода, Last.fm, Discord, нейросеть — выключено, пока сам не включишь, и в настройках написано, что именно уходит. Ни телеметрии, ни аналитики, ни своего сервера. Этот сайт тоже за тобой не следит.</span> <a class="inline" href="https://github.com/solarka892/cloudify-player-v2" target="_blank" rel="noopener" data-t="priv.check">Не верь на слово — загляни в код →</a></p>
+      </div>
+    </section>
+
+    <section class="open reveal" id="open">
+      <div class="open-card">
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        <h2 data-t="open.title">Открытый код с первой строчки.</h2>
+        <p data-t="open.p">Cloudify делается открыто, под лицензией MIT. Посмотри, как он устроен, собери сам, расскажи, что сломалось, — или просто поставь звезду, если нравится.</p>
+        <div class="cta center">
+          <a class="btn primary" href="https://github.com/solarka892/cloudify-player-v2" target="_blank" rel="noopener"><span aria-hidden="true">★</span><span data-t="open.star">Звезда на GitHub</span></a>
+          <a class="btn ghost" href="https://github.com/solarka892/cloudify-player-v2/issues/new" target="_blank" rel="noopener" data-t="open.bug">Сообщить об ошибке</a>
+          <a class="btn ghost" href="https://github.com/solarka892/cloudify-player-v2/releases" target="_blank" rel="noopener" data-t="open.rel">Все версии</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="download reveal" id="download">
+      <h2 data-t="dl.title">Скачать Cloudify</h2>
+      <p class="sub"><span data-t="dl.sub">Бесплатно и навсегда. Версия</span> <span id="ver">1.0.0</span></p>
+      <div class="oses">
+        <a class="os" data-os="mac" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">
+          <b>macOS</b><span data-t="dl.mac">Apple silicon и Intel · .dmg</span></a>
+        <a class="os" data-os="win" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">
+          <b>Windows</b><span data-t="dl.win">Windows 10 и 11 · .exe</span></a>
+        <a class="os" data-os="linux" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">
+          <b>Linux</b><span data-t="dl.linux">.AppImage · .deb · .rpm</span></a>
+      </div>
+      <p class="more-dl"><span data-t="dl.also">Ещё:</span>
+        <a data-file="msi" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">.msi</a> ·
+        <a data-file="deb" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">.deb</a> ·
+        <a data-file="rpm" href="https://github.com/solarka892/cloudify-player-v2/releases/latest">.rpm</a></p>
+      <p class="more-dl"><a class="gh-dl" href="https://github.com/solarka892/cloudify-player-v2/releases/latest" target="_blank" rel="noopener" data-t="dl.gh">Или скачай те же файлы с GitHub →</a>
+        <br><a href="https://github.com/solarka892/cloudify-player-v2/releases" target="_blank" rel="noopener" data-t="dl.all">Контрольные суммы и старые версии →</a></p>
+      <details class="first">
+        <summary data-t="dl.first">При первом запуске нужен один лишний клик — вот почему</summary>
+        <p data-t="dl.why">Cloudify не подписан платным сертификатом Apple или Microsoft, поэтому система его пока не знает.</p>
+        <p data-t="dl.macsteps"><b>macOS:</b> открой приложение один раз, потом зайди в Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть» рядом с Cloudify.</p>
+        <p data-t="dl.winsteps"><b>Windows:</b> если SmartScreen предупреждает о неизвестном издателе, нажми «Подробнее» → «Выполнить в любом случае».</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p data-t="foot.disc">Неофициальный клиент. Не связан с SoundCloud. SoundCloud — товарный знак SoundCloud Global Limited &amp; Co. KG.</p>
+    <p><a href="https://github.com/solarka892/cloudify-player-v2" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/solarka892/cloudify-player-v2/issues" target="_blank" rel="noopener" data-t="foot.issues">Ошибки и идеи</a> · <a href="https://github.com/solarka892/cloudify-player-v2/releases" target="_blank" rel="noopener" data-t="foot.rel">Релизы</a> · <span data-t="foot.lic">Лицензия MIT</span> · © 2026 solarka892</p>
+  </footer>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>
