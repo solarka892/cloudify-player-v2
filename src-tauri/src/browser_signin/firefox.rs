@@ -105,6 +105,8 @@ fn private_folder() -> io::Result<PathBuf> {
             "cloudify-cookies-{}-{n}-{nanos}",
             std::process::id()
         ));
+        // Only Unix narrows the folder's mode, so elsewhere the builder never changes.
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {
