@@ -103,7 +103,12 @@ const os = (() => {
   return null;
 })();
 
+// /ru is its own page, written in Russian (made by build-ru.mjs), so search engines
+// see both languages. The main page still switches itself for Russian browsers.
+const onRuPage = document.documentElement.dataset.page === "ru";
+
 let lang = (() => {
+  if (onRuPage) return "ru";
   const kept = localStorage.getItem("lang");
   if (kept === "ru" || kept === "en") return kept;
   return navigator.languages.some((l) => /^(ru|uk|be|kk)\b/i.test(l)) ? "ru" : "en";
@@ -132,7 +137,9 @@ function apply() {
 document.querySelector(".lang").addEventListener("click", () => {
   lang = lang === "ru" ? "en" : "ru";
   localStorage.setItem("lang", lang);
-  apply();
+  // The Russian page has no English text in it: go to the main page for English.
+  if (onRuPage) location.href = "/";
+  else apply();
 });
 
 // macOS window buttons on every framed screen.
