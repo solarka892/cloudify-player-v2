@@ -104,8 +104,8 @@ export const DEFAULT_SETTINGS: SelectionSettings = {
 /** What a radio or a related list grew from, and why that track. */
 export interface Seed {
   track: Track;
-  /** Heard to the end lately; played last; the latest like; «больше такого». */
-  reason: "finished" | "played" | "liked" | "more";
+  /** Heard to the end lately; played last; the latest like; «больше такого»; started from it. */
+  reason: "finished" | "played" | "liked" | "more" | "from";
   /** When that happened, if known. */
   at: number | null;
 }
@@ -119,9 +119,13 @@ export interface Pool {
   heard?: ReadonlyMap<number, number> | undefined;
 }
 
-/** A press in the player while the selection plays, or an early skip. Lasts the session. */
+/**
+ * A press in the player while the selection plays, or an early skip. Lasts the
+ * session. «from» is the track a selection was started from («подборка по
+ * треку»): it leans like «больше такого», a little harder, and fades the same way.
+ */
 export interface Steer {
-  kind: "more" | "less" | "skip";
+  kind: "more" | "less" | "skip" | "from";
   track: Track;
   /** The track the steered one's radio or related list grew from, if it came from one. */
   from: number | null;
@@ -145,6 +149,8 @@ export interface SessionPlay {
 export type Fact =
   /** Close to a track «больше такого» was pressed on. */
   | { kind: "more"; track: Track }
+  /** Close to the track the selection was started from. */
+  | { kind: "from"; track: Track }
   /** By the artist of a track liked a moment ago, in this session. */
   | { kind: "likedNow"; track: Track }
   | { kind: "liked" }
@@ -298,6 +304,7 @@ interface Pull {
 
 const PULL: Readonly<Record<Steer["kind"] | SessionPlay["how"], Pull>> = {
   more: { artist: 0.8, child: 0.6, sibling: 0.2, genre: 0.3, sound: 1 },
+  from: { artist: 0.8, child: 0.8, sibling: 0.3, genre: 0.4, sound: 1 },
   liked: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.25, sound: 1 },
   finished: { artist: 0.25, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
   mid: { artist: -0.15, child: 0, sibling: -0.05, genre: -0.04, sound: -0.3 },
@@ -814,14 +821,15 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
     const facts: Fact[] = [];
     const artist = artistOf(track);
     // Brought by a «больше такого» — on another track: the one pressed on is not «like itself».
+    // The track a selection was started from says it the same way.
     const asked = steers.find(
       (steer) =>
-        steer.kind === "more" &&
+        (steer.kind === "more" || steer.kind === "from") &&
         steer.track.id !== track.id &&
         ((artist !== null && artist === artistOf(steer.track)) ||
           (seed !== null && seed.track.id === steer.track.id)),
     );
-    if (asked) facts.push({ kind: "more", track: asked.track });
+    if (asked) facts.push({ kind: asked.kind === "from" ? "from" : "more", track: asked.track });
     else {
       // Liked a moment ago, by the same artist: that is why it comes now.
       const liked = (context.session ?? []).find(

@@ -89,6 +89,7 @@ export const player: Words["player"] = {
   },
   from: {
     selection: "з добірки",
+    selectionFrom: (title: string) => `добірка за «${title}»`,
     likes: "з лайків",
     playlist: (title: string) => `з «${title}»`,
     reposts: "з репостів",
@@ -104,6 +105,7 @@ export const player: Words["player"] = {
   },
   fromTitle: {
     selection: "Добірка",
+    selectionFrom: (title: string) => `Добірка за «${title}»`,
     likes: "З лайків",
     playlist: (title: string) => `З «${title}»`,
     reposts: "З репостів",
@@ -120,6 +122,7 @@ export const player: Words["player"] = {
   },
   nextFrom: {
     selection: "Далі в добірці",
+    selectionFrom: (title: string) => `Далі в добірці за «${title}»`,
     likes: "Далі з лайків",
     playlist: (title: string) => `Далі з «${title}»`,
     reposts: "Далі з репостів",

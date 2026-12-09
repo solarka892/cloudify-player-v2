@@ -284,7 +284,8 @@ function Balance({
         <div className="mt-3.5 flex flex-wrap gap-1.5">
           {presses.map((press) => {
             const more = press.kind === "more";
-            const Icon = more ? ThumbsUp : ThumbsDown;
+            const started = press.kind === "from";
+            const Icon = started ? Radio : more ? ThumbsUp : ThumbsDown;
             return (
               <span
                 key={`${press.kind}:${press.track.id}:${press.at}`}
@@ -292,15 +293,21 @@ function Balance({
               >
                 <Icon className="size-3.5 shrink-0 text-glow-1" aria-hidden="true" />
                 <span className="truncate">
-                  {more ? words.moreLike(press.track.title) : words.lessLike(press.track.title)}
+                  {started
+                    ? words.fromLike(press.track.title)
+                    : more
+                      ? words.moreLike(press.track.title)
+                      : words.lessLike(press.track.title)}
                 </span>
                 <button
                   type="button"
                   onClick={() => takeBack(press)}
                   aria-label={
-                    more
-                      ? words.takeBackMore(press.track.title)
-                      : words.takeBackLess(press.track.title)
+                    started
+                      ? words.takeBackFrom(press.track.title)
+                      : more
+                        ? words.takeBackMore(press.track.title)
+                        : words.takeBackLess(press.track.title)
                   }
                   className="grid size-[22px] shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
                 >
