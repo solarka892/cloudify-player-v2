@@ -95,11 +95,13 @@ export function PlayerBar() {
     : `${shuffled ? words.unshuffle : words.shuffle} (S)`;
   const repeatName = words.repeats[repeat];
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
+  // How far a finger has pulled the mini player's words sideways.
+  const [drag, setDrag] = useState(0);
 
   return (
-    // On a phone it is a mini player: the cover, the title and the artist, play and next, and
-    // a thin line of how far it has played. A press anywhere on the track opens «Сейчас
-    // играет», which holds the rest of the controls.
+    // On a phone it is a mini player: the cover, the title and the artist, the like and play, and a
+    // thin line of how far it has played. The track itself is a pad (`SwipePad`); a swipe up
+    // opens «Сейчас играет», which holds the rest of the controls.
     <footer
       data-player-bar
       className="relative z-30 grid h-[84px] shrink-0 grid-cols-[clamp(180px,24vw,320px)_minmax(0,1fr)_auto] items-center gap-[clamp(16px,2.2vw,30px)] border-line border-t bg-dock pr-7 pl-[18px] max-[1100px]:grid-cols-[180px_minmax(0,1fr)_auto] phone:h-[var(--phone-player)] phone:grid-cols-[minmax(0,1fr)_auto] phone:gap-2 phone:pr-2 phone:pl-3"
@@ -139,7 +141,11 @@ export function PlayerBar() {
           )}
         </button>
         {/* A new track's words come in softly, with its cover. */}
-        <div key={track?.id ?? "none"} className="text-in min-w-0">
+        <div
+          key={track?.id ?? "none"}
+          className={`text-in min-w-0 ${drag === 0 ? "transition-transform duration-200" : ""}`}
+          style={drag === 0 ? undefined : { transform: `translateX(${drag}px)` }}
+        >
           {track ? (
             // The title is the way to the track's own page.
             <button
@@ -177,21 +183,28 @@ export function PlayerBar() {
             )}
           </span>
         </div>
-        {/* On a phone the whole track is the way to «Сейчас играет» (the cover is that way for
-            the keyboard). */}
-        {track && (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={() => usePanels.getState().showFull(true)}
-            className="absolute inset-0 hidden phone:block"
-          />
-        )}
+        {/* On a phone the whole track is a pad: a tap or a swipe up opens «Сейчас играет», a
+            swipe sideways goes to the next or the last track (the cover is that way for the
+            keyboard). */}
+        {track && <SwipePad onMove={setDrag} />}
       </div>
 
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[22px] phone:flex">
         <div className="flex items-center gap-1.5 phone:gap-0">
+          {/* On a phone the mini player keeps only the like and play. */}
+          <button
+            type="button"
+            disabled={!track}
+            onClick={() => track && toggleLike(track, liked)}
+            aria-pressed={liked}
+            aria-label={liked ? words.unlike : words.like}
+            className={`${iconButton} hidden phone:grid phone:size-11 phone:text-fg`}
+          >
+            <Heart
+              className={`size-[22px] ${liked ? "fill-glow-1 text-glow-1" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
           <button
             type="button"
             onClick={toggleShuffle}
@@ -238,7 +251,7 @@ export function PlayerBar() {
             disabled={!track || !canNext}
             aria-label={words.next}
             title={`${words.next} (Shift+→)`}
-            className={`${iconButton} phone:size-11 phone:text-fg`}
+            className={`${iconButton} phone:hidden`}
           >
             <SkipForward className="size-5" aria-hidden="true" />
           </button>
@@ -317,6 +330,57 @@ export function PlayerBar() {
         <MoreMenu hasTrack={track !== null} />
       </div>
     </footer>
+  );
+}
+
+/** How far a finger must travel for a swipe, in pixels. */
+const SWIPE = 48;
+/** Up to this far it is still a tap. */
+const TAP = 10;
+
+/**
+ * The phone's mini player as one pad: a tap or a swipe up opens «Сейчас
+ * играет», a swipe left goes to the next track, right to the last one.
+ * While a finger moves sideways, `onMove` hears how far, so the words follow it.
+ */
+function SwipePad({ onMove }: { onMove: (dx: number) => void }) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const finish = (dx: number, dy: number) => {
+    onMove(0);
+    const player = usePlayer.getState();
+    const sideways = Math.abs(dx) > Math.abs(dy);
+    if (Math.abs(dx) < TAP && Math.abs(dy) < TAP) usePanels.getState().showFull(true);
+    else if (sideways && dx <= -SWIPE) {
+      if (hasNext(player)) player.next("skip");
+    } else if (sideways && dx >= SWIPE) player.previous();
+    else if (!sideways && dy <= -SWIPE) usePanels.getState().showFull(true);
+  };
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 hidden touch-none phone:block"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        start.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      }}
+      onPointerMove={(event) => {
+        const from = start.current;
+        if (!from || from.id !== event.pointerId) return;
+        const dx = event.clientX - from.x;
+        const dy = event.clientY - from.y;
+        onMove(Math.abs(dx) > Math.abs(dy) ? Math.max(-80, Math.min(80, dx)) : 0);
+      }}
+      onPointerUp={(event) => {
+        const from = start.current;
+        start.current = null;
+        if (!from || from.id !== event.pointerId) return;
+        finish(event.clientX - from.x, event.clientY - from.y);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        onMove(0);
+      }}
+    />
   );
 }
 
