@@ -1,5 +1,6 @@
 import {
   AudioLines,
+  Check,
   ChevronDown,
   Ellipsis,
   Heart,
@@ -20,7 +21,7 @@ import {
   ThumbsUp,
   Waves,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import { roomForTrafficLights } from "@/app/chrome";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
@@ -52,6 +53,7 @@ import { artworkUrl } from "@/ui/artworkUrl";
 import { useCloseOnBack } from "@/ui/backStack";
 import { dragRegion } from "@/ui/dragRegion";
 import { formatSeconds } from "@/ui/format";
+import { usePhone } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 import { Ribbon } from "@/ui/Ribbon";
 
@@ -111,11 +113,6 @@ function Full() {
   const wordsShown = lyricsHere && track !== null;
   const lyrics = useLyrics(side === "lyrics" || lyricsHere ? track : null);
   const [menu, setMenu] = useState(false);
-  // The selection's own two presses, which the phone's mini player has no room for.
-  const fromSelection = source?.kind === "selection";
-  const asked = useSelectionSession((s) =>
-    track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
-  );
   const close = () => usePanels.getState().showFull(false);
 
   // It takes the focus, so the window's keys keep working, and gives it back.
@@ -125,6 +122,7 @@ function Full() {
     return () => before?.focus({ preventScroll: true });
   }, []);
 
+  const pull = usePullDown(close);
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const cover = track?.artworkUrl ? artworkUrl(track.artworkUrl, 500) : null;
   const where = from(t, source);
@@ -136,6 +134,8 @@ function Full() {
       aria-modal="true"
       aria-label={t.fullscreen.title}
       tabIndex={-1}
+      {...pull.handlers}
+      style={pull.style}
       className="dark-room full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
     >
       {/* The light: the cover's glow, or the cover itself, blurred. */}
@@ -193,14 +193,21 @@ function Full() {
             <Ellipsis className="size-5" aria-hidden="true" />
           </button>
           <Presence show={menu}>
-            <FullMenu onClose={() => setMenu(false)} />
+            <FullMenu
+              onClose={() => setMenu(false)}
+              words={{ shown: wordsShown, toggle: () => setLyricsHere((on) => !on) }}
+            />
           </Presence>
         </div>
       </header>
 
       {/* On a phone everything stacks: the cover (or its words), the name with the heart beside
-          it, then the seek and the transport at the thumb. */}
-      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1 phone:flex phone:flex-col phone:items-stretch phone:gap-0 phone:px-6">
+          it, then the seek and the transport. With the cover, the whole stack keeps together in
+          the middle (a spacer above and below), not the cover alone with a gap under the name. */}
+      {!wordsShown && <div aria-hidden="true" className="hidden phone:block phone:flex-1" />}
+      <div
+        className={`relative z-10 grid min-h-0 flex-1 ${wordsShown ? "" : "phone:flex-none"} grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1 phone:flex phone:flex-col phone:items-stretch phone:gap-0 phone:px-6`}
+      >
         <div className="flex min-w-0 flex-col phone:min-h-0 phone:flex-1 phone:justify-center">
           <Artwork
             url={track?.artworkUrl ?? null}
@@ -210,7 +217,7 @@ function Full() {
           />
           {wordsShown && (
             // The lines' own inset sits them flush with the name under them.
-            <div className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
+            <div data-no-pull className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
               <LyricsBody view={lyrics} big />
             </div>
           )}
@@ -231,7 +238,13 @@ function Full() {
                   name={name}
                   className="min-w-0 truncate rounded text-left underline-offset-4 hover:text-fg hover:underline"
                 />
-                {where && <span className="ml-1 min-w-0 truncate text-tint/45"> · {where}</span>}
+                {/* On a phone where it plays from is in the menu (⋯): the line keeps the artist. */}
+                {where && (
+                  <span className="ml-1 min-w-0 truncate text-tint/45 phone:hidden">
+                    {" "}
+                    · {where}
+                  </span>
+                )}
               </p>
             )}
             {/* A phone keeps the heart by the name, where a thumb finds it. */}
@@ -357,55 +370,68 @@ function Full() {
             {track && <DownloadButton track={track} look="tile" />}
           </div>
         </div>
-        {/* What the phone's mini player has no room for: the words, the selection's two
-            presses, the queue. */}
-        <div className="mt-3 hidden items-center justify-between phone:flex">
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => setLyricsHere((on) => !on)}
-            aria-pressed={wordsShown}
-            aria-label={t.player.bar.lyrics}
-            className={`${bare} ${wordsShown ? "bg-tint/10 text-fg" : ""}`}
-          >
-            <MicVocal className="size-[22px]" aria-hidden="true" />
-          </button>
-          {fromSelection && track && (
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={notThis}
-                aria-label={t.player.bar.notThis}
-                className={bare}
-              >
-                <ThumbsDown className="size-[22px]" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={moreLikeThis}
-                aria-pressed={asked}
-                aria-label={t.player.bar.more}
-                className={`${bare} ${asked ? modeOn : ""}`}
-              >
-                <ThumbsUp className="size-[22px]" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              usePanels.getState().showFull(false);
-              usePanels.getState().showQueue(true);
-            }}
-            aria-label={t.player.bar.queue}
-            className={bare}
-          >
-            <ListMusic className="size-[22px]" aria-hidden="true" />
-          </button>
-        </div>
       </footer>
+      {!wordsShown && <div aria-hidden="true" className="hidden phone:block phone:flex-1" />}
     </section>
   );
+}
+
+/** How far a finger must pull «Сейчас играет» down to close it, in pixels. */
+const PULL_CLOSE = 110;
+
+/**
+ * On a phone, «Сейчас играет» follows a finger pulled down and closes past
+ * {@link PULL_CLOSE}; short of it, it springs back. Not from the waveform, a
+ * slider, a menu or the scrolling words: those keep their own way with a finger.
+ * Touch events, not pointer ones: the browser takes a pointer away as soon as it
+ * thinks of panning.
+ */
+function usePullDown(close: () => void) {
+  const phone = usePhone();
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [pulled, setPulled] = useState(0);
+  const handlers = phone
+    ? {
+        onTouchStart: (event: TouchEvent) => {
+          const target = event.target as Element;
+          const touch = event.touches[0];
+          start.current =
+            event.touches.length === 1 &&
+            touch &&
+            !target.closest('[role="slider"], [role="menu"], input, [data-no-pull]')
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
+        },
+        onTouchMove: (event: TouchEvent) => {
+          const from = start.current;
+          const touch = event.touches[0];
+          if (!from || !touch) return;
+          const dy = touch.clientY - from.y;
+          const dx = touch.clientX - from.x;
+          // Sideways first: not a pull.
+          if (pulled === 0 && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+            start.current = null;
+            return;
+          }
+          setPulled(Math.max(0, dy));
+        },
+        onTouchEnd: () => {
+          const far = pulled;
+          start.current = null;
+          setPulled(0);
+          if (far >= PULL_CLOSE) close();
+        },
+        onTouchCancel: () => {
+          start.current = null;
+          setPulled(0);
+        },
+      }
+    : {};
+  const style =
+    pulled > 0
+      ? { transform: `translateY(${pulled}px)`, borderRadius: Math.min(28, pulled / 4) }
+      : { transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)" };
+  return { handlers, style };
 }
 
 function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; playing: boolean }) {
@@ -441,7 +467,14 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
   }
 }
 
-function FullMenu({ onClose }: { onClose: () => void }) {
+function FullMenu({
+  onClose,
+  words: lyricsHere,
+}: {
+  onClose: () => void;
+  /** On a phone: whether the words stand in the cover's place, and the way to switch them. */
+  words: { shown: boolean; toggle: () => void };
+}) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const track = usePlayer(currentTrack);
@@ -450,6 +483,15 @@ function FullMenu({ onClose }: { onClose: () => void }) {
   const light = useFull((s) => s.light);
   const strength = useFull((s) => s.strength[s.light]);
   const { setSide, setLight, setStrength } = useFull.getState();
+  // A phone has no side beside the cover: the words take the cover's place instead.
+  const phone = usePhone();
+  // The selection's two presses: on a phone they live here, not under the transport.
+  const source = usePlayer((s) => s.source);
+  const fromSelection = source?.kind === "selection";
+  const where = from(t, source);
+  const asked = useSelectionSession((s) =>
+    track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
+  );
   useCloseOnBack(true, onClose);
 
   useEffect(() => {
@@ -487,12 +529,64 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       aria-label={words.more}
       className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
-      <Choice
-        label={words.show}
-        options={SIDES.map((id) => ({ id, name: words.sides[id], icon: SIDE_ICONS[id] }))}
-        value={side}
-        onChange={setSide}
-      />
+      {phone && where && (
+        <p className="truncate px-3 pt-2 pb-1.5 font-bold text-[12.5px] text-fg-faint first-letter:uppercase">
+          {where}
+        </p>
+      )}
+      {phone ? (
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={lyricsHere.shown}
+          disabled={!track}
+          onClick={() => {
+            lyricsHere.toggle();
+            onClose();
+          }}
+          className={`${item} ${lyricsHere.shown ? "text-glow-1 hover:text-glow-1" : ""}`}
+        >
+          <MicVocal className="size-[18px] shrink-0" aria-hidden="true" />
+          <span className="flex-1">{t.player.bar.lyrics}</span>
+          {lyricsHere.shown && <Check className="size-[18px] shrink-0" aria-hidden="true" />}
+        </button>
+      ) : null}
+      {phone && fromSelection && track ? (
+        <>
+          <MenuItem
+            className={item}
+            icon={ThumbsDown}
+            onClick={() => {
+              onClose();
+              notThis();
+            }}
+          >
+            {t.player.bar.notThis}
+          </MenuItem>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={asked}
+            onClick={() => {
+              onClose();
+              moreLikeThis();
+            }}
+            className={`${item} ${asked ? "text-glow-1 hover:text-glow-1" : ""}`}
+          >
+            <ThumbsUp className="size-[18px] shrink-0" aria-hidden="true" />
+            <span className="flex-1">{t.player.bar.more}</span>
+            {asked && <Check className="size-[18px] shrink-0" aria-hidden="true" />}
+          </button>
+        </>
+      ) : null}
+      {!phone && (
+        <Choice
+          label={words.show}
+          options={SIDES.map((id) => ({ id, name: words.sides[id], icon: SIDE_ICONS[id] }))}
+          value={side}
+          onChange={setSide}
+        />
+      )}
       <div className="my-1 h-px bg-line" />
       <Choice
         label={words.light}

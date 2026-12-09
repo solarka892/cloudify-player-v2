@@ -22,9 +22,6 @@ import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import androidx.media.AudioAttributesCompat
-import androidx.media.AudioFocusRequestCompat
-import androidx.media.AudioManagerCompat
 import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import java.net.URL
@@ -44,39 +41,9 @@ class PlaybackService : Service() {
     private var cover: Bitmap? = null
     private var foreground = false
 
-    private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private var focus: AudioFocusRequestCompat? = null
-
-    /** Paused by a call or another app for a while: play on when it gives the sound back. */
-    private var resumeOnGain = false
-
-    /**
-     * Sound comes back to us, or goes away. A call or a voice message takes it
-     * for a while; another player takes it for good. A short beep (a
-     * navigator) is left to the system, which turns us down on its own.
-     */
-    private val focusChange =
-        AudioManager.OnAudioFocusChangeListener { change ->
-            when (change) {
-                AudioManager.AUDIOFOCUS_LOSS -> {
-                    resumeOnGain = false
-                    abandonFocus()
-                    MobilePlugin.emit("pause")
-                }
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    if (state?.playing == true) {
-                        resumeOnGain = true
-                        MobilePlugin.emit("pause")
-                    }
-                }
-                AudioManager.AUDIOFOCUS_GAIN -> {
-                    if (resumeOnGain) {
-                        resumeOnGain = false
-                        MobilePlugin.emit("play")
-                    }
-                }
-            }
-        }
+    // Sound focus (a call, another player) is the window's own: its media
+    // element asks for it and pauses itself. A second request from here would
+    // take the sound away from the window, and the window's from here, by turns.
 
     /** Headphones pulled out or Bluetooth gone: pause before the speaker starts playing aloud. */
     private val noisy =
@@ -235,26 +202,9 @@ class PlaybackService : Service() {
         }
     }
 
-    /** While music plays, hold the sound and listen for unplugged headphones; on pause, let both go. */
+    /** While music plays, listen for unplugged headphones; on pause, stop listening. */
     private fun followPlaying(playing: Boolean) {
         if (playing) {
-            resumeOnGain = false
-            if (focus == null) {
-                val request =
-                    AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
-                        .setAudioAttributes(
-                            AudioAttributesCompat.Builder()
-                                .setUsage(AudioAttributesCompat.USAGE_MEDIA)
-                                .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
-                                .build(),
-                        )
-                        .setOnAudioFocusChangeListener(focusChange)
-                        .setWillPauseWhenDucked(false)
-                        .build()
-                if (AudioManagerCompat.requestAudioFocus(audio, request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                    focus = request
-                }
-            }
             if (!listeningForNoisy) {
                 ContextCompat.registerReceiver(
                     this,
@@ -265,15 +215,8 @@ class PlaybackService : Service() {
                 listeningForNoisy = true
             }
         } else {
-            // Paused by a call: keep the focus, so the sound comes back to us after it.
-            if (!resumeOnGain) abandonFocus()
             stopNoisy()
         }
-    }
-
-    private fun abandonFocus() {
-        focus?.let { AudioManagerCompat.abandonAudioFocusRequest(audio, it) }
-        focus = null
     }
 
     private fun stopNoisy() {
@@ -284,7 +227,6 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
-        abandonFocus()
         stopNoisy()
         instance = null
         session.isActive = false

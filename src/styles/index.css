@@ -81,6 +81,8 @@
   --color-haze: rgb(0 0 0 / 0.38);
   /* Text and marks on the glow colours: always dark, the glow is bright in both themes. */
   --color-on-glow: #0b0b0d;
+  /* Something went wrong: the one colour that is not the cover's, so it is seen. */
+  --color-warn: #ffb547;
 
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
@@ -139,6 +141,7 @@
     --color-rim: rgb(0 0 0 / 0.12);
     --color-shadow: rgb(0 0 0 / 0.22);
     --color-haze: rgb(255 255 255 / 0.55);
+    --color-warn: #b45f00;
   }
   :root[data-theme="light"] .dark-room {
     color-scheme: dark;

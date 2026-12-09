@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -58,6 +59,13 @@ class WriteRelay(private val activity: Activity) {
         val job = waiting.removeFirstOrNull() ?: return
         busy = true
         carry(job, checked = false) { answer ->
+            // What came back, never what went out: no token, no body.
+            Log.i(
+                TAG,
+                "${job.method} ${job.url.substringBefore('?').removePrefix(API)} -> " +
+                    (answer.optString("notSent").ifEmpty { null }?.let { "not sent: $it" }
+                        ?: "${answer.optInt("status")} datadome=${answer.optBoolean("datadome")}"),
+            )
             job.done(answer)
             busy = false
             closeWhenIdle()
@@ -176,6 +184,7 @@ class WriteRelay(private val activity: Activity) {
     }
 
     companion object {
+        private const val TAG = "CloudifyRelay"
         private const val PAGE = "https://soundcloud.com/"
         private const val API = "https://api-v2.soundcloud.com/"
         private const val LOAD_TIMEOUT_MS = 25_000L

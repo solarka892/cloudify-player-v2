@@ -8,6 +8,7 @@ import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
 import { systemStill } from "@/ui/motion";
+import { usePhone } from "@/ui/phone";
 import { StepSlider } from "@/ui/StepSlider";
 import { Switch } from "@/ui/Switch";
 
@@ -26,6 +27,8 @@ export function LookSettings() {
   const motion = usePrefs((s) => s.motion);
   const full = useFull();
   const realNames = useNames((s) => s.on);
+  // A phone-narrow «Сейчас играет» has no side next to the cover: nothing to choose.
+  const phone = usePhone();
   const prefs = usePrefs.getState();
   const strength = full.strength[full.light];
 
@@ -116,17 +119,19 @@ export function LookSettings() {
             />
           </div>
         </SettingRow>
-        <SettingRow name={words.fullSide} hint={words.fullSideHint}>
-          <Choice
-            label={words.fullSide}
-            value={full.side}
-            options={(["lyrics", "visualizer"] as const).map((id) => ({
-              id,
-              name: words.fullSides[id],
-            }))}
-            onChange={(id) => useFull.getState().setSide(id)}
-          />
-        </SettingRow>
+        {!phone && (
+          <SettingRow name={words.fullSide} hint={words.fullSideHint}>
+            <Choice
+              label={words.fullSide}
+              value={full.side}
+              options={(["lyrics", "visualizer"] as const).map((id) => ({
+                id,
+                name: words.fullSides[id],
+              }))}
+              onChange={(id) => useFull.getState().setSide(id)}
+            />
+          </SettingRow>
+        )}
       </SettingsGroup>
 
       <SettingsGroup title={words.motionAndNames}>

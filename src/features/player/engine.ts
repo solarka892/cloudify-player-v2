@@ -84,6 +84,8 @@ interface Deck {
   ending: boolean;
   /** Stops it right at the trim's end, between two `timeupdate`s. */
   endTimer: ReturnType<typeof setTimeout> | null;
+  /** The engine paused it itself: the `pause` that follows is not the system's. */
+  hushed: boolean;
 }
 
 /**
@@ -138,8 +140,15 @@ export function startAudioEngine(): () => void {
       cut: null,
       ending: false,
       endTimer: null,
+      hushed: false,
     };
   }
+
+  /** Pauses a deck, marking the pause as the engine's own. */
+  const hush = (deck: Deck) => {
+    if (!deck.audio.paused) deck.hushed = true;
+    deck.audio.pause();
+  };
 
   /** Where a deck is, in played seconds. */
   const playedAt = (deck: Deck) => fromFile(deck.audio.currentTime, deck.cut);
@@ -197,7 +206,7 @@ export function startAudioEngine(): () => void {
   /** The trim's end: as if the file ended there. */
   const endNow = (deck: Deck) => {
     deck.ending = true;
-    deck.audio.pause();
+    hush(deck);
     // A deck on its way out of a crossfade simply stops.
     if (deck !== cur() || !deck.key) return;
     if (!cross(0)) state().next("ended");
@@ -280,7 +289,7 @@ export function startAudioEngine(): () => void {
     if (deck.endTimer !== null) clearTimeout(deck.endTimer);
     deck.endTimer = null;
     destroyHls(deck);
-    deck.audio.pause();
+    hush(deck);
     deck.audio.removeAttribute("src");
     deck.audio.load();
     if (deck.nodes) {
@@ -650,7 +659,7 @@ export function startAudioEngine(): () => void {
     } else if (s.playing !== prev.playing) {
       if (!s.playing) {
         stopFade();
-        cur().audio.pause();
+        hush(cur());
       } else if (cur().key === key) void playNow();
       else void load(track, key, s.position);
     }
@@ -765,7 +774,26 @@ export function startAudioEngine(): () => void {
         },
       ],
       ["seeked", () => shapeDeck(deck)],
-      ["pause", () => shapeDeck(deck)],
+      [
+        "pause",
+        () => {
+          shapeDeck(deck);
+          if (deck.hushed) {
+            deck.hushed = false;
+            return;
+          }
+          // Paused by the system (a call, another player took the sound): the store hears it.
+          if (deck === cur() && deck.key && !deck.ending && !audio.ended && state().playing)
+            state().setPlaying(false);
+        },
+      ],
+      [
+        "play",
+        () => {
+          // Played on by the system (the call is over): the store hears it too.
+          if (deck === cur() && deck.key && !state().playing) state().setPlaying(true);
+        },
+      ],
       ["ratechange", () => shapeDeck(deck)],
       ["waiting", () => report(deck, { buffering: true })],
       [
