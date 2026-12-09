@@ -129,6 +129,8 @@ export const selection: Words["selection"] = {
             : `Ähnlich wie „${title}“ – du hast ihn ${when} bis zum Ende gehört`;
         case "more":
           return `Ähnlich wie „${title}“ – du wolltest mehr davon`;
+        case "from":
+          return `Ähnlich wie „${title}“ – dein Mix hat damit begonnen`;
         case "played":
           return related
             ? `Ähnlich wie „${title}“ – der Letzte, den du gespielt hast`
@@ -140,6 +142,7 @@ export const selection: Words["selection"] = {
       }
     },
     more: (title: string) => `Du wolltest mehr wie „${title}“`,
+    from: (title: string) => `Nah an „${title}“, mit dem dein Mix begann`,
     likedNow: (title: string) => `Du hast gerade „${title}“ geliked – derselbe Künstler`,
     winter: (times: number) =>
       times > 1
@@ -224,6 +227,8 @@ export const selection: Words["selection"] = {
     moreLike: (title: string) => `Mehr wie „${title}“`,
     lessLike: (title: string) => `Weniger wie „${title}“`,
     takeBackMore: (title: string) => `Entfernen: mehr wie „${title}“`,
+    fromLike: (title: string) => `Mix aus „${title}“`,
+    takeBackFrom: (title: string) => `Entfernen: Mix aus „${title}“`,
     takeBackLess: (title: string) => `Entfernen: weniger wie „${title}“`,
     sources: "Zusammengestellt aus",
     howOften: (source: string) => `Wie oft: ${source}`,

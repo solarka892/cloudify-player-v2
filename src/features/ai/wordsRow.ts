@@ -1,9 +1,9 @@
 import { Sparkles } from "lucide-react";
+import { plannedParts, tellSelection } from "@/features/ai/steer";
 import { aiReady, useAi } from "@/features/ai/store";
-import { applyIntent, intentParts, interpret, ruleIntent } from "@/features/ai/words";
+import { ruleIntent } from "@/features/ai/words";
 import type { Row } from "@/features/command/find";
-import { usePlayer } from "@/features/player/store";
-import { tr, type Words } from "@/i18n";
+import type { Words } from "@/i18n";
 
 // «Подборка: …» in the command line: «подборка: что-то грустное под дождь»
 // (or just «что-то грустное под дождь») offers to set the selection by those
@@ -13,7 +13,7 @@ import { tr, type Words } from "@/i18n";
 const NAMED = /^(?:подборк[аиуе]|подбери|mix|selection)\s*[:\-–—]?\s+(.+)$/iu;
 /** «что-то грустное…», «хочу…», «something calm…» — the whole line is the wish. */
 const WISH =
-  /^(?:что-(?:то|нибудь)|хочу|включи что|музык[уа] для|something|music for|play something)\s/iu;
+  /^(?:(?:давай\s+)?что-(?:то|нибудь)|хочу|включи что|музык[уа] для|давай|без этого|поменьше|побольше|больше такого|не то\b|сбрось|похож\p{L}* на|в духе|something|music for|play something|let'?s|more like|not this|reset the mix|similar to)(?:\s|$)/iu;
 
 /** The wish in what was typed, or `null` when the line is not asking for a selection. */
 export function wishIn(typed: string): string | null {
@@ -36,19 +36,10 @@ export function wordsRows(typed: string, t: Words): Row[] {
       id: "words",
       kind: "command",
       title: words.row(wish),
-      line: rules.understood ? intentParts(rules, t).join(" · ") || words.asUsual : words.rowAsk,
+      line: rules.understood ? plannedParts(rules, t).join(" · ") || words.asUsual : words.rowAsk,
       icon: Sparkles,
       run: () => {
-        void interpret(wish).then((reading) => {
-          const now = tr().ai.words;
-          if (!reading.intent.understood) {
-            usePlayer.getState().say(now.notUnderstood);
-            return;
-          }
-          const playing = applyIntent(reading.intent);
-          const parts = intentParts(reading.intent, tr()).join(" · ") || now.asUsual;
-          usePlayer.getState().say(playing ? now.understood(parts) : now.gathering);
-        });
+        void tellSelection(wish);
       },
     },
   ];

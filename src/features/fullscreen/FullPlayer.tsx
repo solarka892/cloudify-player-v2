@@ -18,8 +18,10 @@ import {
   SquareUserRound,
   ThumbsDown,
   ThumbsUp,
+  Waves,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { isLocal } from "@/api/localFiles";
 import { roomForTrafficLights } from "@/app/chrome";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/settings";
@@ -36,7 +38,12 @@ import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
 import { WaveformSeek } from "@/features/player/WaveformSeek";
-import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection/session";
+import {
+  moreLikeThis,
+  notThis,
+  playMixFrom,
+  useSelectionSession,
+} from "@/features/selection/session";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
 import { useT } from "@/i18n";
@@ -523,6 +530,18 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       {track && (
         <MenuItem className={item} icon={Sparkles} onClick={leave(() => open.track(track))}>
           {words.openTrack}
+        </MenuItem>
+      )}
+      {track && !isLocal(track) && (
+        <MenuItem
+          className={item}
+          icon={Waves}
+          onClick={() => {
+            onClose();
+            playMixFrom(track);
+          }}
+        >
+          {t.library.menu.fromTrack}
         </MenuItem>
       )}
       {track?.user && (

@@ -14,11 +14,11 @@ import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
 import { useStuckRow } from "@/app/scrollRoot";
-import { CommandWell } from "@/features/command/CommandWell";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
 import { StatusButton } from "@/features/problems/StatusButton";
+import { SearchField } from "@/features/search/SearchField";
 import { useSignOut } from "@/features/session/useSession";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
@@ -265,7 +265,7 @@ export function TopBar({
           </button>
         ))}
       </nav>
-      <CommandWell />
+      <SearchField />
       <StatusButton />
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">

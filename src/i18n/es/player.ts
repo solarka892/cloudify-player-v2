@@ -90,6 +90,7 @@ export const player: Words["player"] = {
   },
   from: {
     selection: "de la mezcla",
+    selectionFrom: (title: string) => `mezcla desde «${title}»`,
     likes: "de tus me gusta",
     playlist: (title: string) => `de «${title}»`,
     reposts: "de tus republicaciones",
@@ -105,6 +106,7 @@ export const player: Words["player"] = {
   },
   fromTitle: {
     selection: "Mezcla",
+    selectionFrom: (title: string) => `Mezcla desde «${title}»`,
     likes: "De tus me gusta",
     playlist: (title: string) => `De «${title}»`,
     reposts: "De tus republicaciones",
@@ -121,6 +123,7 @@ export const player: Words["player"] = {
   },
   nextFrom: {
     selection: "Siguiente en la mezcla",
+    selectionFrom: (title: string) => `Siguiente en la mezcla desde «${title}»`,
     likes: "Siguiente de tus me gusta",
     playlist: (title: string) => `Siguiente de «${title}»`,
     reposts: "Siguiente de tus republicaciones",
@@ -239,7 +242,7 @@ export const player: Words["player"] = {
       pick: "En la cola: reproducir la pista",
       drop: "En la cola: quitar la pista",
       move: "En la cola: mover la pista",
-      command: "Línea de comandos y búsqueda",
+      command: "Buscar",
       find: "Buscar en tu biblioteca",
       edges: "Al principio o al final de una lista larga",
       history: "Atrás y adelante entre páginas",

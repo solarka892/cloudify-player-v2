@@ -133,6 +133,8 @@ export const selection: Words["selection"] = {
             : `Схожий на «${title}» — ти дослухав його ${when}`;
         case "more":
           return `Схожий на «${title}» — ти просив більше такого`;
+        case "from":
+          return `Схожий на «${title}» — з нього почалася добірка`;
         case "played":
           return related
             ? `Схожий на «${title}» — його ти вмикав останнім`
@@ -144,6 +146,7 @@ export const selection: Words["selection"] = {
       }
     },
     more: (title: string) => `Ти просив більше такого, як «${title}»`,
+    from: (title: string) => `Близько до «${title}» — з нього почалася добірка`,
     likedNow: (title: string) => `Ти щойно лайкнув «${title}» — його артист`,
     winter: (times: number) =>
       times > 1 ? `Минулої зими ти слухав його ${ukTimes(times)}` : "Минулої зими ти його слухав",
@@ -224,6 +227,8 @@ export const selection: Words["selection"] = {
     moreLike: (title: string) => `Більше такого, як «${title}»`,
     lessLike: (title: string) => `Менше такого, як «${title}»`,
     takeBackMore: (title: string) => `Прибрати: більше такого, як «${title}»`,
+    fromLike: (title: string) => `Добірка за «${title}»`,
+    takeBackFrom: (title: string) => `Прибрати: добірка за «${title}»`,
     takeBackLess: (title: string) => `Прибрати: менше такого, як «${title}»`,
     sources: "З чого",
     howOften: (source: string) => `Як часто: ${source}`,

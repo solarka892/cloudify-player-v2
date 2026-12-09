@@ -104,8 +104,8 @@ export const DEFAULT_SETTINGS: SelectionSettings = {
 /** What a radio or a related list grew from, and why that track. */
 export interface Seed {
   track: Track;
-  /** Heard to the end lately; played last; the latest like; «больше такого». */
-  reason: "finished" | "played" | "liked" | "more";
+  /** Heard to the end lately; played last; the latest like; «больше такого»; started from it. */
+  reason: "finished" | "played" | "liked" | "more" | "from";
   /** When that happened, if known. */
   at: number | null;
 }
@@ -119,9 +119,13 @@ export interface Pool {
   heard?: ReadonlyMap<number, number> | undefined;
 }
 
-/** A press in the player while the selection plays, or an early skip. Lasts the session. */
+/**
+ * A press in the player while the selection plays, or an early skip. Lasts the
+ * session. «from» is the track a selection was started from («подборка по
+ * треку»): it leans like «больше такого», a little harder, and fades the same way.
+ */
 export interface Steer {
-  kind: "more" | "less" | "skip";
+  kind: "more" | "less" | "skip" | "from";
   track: Track;
   /** The track the steered one's radio or related list grew from, if it came from one. */
   from: number | null;
@@ -145,6 +149,8 @@ export interface SessionPlay {
 export type Fact =
   /** Close to a track «больше такого» was pressed on. */
   | { kind: "more"; track: Track }
+  /** Close to the track the selection was started from. */
+  | { kind: "from"; track: Track }
   /** By the artist of a track liked a moment ago, in this session. */
   | { kind: "likedNow"; track: Track }
   | { kind: "liked" }
@@ -184,6 +190,18 @@ export interface SelectionInput {
   steers?: readonly Steer[] | undefined;
   /** «Не то» and early skips: never offered again. */
   skipped: ReadonlySet<number>;
+  /**
+   * Artists and genres left out for today («без этого артиста на сегодня»):
+   * an artist by account, and by name (see {@link nameKey}) for re-uploads
+   * that name them in the title.
+   */
+  hidden?:
+    | {
+        artists: ReadonlySet<number>;
+        names?: ReadonlySet<string> | undefined;
+        genres: ReadonlySet<string>;
+      }
+    | undefined;
   /** Already in the queue: not offered twice. */
   exclude?: ReadonlySet<number> | undefined;
   mood: MoodId;
@@ -249,8 +267,16 @@ const SPREAD = 3;
 /** …and play one artist at most twice in any twelve tracks. */
 const ARTIST_WINDOW = 12;
 const ARTIST_MOST = 2;
-/** This session's presses and plays count half after this long. */
+/** This session's presses and plays count half after this long… */
 const SESSION_HALF_MS = 30 * 60_000;
+/** …but a skip is «не сейчас» more often than «не нравится»: it fades three times as fast. */
+const SKIP_HALF_MS = 10 * 60_000;
+/**
+ * However many presses and plays agree, the session moves a track at most this
+ * far (a track's own place spans 0…1). One press tilts what comes next; it
+ * takes several saying the same to turn it. «Не то» is apart: it is meant.
+ */
+const SESSION_MOST = 0.45;
 /** Ones faded below this say nothing any more. */
 const SESSION_QUIET = 0.05;
 /** A session's genre leans at most this much either way. */
@@ -297,11 +323,12 @@ interface Pull {
 }
 
 const PULL: Readonly<Record<Steer["kind"] | SessionPlay["how"], Pull>> = {
-  more: { artist: 0.8, child: 0.6, sibling: 0.2, genre: 0.3, sound: 1 },
-  liked: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.25, sound: 1 },
-  finished: { artist: 0.25, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
-  mid: { artist: -0.15, child: 0, sibling: -0.05, genre: -0.04, sound: -0.3 },
-  skip: { artist: -0.5, child: 0, sibling: -0.15, genre: -0.12, sound: -0.6 },
+  more: { artist: 0.5, child: 0.4, sibling: 0.15, genre: 0.12, sound: 0.6 },
+  from: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.15, sound: 0.7 },
+  liked: { artist: 0.4, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
+  finished: { artist: 0.15, child: 0.2, sibling: 0.05, genre: 0.04, sound: 0.3 },
+  mid: { artist: -0.1, child: 0, sibling: -0.03, genre: -0.02, sound: -0.15 },
+  skip: { artist: -0.2, child: 0, sibling: -0.06, genre: -0.04, sound: -0.25 },
   less: { artist: -1.5, child: 0, sibling: -0.3, genre: -0.25, sound: -1 },
 };
 
@@ -319,19 +346,22 @@ interface Signal {
 
 const genreOf = (track: Track) => (track.genre ?? "").trim().toLowerCase();
 
-/** How much of a session press or play is left `now`: half after half an hour. */
-export function sessionFade(at: number, now: number): number {
-  return 0.5 ** (Math.max(0, now - at) / SESSION_HALF_MS);
+/** How much of a session press or play is left `now`: half after half an hour (a skip: ten minutes). */
+export function sessionFade(at: number, now: number, half = SESSION_HALF_MS): number {
+  return 0.5 ** (Math.max(0, now - at) / half);
 }
 
 function signalsOf(
   steers: readonly Steer[],
   session: readonly SessionPlay[],
   now: number,
+  likedIds: ReadonlySet<number>,
 ): Signal[] {
   const out: Signal[] = [];
   const add = (track: Track, kind: Signal["kind"], from: number | null, at: number) => {
-    const weight = sessionFade(at, now);
+    // Skipping a track you like is «не сейчас»: it moves that track, not its artist or genre.
+    if (kind === "skip" && likedIds.has(track.id)) return;
+    const weight = sessionFade(at, now, kind === "skip" ? SKIP_HALF_MS : SESSION_HALF_MS);
     if (weight < SESSION_QUIET) return;
     out.push({
       id: track.id,
@@ -410,13 +440,23 @@ export function select(input: SelectionInput): Selection {
   };
 
   const sentAway = new Set(steers.filter((s) => s.kind === "less").map((s) => s.track.id));
+  const hidden = input.hidden;
+  const leftOut = (track: Track) => {
+    if (!hidden) return false;
+    const artist = artistOf(track);
+    if (artist !== null && hidden.artists.has(artist)) return true;
+    if (hidden.genres.has(genreOf(track))) return true;
+    const names = hidden.names;
+    return names !== undefined && names.size > 0 && artistNames(track).some((n) => names.has(n));
+  };
   // A Go+ preview is half a minute of a song: fine when picked by hand, not in an endless mix.
   const usable = (track: Track) =>
     canPlayHere(track) &&
     !track.access.preview &&
     !input.skipped.has(track.id) &&
     !sentAway.has(track.id) &&
-    !refused(evidence(track.id)) &&
+    !leftOut(track) &&
+    !refused(evidence(track.id), likedIds.has(track.id)) &&
     !exclude.has(track.id);
 
   const likedIds = new Set(input.likes.map((track) => track.id));
@@ -534,7 +574,7 @@ export function select(input: SelectionInput): Selection {
   const asked = (track: Track): number =>
     moment ? soundMoodLean(track, sounds.get(track.id), moment) : 0;
   // This session: presses and plays, each fading by itself.
-  const signals = signalsOf(steers, session, now);
+  const signals = signalsOf(steers, session, now, likedIds);
   const sessionSound = soundTasteOf(
     signals.flatMap((signal) => {
       const sound = sounds.get(signal.id);
@@ -545,6 +585,7 @@ export function select(input: SelectionInput): Selection {
   const steered = (track: Track, seed: Seed | null): number => {
     if (signals.length === 0) return 0;
     let score = 0;
+    let meant = 0;
     let genreLean = 0;
     const artist = artistOf(track);
     const genre = genreOf(track);
@@ -554,14 +595,17 @@ export function select(input: SelectionInput): Selection {
       const child = seed !== null && seed.track.id === signal.id;
       const sibling = seed !== null && signal.from !== null && seed.track.id === signal.from;
       const pull = signal.pull;
-      score +=
+      const lean =
         signal.weight *
         ((same ? pull.artist : 0) + (child ? pull.child : sibling ? pull.sibling : 0));
+      if (signal.kind === "less") meant += lean;
+      else score += lean;
       if (genre !== "" && genre === signal.genre) genreLean += signal.weight * pull.genre;
     }
     score += Math.max(-SESSION_GENRE_MOST, Math.min(SESSION_GENRE_MOST, genreLean));
     score += SESSION_SOUND_SHARE * soundLean(sounds.get(track.id), sessionSound);
-    return score;
+    // Agreeing signals add up, but softly: the session tilts the queue, it never takes it over.
+    return SESSION_MOST * Math.tanh(score / SESSION_MOST) + meant;
   };
   // Newer likes are nearer to your taste now than ones from years ago.
   const likeAge = new Map<number, number>();
@@ -814,14 +858,15 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
     const facts: Fact[] = [];
     const artist = artistOf(track);
     // Brought by a «больше такого» — on another track: the one pressed on is not «like itself».
+    // The track a selection was started from says it the same way.
     const asked = steers.find(
       (steer) =>
-        steer.kind === "more" &&
+        (steer.kind === "more" || steer.kind === "from") &&
         steer.track.id !== track.id &&
         ((artist !== null && artist === artistOf(steer.track)) ||
           (seed !== null && seed.track.id === steer.track.id)),
     );
-    if (asked) facts.push({ kind: "more", track: asked.track });
+    if (asked) facts.push({ kind: asked.kind === "from" ? "from" : "more", track: asked.track });
     else {
       // Liked a moment ago, by the same artist: that is why it comes now.
       const liked = (context.session ?? []).find(
@@ -951,3 +996,20 @@ export function tracksOf(selection: Selection): Track[] {
 
 /** The evidence about a track, for the «почему» line of a track picked elsewhere. */
 export type { Evidence };
+
+/** An artist's name folded for comparing: case, spaces and signs do not count. */
+export function nameKey(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * Every artist a track names: the uploader, and the ones a «name - title»
+ * title puts before the dash («uglyhot, Boulevard Depo - …»), folded by {@link nameKey}.
+ */
+export function artistNames(track: Track): string[] {
+  const names = [track.user?.username ?? ""];
+  const dash = track.title.split(/\s+[-–—]\s+/);
+  if (dash.length >= 2)
+    names.push(...(dash[0] ?? "").split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/iu));
+  return names.map(nameKey).filter(Boolean);
+}

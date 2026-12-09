@@ -21,6 +21,7 @@ mod links;
 mod model;
 mod paging;
 mod raw;
+mod relay;
 
 pub use auth::Token;
 pub use client::{Client, ClientBuilder};
@@ -35,3 +36,4 @@ pub use model::{
     StreamProtocol, Suggestion, Track, TrackAccess, TrackOrPlaylist, User, Waveform, artwork_url,
 };
 pub use paging::{Cursor, MAX_LIMIT, OffsetRequest, Page, PageRequest, SearchPage};
+pub use relay::{RelayFailed, RelayFuture, RelayReply, RelayRequest, WriteRelay};

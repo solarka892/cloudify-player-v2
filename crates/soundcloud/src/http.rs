@@ -13,6 +13,7 @@ use crate::client::Client;
 use crate::error::{self, Error, Result};
 use crate::links;
 use crate::paging;
+use crate::relay::{RelayFailed, RelayReply, RelayRequest};
 
 /// What a request is, which decides its headers and how a refusal is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,11 +132,30 @@ impl Client {
 
         let mut request = self
             .http()
-            .request(method.clone(), target)
+            .request(method.clone(), target.clone())
             .header(ACCEPT, "application/json");
         // The rule that matters most: the token goes to the API host and
         // nowhere else, whatever URL a payload or a cursor brought in.
         let token = token.filter(|_| links::same_origin(url, &inner.api_base));
+        if kind == Kind::Write
+            && let (Some(relay), Some(token)) = (self.write_relay(), token)
+        {
+            let relayed = relay
+                .send(RelayRequest {
+                    method: method.as_str().to_owned(),
+                    url: target.clone(),
+                    authorization: format!("OAuth {}", token.expose()),
+                    body: body.unwrap_or("{}").to_owned(),
+                })
+                .await;
+            match relayed {
+                Ok(reply) => return Ok(relayed_reply(reply)),
+                // Sent the ordinary way instead: a refusal there is no worse.
+                Err(RelayFailed(why)) => {
+                    tracing::warn!(path = url.path(), %why, "the relay could not send a write");
+                }
+            }
+        }
         if let Some(token) = token {
             request = request.header(AUTHORIZATION, token.header());
         }
@@ -159,6 +179,24 @@ impl Client {
             body: body.into(),
             token_sent: token.is_some(),
         })
+    }
+}
+
+/// A reply that came through the relay, in the shape the client reads: the
+/// relay cannot see every header, so DataDome's answer is marked with its own.
+fn relayed_reply(reply: RelayReply) -> Reply {
+    let mut headers = HeaderMap::new();
+    if reply.datadome {
+        headers.insert(
+            "x-datadome",
+            reqwest::header::HeaderValue::from_static("relay"),
+        );
+    }
+    Reply {
+        status: StatusCode::from_u16(reply.status).unwrap_or(StatusCode::BAD_GATEWAY),
+        headers,
+        body: reply.body,
+        token_sent: true,
     }
 }
 

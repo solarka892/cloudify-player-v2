@@ -1,4 +1,14 @@
-import { FileDown, Heart, Link, LoaderCircle, Pause, Play, Radio, Repeat2 } from "lucide-react";
+import {
+  FileDown,
+  Heart,
+  Link,
+  LoaderCircle,
+  Pause,
+  Play,
+  Radio,
+  Repeat2,
+  Waves,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Comment, Me, Track } from "@/api/types";
@@ -26,6 +36,7 @@ import { currentTrack, type QueueSource, usePlayer } from "@/features/player/sto
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
 import { canPlay } from "@/features/selection/engine";
+import { playMixFrom } from "@/features/selection/session";
 import { useRepost } from "@/features/social/reposts";
 import { Comments } from "@/features/track/Comments";
 import { useShownComments } from "@/features/track/commentEdits";
@@ -297,6 +308,15 @@ export function TrackView({
             className={`size-5 ${repost.reposted ? "text-glow-1" : ""}`}
             aria-hidden="true"
           />
+        </button>
+        <button
+          type="button"
+          onClick={() => playMixFrom(track)}
+          aria-label={t.library.menu.fromTrack}
+          title={t.library.menu.fromTrack}
+          className={roundButton}
+        >
+          <Waves className="size-5" aria-hidden="true" />
         </button>
         <button
           type="button"
