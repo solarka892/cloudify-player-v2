@@ -1,4 +1,5 @@
-import { isAndroidApp, type MediaState, mediaStop, mediaUpdate, onMediaAction } from "@/api/media";
+import { isAndroidApp } from "@/api/app";
+import { type MediaState, mediaStop, mediaUpdate, onMediaAction } from "@/api/media";
 import { shownName } from "@/features/names/store";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { tr } from "@/i18n";

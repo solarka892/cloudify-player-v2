@@ -101,3 +101,32 @@ pub fn on_media_action(
     });
     run::<Value>("setEventHandler", Handler { handler: channel }).map(drop)
 }
+
+/// One write for the hidden soundcloud.com page; mirrors `RelayArgs` in Kotlin.
+#[derive(Serialize)]
+pub struct RelayWrite<'a> {
+    pub method: &'a str,
+    pub url: &'a str,
+    /// The `Authorization` value. Never log it.
+    pub authorization: &'a str,
+    pub body: &'a str,
+}
+
+/// What the page answered.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RelayAnswer {
+    pub status: Option<u16>,
+    #[serde(default)]
+    pub datadome: bool,
+    #[serde(default)]
+    pub body: String,
+    /// Why it could not be sent at all.
+    pub not_sent: Option<String>,
+}
+
+/// Sends a write from the hidden soundcloud.com page and waits for SoundCloud's
+/// answer (or for DataDome's check to be passed). Call it off the async runtime.
+pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
+    run::<RelayAnswer>("relaySend", write)
+}

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { isAndroidApp } from "@/api/app";
 import { isPhone } from "@/ui/phone";
 
 /**
@@ -42,7 +43,8 @@ export const usePanels = create<Panels>()((set) => ({
       return queue ? { queue, desk: false, sound: false, lyrics: false } : { queue };
     }),
   // A phone has no keyboard to learn: the key help never opens there.
-  showKeys: (open) => set((s) => ({ keys: isPhone() ? false : (open ?? !s.keys) })),
+  showKeys: (open) =>
+    set((s) => ({ keys: isPhone() || isAndroidApp() ? false : (open ?? !s.keys) })),
   showDesk: (open) =>
     set((s) => {
       const desk = open ?? !s.desk;

@@ -1,3 +1,5 @@
+import { dragRegion } from "@/ui/dragRegion";
+
 /** Cloudify's mark: one swell of a sound wave, drawn in the playing cover's colour. */
 export function Mark({ className }: { className?: string }) {
   return (
@@ -30,7 +32,7 @@ export function Logo({ onHome, label }: { onHome?: () => void; label?: string })
   );
   if (!onHome) {
     return (
-      <div data-tauri-drag-region className="flex items-center gap-2.5">
+      <div {...dragRegion} className="flex items-center gap-2.5">
         {inside}
       </div>
     );

@@ -4,7 +4,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -17,6 +21,10 @@ import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.media.AudioAttributesCompat
+import androidx.media.AudioFocusRequestCompat
+import androidx.media.AudioManagerCompat
 import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import java.net.URL
@@ -35,6 +43,51 @@ class PlaybackService : Service() {
     private var coverUrl: String? = null
     private var cover: Bitmap? = null
     private var foreground = false
+
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private var focus: AudioFocusRequestCompat? = null
+
+    /** Paused by a call or another app for a while: play on when it gives the sound back. */
+    private var resumeOnGain = false
+
+    /**
+     * Sound comes back to us, or goes away. A call or a voice message takes it
+     * for a while; another player takes it for good. A short beep (a
+     * navigator) is left to the system, which turns us down on its own.
+     */
+    private val focusChange =
+        AudioManager.OnAudioFocusChangeListener { change ->
+            when (change) {
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    resumeOnGain = false
+                    abandonFocus()
+                    MobilePlugin.emit("pause")
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    if (state?.playing == true) {
+                        resumeOnGain = true
+                        MobilePlugin.emit("pause")
+                    }
+                }
+                AudioManager.AUDIOFOCUS_GAIN -> {
+                    if (resumeOnGain) {
+                        resumeOnGain = false
+                        MobilePlugin.emit("play")
+                    }
+                }
+            }
+        }
+
+    /** Headphones pulled out or Bluetooth gone: pause before the speaker starts playing aloud. */
+    private val noisy =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && state?.playing == true) {
+                    MobilePlugin.emit("pause")
+                }
+            }
+        }
+    private var listeningForNoisy = false
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +124,7 @@ class PlaybackService : Service() {
             stopSelf()
             return
         }
+        followPlaying(current.playing)
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
@@ -181,7 +235,57 @@ class PlaybackService : Service() {
         }
     }
 
+    /** While music plays, hold the sound and listen for unplugged headphones; on pause, let both go. */
+    private fun followPlaying(playing: Boolean) {
+        if (playing) {
+            resumeOnGain = false
+            if (focus == null) {
+                val request =
+                    AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(
+                            AudioAttributesCompat.Builder()
+                                .setUsage(AudioAttributesCompat.USAGE_MEDIA)
+                                .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
+                                .build(),
+                        )
+                        .setOnAudioFocusChangeListener(focusChange)
+                        .setWillPauseWhenDucked(false)
+                        .build()
+                if (AudioManagerCompat.requestAudioFocus(audio, request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    focus = request
+                }
+            }
+            if (!listeningForNoisy) {
+                ContextCompat.registerReceiver(
+                    this,
+                    noisy,
+                    IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+                listeningForNoisy = true
+            }
+        } else {
+            // Paused by a call: keep the focus, so the sound comes back to us after it.
+            if (!resumeOnGain) abandonFocus()
+            stopNoisy()
+        }
+    }
+
+    private fun abandonFocus() {
+        focus?.let { AudioManagerCompat.abandonAudioFocusRequest(audio, it) }
+        focus = null
+    }
+
+    private fun stopNoisy() {
+        if (listeningForNoisy) {
+            unregisterReceiver(noisy)
+            listeningForNoisy = false
+        }
+    }
+
     override fun onDestroy() {
+        abandonFocus()
+        stopNoisy()
         instance = null
         session.isActive = false
         session.release()

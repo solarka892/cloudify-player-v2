@@ -57,6 +57,9 @@
       "files": {
         "Resources/Assets.car": "icons/macos/Assets.car"
       }
+    },
+    "android": {
+      "minSdkVersion": 26
     }
   }
 }

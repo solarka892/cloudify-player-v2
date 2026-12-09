@@ -1,11 +1,12 @@
 import { Globe, KeyRound, LoaderCircle, LogIn } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { isAndroidApp } from "@/api/app";
 import { ApiError } from "@/api/invoke";
-import { isAndroidApp } from "@/api/media";
 import { roomForTrafficLights } from "@/app/chrome";
 import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { useSignInWithToken, useSignInWithWindow } from "@/features/session/useSession";
 import { tr, useT } from "@/i18n";
+import { dragRegion } from "@/ui/dragRegion";
 import { describeError } from "@/ui/errors";
 import { Logo } from "@/ui/Mark";
 import { Ribbon } from "@/ui/Ribbon";
@@ -19,7 +20,7 @@ export function Stage({ children, dark = false }: { children: ReactNode; dark?: 
   return (
     <div data-light={dark ? "out" : undefined} className="flex h-full flex-col">
       <header
-        data-tauri-drag-region
+        {...dragRegion}
         className={`flex h-[68px] shrink-0 items-center pr-7 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
       >
         <Logo />

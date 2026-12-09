@@ -1,5 +1,6 @@
 import { Keyboard, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { isAndroidApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import { KEY_GROUPS, SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
@@ -12,6 +13,7 @@ import { Switch } from "@/ui/Switch";
 
 // «Окно и клавиши»: the mini player instead of minimizing, the keys that work
 // from anywhere, the way to the key help, and putting every setting back.
+// In the Android app only the last is left («Сброс»).
 
 const GLOBAL = KEY_GROUPS.find((group) => group.id === "global")?.lines ?? [];
 
@@ -22,6 +24,8 @@ export function AppSettings() {
   const globalKeys = usePrefs((s) => s.globalKeys);
   // A phone has no mini window and no keys from anywhere.
   const desktop = hasMini();
+  // The Android app has no keyboard to learn either: only the reset is left.
+  const keyboard = !isAndroidApp();
 
   return (
     <>
@@ -36,48 +40,50 @@ export function AppSettings() {
           </SettingRow>
         </SettingsGroup>
       )}
-      <SettingsGroup title={words.keys}>
-        {desktop && (
-          <SettingRow
-            name={words.globalKeys}
-            hint={
-              <>
-                {words.globalKeysHint}
-                <span
-                  className={`mt-2.5 grid max-w-[460px] gap-1.5 ${globalKeys ? "" : "opacity-50"}`}
-                >
-                  {GLOBAL.map((line) => (
-                    <span key={line.id} className="flex items-center justify-between gap-4">
-                      <span className="text-fg-muted">{t.player.keys.lines[line.id]}</span>
-                      <Keys caps={line.caps} small />
-                    </span>
-                  ))}
-                </span>
-              </>
-            }
-          >
-            <Switch
-              on={globalKeys}
-              label={words.globalKeys}
-              onChange={(on) => usePrefs.getState().set("globalKeys", on)}
-            />
+      {keyboard && (
+        <SettingsGroup title={words.keys}>
+          {desktop && (
+            <SettingRow
+              name={words.globalKeys}
+              hint={
+                <>
+                  {words.globalKeysHint}
+                  <span
+                    className={`mt-2.5 grid max-w-[460px] gap-1.5 ${globalKeys ? "" : "opacity-50"}`}
+                  >
+                    {GLOBAL.map((line) => (
+                      <span key={line.id} className="flex items-center justify-between gap-4">
+                        <span className="text-fg-muted">{t.player.keys.lines[line.id]}</span>
+                        <Keys caps={line.caps} small />
+                      </span>
+                    ))}
+                  </span>
+                </>
+              }
+            >
+              <Switch
+                on={globalKeys}
+                label={words.globalKeys}
+                onChange={(on) => usePrefs.getState().set("globalKeys", on)}
+              />
+            </SettingRow>
+          )}
+          <SettingRow name={words.allKeys} hint={words.allKeysHint}>
+            <button
+              type="button"
+              onClick={() => usePanels.getState().showKeys(true)}
+              className={actionPill}
+            >
+              <Keyboard aria-hidden="true" />
+              {words.showKeys}
+              <Keys caps={["?"]} small className="ml-0.5" />
+            </button>
           </SettingRow>
-        )}
-        <SettingRow name={words.allKeys} hint={words.allKeysHint}>
-          <button
-            type="button"
-            onClick={() => usePanels.getState().showKeys(true)}
-            className={actionPill}
-          >
-            <Keyboard aria-hidden="true" />
-            {words.showKeys}
-            <Keys caps={["?"]} small className="ml-0.5" />
-          </button>
-        </SettingRow>
-        <SettingRow name={words.settingsKey} hint={words.settingsKeyHint}>
-          <Keys caps={SETTINGS_KEYS} />
-        </SettingRow>
-      </SettingsGroup>
+          <SettingRow name={words.settingsKey} hint={words.settingsKeyHint}>
+            <Keys caps={SETTINGS_KEYS} />
+          </SettingRow>
+        </SettingsGroup>
+      )}
       <ResetGroup />
     </>
   );

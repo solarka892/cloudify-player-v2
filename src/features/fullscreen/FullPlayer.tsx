@@ -49,6 +49,7 @@ import { useSound } from "@/features/sound/settings";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { artworkUrl } from "@/ui/artworkUrl";
+import { dragRegion } from "@/ui/dragRegion";
 import { formatSeconds } from "@/ui/format";
 import { Presence } from "@/ui/presence";
 import { Ribbon } from "@/ui/Ribbon";
@@ -165,7 +166,7 @@ function Full() {
 
       {/* Above the stage below it: the «…» menu hangs down over it and must take the clicks. */}
       <header
-        data-tauri-drag-region
+        {...dragRegion}
         className={`relative z-20 flex h-[68px] shrink-0 items-center gap-3 pr-7 phone:h-[var(--phone-top)] phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
       >
         <button

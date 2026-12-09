@@ -13,6 +13,7 @@ export const settings: Words["settings"] = {
     sound: "Гук і прайграванне",
     storage: "Сховішча і прыватнасць",
     app: "Акно і клавішы",
+    appAndroid: "Скід",
     about: "Пра праграму",
   },
   look: {

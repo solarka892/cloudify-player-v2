@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { isAndroidApp } from "@/api/app";
 import { AiSettings } from "@/features/ai/AiSettings";
 import { ConnectSettings } from "@/features/connect/ConnectSettings";
 import { AboutSettings } from "@/features/settings/AboutSettings";
@@ -36,9 +37,11 @@ export interface SettingsSection {
   Component: ComponentType;
   /** More words for the command line, in any language. */
   aliases?: readonly string[];
+  /** Nothing in it means anything in the Android app: no chip there. */
+  desktopOnly?: true;
 }
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
+const ALL_SECTIONS: readonly SettingsSection[] = [
   {
     id: "look",
     title: (t) => t.settings.sections.look,
@@ -65,6 +68,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: (t) => t.sync.title,
     icon: CloudUpload,
     Component: SyncSettings,
+    // Cloud folders are a computer's; the phone's own sync comes later.
+    desktopOnly: true,
     aliases: [
       "синхронизация",
       "облако",
@@ -79,7 +84,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     id: "app",
-    title: (t) => t.settings.sections.app,
+    // On Android the window and its keys are gone; only the reset is left.
+    title: (t) => (isAndroidApp() ? t.settings.sections.appAndroid : t.settings.sections.app),
     icon: Keyboard,
     Component: AppSettings,
     aliases: ["клавиши", "мини-плеер", "сброс", "keys", "mini player", "reset"],
@@ -115,6 +121,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     aliases: ["версия", "лицензия", "version", "license", "about"],
   },
 ];
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = isAndroidApp()
+  ? ALL_SECTIONS.filter((section) => !section.desktopOnly)
+  : ALL_SECTIONS;
 
 /** A section by its id; an id nobody has (any more) is the first one. */
 export function sectionById(id: string): SettingsSection {

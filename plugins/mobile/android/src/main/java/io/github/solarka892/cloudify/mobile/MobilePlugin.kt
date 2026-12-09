@@ -2,6 +2,7 @@ package io.github.solarka892.cloudify.mobile
 
 import android.app.Activity
 import android.content.Intent
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
 import app.tauri.annotation.ActivityCallback
@@ -22,6 +23,14 @@ class SecretName {
 class SecretValue {
     lateinit var name: String
     lateinit var value: String
+}
+
+@InvokeArg
+class RelayArgs {
+    lateinit var method: String
+    lateinit var url: String
+    lateinit var authorization: String
+    lateinit var body: String
 }
 
 @InvokeArg
@@ -55,6 +64,7 @@ class MediaState {
 @TauriPlugin
 class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     private val secrets by lazy { SecretStore(activity) }
+    private val relay by lazy { WriteRelay(activity) }
 
     @Command
     fun secretGet(invoke: Invoke) {
@@ -82,6 +92,17 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve()
     }
 
+    /** A write sent from the hidden soundcloud.com page; see [WriteRelay]. Answers when SoundCloud does. */
+    @Command
+    fun relaySend(invoke: Invoke) {
+        val args = invoke.parseArgs(RelayArgs::class.java)
+        relay.send(
+            WriteRelay.Job(args.method, args.url, args.authorization, args.body) { answer ->
+                invoke.resolve(JSObject(answer.toString()))
+            },
+        )
+    }
+
     @Command
     fun signIn(invoke: Invoke) {
         startActivityForResult(invoke, Intent(activity, SignInActivity::class.java), "signedIn")
@@ -99,6 +120,22 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     fun setEventHandler(invoke: Invoke) {
         events = invoke.parseArgs(EventHandlerArgs::class.java).handler
         invoke.resolve()
+        // A link the app was opened with waited for someone to hear it.
+        pendingLink?.let {
+            pendingLink = null
+            emitLink(it)
+        }
+    }
+
+    /** Opened from «Share → Cloudify» or a soundcloud.com link: the first launch. */
+    override fun load(webView: WebView) {
+        super.load(webView)
+        linkIn(activity.intent)?.let { emitLink(it) }
+    }
+
+    /** The same, while the app already runs. */
+    override fun onNewIntent(intent: Intent) {
+        linkIn(intent)?.let { emitLink(it) }
     }
 
     @Command
@@ -124,6 +161,39 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     companion object {
         @Volatile
         private var events: Channel? = null
+
+        @Volatile
+        private var pendingLink: String? = null
+
+        private val SOUNDCLOUD_LINK = Regex("""https?://(?:[\w-]+\.)*soundcloud\.com/\S+|https?://on\.soundcloud\.com/\S+""")
+
+        /**
+         * A SoundCloud link in what the app was handed: a shared piece of text
+         * (SoundCloud's own app shares «Listen to … https://on.soundcloud.com/…»)
+         * or a link opened straight in Cloudify. Anything else is not ours.
+         */
+        fun linkIn(intent: Intent?): String? {
+            if (intent == null) return null
+            val text =
+                when (intent.action) {
+                    Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+                    Intent.ACTION_VIEW -> intent.dataString
+                    else -> null
+                } ?: return null
+            return SOUNDCLOUD_LINK.find(text)?.value?.trimEnd('.', ',', ')', '»', '"')
+        }
+
+        private fun emitLink(url: String) {
+            val channel = events
+            if (channel == null) {
+                pendingLink = url
+                return
+            }
+            val event = JSObject()
+            event.put("action", "link")
+            event.put("url", url)
+            channel.send(event)
+        }
 
         /** A press on the lock screen, the notification or a headset, back to the app. */
         fun emit(action: String, positionMs: Long? = null) {

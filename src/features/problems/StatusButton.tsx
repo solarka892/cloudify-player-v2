@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/media";
+import { isAndroidApp } from "@/api/app";
 import {
   type Group,
   grouped,

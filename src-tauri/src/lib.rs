@@ -31,6 +31,8 @@ mod stream_files;
 mod weather;
 #[cfg(desktop)]
 mod write_relay;
+#[cfg(target_os = "android")]
+mod write_relay_android;
 
 use tauri::{Manager, WindowEvent};
 
@@ -83,6 +85,11 @@ pub fn run() {
                 .set_write_relay(std::sync::Arc::new(write_relay::BrowserRelay::new(
                     app.handle().clone(),
                 )));
+            // On a phone, the same from a hidden WebView on the Android side.
+            #[cfg(target_os = "android")]
+            app.state::<AppState>()
+                .client_unsigned()
+                .set_write_relay(std::sync::Arc::new(write_relay_android::AndroidRelay));
             let data = app
                 .path()
                 .app_data_dir()
@@ -131,7 +138,15 @@ pub fn run() {
                 use tauri::Emitter;
                 let handle = app.handle().clone();
                 if let Err(error) = tauri_plugin_cloudify_mobile::on_media_action(move |action| {
-                    let _ = handle.emit("media-action", action);
+                    // A link shared to Cloudify is not a press: it goes where pasted links go.
+                    match action.url {
+                        Some(url) if action.action == "link" => {
+                            let _ = handle.emit("incoming-link", url);
+                        }
+                        _ => {
+                            let _ = handle.emit("media-action", action);
+                        }
+                    }
                 }) {
                     eprintln!("cloudify: the lock screen's buttons are not connected: {error}");
                 }

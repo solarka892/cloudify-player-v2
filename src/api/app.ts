@@ -16,6 +16,14 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+/**
+ * The Android app (not a phone-sized browser tab). Hides what means nothing
+ * on a phone: the mini window, keys, Discord, local AI, the Dock icon.
+ */
+export function isAndroidApp(): boolean {
+  return isTauri() && /Android/i.test(navigator.userAgent);
+}
+
 /** The Dock's two pictures. Mirrors `dock_icon::DockIcon`. */
 export type DockIcon = "night" | "day";
 

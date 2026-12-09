@@ -57,15 +57,19 @@ pub struct MediaState {
     pub next_word: String,
 }
 
-/// A press on the lock screen, the notification or a headset.
+/// A press on the lock screen, the notification or a headset, a call taking
+/// the sound away, or a SoundCloud link handed to the app.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaAction {
-    /// `play`, `pause`, `next`, `previous`, `stop` or `seek`.
+    /// `play`, `pause`, `next`, `previous`, `stop`, `seek` or `link`.
     pub action: String,
     /// Where to, for `seek`.
     #[serde(default)]
     pub position_ms: Option<u64>,
+    /// The soundcloud.com link, for `link` (shared to Cloudify or opened in it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 /// The plugin: on Android it brings up the Kotlin side; elsewhere it does nothing.

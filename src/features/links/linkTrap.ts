@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import { isAndroidApp } from "@/api/app";
 import { clipboardSoundCloudLink } from "@/api/clipboard";
 import { openSoundCloudLink } from "@/features/command/link";
 import { useOpener } from "@/features/library/nav";
@@ -11,7 +12,8 @@ import { tr } from "@/i18n";
 // clipboard is read only when the window comes to the front, and only a
 // soundcloud.com link gets through (Rust filters it). Links are not kept:
 // the last one offered is remembered only while the app runs, so the same
-// link is not offered twice. Off with one switch in the account menu.
+// link is not offered twice. Off with one switch in the settings. Not in the
+// Android app: there links come in through Android's share sheet instead.
 
 const KEY = "cloudify.linkTrap";
 
@@ -39,10 +41,14 @@ let lastOffered: string | null = null;
 /** The first look only learns what is there: a link copied before the app started is old news. */
 let primed = false;
 
+/** The window can watch the clipboard: not in the Android app. */
+export const hasLinkTrap = !isAndroidApp();
+
 /** Mounted once by the shell. */
 export function useLinkTrapWatch() {
   const opener = useOpener();
   useEffect(() => {
+    if (!hasLinkTrap) return;
     let asking = false;
     const look = async () => {
       if (!useLinkTrap.getState().on || asking) return;

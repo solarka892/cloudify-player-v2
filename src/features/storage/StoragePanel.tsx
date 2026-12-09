@@ -11,6 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
+import { isAndroidApp } from "@/api/app";
 import { forgetLyrics } from "@/api/lyrics";
 import { forgetMirror } from "@/api/mirror";
 import { forgetSounds } from "@/api/sound";
@@ -184,11 +185,14 @@ export function StorageList() {
             icon={HardDrive}
             name={words.folder.name}
             line={s.folder}
+            // The Android app has no file manager to show a folder in.
             action={
-              <button type="button" onClick={() => void revealDataFolder()} className={erase}>
-                <FolderOpen className="mr-1 inline size-3.5" aria-hidden="true" />
-                {words.folder.show}
-              </button>
+              isAndroidApp() ? undefined : (
+                <button type="button" onClick={() => void revealDataFolder()} className={erase}>
+                  <FolderOpen className="mr-1 inline size-3.5" aria-hidden="true" />
+                  {words.folder.show}
+                </button>
+              )
             }
           />
         </ul>

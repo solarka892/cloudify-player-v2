@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { isAndroidApp } from "@/api/app";
 import { downloadOriginal, revealOriginal } from "@/api/original";
 import type { Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
@@ -17,10 +18,16 @@ export function useDownloadOriginal() {
     },
     onSuccess: (saved) => {
       const words = tr().track.original;
-      usePlayer.getState().say(words.saved(saved.name), {
-        label: words.show,
-        run: () => void revealOriginal(saved.path).catch(() => undefined),
-      });
+      // The Android app has no file manager to show it in: just the line.
+      usePlayer.getState().say(
+        words.saved(saved.name),
+        isAndroidApp()
+          ? undefined
+          : {
+              label: words.show,
+              run: () => void revealOriginal(saved.path).catch(() => undefined),
+            },
+      );
     },
     onError: (error, track) => {
       usePlayer.getState().say(tr().track.original.failed(track.title, describeError(error)));

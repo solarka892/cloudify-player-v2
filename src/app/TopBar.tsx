@@ -23,6 +23,7 @@ import { useSignOut } from "@/features/session/useSession";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { dragRegion } from "@/ui/dragRegion";
 import { Logo } from "@/ui/Mark";
 import { Presence } from "@/ui/presence";
 
@@ -241,7 +242,7 @@ export function TopBar({
     // phone the bar is compact and sits under the status bar: the mark, the search round and
     // the rounds at the right; the sections move to the tab bar at the bottom (`TabBar`).
     <header
-      data-tauri-drag-region
+      {...dragRegion}
       data-top-bar
       className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 phone:h-[var(--phone-top)] phone:gap-2 phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${
         roomForTrafficLights ? "pl-[94px]" : "pl-7"

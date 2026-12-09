@@ -20,6 +20,8 @@ export const settings = area({
       sound: "Звук и воспроизведение",
       storage: "Хранилище и приватность",
       app: "Окно и клавиши",
+      /** The same section in the Android app, where only the reset is left in it. */
+      appAndroid: "Сброс",
       about: "О приложении",
     },
     look: {
@@ -134,6 +136,7 @@ export const settings = area({
       sound: "Sound and playback",
       storage: "Storage and privacy",
       app: "Window and keys",
+      appAndroid: "Reset",
       about: "About",
     },
     look: {

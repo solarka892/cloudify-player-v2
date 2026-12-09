@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAndroidApp } from "@/api/app";
 import {
   type LastfmStatus,
   lastfmBegin,
@@ -15,7 +16,8 @@ import { useT } from "@/i18n";
 import { Switch } from "@/ui/Switch";
 
 // «Подключения»: Last.fm and the Discord status. Both are off until the person
-// sets them up; nothing is sent before.
+// sets them up; nothing is sent before. The Android app has no Discord on
+// the same machine to talk to: only Last.fm (and the proxy) there.
 
 const field =
   "h-9 w-[220px] max-w-full rounded-xl bg-tint/[0.07] px-3 font-bold text-[13.5px] text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1 focus-visible:outline-offset-2 phone:w-full";
@@ -24,7 +26,7 @@ export function ConnectSettings() {
   return (
     <>
       <LastfmGroup />
-      <DiscordGroup />
+      {!isAndroidApp() && <DiscordGroup />}
       <ProxyGroup />
     </>
   );

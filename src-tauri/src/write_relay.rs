@@ -16,7 +16,8 @@
 //! request to api-v2.soundcloud.com; the script checks the URL first.
 //!
 //! The window closes itself after a while without writes, to give its memory
-//! back. On a phone there is no second window, and writes go the old way.
+//! back. On a phone there is no second window: `write_relay_android` does the
+//! same from a hidden WebView on the Android side.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};

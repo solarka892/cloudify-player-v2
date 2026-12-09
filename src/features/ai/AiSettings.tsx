@@ -13,6 +13,7 @@ import {
   saveAiSettings,
   setAiKey,
 } from "@/api/ai";
+import { isAndroidApp } from "@/api/app";
 import { useDescriptions } from "@/features/ai/describe";
 import { useAiNames } from "@/features/ai/names";
 import { type AiProvider, CLOUD, choose, HERE, isLocal, providerOf } from "@/features/ai/providers";
@@ -156,11 +157,11 @@ function Settings({ view }: { view: AiView }) {
     // A new provider starts from its own address, model and key.
     save(choose(id));
   };
-  const group = (title: string, ids: readonly AiProvider[]) => (
+  const group = (title: string | null, ids: readonly AiProvider[]) => (
     <div className="flex flex-col gap-1.5">
-      <span className="font-bold text-[12.5px] text-fg-faint">{title}</span>
+      {title && <span className="font-bold text-[12.5px] text-fg-faint">{title}</span>}
       <Choice
-        label={title}
+        label={title ?? words.provider}
         value={ids.includes(provider) ? provider : null}
         options={ids.map((id) => ({ id, name: words.providers[id] }))}
         onChange={switchTo}
@@ -183,10 +184,15 @@ function Settings({ view }: { view: AiView }) {
           }
           below
         >
-          <div className="flex flex-col gap-3">
-            {group(words.groupHere, HERE)}
-            {group(words.groupCloud, CLOUD)}
-          </div>
+          {/* A phone runs no model of its own: there only «off» and the cloud. */}
+          {isAndroidApp() ? (
+            group(null, ["off", ...CLOUD])
+          ) : (
+            <div className="flex flex-col gap-3">
+              {group(words.groupHere, HERE)}
+              {group(words.groupCloud, CLOUD)}
+            </div>
+          )}
         </SettingRow>
         {(kind === "ollama" || local || provider === "openai") && (
           <SettingRow name={words.address}>

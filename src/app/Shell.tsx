@@ -26,6 +26,7 @@ import {
   useLibraryNav,
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
+import { useIncomingLinks } from "@/features/links/incoming";
 import { useLinkTrapWatch } from "@/features/links/linkTrap";
 import { LocalEditor } from "@/features/local/LocalEditor";
 import { MyFilesPage } from "@/features/local/MyFilesPage";
@@ -115,6 +116,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
 
   // A SoundCloud link copied elsewhere is offered when the window comes back.
   useLinkTrapWatch();
+  // On Android, links come from «Share → Cloudify» and opened soundcloud.com links.
+  useIncomingLinks();
   // «Назад» и «Вперёд»: Alt + ← / →, the mouse's side buttons, the arrows in the top bar.
   useNavigationHistory(scroller);
   useEffect(() => startAudioEngine(), []);

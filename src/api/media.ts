@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { isTauri } from "@/api/app";
 
 // The lock screen and the notification on Android, through the app's Rust
 // (the `cloudify-mobile` plugin). Twins: `src-tauri/src/commands/media.rs`.
@@ -28,12 +27,8 @@ export interface MediaState {
 /** A press there. Mirrors `tauri_plugin_cloudify_mobile::MediaAction`. */
 export interface MediaAction {
   action: "play" | "pause" | "next" | "previous" | "stop" | "seek";
+  // (`link` never reaches here: Rust sends it as `incoming-link`.)
   positionMs?: number;
-}
-
-/** The Android app (not a phone-sized browser tab). */
-export function isAndroidApp(): boolean {
-  return isTauri() && /Android/i.test(navigator.userAgent);
 }
 
 export function mediaUpdate(state: MediaState): Promise<void> {
