@@ -187,3 +187,58 @@ struct Saved {
 pub fn save_to_downloads(path: &str, name: &str, mime: &str) -> Result<String, Error> {
     run::<Saved>("saveToDownloads", Save { path, name, mime }).map(|saved| saved.name)
 }
+
+#[derive(Serialize)]
+struct DriveAsk {
+    interactive: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DriveAnswer {
+    #[serde(default)]
+    token: Option<String>,
+    #[serde(default)]
+    needs_consent: bool,
+}
+
+/// What Google said about Drive access.
+pub enum DriveAccess {
+    /// A fresh access token. Never log it.
+    Token(String),
+    /// The person has not said yes yet (only when not interactive).
+    NeedsConsent,
+    /// The person said no on the consent screen.
+    Refused,
+}
+
+/// An access token for the person's Google Drive; with `interactive`, Google's
+/// consent screen is shown when needed. Call it off the async runtime.
+pub fn drive_token(interactive: bool) -> Result<DriveAccess, Error> {
+    let answer = run::<DriveAnswer>("driveToken", DriveAsk { interactive })?;
+    Ok(match answer.token {
+        Some(token) => DriveAccess::Token(token),
+        None if answer.needs_consent => DriveAccess::NeedsConsent,
+        None => DriveAccess::Refused,
+    })
+}
+
+#[derive(Serialize)]
+struct TokenArg<'a> {
+    token: &'a str,
+}
+
+/// Lets go of a token Drive refused, so the next one is fresh.
+pub fn drive_forget(token: &str) -> Result<(), Error> {
+    run::<Value>("driveForget", TokenArg { token }).map(drop)
+}
+
+#[derive(Deserialize)]
+struct DeviceName {
+    name: String,
+}
+
+/// The phone's name («Pixel 8»).
+pub fn device_name() -> Result<String, Error> {
+    run::<DeviceName>("deviceName", ()).map(|device| device.name)
+}

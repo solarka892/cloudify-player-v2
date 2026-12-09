@@ -64,6 +64,10 @@ tauri-plugin-global-shortcut = "2"
 # «Играет в Discord»: the status, over Discord's own local socket (only if the person turns it on).
 discord-rich-presence = "1"
 
+[target.'cfg(target_os = "android")'.dependencies]
+# The shared folder, mirrored to and from Google Drive (a phone has no cloud folder on disk).
+drive.workspace = true
+
 [target.'cfg(target_os = "macos")'.dependencies]
 # The Dock's icon («Иконка» in the account menu): AppKit, as tao and wry already use it.
 objc2 = "0.6"

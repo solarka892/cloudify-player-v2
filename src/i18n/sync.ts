@@ -11,6 +11,10 @@ export const sync = area({
     where: "Через какое облако",
     whereLead:
       "Cloudify сам в облако не входит и паролей не спрашивает: он кладёт свои файлы в папку, которую приложение облака уже синхронизирует, а оно переносит их на другие компьютеры.",
+    /** On Android: Google Drive instead of a cloud's folder. */
+    phoneLead:
+      "Телефон входит в твой Google Диск и сверяет папку «Cloudify» в «Моём диске». На компьютере выбери в синхронизации Google Drive — и телефон увидит то же самое.",
+    phoneFolder: "папка «Cloudify» в «Моём диске»",
     connect: "Подключить",
     connecting: "Подключаю…",
     notInstalled: (name: string) =>
@@ -79,6 +83,9 @@ export const sync = area({
     where: "Through which cloud",
     whereLead:
       "Cloudify never signs in to a cloud or asks for passwords: it puts its files into a folder the cloud's app already syncs, and that app carries them to your other computers.",
+    phoneLead:
+      "The phone signs in to your Google Drive and keeps the «Cloudify» folder in My Drive in step. On a computer, pick Google Drive in Sync, and the phone sees the same.",
+    phoneFolder: "the «Cloudify» folder in My Drive",
     connect: "Connect",
     connecting: "Connecting…",
     notInstalled: (name: string) =>

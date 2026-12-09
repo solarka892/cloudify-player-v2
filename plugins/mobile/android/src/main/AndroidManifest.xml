@@ -21,6 +21,12 @@
             android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 
+        <!-- Google's consent screen for Drive, in «Синхронизация» (GoogleDrive.kt). -->
+        <activity
+            android:name="io.github.solarka892.cloudify.mobile.DriveConsentActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name="io.github.solarka892.cloudify.mobile.PlaybackService"
             android:exported="false"

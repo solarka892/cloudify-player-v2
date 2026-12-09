@@ -1,9 +1,13 @@
 import { Cloud, FolderOpen, Laptop, RefreshCw, Unplug } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { isAndroidApp } from "@/api/app";
 import { type CloudPlace, syncRevealFolder } from "@/api/sync";
 import { actionPill, SettingRow, SettingsGroup, yesPill } from "@/features/settings/parts";
 import { useSync } from "@/features/sync/store";
 import { locale, useT } from "@/i18n";
+
+/** On Android the only cloud is Google Drive, through a mirror the app keeps: no folders to show. */
+const android = isAndroidApp();
 
 // «Синхронизация» in the settings: which cloud's folder this computer syncs
 // through (the clouds found here first, the rest greyed out with a word on
@@ -69,13 +73,16 @@ function Clouds() {
 
   return (
     <SettingsGroup title={words.where}>
-      <SettingRow name={words.title} hint={words.whereLead} />
+      <SettingRow name={words.title} hint={android ? words.phoneLead : words.whereLead} />
       {(clouds ?? []).map((place) => (
         <div
           key={`${place.kind}:${place.path ?? "none"}`}
           className={place.path ? undefined : "opacity-55"}
         >
-          <SettingRow name={place.name} hint={place.path ?? words.notInstalled(place.name)}>
+          <SettingRow
+            name={place.name}
+            hint={android ? words.phoneFolder : (place.path ?? words.notInstalled(place.name))}
+          >
             {place.path && (
               <button
                 type="button"
@@ -90,17 +97,19 @@ function Clouds() {
           </SettingRow>
         </div>
       ))}
-      <SettingRow name={words.otherFolder} hint={words.otherFolderHint}>
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void pick()}
-          className={actionPill}
-        >
-          <FolderOpen aria-hidden="true" />
-          {words.otherFolder}
-        </button>
-      </SettingRow>
+      {!android && (
+        <SettingRow name={words.otherFolder} hint={words.otherFolderHint}>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void pick()}
+            className={actionPill}
+          >
+            <FolderOpen aria-hidden="true" />
+            {words.otherFolder}
+          </button>
+        </SettingRow>
+      )}
     </SettingsGroup>
   );
 }
@@ -147,7 +156,7 @@ function Connected() {
         name={words.connectedTo(name)}
         hint={
           <>
-            <span className="block break-all">{status.folder}</span>
+            <span className="block break-all">{android ? words.phoneFolder : status.folder}</span>
             <span aria-live="polite" className="mt-1 block text-fg-muted">
               {state}
             </span>
@@ -164,15 +173,17 @@ function Connected() {
           <RefreshCw aria-hidden="true" className={running ? "animate-spin" : undefined} />
           {words.now}
         </button>
-        <button
-          type="button"
-          disabled={!status.reachable}
-          onClick={() => void syncRevealFolder()}
-          className={actionPill}
-        >
-          <FolderOpen aria-hidden="true" />
-          {words.show}
-        </button>
+        {!android && (
+          <button
+            type="button"
+            disabled={!status.reachable}
+            onClick={() => void syncRevealFolder()}
+            className={actionPill}
+          >
+            <FolderOpen aria-hidden="true" />
+            {words.show}
+          </button>
+        )}
       </SettingRow>
       <SettingRow name={words.disconnect} hint={asking ? words.disconnectAsk : undefined}>
         {asking ? (

@@ -68,8 +68,6 @@ const ALL_SECTIONS: readonly SettingsSection[] = [
     title: (t) => t.sync.title,
     icon: CloudUpload,
     Component: SyncSettings,
-    // Cloud folders are a computer's; the phone's own sync comes later.
-    desktopOnly: true,
     aliases: [
       "синхронизация",
       "облако",

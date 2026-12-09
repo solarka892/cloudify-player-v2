@@ -32,5 +32,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     // MediaSessionCompat, the media notification and its buttons.
     implementation("androidx.media:media:1.7.0")
+    // Google sign-in for Drive in «Синхронизация» (AuthorizationClient, no client secret in the app).
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation(project(":tauri-android"))
 }

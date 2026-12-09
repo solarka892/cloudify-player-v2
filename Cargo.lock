@@ -666,6 +666,7 @@ dependencies = [
  "cloudsync",
  "diary",
  "discord-rich-presence",
+ "drive",
  "gethostname",
  "http",
  "hyper-util",

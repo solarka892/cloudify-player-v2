@@ -6,6 +6,9 @@ export const sync: Words["sync"] = {
   where: "Via quel cloud",
   whereLead:
     "Cloudify ne se connecte jamais à un cloud et ne demande jamais de mots de passe : il dépose ses fichiers dans un dossier que l’app du cloud synchronise déjà, et c’est elle qui les transporte vers tes autres ordinateurs.",
+  phoneLead:
+    "Le téléphone se connecte à ton Google Drive et tient à jour le dossier « Cloudify » de Mon Drive. Sur l'ordinateur, choisis Google Drive dans la synchronisation : le téléphone verra la même chose.",
+  phoneFolder: "le dossier « Cloudify » de Mon Drive",
   connect: "Connecter",
   connecting: "Connexion…",
   notInstalled: (name: string) =>

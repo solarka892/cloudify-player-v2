@@ -259,6 +259,14 @@ impl SyncState {
         Ok(self.status())
     }
 
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    /// A problem for the window, without syncing (Google Drive refused, on a phone).
+    pub fn failed(&self, part: &'static str, message: String) -> Outcome {
+        let mut out = self.outcome(false, Vec::new());
+        out.problems.push(Problem { part, message });
+        out
+    }
+
     /// Stops syncing. Everything on this computer stays as it is, and so does the shared folder.
     pub fn disconnect(&self) -> CommandResult<Status> {
         let _running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
@@ -269,6 +277,18 @@ impl SyncState {
         config.last_sync_at = None;
         self.save_config(config)?;
         Ok(self.status())
+    }
+
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    /// Names this device in the shared folder (on a phone, its model, which
+    /// only the Android side knows).
+    pub fn rename_device(&self, name: &str) -> CommandResult<()> {
+        let mut config = self.config();
+        if config.device_name == name || name.trim().is_empty() {
+            return Ok(());
+        }
+        config.device_name = name.trim().to_owned();
+        self.save_config(config)
     }
 
     /// Lets go of what was agreed with a folder: connecting again starts as the first time.

@@ -53,6 +53,17 @@ class SaveArgs {
 }
 
 @InvokeArg
+class DriveArgs {
+    /** Show Google's consent screen if the person has not said yes yet. */
+    var interactive: Boolean = false
+}
+
+@InvokeArg
+class TokenArgs {
+    lateinit var token: String
+}
+
+@InvokeArg
 class UrlArgs {
     lateinit var url: String
 }
@@ -288,6 +299,62 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.reject("the file could not be saved: ${error.javaClass.simpleName}")
             }
         }
+    }
+
+    /**
+     * An access token for the person's Google Drive (see [GoogleDrive]):
+     * `{token}`, or `{needsConsent: true}` when not interactive and the person
+     * has not said yes yet, or `{}` when they said no.
+     */
+    @Command
+    fun driveToken(invoke: Invoke) {
+        val interactive = invoke.parseArgs(DriveArgs::class.java).interactive
+        activity.runOnUiThread {
+            GoogleDrive.quiet(activity) { token, consent, error ->
+                val answer = JSObject()
+                when {
+                    token != null -> {
+                        answer.put("token", token)
+                        invoke.resolve(answer)
+                    }
+                    consent != null && interactive -> {
+                        val ask = Intent(activity, DriveConsentActivity::class.java).putExtra(DriveConsentActivity.EXTRA_CONSENT, consent)
+                        startActivityForResult(invoke, ask, "driveConsented")
+                    }
+                    consent != null -> {
+                        answer.put("needsConsent", true)
+                        invoke.resolve(answer)
+                    }
+                    else -> invoke.reject("Google did not answer: $error")
+                }
+            }
+        }
+    }
+
+    @ActivityCallback
+    private fun driveConsented(invoke: Invoke, result: ActivityResult) {
+        val answer = JSObject()
+        if (result.resultCode == Activity.RESULT_OK) {
+            GoogleDrive.fromConsent(activity, result.data)?.let { answer.put("token", it) }
+        }
+        invoke.resolve(answer)
+    }
+
+    /** A token Drive refused: Play services makes a new one next time. */
+    @Command
+    fun driveForget(invoke: Invoke) {
+        GoogleDrive.forget(activity, invoke.parseArgs(TokenArgs::class.java).token)
+        invoke.resolve()
+    }
+
+    /** The phone's name for the other devices' list in «Синхронизация» («Pixel 8»). */
+    @Command
+    fun deviceName(invoke: Invoke) {
+        val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val model = Build.MODEL
+        val answer = JSObject()
+        answer.put("name", if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model")
+        invoke.resolve(answer)
     }
 
     /** A soundcloud.com page: SoundCloud's own app if it is installed (it claims those links), else the browser. */
