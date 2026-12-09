@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
+import { isAndroidApp } from "@/api/app";
 import { usePanels } from "@/features/player/panels";
 import { minutesLeft, SLEEP_MINUTES, useSleep } from "@/features/player/sleep";
 import { SPEEDS, type Speed, speedLabel, useSpeed } from "@/features/player/speed";
@@ -60,7 +61,10 @@ export function SoundSettings() {
           <Loudness />
           <Transitions />
         </div>
-        <p className="py-3 font-bold text-[13px] text-fg-faint">{words.soundKey}</p>
+        {/* It speaks of the E key: the Android app has no keyboard. */}
+        {!isAndroidApp() && (
+          <p className="py-3 font-bold text-[13px] text-fg-faint">{words.soundKey}</p>
+        )}
       </SettingsGroup>
       <SettingsGroup title={words.playback}>
         <SettingRow name={words.speed} hint={words.speedHint}>
