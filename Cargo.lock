@@ -1196,6 +1196,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "drive"
+version = "1.0.0"
+dependencies = [
+ "md-5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "dtoa"
 version = "1.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
