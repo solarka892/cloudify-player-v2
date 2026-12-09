@@ -244,11 +244,16 @@ export function StageActions({
       {/* Stuck, the glass reaches up under the top bar: one blur for both, no seam between. */}
       {/* On a phone the row runs edge to edge and, when its buttons need more than the width,
           scrolls sideways under the finger rather than wrapping into a taller header. */}
+      {/* The glass is the outer box's, which does not scroll: a sideways scroller would clip it. */}
       <div
         ref={row}
-        className={`sticky top-[68px] z-20 -mx-14 mb-3 flex items-center gap-3 px-14 py-3 transition-[background-color,backdrop-filter] duration-200 phone:top-[var(--phone-top)] phone:-mx-4 phone:gap-2 phone:overflow-x-auto phone:px-4 phone:scrollbar-none phone:[&>button]:shrink-0 ${stuck ? glass : ""} ${className}`}
+        className={`sticky top-[68px] z-20 -mx-14 mb-3 phone:top-[var(--phone-top)] phone:-mx-4 ${stuck ? glass : ""}`}
       >
-        {children}
+        <div
+          className={`flex items-center gap-3 px-14 py-3 phone:gap-2 phone:overflow-x-auto phone:px-4 phone:scrollbar-none phone:[&>button]:shrink-0 ${className}`}
+        >
+          {children}
+        </div>
       </div>
       {jump && <JumpButton loading={loading} />}
     </>
