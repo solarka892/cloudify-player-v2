@@ -242,7 +242,7 @@ export const player: Words["player"] = {
       pick: "En la cola: reproducir la pista",
       drop: "En la cola: quitar la pista",
       move: "En la cola: mover la pista",
-      command: "Línea de comandos y búsqueda",
+      command: "Buscar",
       find: "Buscar en tu biblioteca",
       edges: "Al principio o al final de una lista larga",
       history: "Atrás y adelante entre páginas",

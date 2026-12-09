@@ -7,8 +7,6 @@ import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
 import { TopBar } from "@/app/TopBar";
 import { useDescribeInBackground } from "@/features/ai/describe";
-import { CommandLine } from "@/features/command/CommandLine";
-import type { Nav } from "@/features/command/rows";
 import { startConnectWatcher } from "@/features/connect/watch";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
@@ -213,8 +211,6 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  // Where the command line can go.
-  const nav = useMemo<Nav>(() => ({ tab: open, section: openLibrary }), [open, openLibrary]);
 
   /**
    * An artist's or a playlist's page, from anywhere — a name in the player, on
@@ -331,9 +327,6 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         </Part>
         <Part name={part("editor")} frames={null}>
           <LocalEditor />
-        </Part>
-        <Part name={part("command")} frames={null}>
-          <CommandLine nav={nav} />
         </Part>
       </div>
     </OpenerContext>

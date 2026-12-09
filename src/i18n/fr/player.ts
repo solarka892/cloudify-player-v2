@@ -247,7 +247,7 @@ export const player: Words["player"] = {
       pick: "Dans la file d’attente : lire le titre",
       drop: "Dans la file d’attente : retirer le titre",
       move: "Dans la file d’attente : déplacer le titre",
-      command: "Ligne de commande et recherche",
+      command: "Recherche",
       find: "Chercher dans ta bibliothèque",
       edges: "Tout en haut ou tout en bas d’une longue liste",
       history: "Page précédente et suivante",
