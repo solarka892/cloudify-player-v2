@@ -223,6 +223,7 @@ pub fn run() {
             commands::my_playlists::delete_playlist,
             commands::links::open_link,
             commands::links::open_in_browser,
+            commands::links::share_link,
             commands::clipboard::clipboard_soundcloud_link,
             commands::people::artist,
             commands::people::artist_top_tracks,

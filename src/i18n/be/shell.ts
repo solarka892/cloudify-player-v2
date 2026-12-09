@@ -14,6 +14,7 @@ export const shell: Words["shell"] = {
   backKeys: "Alt + ←",
   forwardKeys: "Alt + →",
   openOnSoundCloud: "Адкрыць на SoundCloud",
+  share: "Падзяліцца",
   openFailed: "Браўзер не адкрыўся",
   account: (name: string) => `Акаўнт ${name}`,
   freePlan: "Бясплатны акаўнт",

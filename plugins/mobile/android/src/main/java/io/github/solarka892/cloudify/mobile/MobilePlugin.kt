@@ -37,6 +37,11 @@ class RelayArgs {
 }
 
 @InvokeArg
+class UrlArgs {
+    lateinit var url: String
+}
+
+@InvokeArg
 class EventHandlerArgs {
     lateinit var handler: Channel
 }
@@ -146,6 +151,28 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
                 override fun handleOnBackPressed() = emit("back")
             },
         )
+    }
+
+    /** A soundcloud.com page: SoundCloud's own app if it is installed (it claims those links), else the browser. */
+    @Command
+    fun openUrl(invoke: Invoke) {
+        val url = invoke.parseArgs(UrlArgs::class.java).url
+        try {
+            val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(view)
+            invoke.resolve()
+        } catch (error: android.content.ActivityNotFoundException) {
+            invoke.reject("nothing on this phone opens links")
+        }
+    }
+
+    /** The system's share sheet with a link: a chat, a note, «Copy». */
+    @Command
+    fun share(invoke: Invoke) {
+        val url = invoke.parseArgs(UrlArgs::class.java).url
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        activity.startActivity(Intent.createChooser(send, null))
+        invoke.resolve()
     }
 
     /** «Back» with nothing left to go back to: home screen, as Android's own apps do; music plays on. */

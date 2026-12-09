@@ -33,6 +33,7 @@ import { useWholeList } from "@/features/library/useWholeList";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
 import { useArtistRadio } from "@/features/library/views/PeopleViews";
+import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import type { QueueSource } from "@/features/player/store";
 import { usePlayer } from "@/features/player/store";
@@ -372,10 +373,10 @@ export function ArtistView({
 
   const copyLink = () => {
     if (!user.permalinkUrl) return;
-    navigator.clipboard.writeText(user.permalinkUrl).then(
-      () => say(t.artist.linkCopied),
-      () => say(t.artist.linkFailed),
-    );
+    copyOrShareLink(user.permalinkUrl, {
+      copied: () => say(t.artist.linkCopied),
+      failed: () => say(t.artist.linkFailed),
+    });
   };
 
   return (
@@ -433,8 +434,8 @@ export function ArtistView({
           type="button"
           onClick={copyLink}
           disabled={!user.permalinkUrl}
-          aria-label={t.artist.copyLink}
-          title={t.artist.copyLink}
+          aria-label={linkWord(t.artist.copyLink)}
+          title={linkWord(t.artist.copyLink)}
           className={roundButton}
         >
           <Link className="size-5" aria-hidden="true" />

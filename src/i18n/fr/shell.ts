@@ -14,6 +14,7 @@ export const shell: Words["shell"] = {
   backKeys: "Alt + ←",
   forwardKeys: "Alt + →",
   openOnSoundCloud: "Ouvrir sur SoundCloud",
+  share: "Partager",
   openFailed: "Le navigateur ne s’est pas ouvert",
   account: (name: string) => `Compte ${name}`,
   freePlan: "Compte gratuit",

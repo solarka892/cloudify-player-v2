@@ -28,6 +28,7 @@ import {
 import { PersonTile, PlaylistTile } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
+import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNames, useShownName } from "@/features/names/store";
@@ -161,10 +162,10 @@ export function TrackView({
   const original = useDownloadOriginal();
   const copyLink = () => {
     if (!track.permalinkUrl) return;
-    navigator.clipboard.writeText(track.permalinkUrl).then(
-      () => say(t.track.linkCopied),
-      () => say(t.track.linkFailed),
-    );
+    copyOrShareLink(track.permalinkUrl, {
+      copied: () => say(t.track.linkCopied),
+      failed: () => say(t.track.linkFailed),
+    });
   };
 
   const name = useShownName(track);
@@ -332,8 +333,8 @@ export function TrackView({
           type="button"
           onClick={copyLink}
           disabled={!track.permalinkUrl}
-          aria-label={t.track.copyLink}
-          title={t.track.copyLink}
+          aria-label={linkWord(t.track.copyLink)}
+          title={linkWord(t.track.copyLink)}
           className={roundButton}
         >
           <Link className="size-5" aria-hidden="true" />

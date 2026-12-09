@@ -38,6 +38,7 @@ import {
 import { useLater } from "@/features/later/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
+import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
 import { openOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { LOCAL_KEY } from "@/features/local/queries";
 import { useLocalEditor } from "@/features/local/store";
@@ -292,13 +293,13 @@ export function TrackMenu({
             disabled={!track.permalinkUrl}
             onClick={done(() => {
               if (!track.permalinkUrl) return;
-              navigator.clipboard.writeText(track.permalinkUrl).then(
-                () => say(words.copied),
-                () => say(t.library.copyFailed),
-              );
+              copyOrShareLink(track.permalinkUrl, {
+                copied: () => say(words.copied),
+                failed: () => say(t.library.copyFailed),
+              });
             })}
           >
-            {t.library.copyLink}
+            {linkWord(t.library.copyLink)}
           </Item>
           <Item
             icon={ExternalLink}

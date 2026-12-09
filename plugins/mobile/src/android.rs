@@ -136,3 +136,18 @@ pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
 pub fn leave() -> Result<(), Error> {
     run::<Value>("leave", ()).map(drop)
 }
+
+#[derive(Serialize)]
+struct Link<'a> {
+    url: &'a str,
+}
+
+/// Opens a page: SoundCloud's own app for its links if installed, else the browser.
+pub fn open_url(url: &str) -> Result<(), Error> {
+    run::<Value>("openUrl", Link { url }).map(drop)
+}
+
+/// The system's share sheet with `url`.
+pub fn share(url: &str) -> Result<(), Error> {
+    run::<Value>("share", Link { url }).map(drop)
+}
