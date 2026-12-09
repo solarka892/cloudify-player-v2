@@ -7,7 +7,6 @@ import {
   ClockFading,
   ExternalLink,
   FileX2,
-  Link,
   ListMinus,
   ListPlus,
   ListStart,
@@ -38,7 +37,7 @@ import {
 import { useLater } from "@/features/later/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
-import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { openOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { LOCAL_KEY } from "@/features/local/queries";
 import { useLocalEditor } from "@/features/local/store";
@@ -289,7 +288,7 @@ export function TrackMenu({
             {words.toArtist}
           </Item>
           <Item
-            icon={Link}
+            icon={LinkIcon}
             disabled={!track.permalinkUrl}
             onClick={done(() => {
               if (!track.permalinkUrl) return;

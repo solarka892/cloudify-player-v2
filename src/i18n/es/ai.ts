@@ -13,6 +13,8 @@ export const ai: Words["ai"] = {
   settings: {
     title: "IA",
     lead: "Tu propia IA: con tu clave, o con Ollama en este mismo equipo. Solo lee palabras y describe pistas; lo que suena lo siguen decidiendo las reglas de siempre. Sin ella todo funciona como antes.",
+    leadPhone:
+      "Tu propia IA, con tu clave. Solo lee palabras y describe pistas; lo que suena lo siguen decidiendo las reglas de siempre. Sin ella todo funciona como antes.",
     provider: "Quién responde",
     off: "Desactivada",
     providers: {

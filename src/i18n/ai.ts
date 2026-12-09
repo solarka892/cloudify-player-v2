@@ -16,6 +16,9 @@ export const ai = area({
     settings: {
       title: "Нейросеть",
       lead: "Своя нейросеть — по твоему ключу или Ollama прямо на этом компьютере. Она только разбирает слова и описывает треки, а что играть, решают обычные правила. Без неё всё работает как раньше.",
+      /** The same on a phone: no AI of its own there. */
+      leadPhone:
+        "Своя нейросеть — по твоему ключу. Она только разбирает слова и описывает треки, а что играть, решают обычные правила. Без неё всё работает как раньше.",
       provider: "Кто отвечает",
       off: "Выключена",
       providers: {
@@ -222,6 +225,9 @@ export const ai = area({
     settings: {
       title: "AI",
       lead: "Your own AI — with your key, or Ollama right on this computer. It only reads words and describes tracks; what plays is still decided by the usual rules. Without it everything works as before.",
+      /** The same on a phone: no AI of its own there. */
+      leadPhone:
+        "Your own AI, with your key. It only reads words and describes tracks; what plays is still decided by the usual rules. Without it everything works as before.",
       provider: "Who answers",
       off: "Off",
       providers: {

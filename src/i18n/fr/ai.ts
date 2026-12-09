@@ -12,6 +12,8 @@ export const ai: Words["ai"] = {
   settings: {
     title: "IA",
     lead: "Ta propre IA — avec ta clé, ou Ollama directement sur cet ordinateur. Elle ne fait que lire des mots et décrire des titres ; ce qui est joué reste décidé par les règles habituelles. Sans elle, tout fonctionne comme avant.",
+    leadPhone:
+      "Ta propre IA, avec ta clé. Elle ne fait que lire des mots et décrire des titres ; ce qui est joué reste décidé par les règles habituelles. Sans elle, tout fonctionne comme avant.",
     provider: "Qui répond",
     off: "Désactivée",
     providers: {

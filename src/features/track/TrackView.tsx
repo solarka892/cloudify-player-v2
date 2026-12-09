@@ -1,14 +1,4 @@
-import {
-  FileDown,
-  Heart,
-  Link,
-  LoaderCircle,
-  Pause,
-  Play,
-  Radio,
-  Repeat2,
-  Waves,
-} from "lucide-react";
+import { FileDown, Heart, LoaderCircle, Pause, Play, Radio, Repeat2, Waves } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Comment, Me, Track } from "@/api/types";
@@ -28,7 +18,7 @@ import {
 import { PersonTile, PlaylistTile } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
-import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNames, useShownName } from "@/features/names/store";
@@ -337,7 +327,7 @@ export function TrackView({
           title={linkWord(t.track.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={track.permalinkUrl} className={roundButton} />
         {track.downloadable && !isLocal(track) && (

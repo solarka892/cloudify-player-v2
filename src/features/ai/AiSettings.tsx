@@ -176,7 +176,7 @@ function Settings({ view }: { view: AiView }) {
           name={words.provider}
           hint={
             <>
-              {words.lead}
+              {isAndroidApp() ? words.leadPhone : words.lead}
               <span className="mt-1.5 block text-fg-muted">
                 {provider === "off" ? words.offHint : words.providerHints[provider]}
               </span>

@@ -1,4 +1,4 @@
-import { ArrowDownUp, Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
+import { ArrowDownUp, Heart, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { isSystemPlaylist } from "@/api/home";
 import type { Me, Playlist } from "@/api/types";
@@ -19,7 +19,7 @@ import {
   StageNote,
 } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
-import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { usePlayer } from "@/features/player/store";
 import { ArrangeList } from "@/features/playlists/ArrangeList";
@@ -194,7 +194,7 @@ export function PlaylistView({
           title={linkWord(t.library.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={playlist.permalinkUrl} className={roundButton} />
         {editable && (

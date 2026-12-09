@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Link, Play, Radio, UserPlus } from "lucide-react";
+import { Check, Play, Radio, UserPlus } from "lucide-react";
 import { type ReactNode, useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   artistAlbums,
@@ -33,7 +33,7 @@ import { useWholeList } from "@/features/library/useWholeList";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
 import { useArtistRadio } from "@/features/library/views/PeopleViews";
-import { copyOrShareLink, linkWord } from "@/features/links/copyLink";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import type { QueueSource } from "@/features/player/store";
 import { usePlayer } from "@/features/player/store";
@@ -438,7 +438,7 @@ export function ArtistView({
           title={linkWord(t.artist.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={user.permalinkUrl} className={roundButton} />
         <FilterField

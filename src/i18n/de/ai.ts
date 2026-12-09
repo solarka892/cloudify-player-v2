@@ -13,6 +13,8 @@ export const ai: Words["ai"] = {
   settings: {
     title: "KI",
     lead: "Deine eigene KI – mit deinem Schlüssel oder Ollama direkt auf diesem Computer. Sie liest nur Wörter und beschreibt Titel; was gespielt wird, entscheiden weiterhin die üblichen Regeln. Ohne sie funktioniert alles wie bisher.",
+    leadPhone:
+      "Deine eigene KI – mit deinem Schlüssel. Sie liest nur Wörter und beschreibt Titel; was gespielt wird, entscheiden weiterhin die üblichen Regeln. Ohne sie funktioniert alles wie bisher.",
     provider: "Wer antwortet",
     off: "Aus",
     providers: {
