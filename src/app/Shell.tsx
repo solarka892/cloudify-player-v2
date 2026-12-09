@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
-import { type Tab, useNavigationHistory, useTab } from "@/app/history";
+import { type Tab, useAndroidBack, useNavigationHistory, useTab } from "@/app/history";
 import { queryClient } from "@/app/queryClient";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
@@ -40,6 +40,7 @@ import { KeysHelp } from "@/features/player/KeysHelp";
 import { startLockScreen } from "@/features/player/lockScreen";
 import { PlayerBar } from "@/features/player/PlayerBar";
 import { PlayerNotice } from "@/features/player/PlayerNotice";
+import { usePanelsCloseOnBack } from "@/features/player/panels";
 import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
@@ -120,6 +121,8 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   useIncomingLinks();
   // «Назад» и «Вперёд»: Alt + ← / →, the mouse's side buttons, the arrows in the top bar.
   useNavigationHistory(scroller);
+  useAndroidBack();
+  usePanelsCloseOnBack();
   useEffect(() => startAudioEngine(), []);
   // Android's lock screen and notification (nothing happens elsewhere).
   useEffect(() => startLockScreen(), []);

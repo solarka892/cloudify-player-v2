@@ -34,6 +34,20 @@ pub async fn media_stop() -> CommandResult<()> {
     }
 }
 
+/// The system's «back» with nothing left to close or go back to: the home
+/// screen, with the app (and the music) still running. Only on Android.
+#[tauri::command]
+pub async fn app_leave() -> CommandResult<()> {
+    #[cfg(target_os = "android")]
+    {
+        android(tauri_plugin_cloudify_mobile::leave).await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Ok(())
+    }
+}
+
 #[cfg(target_os = "android")]
 async fn android(
     work: impl FnOnce() -> Result<(), tauri_plugin_cloudify_mobile::Error> + Send + 'static,

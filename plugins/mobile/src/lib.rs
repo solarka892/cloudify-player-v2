@@ -58,11 +58,11 @@ pub struct MediaState {
 }
 
 /// A press on the lock screen, the notification or a headset, a call taking
-/// the sound away, or a SoundCloud link handed to the app.
+/// the sound away, the system's «back», or a SoundCloud link handed to the app.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaAction {
-    /// `play`, `pause`, `next`, `previous`, `stop`, `seek` or `link`.
+    /// `play`, `pause`, `next`, `previous`, `stop`, `seek`, `back` or `link`.
     pub action: String,
     /// Where to, for `seek`.
     #[serde(default)]

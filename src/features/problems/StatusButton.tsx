@@ -27,6 +27,7 @@ import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
 import { locale, useT } from "@/i18n";
+import { useCloseOnBack } from "@/ui/backStack";
 import { describeError } from "@/ui/errors";
 import { phoneDrop } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
@@ -411,6 +412,11 @@ export function StatusButton() {
     const timer = setTimeout(() => redraw((n) => n + 1), backAt + BACK_MS - Date.now() + 50);
     return () => clearTimeout(timer);
   }, [back, backAt]);
+
+  useCloseOnBack(open || asking, () => {
+    hide();
+    ask(false);
+  });
 
   // A click elsewhere or Escape closes the list and the sheet.
   useEffect(() => {

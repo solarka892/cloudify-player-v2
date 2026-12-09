@@ -8,6 +8,7 @@ import { newestOf } from "@/features/inbox/seen";
 import { type InboxPanel, useInbox } from "@/features/inbox/store";
 import { Part } from "@/features/problems/Part";
 import { useT } from "@/i18n";
+import { useCloseOnBack } from "@/ui/backStack";
 import { Presence } from "@/ui/presence";
 
 // A round in the top bar, before the account: «Уведомления». It drops its
@@ -48,6 +49,7 @@ function InboxRound({
   const open = useInbox((s) => s.open === panel);
   const box = useRef<HTMLDivElement>(null);
   const round = useRef<HTMLButtonElement>(null);
+  useCloseOnBack(open, () => useInbox.getState().hide());
 
   useEffect(() => {
     if (!open) return;

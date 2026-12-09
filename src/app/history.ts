@@ -1,11 +1,15 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { isAndroidApp } from "@/api/app";
 import type { TrackFilters } from "@/api/types";
 import { useCommand } from "@/features/command/store";
 import { genreKey } from "@/features/genres/catalog";
 import { type LibraryView, useLibraryNav } from "@/features/library/nav";
 import { type Category, type Opened, useSearch } from "@/features/search/store";
 import { useSettingsNav } from "@/features/settings/nav";
+import { closeTopmost } from "@/ui/backStack";
 import { crossFade } from "@/ui/transition";
 
 // «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons
@@ -215,6 +219,39 @@ export function useNavigationHistory(page: HTMLElement | null) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onMouse);
       window.removeEventListener("mouseup", onMouse);
+    };
+  }, []);
+}
+
+/**
+ * Android's «back»: closes what is open on top, else steps back a page; with
+ * nothing to go back to, the app steps aside to the home screen and the music
+ * plays on (closing it would stop the music). Mounted once by the shell.
+ */
+export function useAndroidBack() {
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void listen("android-back", () => {
+      if (closeTopmost()) return;
+      if (useHistory.getState().past.length > 0) {
+        useHistory.getState().back();
+        return;
+      }
+      // A section other than home is a page of its own: back goes home first.
+      if (useTab.getState().tab !== "home") {
+        useTab.getState().setTab("home");
+        return;
+      }
+      void invoke("app_leave");
+    }).then((unlisten) => {
+      if (gone) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      gone = true;
+      stop?.();
     };
   }, []);
 }

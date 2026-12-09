@@ -11,6 +11,7 @@ import { useSearch } from "@/features/search/store";
 import { canPlay } from "@/features/selection/engine";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { useCloseOnBack } from "@/ui/backStack";
 
 /** `value`, once it has stopped changing for `ms`. */
 function useSettled(value: string, ms: number): string {
@@ -223,6 +224,7 @@ export function SearchField() {
   })();
 
   const showList = open && items.length > 0;
+  useCloseOnBack(showList, () => setOpen(false));
 
   return (
     <div className="relative ml-auto w-[340px] min-w-[180px] shrink phone:w-auto phone:min-w-0 phone:flex-1">

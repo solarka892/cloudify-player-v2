@@ -143,6 +143,10 @@ pub fn run() {
                         Some(url) if action.action == "link" => {
                             let _ = handle.emit("incoming-link", url);
                         }
+                        // The system's «back»: the window decides what it closes.
+                        _ if action.action == "back" => {
+                            let _ = handle.emit("android-back", ());
+                        }
                         _ => {
                             let _ = handle.emit("media-action", action);
                         }
@@ -188,6 +192,7 @@ pub fn run() {
             commands::app::open_project_page,
             commands::media::media_update,
             commands::media::media_stop,
+            commands::media::app_leave,
             commands::mini::mini_open,
             commands::mini::mini_toggle,
             commands::mini::mini_close,

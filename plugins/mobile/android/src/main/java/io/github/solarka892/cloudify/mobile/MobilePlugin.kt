@@ -3,6 +3,8 @@ package io.github.solarka892.cloudify.mobile
 import android.app.Activity
 import android.content.Intent
 import android.webkit.WebView
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
 import app.tauri.annotation.ActivityCallback
@@ -131,6 +133,21 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         super.load(webView)
         linkIn(activity.intent)?.let { emitLink(it) }
+        // The system's «back» (the gesture or the button) goes to the app, which closes
+        // what is open or steps back; at the start it asks to step aside ([leave]).
+        (activity as? ComponentActivity)?.onBackPressedDispatcher?.addCallback(
+            activity,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = emit("back")
+            },
+        )
+    }
+
+    /** «Back» with nothing left to go back to: home screen, as Android's own apps do; music plays on. */
+    @Command
+    fun leave(invoke: Invoke) {
+        activity.runOnUiThread { activity.moveTaskToBack(true) }
+        invoke.resolve()
     }
 
     /** The same, while the app already runs. */

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { isAndroidApp } from "@/api/app";
+import { useCloseOnBack } from "@/ui/backStack";
 import { isPhone } from "@/ui/phone";
 
 /**
@@ -66,3 +67,17 @@ export const usePanels = create<Panels>()((set) => ({
       return full ? { full, queue: false, desk: false, sound: false, lyrics: false } : { full };
     }),
 }));
+
+/**
+ * Android's «back» closes the open sheet or desk, and «Сейчас играет» (the
+ * full player is under a sheet opened from it, so it is registered first).
+ * Mounted once by the shell.
+ */
+export function usePanelsCloseOnBack() {
+  const { full, queue, desk, sound, lyrics } = usePanels();
+  useCloseOnBack(full, () => usePanels.getState().showFull(false));
+  useCloseOnBack(queue, () => usePanels.getState().showQueue(false));
+  useCloseOnBack(desk, () => usePanels.getState().showDesk(false));
+  useCloseOnBack(sound, () => usePanels.getState().showSound(false));
+  useCloseOnBack(lyrics, () => usePanels.getState().showLyrics(false));
+}

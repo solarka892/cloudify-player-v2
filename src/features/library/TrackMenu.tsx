@@ -47,6 +47,7 @@ import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { removeTrack, useOwnPlaylist } from "@/features/playlists/trackEdits";
 import { playMixFrom } from "@/features/selection/session";
 import { useT } from "@/i18n";
+import { useCloseOnBack } from "@/ui/backStack";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
@@ -110,6 +111,7 @@ export function TrackMenu({
   // Opened inside a playlist of your own: it can be taken out of it.
   const inMine = useOwnPlaylist();
   const client = useQueryClient();
+  useCloseOnBack(true, () => (picking ? setPicking(false) : onClose()));
 
   useEffect(() => {
     if (picking) return;

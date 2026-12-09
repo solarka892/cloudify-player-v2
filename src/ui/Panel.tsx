@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useCloseOnBack } from "@/ui/backStack";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
@@ -60,6 +61,8 @@ export function Panel({
       width: wide,
     });
   }, [anchor, width, align]);
+
+  useCloseOnBack(true, onClose);
 
   useEffect(() => {
     const close = () => {

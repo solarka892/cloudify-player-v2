@@ -14,6 +14,7 @@ import { usePlayer } from "@/features/player/store";
 import { useCuts } from "@/features/sound/cuts";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { useCloseOnBack } from "@/ui/backStack";
 import { formatBytes } from "@/ui/format";
 import { Presence, useLast } from "@/ui/presence";
 import { Switch } from "@/ui/Switch";
@@ -65,6 +66,7 @@ function Sheet({ track }: { track: Track }) {
   const croppingNow = useRef(false);
   croppingNow.current = cropping !== null;
   const close = () => useLocalEditor.getState().close();
+  useCloseOnBack(true, () => (croppingNow.current ? setCropping(null) : close()));
 
   useEffect(() => {
     if (info.data && !draft) setDraft(draftOf(info.data));

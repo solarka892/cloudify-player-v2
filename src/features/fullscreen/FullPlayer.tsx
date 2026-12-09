@@ -49,6 +49,7 @@ import { useSound } from "@/features/sound/settings";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { artworkUrl } from "@/ui/artworkUrl";
+import { useCloseOnBack } from "@/ui/backStack";
 import { dragRegion } from "@/ui/dragRegion";
 import { formatSeconds } from "@/ui/format";
 import { Presence } from "@/ui/presence";
@@ -449,6 +450,7 @@ function FullMenu({ onClose }: { onClose: () => void }) {
   const light = useFull((s) => s.light);
   const strength = useFull((s) => s.strength[s.light]);
   const { setSide, setLight, setStrength } = useFull.getState();
+  useCloseOnBack(true, onClose);
 
   useEffect(() => {
     const onPointer = (event: PointerEvent) => {

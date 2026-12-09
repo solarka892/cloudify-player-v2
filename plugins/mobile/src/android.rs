@@ -130,3 +130,9 @@ pub struct RelayAnswer {
 pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
     run::<RelayAnswer>("relaySend", write)
 }
+
+/// Steps aside to the home screen (the system's «back» with nothing left to
+/// go back to). The app keeps running, and so does the music.
+pub fn leave() -> Result<(), Error> {
+    run::<Value>("leave", ()).map(drop)
+}
