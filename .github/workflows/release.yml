@@ -130,13 +130,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # The Android project is generated here, not kept in git: everything of
-      # Cloudify's own is in plugins/mobile (Kotlin, manifest, keep rules).
-      - name: Generate the Android project
-        run: |
-          pnpm tauri android init --ci
-          cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
-
+      # The Android project is kept in git (src-tauri/gen/android: the manifest's
+      # share and link intents, the icons, minSdk 26); Cloudify's own Kotlin is
+      # in plugins/mobile.
       - name: Build
         run: pnpm tauri android build --apk
 
