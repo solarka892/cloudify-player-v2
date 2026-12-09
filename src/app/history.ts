@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import { create } from "zustand";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import type { TrackFilters } from "@/api/types";
 import { useCommand } from "@/features/command/store";
 import { genreKey } from "@/features/genres/catalog";
@@ -224,14 +224,15 @@ export function useNavigationHistory(page: HTMLElement | null) {
 }
 
 /**
- * Android's «back»: closes what is open on top, else steps back a page; with
- * nothing to go back to, the app steps aside to the home screen and the music
- * plays on (closing it would stop the music). Mounted once by the shell, and
+ * The phone's «back» — Android's gesture or button, the iPhone's swipe from
+ * the left edge: closes what is open on top, else steps back a page; with
+ * nothing to go back to, Android steps aside to the home screen and the music
+ * plays on (closing it would stop the music); an iPhone stays where it is. Mounted once by the shell, and
  * by the sign-in screens with `pages: false`.
  */
 export function useAndroidBack({ pages = true }: { pages?: boolean } = {}) {
   useEffect(() => {
-    if (!isAndroidApp()) return;
+    if (!isMobileApp()) return;
     let stop: (() => void) | null = null;
     let gone = false;
     void listen("android-back", () => {

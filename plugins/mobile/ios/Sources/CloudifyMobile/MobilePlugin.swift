@@ -51,6 +51,22 @@ class MobilePlugin: Plugin {
     webview.scrollView.contentInsetAdjustmentBehavior = .never
     webview.scrollView.bounces = false
     webview.allowsLinkPreview = false
+    // «Back», as on Android: a swipe in from the left edge of the screen.
+    let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swipedFromEdge(_:)))
+    edge.edges = .left
+    webview.addGestureRecognizer(edge)
+  }
+
+  /// How far in a swipe from the edge must come to count as «back», in points.
+  private static let backDistance: CGFloat = 70
+
+  @objc private func swipedFromEdge(_ swipe: UIScreenEdgePanGestureRecognizer) {
+    guard swipe.state == .ended, let view = swipe.view else { return }
+    let moved = swipe.translation(in: view)
+    let fast = swipe.velocity(in: view).x > 600
+    if moved.x > Self.backDistance || (fast && moved.x > 20) {
+      emit(MediaAction(action: "back"))
+    }
   }
 
   // MARK: The token's safe: the Keychain, this device only.
