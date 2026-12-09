@@ -35,6 +35,20 @@ pub async fn download_original(
     }
     let address = client.original_file_url(track_id).await?;
     let mut body = client.media_body(&address, 0).await?;
+    // On Android the file is written in the app's cache first: only the system
+    // may put it into Downloads (see the end).
+    #[cfg(target_os = "android")]
+    let folder = {
+        let folder = app
+            .path()
+            .app_cache_dir()
+            .map_err(|error| CommandError::Storage(format!("no cache folder: {error}")))?
+            .join("originals");
+        std::fs::create_dir_all(&folder)
+            .map_err(|error| CommandError::Storage(format!("no cache folder: {error}")))?;
+        folder
+    };
+    #[cfg(not(target_os = "android"))]
     let folder = downloads_folder(&app)?;
     let artist = track.user.as_ref().map(|user| user.username.as_str());
     let base = match artist {
@@ -76,6 +90,28 @@ pub async fn download_original(
             "the file could not be saved: {error}"
         )));
     }
+    #[cfg(target_os = "android")]
+    {
+        let name = target
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let mime = mime_of(&extension).to_owned();
+        let path = target.to_string_lossy().into_owned();
+        let saved = tauri::async_runtime::spawn_blocking(move || {
+            tauri_plugin_cloudify_mobile::save_to_downloads(&path, &name, &mime)
+        })
+        .await
+        .map_err(|_| CommandError::Storage("Downloads did not answer".into()))?;
+        let _ = tokio::fs::remove_file(&target).await;
+        let name = saved.map_err(|error| CommandError::Storage(error.to_string()))?;
+        // Nothing to reveal on a phone: the window shows no «Показать» there.
+        Ok(SavedOriginal {
+            name,
+            path: String::new(),
+        })
+    }
+    #[cfg(not(target_os = "android"))]
     Ok(SavedOriginal {
         name: target
             .file_name()
@@ -217,5 +253,19 @@ mod tests {
         assert_eq!(free_name(&folder, "a", "wav"), folder.join("a (3).wav"));
         assert_eq!(free_name(&folder, "b", "wav"), folder.join("b.wav"));
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+/// The file's type for Android's Downloads, by its extension.
+#[cfg(target_os = "android")]
+fn mime_of(extension: &str) -> &'static str {
+    match extension {
+        "mp3" => "audio/mpeg",
+        "m4a" | "aac" | "mp4" => "audio/mp4",
+        "flac" => "audio/flac",
+        "wav" => "audio/wav",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "aif" | "aiff" => "audio/aiff",
+        _ => "application/octet-stream",
     }
 }

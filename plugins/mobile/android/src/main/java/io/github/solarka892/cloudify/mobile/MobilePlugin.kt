@@ -2,6 +2,7 @@ package io.github.solarka892.cloudify.mobile
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.content.pm.ActivityInfo
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -41,6 +42,14 @@ class PickArgs {
     /** `audio` or `picture`. */
     lateinit var kind: String
     var multiple: Boolean = false
+}
+
+@InvokeArg
+class SaveArgs {
+    /** A finished file in the app's cache. */
+    lateinit var path: String
+    lateinit var name: String
+    lateinit var mime: String
 }
 
 @InvokeArg
@@ -223,6 +232,63 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
 
     /** A file name with nothing that would step out of the folder. */
     private fun safeName(name: String): String = name.replace(Regex("[/\\\\:*?\"<>|]"), "_").trimStart('.').ifEmpty { "file" }
+
+    /**
+     * Puts a finished file into the phone's «Загрузки» (Downloads), where the
+     * Files app and the music apps find it. Android 10 and later take it
+     * through MediaStore, with no permission to ask; Android 8 and 9 get it in
+     * the app's own Downloads folder on the phone's storage.
+     */
+    @Command
+    fun saveToDownloads(invoke: Invoke) {
+        val args = invoke.parseArgs(SaveArgs::class.java)
+        kotlin.concurrent.thread(isDaemon = true) {
+            try {
+                val source = java.io.File(args.path)
+                val answer = JSObject()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values =
+                        android.content.ContentValues().apply {
+                            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, args.name)
+                            put(android.provider.MediaStore.Downloads.MIME_TYPE, args.mime)
+                            put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                        }
+                    val resolver = activity.contentResolver
+                    val uri =
+                        resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                            ?: throw java.io.IOException("Downloads refused the file")
+                    resolver.openOutputStream(uri)?.use { output -> source.inputStream().use { it.copyTo(output) } }
+                    values.clear()
+                    values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                    // The name Android settled on (it adds « (1)» when one is taken).
+                    val shown =
+                        resolver.query(uri, arrayOf(android.provider.MediaStore.Downloads.DISPLAY_NAME), null, null, null)
+                            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    answer.put("name", shown ?: args.name)
+                } else {
+                    val folder = activity.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+                        ?: throw java.io.IOException("no storage for downloads")
+                    folder.mkdirs()
+                    var target = java.io.File(folder, args.name)
+                    var n = 1
+                    val dot = args.name.lastIndexOf('.')
+                    while (target.exists()) {
+                        target =
+                            java.io.File(
+                                folder,
+                                if (dot > 0) "${args.name.substring(0, dot)} (${n++})${args.name.substring(dot)}" else "${args.name} (${n++})",
+                            )
+                    }
+                    source.copyTo(target)
+                    answer.put("name", target.name)
+                }
+                invoke.resolve(answer)
+            } catch (error: Exception) {
+                invoke.reject("the file could not be saved: ${error.javaClass.simpleName}")
+            }
+        }
+    }
 
     /** A soundcloud.com page: SoundCloud's own app if it is installed (it claims those links), else the browser. */
     @Command

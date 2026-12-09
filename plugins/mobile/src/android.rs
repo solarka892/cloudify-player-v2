@@ -169,3 +169,21 @@ struct Picked {
 pub fn pick_files(kind: &str, multiple: bool) -> Result<Vec<String>, Error> {
     run::<Picked>("pickFiles", Pick { kind, multiple }).map(|picked| picked.paths)
 }
+
+#[derive(Serialize)]
+struct Save<'a> {
+    path: &'a str,
+    name: &'a str,
+    mime: &'a str,
+}
+
+#[derive(Deserialize)]
+struct Saved {
+    name: String,
+}
+
+/// Puts the finished file at `path` into the phone's Downloads as `name`;
+/// returns the name it got there. The file at `path` stays for the caller to remove.
+pub fn save_to_downloads(path: &str, name: &str, mime: &str) -> Result<String, Error> {
+    run::<Saved>("saveToDownloads", Save { path, name, mime }).map(|saved| saved.name)
+}
