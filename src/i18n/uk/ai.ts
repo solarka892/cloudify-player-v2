@@ -1,4 +1,5 @@
-import type { AiKind, AiReason, AiTask } from "@/api/ai";
+import type { AiReason, AiTask } from "@/api/ai";
+import type { AiProvider } from "@/features/ai/providers";
 import type { Words } from "@/i18n";
 import { countIn } from "@/i18n/numbers";
 import { ruPlural } from "@/i18n/plural";
@@ -7,26 +8,52 @@ const uk = (n: number) => countIn("uk", n);
 
 const money = (usd: number) => `$${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
-const UK_KINDS: Record<AiKind, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI-сумісний",
-  anthropic: "Anthropic",
-};
-
 export const ai: Words["ai"] = {
   settings: {
     title: "Нейромережа",
     lead: "Своя нейромережа — за твоїм ключем або Ollama просто на цьому комп'ютері. Вона лише розбирає слова й описує треки, а що грати, вирішують звичайні правила. Без неї все працює як раніше.",
     provider: "Хто відповідає",
     off: "Вимкнена",
-    kinds: UK_KINDS,
-    kindHints: {
+    providers: {
+      off: "Вимкнена",
+      ollama: "Ollama",
+      lmstudio: "LM Studio",
+      llamacpp: "llama.cpp",
+      gemini: "Gemini",
+      openrouter: "OpenRouter",
+      deepseek: "DeepSeek",
+      mistral: "Mistral",
+      groq: "Groq",
+      moonshot: "Kimi",
+      qwen: "Qwen",
+      yandex: "YandexGPT",
+      anthropic: "Claude",
+      openai: "Своя адреса",
+    } satisfies Record<AiProvider, string>,
+    providerHints: {
       ollama:
-        "Працює на цьому комп'ютері й безкоштовно. Постав Ollama (ollama.com) і завантаж модель, наприклад «ollama pull llama3.2».",
+        "Працює на цьому комп'ютері й безкоштовно. Постав Ollama з ollama.com, а модель завантаж просто тут, нижче.",
+      lmstudio:
+        "Безкоштовно, на цьому комп'ютері. Завантаж у LM Studio модель (Qwen 3, Bonsai чи будь-яку іншу) і ввімкни сервер: Developer → Start server.",
+      llamacpp:
+        "Безкоштовно, на цьому комп'ютері: запусти llama-server з моделлю. Для 1-бітних Bonsai від PrismML потрібна їхня збірка llama.cpp.",
+      gemini: "Google. Ключ — на aistudio.google.com, у маленьких моделей є безкоштовний ліміт.",
+      openrouter:
+        "Один ключ — моделі всіх компаній: Qwen, Kimi, Llama, GPT, Claude. Ключ — на openrouter.ai. Ціни підставляються самі.",
+      deepseek: "Дешево. Ключ — на platform.deepseek.com.",
+      mistral: "Ключ — на console.mistral.ai.",
+      groq: "Відповідає дуже швидко: Llama, Qwen, Kimi. Уміє слухати звук (Whisper). Ключ — на console.groq.com.",
+      moonshot:
+        "Kimi від Moonshot AI. Ключ — на platform.moonshot.ai. Kimi завелика для домашнього комп'ютера, тому лише в хмарі.",
+      qwen: "Qwen у хмарі Alibaba (Model Studio, міжнародний). Маленькі Qwen 3 працюють і безкоштовно на цьому комп'ютері — через Ollama чи LM Studio.",
+      yandex:
+        "Працює з Росії без VPN. Потрібні API-ключ сервісного акаунта й ID каталогу з Yandex Cloud (AI Studio). Платно, за токенами.",
+      anthropic: "Claude за ключем із консолі Anthropic. Платно, за токенами.",
       openai:
-        "OpenAI, OpenRouter, Groq, LM Studio — будь-який сервіс, що розуміє /chat/completions.",
-      anthropic: "Claude за ключем із консолі Anthropic. Платно, за токени.",
-    } satisfies Record<AiKind, string>,
+        "Будь-який сервіс, що розуміє /chat/completions: OpenAI, свій сервер. Адресу впиши сам.",
+    } satisfies Record<Exclude<AiProvider, "off">, string>,
+    groupHere: "На цьому комп'ютері — безкоштовно",
+    groupCloud: "У хмарі — за твоїм ключем",
     offHint:
       "Зараз добірка, імена й тексти працюють за правилами. Вибери, хто відповідатиме, — і з'являться завдання нижче.",
     address: "Адреса",
@@ -46,6 +73,17 @@ export const ai: Words["ai"] = {
     checkOk: (model: string) => `Зв'язок є, модель «${model}» на місці.`,
     checkNoModel: (model: string) => `Зв'язок є, але моделі «${model}» там немає.`,
     available: "Є:",
+    pickHint: "Натисни, щоб вибрати.",
+    folder: "ID каталогу",
+    folderHint:
+      "З консолі Yandex Cloud, рядок вигляду b1g…: моделі YandexGPT живуть у цьому каталозі.",
+    pull: "Завантажити модель",
+    pullHint:
+      "Завантажиться в Ollama й одразу стане вибраною. Для цих задач вистачає Qwen 3 на 4B: це близько 2,5 ГБ.",
+    pulling: (model: string, percent: number | null) =>
+      percent === null ? `Завантажую «${model}»…` : `Завантажую «${model}»: ${percent}%`,
+    pulled: (model: string) => `«${model}» завантажена й вибрана.`,
+    pullFailed: (why: string) => `Не завантажилася. ${why}`,
     sends: "Що йде з пристрою",
     sendsWhere: (host: string) => `Куди: ${host}`,
     staysHere: "Нічого не йде: нейромережа працює на цьому комп'ютері.",
@@ -73,8 +111,8 @@ export const ai: Words["ai"] = {
         when: "Лише коли натиснеш «Розпізнати за звуком» у «Тексті».",
       },
     } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
-    cantHear: (kind: AiKind) =>
-      `${UK_KINDS[kind]} не вміє слухати звук: потрібен OpenAI-сумісний сервіс із моделлю whisper.`,
+    cantHear: (name: string) =>
+      `${name} не вміє слухати звук: потрібен Groq чи OpenAI-сумісний сервіс із моделлю whisper.`,
     spending: "Витрати",
     loading: "Читаю налаштування…",
     cap: "Ліміт на місяць, $",
@@ -82,7 +120,9 @@ export const ai: Words["ai"] = {
     usage: (requests: number, tokens: number) =>
       `${uk(requests)} ${ruPlural(requests, ["запит", "запити", "запитів"])} · ${uk(tokens)} ${ruPlural(tokens, ["токен", "токени", "токенів"])}`,
     capReached: "Ліміт цього місяця вичерпано: до першого числа все працює за правилами.",
-    free: "Ollama безкоштовна — ліміт не потрібен.",
+    free: "Працює на цьому комп'ютері — безкоштовно, ліміт не потрібен.",
+    pricesAuto:
+      "Ціни OpenRouter підставляються самі, коли натиснеш «Перевірити» чи вибереш модель.",
     freeServer: "Ціни нульові — ліміт не рахується.",
     prices: "Ціни сервісу, $",
     priceInput: "за 1 млн токенів запитання",
@@ -99,6 +139,7 @@ export const ai: Words["ai"] = {
     off: "Нейромережу вимкнено.",
     consent: "Це завдання не дозволено в налаштуваннях нейромережі.",
     "no-key": "Немає ключа.",
+    folder: "Немає ID каталогу Yandex Cloud.",
     keychain: "Система не дала прочитати ключ із в'язки ключів.",
     cap: "Ліміт цього місяця вичерпано.",
     network: "Нейромережа не відповідає: перевір адресу й мережу.",

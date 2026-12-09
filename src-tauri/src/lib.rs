@@ -288,6 +288,7 @@ pub fn run() {
             commands::ai::ai_save_settings,
             commands::ai::ai_set_key,
             commands::ai::ai_check,
+            commands::ai::ai_pull,
             commands::ai::ai_words,
             commands::ai::ai_names,
             commands::ai::ai_describe,

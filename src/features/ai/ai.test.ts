@@ -214,6 +214,8 @@ describe("when the model may be asked", () => {
   const view = (patch: Partial<AiView["config"]>, rest: Partial<AiView> = {}): AiView => ({
     config: {
       kind: "ollama",
+      service: null,
+      folder: "",
       baseUrl: "http://localhost:11434",
       model: "llama3.2",
       transcribeModel: "whisper-1",
@@ -233,6 +235,8 @@ describe("when the model may be asked", () => {
     },
     paid: false,
     transcribes: false,
+    needsKey: false,
+    takesKey: false,
     staysHere: true,
     host: "localhost",
     kept: 0,
@@ -245,8 +249,15 @@ describe("when the model may be asked", () => {
     expect(aiReady(view({}), "words")).toBe(true);
     expect(aiReady(view({}), "names")).toBe(false);
     expect(aiReady(view({}), "transcribe")).toBe(false);
-    expect(aiReady(view({ kind: "anthropic" }), "words")).toBe(false);
-    expect(aiReady(view({ kind: "anthropic" }, { hasKey: true }), "words")).toBe(true);
+    expect(aiReady(view({ kind: "anthropic" }, { needsKey: true }), "words")).toBe(false);
+    expect(aiReady(view({ kind: "anthropic" }, { needsKey: true, hasKey: true }), "words")).toBe(
+      true,
+    );
+    // A known cloud service needs its key; a local server does not.
+    expect(aiReady(view({ kind: "openai", service: "groq" }, { needsKey: true }), "words")).toBe(
+      false,
+    );
+    expect(aiReady(view({ kind: "openai", service: "lmstudio" }), "words")).toBe(true);
     expect(aiReady(view({ kind: "openai" }, { transcribes: true }), "transcribe")).toBe(true);
   });
 });

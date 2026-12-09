@@ -1,33 +1,59 @@
-import { KeyRound, PlugZap, Trash2 } from "lucide-react";
+import { Download, KeyRound, PlugZap, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import {
   type AiCheck,
   type AiConfig,
-  type AiKind,
+  type AiModelPrice,
   type AiOutcome,
   type AiTask,
   type AiView,
   checkAi,
   forgetAi,
+  pullAiModel,
   saveAiSettings,
   setAiKey,
 } from "@/api/ai";
 import { useDescriptions } from "@/features/ai/describe";
 import { useAiNames } from "@/features/ai/names";
+import { type AiProvider, CLOUD, choose, HERE, isLocal, providerOf } from "@/features/ai/providers";
 import { ensureAi, useAi } from "@/features/ai/store";
 import { usePlayer } from "@/features/player/store";
 import { actionPill, Choice, SettingRow, SettingsGroup } from "@/features/settings/parts";
 import { useT } from "@/i18n";
 import { Switch } from "@/ui/Switch";
 
-// «Нейросеть» in the settings: who answers (off, a local Ollama, an
-// OpenAI-compatible service, Anthropic), the model, the key (into the system
-// keychain, never shown back), «Проверить», what each job sends and a
-// switch for each, the monthly cap and what was spent. Every change is saved
-// at once; a text field saves when you leave it or press Enter.
+// «Нейросеть» in the settings: who answers (off; on this computer: Ollama,
+// LM Studio, llama.cpp; in the cloud: the known services, Anthropic or an
+// address typed in), the model (for Ollama, downloaded right here), the key
+// (each provider its own, in the system keychain, never shown back),
+// «Проверить» with the models found, what each job sends and a switch for
+// each, the monthly cap and what was spent. Every change is saved at once; a
+// text field saves when you leave it or press Enter.
 
 const TASKS: readonly AiTask[] = ["words", "names", "describe", "transcribe"];
-const KINDS: readonly AiKind[] = ["ollama", "openai", "anthropic"];
+
+/** Small models worth downloading into Ollama for these short jobs. */
+const OLLAMA_PICKS: readonly { id: string; name: string }[] = [
+  { id: "qwen3:4b", name: "Qwen 3 · 4B" },
+  { id: "qwen3:8b", name: "Qwen 3 · 8B" },
+  { id: "gemma3:4b", name: "Gemma 3 · 4B" },
+  { id: "llama3.2", name: "Llama 3.2 · 3B" },
+];
+
+/** The price a model is known to cost, as the config's prices; `null`: not known. */
+function knownPrice(
+  config: AiConfig,
+  prices: readonly AiModelPrice[],
+  model: string,
+): AiConfig["prices"] | null {
+  const one = prices.find((price) => price.id === model);
+  if (!one || (one.inputPerMillion === null && one.outputPerMillion === null)) return null;
+  return {
+    ...config.prices,
+    inputPerMillion: one.inputPerMillion ?? config.prices.inputPerMillion,
+    outputPerMillion: one.outputPerMillion ?? config.prices.outputPerMillion,
+  };
+}
 
 const field =
   "h-9 w-[300px] max-w-full rounded-xl bg-tint/[0.07] px-3 font-bold text-[13.5px] text-fg outline-none placeholder:text-fg-faint focus-visible:outline-2 focus-visible:outline-glow-1 focus-visible:outline-offset-2 phone:w-full";
@@ -107,14 +133,40 @@ function Settings({ view }: { view: AiView }) {
   const words = t.ai.settings;
   const config = view.config;
   const kind = config.kind;
+  const provider = providerOf(config);
+  const local = isLocal(provider);
   const listId = useId();
   const [models, setModels] = useState<string[]>([]);
+  const [prices, setPrices] = useState<AiModelPrice[]>([]);
 
   const save = (patch: Partial<AiConfig>) => {
     saveAiSettings({ ...config, ...patch })
       .then((saved) => useAi.getState().set(saved))
       .catch(() => usePlayer.getState().say(words.saveFailed));
   };
+  /** A model chosen, with its price when the provider said it. */
+  const pick = (model: string, known: readonly AiModelPrice[] = prices) => {
+    const price = local ? null : knownPrice(config, known, model);
+    save(price ? { model, prices: price } : { model });
+  };
+  const switchTo = (id: AiProvider) => {
+    if (id === provider) return;
+    setModels([]);
+    setPrices([]);
+    // A new provider starts from its own address, model and key.
+    save(choose(id));
+  };
+  const group = (title: string, ids: readonly AiProvider[]) => (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-bold text-[12.5px] text-fg-faint">{title}</span>
+      <Choice
+        label={title}
+        value={ids.includes(provider) ? provider : null}
+        options={ids.map((id) => ({ id, name: words.providers[id] }))}
+        onChange={switchTo}
+      />
+    </div>
+  );
 
   return (
     <>
@@ -125,28 +177,18 @@ function Settings({ view }: { view: AiView }) {
             <>
               {words.lead}
               <span className="mt-1.5 block text-fg-muted">
-                {kind ? words.kindHints[kind] : words.offHint}
+                {provider === "off" ? words.offHint : words.providerHints[provider]}
               </span>
             </>
           }
           below
         >
-          <Choice
-            label={words.provider}
-            value={kind ?? "off"}
-            options={[
-              { id: "off", name: words.off },
-              ...KINDS.map((id) => ({ id, name: words.kinds[id] })),
-            ]}
-            // A new provider starts from its own address and model.
-            onChange={(id) => {
-              if (id === (kind ?? "off")) return;
-              setModels([]);
-              save({ kind: id === "off" ? null : id, baseUrl: "", model: "" });
-            }}
-          />
+          <div className="flex flex-col gap-3">
+            {group(words.groupHere, HERE)}
+            {group(words.groupCloud, CLOUD)}
+          </div>
         </SettingRow>
-        {kind && kind !== "anthropic" && (
+        {(kind === "ollama" || local || provider === "openai") && (
           <SettingRow name={words.address}>
             <SavedField
               value={config.baseUrl}
@@ -155,14 +197,18 @@ function Settings({ view }: { view: AiView }) {
             />
           </SettingRow>
         )}
+        {config.service === "yandex" && (
+          <SettingRow name={words.folder} hint={words.folderHint}>
+            <SavedField
+              value={config.folder}
+              label={words.folder}
+              onSave={(folder) => save({ folder })}
+            />
+          </SettingRow>
+        )}
         {kind && (
           <SettingRow name={words.model} hint={words.modelHint}>
-            <SavedField
-              value={config.model}
-              label={words.model}
-              list={listId}
-              onSave={(model) => save({ model })}
-            />
+            <SavedField value={config.model} label={words.model} list={listId} onSave={pick} />
             <datalist id={listId}>
               {models.map((model) => (
                 <option key={model} value={model} />
@@ -170,7 +216,17 @@ function Settings({ view }: { view: AiView }) {
             </datalist>
           </SettingRow>
         )}
-        {kind === "openai" && (
+        {kind === "ollama" && (
+          <PullRow
+            current={config.model}
+            installed={models}
+            onPulled={(model) => {
+              setModels((known) => (known.includes(model) ? known : [...known, model]));
+              save({ model });
+            }}
+          />
+        )}
+        {kind === "openai" && view.transcribes && (
           <SettingRow name={words.transcribeModel}>
             <SavedField
               value={config.transcribeModel}
@@ -179,8 +235,25 @@ function Settings({ view }: { view: AiView }) {
             />
           </SettingRow>
         )}
-        {kind && kind !== "ollama" && <KeyRow view={view} />}
-        {kind && <CheckRow view={view} onModels={setModels} />}
+        {view.takesKey && !local && <KeyRow view={view} />}
+        {kind && (
+          <CheckRow
+            view={view}
+            onFound={(found, foundPrices) => {
+              setModels(found);
+              setPrices(foundPrices);
+              // A price the provider says beats one typed in long ago.
+              const price = local ? null : knownPrice(config, foundPrices, config.model);
+              if (
+                price &&
+                (price.inputPerMillion !== config.prices.inputPerMillion ||
+                  price.outputPerMillion !== config.prices.outputPerMillion)
+              )
+                save({ prices: price });
+            }}
+            onPick={(model) => pick(model)}
+          />
+        )}
       </SettingsGroup>
 
       {kind && (
@@ -199,7 +272,9 @@ function Settings({ view }: { view: AiView }) {
                 hint={
                   <>
                     {one.sends}
-                    <span className="mt-0.5 block">{deaf ? words.cantHear(kind) : one.when}</span>
+                    <span className="mt-0.5 block">
+                      {deaf ? words.cantHear(words.providers[provider]) : one.when}
+                    </span>
                   </>
                 }
               >
@@ -220,6 +295,72 @@ function Settings({ view }: { view: AiView }) {
   );
 }
 
+/** «Скачать модель»: a few small models, or the one typed in, pulled into Ollama with a percent. */
+function PullRow({
+  current,
+  installed,
+  onPulled,
+}: {
+  current: string;
+  installed: readonly string[];
+  onPulled: (model: string) => void;
+}) {
+  const t = useT();
+  const words = t.ai.settings;
+  const [pulling, setPulling] = useState<{ model: string; percent: number | null } | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const has = (model: string) =>
+    installed.some((name) => name === model || name.startsWith(`${model}:`));
+  const pull = (model: string) => {
+    setSaid(null);
+    setPulling({ model, percent: null });
+    pullAiModel(model, (step) => {
+      if (step.total && step.completed !== null) {
+        const percent = Math.min(100, Math.round((step.completed / step.total) * 100));
+        setPulling({ model, percent });
+      }
+    })
+      .then((outcome) => {
+        if (outcome.status === "ok") {
+          setSaid(words.pulled(model));
+          onPulled(model);
+        } else {
+          const why = outcome.detail || t.ai.reasons[outcome.reason];
+          setSaid(words.pullFailed(why));
+        }
+      })
+      .catch(() => setSaid(words.pullFailed(t.ai.reasons.network)))
+      .finally(() => setPulling(null));
+  };
+  const picks = OLLAMA_PICKS.some((pick) => pick.id === current)
+    ? OLLAMA_PICKS
+    : [...OLLAMA_PICKS, { id: current, name: current }];
+  return (
+    <SettingRow
+      name={words.pull}
+      hint={pulling ? words.pulling(pulling.model, pulling.percent) : (said ?? words.pullHint)}
+      below
+    >
+      {picks
+        .filter((pick) => pick.id.trim())
+        .map((pick) => (
+          <button
+            key={pick.id}
+            type="button"
+            disabled={pulling !== null}
+            onClick={() => pull(pick.id)}
+            title={pick.id}
+            className={actionPill}
+          >
+            <Download aria-hidden="true" />
+            {pick.name}
+            {has(pick.id) && <span className="text-fg-faint">✓</span>}
+          </button>
+        ))}
+    </SettingRow>
+  );
+}
+
 function KeyRow({ view }: { view: AiView }) {
   const t = useT();
   const words = t.ai.settings;
@@ -235,7 +376,7 @@ function KeyRow({ view }: { view: AiView }) {
       .catch(() => usePlayer.getState().say(t.ui.errors.keychain))
       .finally(() => setBusy(false));
   };
-  const optional = view.config.kind === "openai";
+  const optional = !view.needsKey;
   return (
     <SettingRow
       name={optional ? `${words.key} · ${words.keyOptional}` : words.key}
@@ -274,7 +415,15 @@ function KeyRow({ view }: { view: AiView }) {
   );
 }
 
-function CheckRow({ view, onModels }: { view: AiView; onModels: (models: string[]) => void }) {
+function CheckRow({
+  view,
+  onFound,
+  onPick,
+}: {
+  view: AiView;
+  onFound: (models: string[], prices: AiModelPrice[]) => void;
+  onPick: (model: string) => void;
+}) {
   const t = useT();
   const words = t.ai.settings;
   const [state, setState] = useState<"idle" | "checking" | AiOutcome<AiCheck>>("idle");
@@ -282,34 +431,49 @@ function CheckRow({ view, onModels }: { view: AiView; onModels: (models: string[
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was checked is what these say
   useEffect(
     () => setState("idle"),
-    [view.config.kind, view.config.baseUrl, view.config.model, view.hasKey],
+    [view.config.kind, view.config.service, view.config.baseUrl, view.config.folder, view.hasKey],
   );
   const run = () => {
     setState("checking");
     checkAi()
       .then((outcome) => {
         setState(outcome);
-        if (outcome.status === "ok") onModels(outcome.value.models);
+        if (outcome.status === "ok") onFound(outcome.value.models, outcome.value.prices);
       })
       .catch(() => setState({ status: "fallback", reason: "network", detail: "" }));
   };
+  const model = view.config.model;
   let said: string | null = null;
+  let offered: string[] = [];
   if (state === "checking") said = words.checking;
   else if (state !== "idle") {
     if (state.status === "fallback") said = t.ai.reasons[state.reason];
-    else if (state.value.modelFound) said = words.checkOk(view.config.model);
     else {
-      const some = state.value.models.slice(0, 8).join(", ");
-      said = `${words.checkNoModel(view.config.model)}${some ? ` ${words.available} ${some}` : ""}`;
+      const found = state.value.models.some(
+        (name) => name === model || name.startsWith(`${model}:`),
+      );
+      said = found ? words.checkOk(model) : words.checkNoModel(model);
+      offered = state.value.models.filter((name) => name !== model).slice(0, 12);
     }
   }
   return (
-    <SettingRow name={words.check} hint={said ?? undefined}>
-      <button type="button" disabled={state === "checking"} onClick={run} className={actionPill}>
-        <PlugZap aria-hidden="true" />
-        {state === "checking" ? words.checking : words.check}
-      </button>
-    </SettingRow>
+    <>
+      <SettingRow name={words.check} hint={said ?? undefined}>
+        <button type="button" disabled={state === "checking"} onClick={run} className={actionPill}>
+          <PlugZap aria-hidden="true" />
+          {state === "checking" ? words.checking : words.check}
+        </button>
+      </SettingRow>
+      {offered.length > 0 && (
+        <SettingRow name={words.available} hint={words.pickHint} below>
+          {offered.map((name) => (
+            <button key={name} type="button" onClick={() => onPick(name)} className={actionPill}>
+              {name}
+            </button>
+          ))}
+        </SettingRow>
+      )}
+    </>
   );
 }
 
@@ -323,12 +487,16 @@ function Spending({ view, save }: { view: AiView; save: (patch: Partial<AiConfig
   const reached = view.paid && usage.costUsd >= config.capUsd;
   return (
     <SettingsGroup title={words.spending}>
-      {config.kind === "ollama" ? (
+      {config.kind === "ollama" || isLocal(providerOf(config)) ? (
         <SettingRow name={words.free} />
       ) : (
         <>
           {config.kind === "openai" && (
-            <SettingRow name={words.prices} hint={words.pricesHint} below>
+            <SettingRow
+              name={words.prices}
+              hint={config.service === "openrouter" ? words.pricesAuto : words.pricesHint}
+              below
+            >
               {(
                 [
                   ["inputPerMillion", words.priceInput],

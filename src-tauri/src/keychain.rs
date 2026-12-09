@@ -40,18 +40,44 @@ pub async fn forget() -> CommandResult<()> {
     blocking(|| delete(ACCOUNT)).await
 }
 
-/// The AI provider's key, if one is stored.
-pub async fn load_ai_key() -> CommandResult<Option<String>> {
-    blocking(|| Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))).await
+/// Where one provider's key lives: `ai-provider:groq`. Before every service
+/// had its own, the one key lived at `ai-provider`; Anthropic and a
+/// hand-typed OpenAI-compatible service still find it there.
+fn ai_account(slot: &str) -> String {
+    format!("{AI_ACCOUNT}:{slot}")
 }
 
-pub async fn save_ai_key(key: String) -> CommandResult<()> {
-    blocking(move || write(AI_ACCOUNT, &key)).await
+fn inherits_old_key(slot: &str) -> bool {
+    matches!(slot, "anthropic" | "openai")
 }
 
-/// Deletes the AI provider's key; nothing stored is not an error.
-pub async fn forget_ai_key() -> CommandResult<()> {
-    blocking(|| delete(AI_ACCOUNT)).await
+/// The key of the provider at `slot`, if one is stored.
+pub async fn load_ai_key(slot: &'static str) -> CommandResult<Option<String>> {
+    blocking(move || {
+        let own = read(&ai_account(slot))?.filter(|key| !key.trim().is_empty());
+        if own.is_some() || !inherits_old_key(slot) {
+            return Ok(own);
+        }
+        Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))
+    })
+    .await
+}
+
+pub async fn save_ai_key(slot: &'static str, key: String) -> CommandResult<()> {
+    blocking(move || write(&ai_account(slot), &key)).await
+}
+
+/// Deletes the key at `slot` (and the old shared one, should it be what was
+/// read there); nothing stored is not an error.
+pub async fn forget_ai_key(slot: &'static str) -> CommandResult<()> {
+    blocking(move || {
+        delete(&ai_account(slot))?;
+        if inherits_old_key(slot) {
+            delete(AI_ACCOUNT)?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 /// The person's proxy address, if they gave one.

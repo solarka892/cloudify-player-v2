@@ -1,4 +1,5 @@
-import type { AiKind, AiReason, AiTask } from "@/api/ai";
+import type { AiReason, AiTask } from "@/api/ai";
+import type { AiProvider } from "@/features/ai/providers";
 import type { Words } from "@/i18n";
 import { countIn } from "@/i18n/numbers";
 import { frPlural } from "@/i18n/plural";
@@ -7,26 +8,52 @@ const fr = (n: number) => countIn("fr", n);
 
 const money = (usd: number) => `$${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
-const FR_KINDS: Record<AiKind, string> = {
-  ollama: "Ollama",
-  openai: "Compatible OpenAI",
-  anthropic: "Anthropic",
-};
-
 export const ai: Words["ai"] = {
   settings: {
     title: "IA",
     lead: "Ta propre IA — avec ta clé, ou Ollama directement sur cet ordinateur. Elle ne fait que lire des mots et décrire des titres ; ce qui est joué reste décidé par les règles habituelles. Sans elle, tout fonctionne comme avant.",
     provider: "Qui répond",
     off: "Désactivée",
-    kinds: FR_KINDS,
-    kindHints: {
+    providers: {
+      off: "Désactivée",
+      ollama: "Ollama",
+      lmstudio: "LM Studio",
+      llamacpp: "llama.cpp",
+      gemini: "Gemini",
+      openrouter: "OpenRouter",
+      deepseek: "DeepSeek",
+      mistral: "Mistral",
+      groq: "Groq",
+      moonshot: "Kimi",
+      qwen: "Qwen",
+      yandex: "YandexGPT",
+      anthropic: "Claude",
+      openai: "Adresse personnalisée",
+    } satisfies Record<AiProvider, string>,
+    providerHints: {
       ollama:
-        "Tourne sur cet ordinateur, gratuitement. Installe Ollama (ollama.com) et télécharge un modèle, par exemple « ollama pull llama3.2 ».",
+        "Tourne gratuitement sur cet ordinateur. Installe Ollama depuis ollama.com, puis télécharge un modèle juste ici, plus bas.",
+      lmstudio:
+        "Gratuit, sur cet ordinateur. Télécharge un modèle dans LM Studio (Qwen 3, Bonsai ou un autre) et lance le serveur : Developer → Start server.",
+      llamacpp:
+        "Gratuit, sur cet ordinateur : lance llama-server avec un modèle. Les Bonsai 1 bit de PrismML demandent leur propre version de llama.cpp.",
+      gemini: "Google. Clé sur aistudio.google.com ; les petits modèles ont un quota gratuit.",
+      openrouter:
+        "Une seule clé, les modèles de toutes les entreprises : Qwen, Kimi, Llama, GPT, Claude. Clé sur openrouter.ai. Les prix se remplissent tout seuls.",
+      deepseek: "Pas cher. Clé sur platform.deepseek.com.",
+      mistral: "Clé sur console.mistral.ai.",
+      groq: "Répond très vite : Llama, Qwen, Kimi. Sait écouter l’audio (Whisper). Clé sur console.groq.com.",
+      moonshot:
+        "Kimi, de Moonshot AI. Clé sur platform.moonshot.ai. Kimi est trop gros pour un ordinateur personnel, donc seulement dans le cloud.",
+      qwen: "Qwen dans Alibaba Cloud (Model Studio, international). Les petits Qwen 3 tournent aussi gratuitement sur cet ordinateur, via Ollama ou LM Studio.",
+      yandex:
+        "Fonctionne depuis la Russie sans VPN. Il faut la clé API d’un compte de service et un ID de dossier de Yandex Cloud (AI Studio). Payant, au token.",
+      anthropic: "Claude avec une clé de la console Anthropic. Payant, au token.",
       openai:
-        "OpenAI, OpenRouter, Groq, LM Studio — n’importe quel service qui parle /chat/completions.",
-      anthropic: "Claude avec une clé de la console Anthropic. Payant, au jeton.",
-    } satisfies Record<AiKind, string>,
+        "Tout service qui comprend /chat/completions : OpenAI, ton propre serveur. Saisis l’adresse toi-même.",
+    } satisfies Record<Exclude<AiProvider, "off">, string>,
+    groupHere: "Sur cet ordinateur — gratuit",
+    groupCloud: "Dans le cloud — avec ta clé",
     offHint:
       "Pour l’instant, le mix, les noms et les paroles fonctionnent par règles. Choisis qui répond et les tâches ci-dessous apparaissent.",
     address: "Adresse",
@@ -46,6 +73,19 @@ export const ai: Words["ai"] = {
     checkOk: (model: string) => `Connecté, et le modèle « ${model} » est là.`,
     checkNoModel: (model: string) => `Connecté, mais il n’y a pas de modèle « ${model} ».`,
     available: "Disponibles :",
+    pickHint: "Clique pour en choisir un.",
+    folder: "ID du dossier",
+    folderHint:
+      "Depuis la console Yandex Cloud, du genre b1g… : les modèles YandexGPT vivent dans ce dossier.",
+    pull: "Télécharger un modèle",
+    pullHint:
+      "Il arrive dans Ollama et est choisi tout de suite. Qwen 3 en 4B suffit pour ces tâches : environ 2,5 Go.",
+    pulling: (model: string, percent: number | null) =>
+      percent === null
+        ? `Téléchargement de « ${model} »…`
+        : `Téléchargement de « ${model} » : ${percent} %`,
+    pulled: (model: string) => `« ${model} » est téléchargé et choisi.`,
+    pullFailed: (why: string) => `Échec du téléchargement. ${why}`,
     sends: "Ce qui quitte cet appareil",
     sendsWhere: (host: string) => `Vers : ${host}`,
     staysHere: "Rien ne sort : l’IA tourne sur cet ordinateur.",
@@ -74,8 +114,8 @@ export const ai: Words["ai"] = {
         when: "Uniquement quand tu appuies sur « Reconnaître à l’oreille » dans Paroles.",
       },
     } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
-    cantHear: (kind: AiKind) =>
-      `${FR_KINDS[kind]} ne sait pas écouter l’audio : il te faut un service compatible OpenAI avec un modèle Whisper.`,
+    cantHear: (name: string) =>
+      `${name} ne sait pas écouter l’audio : il te faut Groq ou un service compatible OpenAI avec un modèle Whisper.`,
     spending: "Dépenses",
     loading: "Lecture des réglages…",
     cap: "Limite mensuelle, $",
@@ -83,7 +123,9 @@ export const ai: Words["ai"] = {
     usage: (requests: number, tokens: number) =>
       `${fr(requests)} ${frPlural(requests, ["requête", "requêtes"])} · ${fr(tokens)} ${frPlural(tokens, ["jeton", "jetons"])}`,
     capReached: "La limite de ce mois est atteinte : jusqu’au 1er, tout fonctionne par règles.",
-    free: "Ollama est gratuit — pas besoin de limite.",
+    free: "Tourne sur cet ordinateur — gratuit, pas besoin de limite.",
+    pricesAuto:
+      "Les prix d’OpenRouter se remplissent tout seuls quand tu appuies sur « Vérifier » ou choisis un modèle.",
     freeServer: "Les prix sont à zéro — aucune limite n’est comptée.",
     prices: "Prix du service, $",
     priceInput: "par million de jetons de requête",
@@ -101,6 +143,7 @@ export const ai: Words["ai"] = {
     off: "L’IA est désactivée.",
     consent: "Cette tâche n’est pas autorisée dans les réglages de l’IA.",
     "no-key": "Il n’y a pas de clé.",
+    folder: "Il manque l’ID du dossier Yandex Cloud.",
     keychain: "Le système n’a pas laissé l’app lire la clé dans le trousseau.",
     cap: "La limite de ce mois est atteinte.",
     network: "L’IA ne répond pas : vérifie l’adresse et la connexion.",

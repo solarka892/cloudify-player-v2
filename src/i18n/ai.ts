@@ -1,4 +1,5 @@
-import type { AiKind, AiReason, AiTask } from "@/api/ai";
+import type { AiReason, AiTask } from "@/api/ai";
+import type { AiProvider } from "@/features/ai/providers";
 import { area } from "@/i18n/area";
 import { countIn } from "@/i18n/numbers";
 import { enPlural, ruPlural } from "@/i18n/plural";
@@ -10,17 +11,6 @@ const ru = (n: number) => countIn("ru", n);
 const en = (n: number) => countIn("en", n);
 const money = (usd: number) => `$${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)}`;
 
-const RU_KINDS: Record<AiKind, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI-совместимая",
-  anthropic: "Anthropic",
-};
-const EN_KINDS: Record<AiKind, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI-compatible",
-  anthropic: "Anthropic",
-};
-
 export const ai = area({
   ru: {
     settings: {
@@ -28,14 +18,46 @@ export const ai = area({
       lead: "Своя нейросеть — по твоему ключу или Ollama прямо на этом компьютере. Она только разбирает слова и описывает треки, а что играть, решают обычные правила. Без неё всё работает как раньше.",
       provider: "Кто отвечает",
       off: "Выключена",
-      kinds: RU_KINDS,
-      kindHints: {
+      providers: {
+        off: "Выключена",
+        ollama: "Ollama",
+        lmstudio: "LM Studio",
+        llamacpp: "llama.cpp",
+        gemini: "Gemini",
+        openrouter: "OpenRouter",
+        deepseek: "DeepSeek",
+        mistral: "Mistral",
+        groq: "Groq",
+        moonshot: "Kimi",
+        qwen: "Qwen",
+        yandex: "YandexGPT",
+        anthropic: "Claude",
+        openai: "Свой адрес",
+      } satisfies Record<AiProvider, string>,
+      providerHints: {
         ollama:
-          "Работает на этом компьютере и бесплатно. Поставь Ollama (ollama.com) и скачай модель, например «ollama pull llama3.2».",
-        openai:
-          "OpenAI, OpenRouter, Groq, LM Studio — любой сервис, который понимает /chat/completions.",
+          "Работает на этом компьютере и бесплатно. Поставь Ollama с ollama.com, а модель скачай прямо здесь, ниже.",
+        lmstudio:
+          "Бесплатно, на этом компьютере. Скачай в LM Studio модель (Qwen 3, Bonsai или любую другую) и включи сервер: Developer → Start server.",
+        llamacpp:
+          "Бесплатно, на этом компьютере: запусти llama-server с моделью. Для 1-битных Bonsai от PrismML нужна их сборка llama.cpp.",
+        gemini: "Google. Ключ — на aistudio.google.com, у маленьких моделей есть бесплатный лимит.",
+        openrouter:
+          "Один ключ — модели всех компаний: Qwen, Kimi, Llama, GPT, Claude. Ключ — на openrouter.ai. Цены подставляются сами.",
+        deepseek: "Дёшево. Ключ — на platform.deepseek.com.",
+        mistral: "Ключ — на console.mistral.ai.",
+        groq: "Отвечает очень быстро: Llama, Qwen, Kimi. Умеет слушать звук (Whisper). Ключ — на console.groq.com.",
+        moonshot:
+          "Kimi от Moonshot AI. Ключ — на platform.moonshot.ai. Kimi слишком большая для домашнего компьютера, поэтому только в облаке.",
+        qwen: "Qwen в облаке Alibaba (Model Studio, международный). Маленькие Qwen 3 работают и бесплатно на этом компьютере — через Ollama или LM Studio.",
+        yandex:
+          "Работает из России без VPN. Нужны API-ключ сервисного аккаунта и ID каталога из Yandex Cloud (AI Studio). Платно, по токенам.",
         anthropic: "Claude по ключу из консоли Anthropic. Платно, по токенам.",
-      } satisfies Record<AiKind, string>,
+        openai:
+          "Любой сервис, который понимает /chat/completions: OpenAI, свой сервер. Адрес впиши сам.",
+      } satisfies Record<Exclude<AiProvider, "off">, string>,
+      groupHere: "На этом компьютере — бесплатно",
+      groupCloud: "В облаке — по твоему ключу",
       offHint:
         "Сейчас подборка, имена и тексты работают по правилам. Выбери, кто будет отвечать, — и появятся задачи ниже.",
       address: "Адрес",
@@ -54,6 +76,17 @@ export const ai = area({
       checkOk: (model: string) => `Связь есть, модель «${model}» на месте.`,
       checkNoModel: (model: string) => `Связь есть, но модели «${model}» там нет.`,
       available: "Есть:",
+      pickHint: "Нажми, чтобы выбрать.",
+      folder: "ID каталога",
+      folderHint:
+        "Из консоли Yandex Cloud, строка вида b1g…: модели YandexGPT живут в этом каталоге.",
+      pull: "Скачать модель",
+      pullHint:
+        "Скачается в Ollama и сразу станет выбранной. Для этих задач хватает Qwen 3 на 4B: это около 2,5 ГБ.",
+      pulling: (model: string, percent: number | null) =>
+        percent === null ? `Скачиваю «${model}»…` : `Скачиваю «${model}»: ${percent}%`,
+      pulled: (model: string) => `«${model}» скачана и выбрана.`,
+      pullFailed: (why: string) => `Не скачалась. ${why}`,
       sends: "Что уходит с устройства",
       sendsWhere: (host: string) => `Куда: ${host}`,
       staysHere: "Ничего не уходит: нейросеть работает на этом компьютере.",
@@ -81,8 +114,8 @@ export const ai = area({
           when: "Только когда нажмёшь «Распознать по звуку» в «Тексте».",
         },
       } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
-      cantHear: (kind: AiKind) =>
-        `${RU_KINDS[kind]} не умеет слушать звук: нужен OpenAI-совместимый сервис с моделью whisper.`,
+      cantHear: (name: string) =>
+        `${name} не умеет слушать звук: нужен Groq или OpenAI-совместимый сервис с моделью whisper.`,
       spending: "Расходы",
       loading: "Читаю настройки…",
       cap: "Лимит в месяц, $",
@@ -90,7 +123,9 @@ export const ai = area({
       usage: (requests: number, tokens: number) =>
         `${ru(requests)} ${ruPlural(requests, ["запрос", "запроса", "запросов"])} · ${ru(tokens)} ${ruPlural(tokens, ["токен", "токена", "токенов"])}`,
       capReached: "Лимит этого месяца исчерпан: до первого числа всё работает по правилам.",
-      free: "Ollama бесплатна — лимит не нужен.",
+      free: "Работает на этом компьютере — бесплатно, лимит не нужен.",
+      pricesAuto:
+        "Цены OpenRouter подставляются сами, когда нажмёшь «Проверить» или выберешь модель.",
       freeServer: "Цены нулевые — лимит не считается.",
       prices: "Цены сервиса, $",
       priceInput: "за 1 млн токенов вопроса",
@@ -108,6 +143,7 @@ export const ai = area({
       off: "Нейросеть выключена.",
       consent: "Эта задача не разрешена в настройках нейросети.",
       "no-key": "Нет ключа.",
+      folder: "Нет ID каталога Yandex Cloud.",
       keychain: "Система не дала прочитать ключ из связки ключей.",
       cap: "Лимит этого месяца исчерпан.",
       network: "Нейросеть не отвечает: проверь адрес и сеть.",
@@ -158,13 +194,46 @@ export const ai = area({
       lead: "Your own AI — with your key, or Ollama right on this computer. It only reads words and describes tracks; what plays is still decided by the usual rules. Without it everything works as before.",
       provider: "Who answers",
       off: "Off",
-      kinds: EN_KINDS,
-      kindHints: {
+      providers: {
+        off: "Off",
+        ollama: "Ollama",
+        lmstudio: "LM Studio",
+        llamacpp: "llama.cpp",
+        gemini: "Gemini",
+        openrouter: "OpenRouter",
+        deepseek: "DeepSeek",
+        mistral: "Mistral",
+        groq: "Groq",
+        moonshot: "Kimi",
+        qwen: "Qwen",
+        yandex: "YandexGPT",
+        anthropic: "Claude",
+        openai: "Custom address",
+      } satisfies Record<AiProvider, string>,
+      providerHints: {
         ollama:
-          "Runs on this computer for free. Install Ollama (ollama.com) and pull a model, for example “ollama pull llama3.2”.",
-        openai: "OpenAI, OpenRouter, Groq, LM Studio — any service that speaks /chat/completions.",
-        anthropic: "Claude with a key from the Anthropic console. Paid, per token.",
-      } satisfies Record<AiKind, string>,
+          "Runs on this computer for free. Install Ollama from ollama.com, then download a model right here, below.",
+        lmstudio:
+          "Free, on this computer. Download a model in LM Studio (Qwen 3, Bonsai or any other) and start the server: Developer → Start server.",
+        llamacpp:
+          "Free, on this computer: start llama-server with a model. PrismML's 1-bit Bonsai models need their own llama.cpp build.",
+        gemini: "Google. Get a key at aistudio.google.com; small models have a free quota.",
+        openrouter:
+          "One key, every company's models: Qwen, Kimi, Llama, GPT, Claude. Get a key at openrouter.ai. Prices fill in by themselves.",
+        deepseek: "Cheap. Get a key at platform.deepseek.com.",
+        mistral: "Get a key at console.mistral.ai.",
+        groq: "Answers very fast: Llama, Qwen, Kimi. Can listen to audio (Whisper). Get a key at console.groq.com.",
+        moonshot:
+          "Kimi by Moonshot AI. Get a key at platform.moonshot.ai. Kimi is too big for a home computer, so it's cloud only.",
+        qwen: "Qwen in Alibaba Cloud (Model Studio, international). Small Qwen 3 models also run free on this computer, through Ollama or LM Studio.",
+        yandex:
+          "Works from Russia without a VPN. You need a service account's API key and a folder ID from Yandex Cloud (AI Studio). Paid, by tokens.",
+        anthropic: "Claude with a key from the Anthropic console. Paid, by tokens.",
+        openai:
+          "Any service that speaks /chat/completions: OpenAI, your own server. Type the address yourself.",
+      } satisfies Record<Exclude<AiProvider, "off">, string>,
+      groupHere: "On this computer — free",
+      groupCloud: "In the cloud — with your key",
       offHint:
         "Right now the mix, names and lyrics work by rules. Pick who answers and the tasks below appear.",
       address: "Address",
@@ -183,6 +252,17 @@ export const ai = area({
       checkOk: (model: string) => `Connected, and the model “${model}” is there.`,
       checkNoModel: (model: string) => `Connected, but there's no model “${model}”.`,
       available: "Available:",
+      pickHint: "Click one to pick it.",
+      folder: "Folder ID",
+      folderHint:
+        "From the Yandex Cloud console, like b1g…: the YandexGPT models live in this folder.",
+      pull: "Download a model",
+      pullHint:
+        "It goes into Ollama and is picked right away. Qwen 3 4B is enough for these jobs: about 2.5 GB.",
+      pulling: (model: string, percent: number | null) =>
+        percent === null ? `Downloading “${model}”…` : `Downloading “${model}”: ${percent}%`,
+      pulled: (model: string) => `“${model}” is downloaded and picked.`,
+      pullFailed: (why: string) => `Didn't download. ${why}`,
       sends: "What leaves this device",
       sendsWhere: (host: string) => `Where to: ${host}`,
       staysHere: "Nothing leaves: the AI runs on this computer.",
@@ -210,8 +290,8 @@ export const ai = area({
           when: "Only when you press “Recognize by ear” in Lyrics.",
         },
       } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
-      cantHear: (kind: AiKind) =>
-        `${EN_KINDS[kind]} can't listen to audio: you need an OpenAI-compatible service with a whisper model.`,
+      cantHear: (name: string) =>
+        `${name} can't listen to audio: you need Groq or an OpenAI-compatible service with a whisper model.`,
       spending: "Spending",
       loading: "Reading the settings…",
       cap: "Monthly limit, $",
@@ -219,7 +299,9 @@ export const ai = area({
       usage: (requests: number, tokens: number) =>
         `${en(requests)} ${enPlural(requests, ["request", "requests"])} · ${en(tokens)} ${enPlural(tokens, ["token", "tokens"])}`,
       capReached: "This month's limit is used up: until the 1st everything works by rules.",
-      free: "Ollama is free — no limit needed.",
+      free: "Runs on this computer — free, no limit needed.",
+      pricesAuto:
+        "OpenRouter's prices fill in by themselves when you press “Check” or pick a model.",
       freeServer: "Prices are zero — no limit is counted.",
       prices: "Service prices, $",
       priceInput: "per 1M prompt tokens",
@@ -237,6 +319,7 @@ export const ai = area({
       off: "The AI is off.",
       consent: "This task isn't allowed in the AI settings.",
       "no-key": "There's no key.",
+      folder: "There's no Yandex Cloud folder ID.",
       keychain: "The system wouldn't let the app read the key from the keychain.",
       cap: "This month's limit is used up.",
       network: "The AI doesn't answer: check the address and the connection.",

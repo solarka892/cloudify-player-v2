@@ -2,11 +2,13 @@
 //! (OpenAI-compatible services only) the words heard in a piece of audio.
 //!
 //! - **Ollama**: `POST /api/chat` with `format` set to the schema,
-//!   `GET /api/tags` for the installed models. No key.
+//!   `GET /api/tags` for the installed models, `POST /api/pull` to download
+//!   one (its progress streamed line by line). No key.
 //! - **OpenAI-compatible**: `POST {base}/chat/completions` with a
 //!   `json_schema` response format (a server that does not know it gets
 //!   one more try with plain `json_object`), `GET {base}/models`,
 //!   `POST {base}/audio/transcriptions`. The key, if any, as a bearer token.
+//!   OpenRouter's `/models` also says what each model costs.
 //! - **Anthropic**: `POST /v1/messages` with `output_config.format` (JSON
 //!   outputs) and low effort, `GET /v1/models`; `x-api-key` and
 //!   `anthropic-version: 2026-10-21`.
@@ -41,6 +43,27 @@ pub struct Tokens {
     pub output: u64,
 }
 
+/// One model a provider offers, with its price where the provider says it
+/// (OpenRouter does), in US dollars per million tokens.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Model {
+    pub id: String,
+    pub input_per_million: Option<f64>,
+    pub output_per_million: Option<f64>,
+}
+
+/// How far a model's download into Ollama got. Mirrored by `AiPullStep` in `src/api/ai.ts`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PullStep {
+    /// Ollama's own word: `pulling manifest`, `downloading …`, `success`.
+    pub status: String,
+    /// Bytes of the part being downloaded, when known.
+    pub total: Option<u64>,
+    pub completed: Option<u64>,
+}
+
 /// One question with a strict answer shape.
 #[derive(Debug, Clone)]
 pub struct Prompt {
@@ -59,6 +82,7 @@ pub struct Client {
     base: Url,
     key: Option<String>,
     model: String,
+    headers: Vec<(&'static str, String)>,
 }
 
 impl std::fmt::Debug for Client {
@@ -114,7 +138,15 @@ impl Client {
             base,
             key,
             model: model.trim().to_owned(),
+            headers: Vec::new(),
         })
+    }
+
+    /// The same client, sending these headers with every request too.
+    #[must_use]
+    pub fn with_headers(mut self, headers: Vec<(&'static str, String)>) -> Self {
+        self.headers = headers;
+        self
     }
 
     fn url(&self, path: &str) -> String {
@@ -122,7 +154,10 @@ impl Client {
     }
 
     fn request(&self, method: Method, path: &str) -> RequestBuilder {
-        let request = self.http.request(method, self.url(path));
+        let mut request = self.http.request(method, self.url(path));
+        for (name, value) in &self.headers {
+            request = request.header(*name, value);
+        }
         match (self.kind, &self.key) {
             (Kind::Anthropic, key) => request
                 .header("x-api-key", key.as_deref().unwrap_or_default())
@@ -174,7 +209,7 @@ impl Client {
     }
 
     /// The models the provider offers (for Ollama: the ones installed).
-    pub async fn models(&self) -> Result<Vec<String>> {
+    pub async fn models(&self) -> Result<Vec<Model>> {
         let (path, list, field) = match self.kind {
             Kind::Ollama => ("api/tags", "/models", "name"),
             Kind::OpenAi => ("models", "/data", "id"),
@@ -185,17 +220,87 @@ impl Client {
             .await?;
         let value: Value =
             serde_json::from_str(&body).map_err(|error| Error::Answer(error.to_string()))?;
-        let mut models: Vec<String> = value
+        let mut models: Vec<Model> = value
             .pointer(list)
             .and_then(Value::as_array)
             .ok_or_else(|| Error::Answer("no list of models".into()))?
             .iter()
-            .filter_map(|model| model.get(field).and_then(Value::as_str))
-            .map(str::to_owned)
+            .filter_map(|model| {
+                let id = model.get(field).and_then(Value::as_str)?.to_owned();
+                Some(Model {
+                    id,
+                    input_per_million: per_million(model.pointer("/pricing/prompt")),
+                    output_per_million: per_million(model.pointer("/pricing/completion")),
+                })
+            })
             .collect();
-        models.sort();
-        models.dedup();
+        models.sort_by(|a, b| a.id.cmp(&b.id));
+        models.dedup_by(|a, b| a.id == b.id);
         Ok(models)
+    }
+
+    /// Downloads `model` into Ollama, telling `progress` each step. Done when
+    /// Ollama says `success`; its own error otherwise.
+    pub async fn pull(&self, model: &str, mut progress: impl FnMut(PullStep)) -> Result<()> {
+        if self.kind != Kind::Ollama {
+            return Err(Error::Unsupported);
+        }
+        let mut response = self
+            .request(Method::POST, "api/pull")
+            .json(&json!({ "model": model.trim(), "stream": true }))
+            .send()
+            .await
+            .map_err(|error| Error::Network(error.without_url().to_string()))?;
+        let status = response.status();
+        if !status.is_success() {
+            let body = response.text().await.unwrap_or_default();
+            return Err(Error::Status(status.as_u16(), self.detail(&body)));
+        }
+        let mut pending: Vec<u8> = Vec::new();
+        let mut done = false;
+        loop {
+            let chunk = response
+                .chunk()
+                .await
+                .map_err(|error| Error::Network(error.without_url().to_string()))?;
+            let at_end = chunk.is_none();
+            if let Some(chunk) = chunk {
+                pending.extend_from_slice(&chunk);
+            } else if !pending.is_empty() {
+                pending.push(b'\n');
+            }
+            while let Some(end) = pending.iter().position(|&byte| byte == b'\n') {
+                let line: Vec<u8> = pending.drain(..=end).collect();
+                let Ok(value) = serde_json::from_slice::<Value>(&line) else {
+                    continue;
+                };
+                if let Some(error) = value.get("error").and_then(Value::as_str) {
+                    return Err(Error::Status(
+                        status.as_u16(),
+                        self.detail(&json!({ "error": error }).to_string()),
+                    ));
+                }
+                let step = PullStep {
+                    status: value
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                    total: value.get("total").and_then(Value::as_u64),
+                    completed: value.get("completed").and_then(Value::as_u64),
+                };
+                done |= step.status == "success";
+                progress(step);
+            }
+            if at_end {
+                break;
+            }
+        }
+        if done {
+            Ok(())
+        } else {
+            Err(Error::Answer("the download stopped".into()))
+        }
     }
 
     /// The model's answer to `prompt` as raw text (meant to be JSON), with the tokens it took.
@@ -390,6 +495,17 @@ impl Client {
     }
 }
 
+/// A price per token, as OpenRouter writes it (`"0.00000015"`), per million.
+/// A router's `-1` and anything unreadable are no price at all.
+fn per_million(value: Option<&Value>) -> Option<f64> {
+    let per_token = match value? {
+        Value::String(text) => text.trim().parse::<f64>().ok()?,
+        Value::Number(number) => number.as_f64()?,
+        _ => return None,
+    };
+    (per_token.is_finite() && per_token >= 0.0).then_some(per_token * 1_000_000.0)
+}
+
 fn count(value: &Value, pointer: &str) -> u64 {
     value.pointer(pointer).and_then(Value::as_u64).unwrap_or(0)
 }
@@ -505,10 +621,115 @@ mod tests {
             .mount(&server)
             .await;
         let client = Client::new(Kind::Ollama, &server.uri(), None, "llama3.2").unwrap();
+        let ids: Vec<String> = client
+            .models()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|model| model.id)
+            .collect();
         assert_eq!(
-            client.models().await.unwrap(),
+            ids,
             vec!["llama3.2:latest".to_owned(), "qwen2.5:7b".to_owned()]
         );
+    }
+
+    #[tokio::test]
+    async fn reads_openrouters_prices_per_million() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/models"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "data": [
+                    { "id": "qwen/qwen3-8b", "pricing": { "prompt": "0.00000005", "completion": "0.0000002" } },
+                    { "id": "openrouter/auto", "pricing": { "prompt": "-1", "completion": "-1" } },
+                    { "id": "plain" }
+                ]
+            })))
+            .mount(&server)
+            .await;
+        let client = Client::new(Kind::OpenAi, &server.uri(), None, "m").unwrap();
+        let models = client.models().await.unwrap();
+        let qwen = models
+            .iter()
+            .find(|model| model.id == "qwen/qwen3-8b")
+            .unwrap();
+        assert!((qwen.input_per_million.unwrap() - 0.05).abs() < 1e-9);
+        assert!((qwen.output_per_million.unwrap() - 0.2).abs() < 1e-9);
+        let auto = models
+            .iter()
+            .find(|model| model.id == "openrouter/auto")
+            .unwrap();
+        assert_eq!(auto.input_per_million, None);
+        let plain = models.iter().find(|model| model.id == "plain").unwrap();
+        assert_eq!(plain.output_per_million, None);
+    }
+
+    #[tokio::test]
+    async fn pulls_a_model_into_ollama_step_by_step() {
+        let server = MockServer::start().await;
+        let lines = [
+            json!({ "status": "pulling manifest" }),
+            json!({ "status": "downloading", "total": 100, "completed": 40 }),
+            json!({ "status": "downloading", "total": 100, "completed": 100 }),
+            json!({ "status": "success" }),
+        ]
+        .iter()
+        .map(Value::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+        Mock::given(method("POST"))
+            .and(path("/api/pull"))
+            .and(body_partial_json(
+                json!({ "model": "qwen3:4b", "stream": true }),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_string(lines))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = Client::new(Kind::Ollama, &server.uri(), None, "qwen3:4b").unwrap();
+        let mut steps = Vec::new();
+        client
+            .pull("qwen3:4b", |step| steps.push(step))
+            .await
+            .unwrap();
+        assert_eq!(steps.len(), 4);
+        assert_eq!(steps[1].completed, Some(40));
+        assert_eq!(steps[3].status, "success");
+    }
+
+    #[tokio::test]
+    async fn a_pull_ollama_refuses_says_why() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/api/pull"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_string("{\"status\":\"pulling manifest\"}\n{\"error\":\"pull model manifest: file does not exist\"}\n"),
+            )
+            .mount(&server)
+            .await;
+        let client = Client::new(Kind::Ollama, &server.uri(), None, "nope").unwrap();
+        match client.pull("nope", |_| {}).await {
+            Err(Error::Status(_, detail)) => assert!(detail.contains("does not exist"), "{detail}"),
+            other => panic!("expected the refusal, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn sends_the_services_own_headers() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/models"))
+            .and(header("openai-project", "b1gfolder"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "data": [] })))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = Client::new(Kind::OpenAi, &server.uri(), None, "m")
+            .unwrap()
+            .with_headers(vec![("OpenAI-Project", "b1gfolder".into())]);
+        assert!(client.models().await.unwrap().is_empty());
     }
 
     #[tokio::test]
