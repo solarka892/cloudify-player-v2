@@ -104,8 +104,29 @@ export interface WordsIntent {
   activity: "work" | "reading" | "running" | "road" | "sleep" | null;
   /** −1 only familiar … +1 only new; `null`: not said. */
   newness: number | null;
+  /** Start the selection from this track or artist, by name, or `"playing"`. */
+  like?: string | null;
+  /** «Больше такого» on the playing track. */
+  more?: boolean;
+  /** «Не то» on the playing track. */
+  less?: boolean;
+  /** An artist to leave out for today, by name, or `"playing"`. */
+  hideArtist?: string | null;
+  /** A genre to leave out for today, by name, or `"playing"`. */
+  hideGenre?: string | null;
+  /** What to do to each of the selection's sources; a missing one was not said. */
+  sources?: Partial<Record<WordsSource, SourceAmount | null>>;
+  /** Start the selection over (the app asks first). */
+  reset?: boolean;
   understood: boolean;
 }
+
+/** The selection's sources, as the model names them. Mirrors `words::SOURCES`. */
+export type WordsSource = "likes" | "history" | "winter" | "yearAgo" | "stations" | "related";
+/** Off, less often, as usual, more often. Mirrors `words::AMOUNTS`. */
+export type SourceAmount = "off" | "less" | "usual" | "more";
+/** «Этот»: the playing track, its artist or its genre. Mirrors `words::PLAYING`. */
+export const PLAYING = "playing";
 
 /** An upload to name: only these two strings leave the app. Mirrors `names::Ask`. */
 export interface NameAsk {

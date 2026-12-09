@@ -28,6 +28,7 @@ import {
   type SourceId,
   tracksOf,
 } from "@/features/selection/engine";
+import { useHidden } from "@/features/selection/hidden";
 import type { MoodId } from "@/features/selection/moods";
 import {
   build,
@@ -369,10 +370,11 @@ export function useSelectionFeed() {
   const extra = useSelectionSession((s) => s.extra);
   const skips = useSelectionSession((s) => s.skips);
   const settings = useSelectionSettings((s) => s.settings);
+  const hidden = useHidden((s) => s.items);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these changes what would play
   const preview = useMemo(
     () => (base ? build({}) : null),
-    [base, mood, seed, steers, heard, extra, skips, settings],
+    [base, mood, seed, steers, heard, extra, skips, settings, hidden],
   );
 
   const pending = firstLikes.isPending || history.pending || taste.isPending;

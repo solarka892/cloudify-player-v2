@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
-import type { Pool } from "@/features/selection/engine";
+import { artistNames, nameKey, type Pool } from "@/features/selection/engine";
+import { useHidden } from "@/features/selection/hidden";
 import {
   type BaseInput,
   build,
@@ -205,5 +206,24 @@ describe("«подборка по треку»", () => {
     start(selection);
     expect(useSelectionSession.getState().steers.some((p) => p.kind === "from")).toBe(false);
     expect(usePlayer.getState().source).toEqual({ kind: "selection" });
+  });
+});
+
+describe("left out for today", () => {
+  it("an artist hidden for today leaves what comes next at once, and comes back when let go", () => {
+    const one = { kind: "artist" as const, id: 2, name: "a2", until: Date.now() + 60_000 };
+    useHidden.getState().hide(one);
+    const ahead = () =>
+      usePlayer
+        .getState()
+        .queue.slice(usePlayer.getState().index + 1)
+        .map((e) => e.track.user?.id);
+    expect(ahead()).not.toContain(2);
+    // A re-upload that names the artist in its title is left out too.
+    expect(
+      artistNames({ ...track(900, 50), title: "a9, A2 - song (slowed)" }).includes(nameKey("a2")),
+    ).toBe(true);
+    useHidden.getState().show(one);
+    expect(ahead()).toContain(2);
   });
 });

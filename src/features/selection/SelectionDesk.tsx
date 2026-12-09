@@ -2,6 +2,7 @@ import {
   CalendarClock,
   CalendarHeart,
   Disc3,
+  EyeOff,
   Heart,
   type LucideIcon,
   Radio,
@@ -13,10 +14,12 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Track } from "@/api/types";
+import { WordsField } from "@/features/ai/WordsField";
 import { usePanels } from "@/features/player/panels";
 import { usePlayer } from "@/features/player/store";
 import { type ArtistFact, sayMix, sourceRows, whatItKnows } from "@/features/selection/desk";
 import { LEARNING_PLAYS, type Pick, SIDE, type SourceId } from "@/features/selection/engine";
+import { useHidden } from "@/features/selection/hidden";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MixSlider } from "@/features/selection/MixSlider";
 import { MomentBlock } from "@/features/selection/MomentBlock";
@@ -190,6 +193,7 @@ function Balance({
   const mood = useSelectionSession((s) => s.mood);
   const novelty = useSelectionSettings((s) => s.settings.novelty);
   const steers = useSelectionSession((s) => s.steers);
+  const hiddenItems = useHidden((s) => s.items);
   const picks = useSelectionSession((s) => s.picks);
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
@@ -197,6 +201,7 @@ function Balance({
   const balance = balanceOf(mood, novelty);
   const said = sayMix(balance);
   const now = Date.now();
+  const hidden = hiddenItems.filter((one) => one.until > now);
 
   // What comes next: the queue the player holds while the selection plays, else what would play.
   const next = useMemo((): { track: Track; pick: Pick | null }[] => {
@@ -280,8 +285,32 @@ function Balance({
           {words.newKey}
         </span>
       </p>
-      {presses.length > 0 && (
+      {(presses.length > 0 || hidden.length > 0) && (
         <div className="mt-3.5 flex flex-wrap gap-1.5">
+          {hidden.map((one) => {
+            const name = one.kind === "artist" ? one.name : one.genre;
+            return (
+              <span
+                key={`${one.kind}:${name}`}
+                className="inline-flex h-[30px] max-w-full items-center gap-1.5 rounded-full bg-tint/[0.07] pr-1.5 pl-3 font-bold text-[12.5px]"
+              >
+                <EyeOff className="size-3.5 shrink-0 text-glow-1" aria-hidden="true" />
+                <span className="truncate">
+                  {one.kind === "artist"
+                    ? t.ai.steer.hiddenArtist(one.name)
+                    : t.ai.steer.hiddenGenre(one.genre)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => useHidden.getState().show(one)}
+                  aria-label={t.ai.steer.showAgain(name)}
+                  className="grid size-[22px] shrink-0 place-content-center rounded-full text-fg-muted transition-colors hover:bg-tint/10 hover:text-fg"
+                >
+                  <X className="size-[13px]" aria-hidden="true" />
+                </button>
+              </span>
+            );
+          })}
           {presses.map((press) => {
             const more = press.kind === "more";
             const started = press.kind === "from";
@@ -318,6 +347,7 @@ function Balance({
           })}
         </div>
       )}
+      <WordsField look="desk" />
     </div>
   );
 }

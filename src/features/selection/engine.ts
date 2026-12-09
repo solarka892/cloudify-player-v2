@@ -190,6 +190,18 @@ export interface SelectionInput {
   steers?: readonly Steer[] | undefined;
   /** «Не то» and early skips: never offered again. */
   skipped: ReadonlySet<number>;
+  /**
+   * Artists and genres left out for today («без этого артиста на сегодня»):
+   * an artist by account, and by name (see {@link nameKey}) for re-uploads
+   * that name them in the title.
+   */
+  hidden?:
+    | {
+        artists: ReadonlySet<number>;
+        names?: ReadonlySet<string> | undefined;
+        genres: ReadonlySet<string>;
+      }
+    | undefined;
   /** Already in the queue: not offered twice. */
   exclude?: ReadonlySet<number> | undefined;
   mood: MoodId;
@@ -417,12 +429,22 @@ export function select(input: SelectionInput): Selection {
   };
 
   const sentAway = new Set(steers.filter((s) => s.kind === "less").map((s) => s.track.id));
+  const hidden = input.hidden;
+  const leftOut = (track: Track) => {
+    if (!hidden) return false;
+    const artist = artistOf(track);
+    if (artist !== null && hidden.artists.has(artist)) return true;
+    if (hidden.genres.has(genreOf(track))) return true;
+    const names = hidden.names;
+    return names !== undefined && names.size > 0 && artistNames(track).some((n) => names.has(n));
+  };
   // A Go+ preview is half a minute of a song: fine when picked by hand, not in an endless mix.
   const usable = (track: Track) =>
     canPlayHere(track) &&
     !track.access.preview &&
     !input.skipped.has(track.id) &&
     !sentAway.has(track.id) &&
+    !leftOut(track) &&
     !refused(evidence(track.id)) &&
     !exclude.has(track.id);
 
@@ -959,3 +981,20 @@ export function tracksOf(selection: Selection): Track[] {
 
 /** The evidence about a track, for the «почему» line of a track picked elsewhere. */
 export type { Evidence };
+
+/** An artist's name folded for comparing: case, spaces and signs do not count. */
+export function nameKey(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * Every artist a track names: the uploader, and the ones a «name - title»
+ * title puts before the dash («uglyhot, Boulevard Depo - …»), folded by {@link nameKey}.
+ */
+export function artistNames(track: Track): string[] {
+  const names = [track.user?.username ?? ""];
+  const dash = track.title.split(/\s+[-–—]\s+/);
+  if (dash.length >= 2)
+    names.push(...(dash[0] ?? "").split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/iu));
+  return names.map(nameKey).filter(Boolean);
+}

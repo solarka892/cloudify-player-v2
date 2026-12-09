@@ -3,12 +3,14 @@ import type { AiView } from "@/api/ai";
 import type { Track } from "@/api/types";
 import { askOf, FRESH_PLAYS, freshCandidates } from "@/features/ai/describe";
 import { doubtful, TRUST, trusted, useAiNames, worthAsking } from "@/features/ai/names";
+import { resetSelection, steerBy } from "@/features/ai/steer";
 import { aiReady } from "@/features/ai/store";
-import { applyIntent, balanceFor, intentParts, ruleIntent, usable } from "@/features/ai/words";
+import { balanceFor, intentParts, ruleIntent, usable } from "@/features/ai/words";
 import { wishIn, wordsRows } from "@/features/ai/wordsRow";
 import { cleanName } from "@/features/names/clean";
 import { useMoment } from "@/features/selection/context";
-import { NOVELTY_STEPS } from "@/features/selection/engine";
+import { DEFAULT_NOVELTY, NOVELTY_STEPS } from "@/features/selection/engine";
+import { endOfDay, hiddenNow, useHidden } from "@/features/selection/hidden";
 import { useSelectionSettings } from "@/features/selection/settings";
 import { tr } from "@/i18n";
 
@@ -84,23 +86,94 @@ describe("«Подборка по словам» by rules", () => {
 describe("applying a reading", () => {
   afterEach(() => {
     useMoment.setState({ activity: null, hard: null, dark: null });
+    useSelectionSettings.getState().reset();
+    useHidden.getState().set([]);
   });
 
-  it("moves the selection's own controls, and waits while it gathers", () => {
-    const started = applyIntent({
-      hard: -0.5,
-      dark: 0.7,
-      activity: "reading",
-      newness: 1,
-      understood: true,
-    });
+  it("moves the selection's own controls, and waits while it gathers", async () => {
+    const change = await steerBy(
+      { hard: -0.5, dark: 0.7, activity: "reading", newness: 1, understood: true },
+      tr(),
+    );
     // Nothing gathered yet in a test: the controls are set all the same.
-    expect(started).toBe(false);
+    expect(change.playing).toBe(false);
     const moment = useMoment.getState();
     expect(moment.hard?.value).toBe(-0.5);
     expect(moment.dark?.value).toBe(0.7);
     expect(moment.activity).toBe("reading");
     expect(useSelectionSettings.getState().settings.novelty).toBe(NOVELTY_STEPS);
+  });
+
+  it("turns sources and leaves out a genre for today, and «Вернуть» puts it all back", async () => {
+    useMoment.getState().setHard(0.4);
+    const change = await steerBy(
+      {
+        hard: 0,
+        dark: 0,
+        activity: null,
+        newness: null,
+        sources: { likes: "less", stations: "off" },
+        hideGenre: "Phonk",
+        understood: true,
+      },
+      tr(),
+    );
+    const { sources } = useSelectionSettings.getState().settings;
+    expect(sources.likes).toEqual({ on: true, weight: 0.5 });
+    expect(sources.stations.on).toBe(false);
+    expect(hiddenNow().genres.has("phonk")).toBe(true);
+    // Only the knobs it named moved: the mood slider set before stays.
+    expect(useMoment.getState().hard?.value).toBe(0.4);
+    expect(change.parts).toEqual([
+      "Лайки: реже",
+      "Станции: выключены",
+      "без жанра «phonk» сегодня",
+    ]);
+    change.undo?.();
+    expect(useSelectionSettings.getState().settings.sources.likes.weight).toBe(1);
+    expect(useSelectionSettings.getState().settings.sources.stations.on).toBe(true);
+    expect(hiddenNow().genres.size).toBe(0);
+  });
+
+  it("asks before a reset instead of doing it", async () => {
+    useSelectionSettings.getState().setNovelty(9);
+    const change = await steerBy(
+      { hard: 0, dark: 0, activity: null, newness: null, reset: true, understood: true },
+      tr(),
+    );
+    expect(change.askReset).toBe(true);
+    expect(useSelectionSettings.getState().settings.novelty).toBe(9);
+    const undo = resetSelection();
+    expect(useSelectionSettings.getState().settings.novelty).toBe(DEFAULT_NOVELTY);
+    undo();
+    expect(useSelectionSettings.getState().settings.novelty).toBe(9);
+  });
+});
+
+describe("steering by rules", () => {
+  it("hears the plain presses, and a name to start from", () => {
+    expect(ruleIntent("больше такого").more).toBe(true);
+    expect(ruleIntent("это не то").less).toBe(true);
+    expect(ruleIntent("без этого артиста на сегодня").hideArtist).toBe("playing");
+    expect(ruleIntent("сбрось волну, я настрою её заново").reset).toBe(true);
+    expect(ruleIntent("давай похожее на Sunny Day").like).toBe("Sunny Day");
+    // The name is not a mood.
+    expect(ruleIntent("давай похожее на Sunny Day").dark).toBe(0);
+    expect(ruleIntent("похожее на это").like).toBe("playing");
+    expect(ruleIntent("что-то грустное").more).toBeUndefined();
+  });
+});
+
+describe("what the selection leaves out for today", () => {
+  afterEach(() => useHidden.getState().set([]));
+
+  it("is gone by itself the next day", () => {
+    const now = new Date(2026, 11, 9, 23, 30).getTime();
+    const until = endOfDay(now);
+    expect(new Date(until).getDate()).toBe(10);
+    useHidden.getState().hide({ kind: "artist", id: 7, name: "a7", until });
+    expect(hiddenNow(now).artists.has(7)).toBe(true);
+    expect(hiddenNow(until + 1).artists.has(7)).toBe(false);
   });
 });
 

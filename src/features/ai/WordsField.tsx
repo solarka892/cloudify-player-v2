@@ -1,50 +1,51 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { applyIntent, intentParts, interpret } from "@/features/ai/words";
+import { type Told, tellSelection } from "@/features/ai/steer";
 import { useT } from "@/i18n";
 
-// «Подборка по словам» on the home hero, under the moods: write what you
-// want to hear, press Enter, and the selection's own controls move to it
-// (the moment's sliders, what you are doing, the balance) and it plays.
-// Simple words work by rules alone; a model, if set up and allowed, reads
-// anything. The line under it says how the words were read, and by whom.
+// «Подборка по словам» on the home hero, under the moods, and «Сказать
+// подборке» on the desk: write what you want, press Enter, and the
+// selection's own knobs move — the mood sliders, what you are doing, the
+// balance, its sources, «больше такого» / «не то», a start from a track, an
+// artist or a genre left out for today. Simple words work by rules alone; a
+// model, if set up and allowed, reads anything. The line under it says what
+// moved and by whom; the player's notice has «Вернуть».
 
-export function WordsField() {
+export function WordsField({ look = "hero" }: { look?: "hero" | "desk" }) {
   const t = useT();
-  const words = t.ai.words;
+  const words = look === "hero" ? t.ai.words : t.ai.steer;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<Told | null>(null);
 
   const submit = async () => {
     const typed = text.trim();
     if (!typed || busy) return;
     setBusy(true);
-    setSaid(words.thinking);
+    setSaid({ line: t.ai.words.thinking, action: null });
     try {
-      const reading = await interpret(typed);
-      if (!reading.intent.understood) {
-        setSaid(words.notUnderstood);
-        return;
-      }
-      const playing = applyIntent(reading.intent);
-      const parts = intentParts(reading.intent, t).join(" · ") || words.asUsual;
-      const by = reading.by === "model" ? words.byModel : words.byRules;
-      setSaid(`${words.understood(parts)} · ${by}${playing ? "" : ` — ${words.gathering}`}`);
+      setSaid(await tellSelection(typed));
     } finally {
       setBusy(false);
     }
   };
 
+  const desk = look === "desk";
   return (
     <form
-      className="mt-4 max-w-[460px] phone:max-w-none"
+      className={desk ? "mt-4" : "mt-4 max-w-[460px] phone:max-w-none"}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <label className="flex h-10 items-center gap-2 rounded-[20px] bg-[var(--color-smoke)] pr-1 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors duration-150 focus-within:bg-[var(--color-smoke-hover)]">
+      <label
+        className={
+          desk
+            ? "flex h-10 items-center gap-2 rounded-[20px] bg-tint/[0.06] pr-1 pl-3.5 transition-colors duration-150 focus-within:bg-tint/[0.1]"
+            : "flex h-10 items-center gap-2 rounded-[20px] bg-[var(--color-smoke)] pr-1 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px] transition-colors duration-150 focus-within:bg-[var(--color-smoke-hover)]"
+        }
+      >
         <Sparkles className="size-4 shrink-0 text-tint/70" aria-hidden="true" />
         <span className="sr-only">{words.label}</span>
         <input
@@ -73,9 +74,24 @@ export function WordsField() {
       {said && (
         <p
           aria-live="polite"
-          className="mt-2 pl-3.5 font-bold text-[13px] text-tint/70 [text-shadow:0_2px_12px_var(--color-haze)]"
+          className={`mt-2 pl-3.5 font-bold text-[13px] text-tint/70 ${desk ? "" : "[text-shadow:0_2px_12px_var(--color-haze)]"}`}
         >
-          {said}
+          {said.line}
+          {said.action && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = said.action?.run();
+                  if (next) setSaid(next);
+                }}
+                className="rounded font-extrabold text-glow-1 underline-offset-2 hover:underline"
+              >
+                {said.action.label}
+              </button>
+            </>
+          )}
         </p>
       )}
     </form>

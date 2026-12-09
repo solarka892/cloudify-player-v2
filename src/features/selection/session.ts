@@ -20,6 +20,7 @@ import {
   select,
   tracksOf,
 } from "@/features/selection/engine";
+import { hiddenNow, useHidden } from "@/features/selection/hidden";
 import { MOODS, type MoodId } from "@/features/selection/moods";
 import { nextSeed } from "@/features/selection/random";
 import { useSelectionSettings } from "@/features/selection/settings";
@@ -203,6 +204,7 @@ export function build(patch: {
     mood: s.mood,
     seed: patch.seed ?? s.seed,
     skipped: skippedTracks(),
+    hidden: hiddenNow(),
     steers: s.steers,
     session: s.heard,
     settings: useSelectionSettings.getState().settings,
@@ -626,4 +628,9 @@ export function setBalance(novelty: number) {
 /** A setting changed while the selection plays: what follows follows it at once. */
 useSelectionSettings.subscribe((now, before) => {
   if (now.settings !== before.settings) rebuild();
+});
+
+/** An artist or a genre left out (or let back) for today: what follows follows it at once. */
+useHidden.subscribe((now, before) => {
+  if (now.items !== before.items) rebuild();
 });
