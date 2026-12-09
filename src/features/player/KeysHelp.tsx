@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import {
   type Cap,
@@ -162,7 +162,7 @@ export function Keys({
 }) {
   const t = useT();
   // The Android app has no keyboard: no caps to show anywhere.
-  if (isAndroidApp()) return null;
+  if (isMobileApp()) return null;
   const size = small
     ? "h-[22px] min-w-[22px] px-1.5 text-[11px]"
     : "h-[26px] min-w-[26px] px-[7px] text-[12px]";

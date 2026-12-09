@@ -67,10 +67,10 @@ pub(crate) fn launch(url: &str) -> CommandResult<()> {
     Ok(())
 }
 
-/// On Android: SoundCloud's own app for its links if installed, else the
+/// On a phone: SoundCloud's own app for its links if installed, else the
 /// browser. Asked on a thread of its own: callers may be on the main thread,
-/// which the Android side needs free to answer.
-#[cfg(target_os = "android")]
+/// which the phone side needs free to answer.
+#[cfg(mobile)]
 pub(crate) fn launch(url: &str) -> CommandResult<()> {
     let url = url.to_owned();
     std::thread::spawn(move || {
@@ -81,14 +81,7 @@ pub(crate) fn launch(url: &str) -> CommandResult<()> {
     Ok(())
 }
 
-#[cfg(all(not(desktop), not(target_os = "android")))]
-pub(crate) fn launch(_url: &str) -> CommandResult<()> {
-    Err(CommandError::App(
-        "opening the browser is not built for this system".into(),
-    ))
-}
-
-/// Android's share sheet with a soundcloud.com page (where the desktop copies the link).
+/// The phone's share sheet with a soundcloud.com page (where the desktop copies the link).
 #[tauri::command]
 pub async fn share_link(url: String) -> CommandResult<()> {
     if !is_soundcloud_page(&url) {
@@ -96,17 +89,17 @@ pub async fn share_link(url: String) -> CommandResult<()> {
             "only soundcloud.com pages are shared".into(),
         ));
     }
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         tauri::async_runtime::spawn_blocking(move || tauri_plugin_cloudify_mobile::share(&url))
             .await
             .map_err(|_| CommandError::App("the share sheet did not answer".into()))?
             .map_err(|error| CommandError::App(error.to_string()))
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         Err(CommandError::App(
-            "sharing is for Android; the desktop copies the link".into(),
+            "sharing is for phones; the desktop copies the link".into(),
         ))
     }
 }

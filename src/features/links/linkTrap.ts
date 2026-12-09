@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { clipboardSoundCloudLink } from "@/api/clipboard";
 import { openSoundCloudLink } from "@/features/command/link";
 import { useOpener } from "@/features/library/nav";
@@ -42,7 +42,7 @@ let lastOffered: string | null = null;
 let primed = false;
 
 /** The window can watch the clipboard: not in the Android app. */
-export const hasLinkTrap = !isAndroidApp();
+export const hasLinkTrap = !isMobileApp();
 
 /** Mounted once by the shell. */
 export function useLinkTrapWatch() {

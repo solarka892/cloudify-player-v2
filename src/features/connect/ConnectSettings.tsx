@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import {
   type LastfmStatus,
   lastfmBegin,
@@ -26,7 +26,7 @@ export function ConnectSettings() {
   return (
     <>
       <LastfmGroup />
-      {!isAndroidApp() && <DiscordGroup />}
+      {!isMobileApp() && <DiscordGroup />}
       <ProxyGroup />
     </>
   );

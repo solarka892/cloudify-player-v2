@@ -1,5 +1,5 @@
 import { Link, Share2 } from "lucide-react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { shareLink } from "@/api/links";
 import { tr } from "@/i18n";
 
@@ -9,7 +9,7 @@ import { tr } from "@/i18n";
 
 /** Copies `url`, or on Android offers it to the share sheet; `said` tells how it went. */
 export function copyOrShareLink(url: string, said: { copied: () => void; failed: () => void }) {
-  if (isAndroidApp()) {
+  if (isMobileApp()) {
     shareLink(url).catch(said.failed);
     return;
   }
@@ -18,8 +18,8 @@ export function copyOrShareLink(url: string, said: { copied: () => void; failed:
 
 /** The button's word: «Поделиться» on Android, else the place's own «Скопировать ссылку». */
 export function linkWord(copyWord: string): string {
-  return isAndroidApp() ? tr().shell.share : copyWord;
+  return isMobileApp() ? tr().shell.share : copyWord;
 }
 
 /** The button's picture, to match its word: «share» on Android, a link elsewhere. */
-export const LinkIcon = isAndroidApp() ? Share2 : Link;
+export const LinkIcon = isMobileApp() ? Share2 : Link;

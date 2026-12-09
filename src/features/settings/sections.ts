@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isIosApp, isMobileApp } from "@/api/app";
 import { AiSettings } from "@/features/ai/AiSettings";
 import { ConnectSettings } from "@/features/connect/ConnectSettings";
 import { AboutSettings } from "@/features/settings/AboutSettings";
@@ -82,8 +82,8 @@ const ALL_SECTIONS: readonly SettingsSection[] = [
   },
   {
     id: "app",
-    // On Android the window and its keys are gone; only the reset is left.
-    title: (t) => (isAndroidApp() ? t.settings.sections.appAndroid : t.settings.sections.app),
+    // On a phone the window and its keys are gone; only the reset is left.
+    title: (t) => (isMobileApp() ? t.settings.sections.appAndroid : t.settings.sections.app),
     icon: Keyboard,
     Component: AppSettings,
     aliases: ["клавиши", "мини-плеер", "сброс", "keys", "mini player", "reset"],
@@ -120,8 +120,11 @@ const ALL_SECTIONS: readonly SettingsSection[] = [
   },
 ];
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = isAndroidApp()
-  ? ALL_SECTIONS.filter((section) => !section.desktopOnly)
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = isMobileApp()
+  ? ALL_SECTIONS.filter(
+      // The phone's sync goes through Google Drive, which only the Android app has so far.
+      (section) => !section.desktopOnly && !(isIosApp() && section.id === "sync"),
+    )
   : ALL_SECTIONS;
 
 /** A section by its id; an id nobody has (any more) is the first one. */

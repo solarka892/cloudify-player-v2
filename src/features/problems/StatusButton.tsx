@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import {
   type Group,
   grouped,
@@ -360,7 +360,7 @@ function ExpiredSheet() {
       )}
       {more && problem && <Details problem={problem} />}
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        {!isAndroidApp() && (
+        {!isMobileApp() && (
           <button
             type="button"
             onClick={() => setOther((open) => (open === "browser" ? null : "browser"))}

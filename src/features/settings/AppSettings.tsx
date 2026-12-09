@@ -1,6 +1,6 @@
 import { Keyboard, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import { KEY_GROUPS, SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
@@ -25,7 +25,7 @@ export function AppSettings() {
   // A phone has no mini window and no keys from anywhere.
   const desktop = hasMini();
   // The Android app has no keyboard to learn either: only the reset is left.
-  const keyboard = !isAndroidApp();
+  const keyboard = !isMobileApp();
 
   return (
     <>

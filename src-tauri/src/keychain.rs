@@ -137,17 +137,17 @@ fn entry(account: &str) -> CommandResult<keyring::Entry> {
     keyring::Entry::new(SERVICE, account).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn read(account: &str) -> CommandResult<Option<String>> {
     tauri_plugin_cloudify_mobile::secret_get(account).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn write(account: &str, value: &str) -> CommandResult<()> {
     tauri_plugin_cloudify_mobile::secret_set(account, value).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn delete(account: &str) -> CommandResult<()> {
     tauri_plugin_cloudify_mobile::secret_delete(account).map_err(|error| refused(&error))
 }

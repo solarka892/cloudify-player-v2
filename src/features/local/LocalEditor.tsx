@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crop, FileMusic, ImageOff, ImagePlus, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isAndroidApp, isTauri } from "@/api/app";
+import { isMobileApp, isTauri } from "@/api/app";
 import { ApiError } from "@/api/invoke";
 import {
   editLocalFile,
@@ -94,7 +94,7 @@ function Sheet({ track }: { track: Track }) {
   const set = (patch: Partial<Draft>) => setDraft((old) => (old ? { ...old, ...patch } : old));
 
   const choosePicture = async () => {
-    if (isAndroidApp()) {
+    if (isMobileApp()) {
       try {
         const [picked] = await pickFiles("picture", false);
         if (picked) startCrop(await localPicture(picked));

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { useCloseOnBack } from "@/ui/backStack";
 import { isPhone } from "@/ui/phone";
 
@@ -45,7 +45,7 @@ export const usePanels = create<Panels>()((set) => ({
     }),
   // A phone has no keyboard to learn: the key help never opens there.
   showKeys: (open) =>
-    set((s) => ({ keys: isPhone() || isAndroidApp() ? false : (open ?? !s.keys) })),
+    set((s) => ({ keys: isPhone() || isMobileApp() ? false : (open ?? !s.keys) })),
   showDesk: (open) =>
     set((s) => {
       const desk = open ?? !s.desk;

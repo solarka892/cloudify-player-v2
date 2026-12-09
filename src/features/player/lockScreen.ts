@@ -1,4 +1,4 @@
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { type MediaState, mediaStop, mediaUpdate, onMediaAction } from "@/api/media";
 import { shownName } from "@/features/names/store";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
@@ -37,7 +37,7 @@ function stateOf(s: PlayerState): MediaState | null {
 
 /** Starts telling the lock screen; returns the function that stops it. Nothing happens off Android. */
 export function startLockScreen(): () => void {
-  if (!isAndroidApp()) return () => {};
+  if (!isMobileApp()) return () => {};
   let shown = false;
   const tell = (s: PlayerState) => {
     const state = stateOf(s);

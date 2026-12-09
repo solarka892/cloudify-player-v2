@@ -17,11 +17,26 @@ export function isTauri(): boolean {
 }
 
 /**
- * The Android app (not a phone-sized browser tab). Hides what means nothing
- * on a phone: the mini window, keys, Discord, local AI, the Dock icon.
+ * The phone app, on Android or on an iPhone/iPad (not a phone-sized browser
+ * tab). Hides what means nothing on a phone: the mini window, keys, Discord,
+ * local AI, the Dock icon.
  */
+export function isMobileApp(): boolean {
+  return isAndroidApp() || isIosApp();
+}
+
+/** The Android app: Google Drive sync and the system's «back» are its own. */
 export function isAndroidApp(): boolean {
   return isTauri() && /Android/i.test(navigator.userAgent);
+}
+
+/** The iPhone/iPad app. iPadOS's page says «Macintosh», but a Mac has no touch screen. */
+export function isIosApp(): boolean {
+  if (!isTauri()) return false;
+  const agent = navigator.userAgent;
+  return (
+    /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+  );
 }
 
 /** The Dock's two pictures. Mirrors `dock_icon::DockIcon`. */

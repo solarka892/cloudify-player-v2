@@ -11,7 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { forgetLyrics } from "@/api/lyrics";
 import { forgetMirror } from "@/api/mirror";
 import { forgetSounds } from "@/api/sound";
@@ -187,7 +187,7 @@ export function StorageList() {
             line={s.folder}
             // The Android app has no file manager to show a folder in.
             action={
-              isAndroidApp() ? undefined : (
+              isMobileApp() ? undefined : (
                 <button type="button" onClick={() => void revealDataFolder()} className={erase}>
                   <FolderOpen className="mr-1 inline size-3.5" aria-hidden="true" />
                   {words.folder.show}

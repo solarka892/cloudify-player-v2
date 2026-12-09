@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { downloadOriginal, revealOriginal } from "@/api/original";
 import type { Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
@@ -21,7 +21,7 @@ export function useDownloadOriginal() {
       // The Android app has no file manager to show it in: just the line.
       usePlayer.getState().say(
         words.saved(saved.name),
-        isAndroidApp()
+        isMobileApp()
           ? undefined
           : {
               label: words.show,

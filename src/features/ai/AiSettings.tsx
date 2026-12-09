@@ -13,7 +13,7 @@ import {
   saveAiSettings,
   setAiKey,
 } from "@/api/ai";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { useDescriptions } from "@/features/ai/describe";
 import { useAiNames } from "@/features/ai/names";
 import { type AiProvider, CLOUD, choose, HERE, isLocal, providerOf } from "@/features/ai/providers";
@@ -176,7 +176,7 @@ function Settings({ view }: { view: AiView }) {
           name={words.provider}
           hint={
             <>
-              {isAndroidApp() ? words.leadPhone : words.lead}
+              {isMobileApp() ? words.leadPhone : words.lead}
               <span className="mt-1.5 block text-fg-muted">
                 {provider === "off" ? words.offHint : words.providerHints[provider]}
               </span>
@@ -185,7 +185,7 @@ function Settings({ view }: { view: AiView }) {
           below
         >
           {/* A phone runs no model of its own: there only «off» and the cloud. */}
-          {isAndroidApp() ? (
+          {isMobileApp() ? (
             group(null, ["off", ...CLOUD])
           ) : (
             <div className="flex flex-col gap-3">

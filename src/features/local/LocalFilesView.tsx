@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { FilePlus2, FolderPlus, Shuffle } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { isAndroidApp, isTauri } from "@/api/app";
+import { isMobileApp, isTauri } from "@/api/app";
 import { addLocalFiles, pickFiles } from "@/api/localFiles";
 import type { Me, Track } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
@@ -72,7 +72,7 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
   );
   const [dropping, setDropping] = useState(false);
   // On Android files come only through the system's picker: no folders, no dragging, always copied in.
-  const android = isAndroidApp();
+  const android = isMobileApp();
   const copy = useLocalPrefs((s) => s.copy);
   const source = { kind: "files" } as const;
   const groups = useMemo(

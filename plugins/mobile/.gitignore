@@ -1,0 +1,4 @@
+# Made by the Tauri build (its Swift API) and by Swift Package Manager.
+.tauri/
+ios/.build/
+ios/Package.resolved

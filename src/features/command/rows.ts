@@ -47,7 +47,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import type { PartOfDay, Track, User } from "@/api/types";
 import type { Tab } from "@/app/TopBar";
@@ -896,7 +896,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       });
     }
     // A phone has no keyboard to learn.
-    if (!isPhone() && !isAndroidApp()) {
+    if (!isPhone() && !isMobileApp()) {
       all.push({
         id: "keys",
         kind: "place",

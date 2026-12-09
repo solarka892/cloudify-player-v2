@@ -8,10 +8,15 @@ use tauri::plugin::{PluginApi, PluginHandle};
 
 use crate::{Error, MediaAction, MediaState};
 
+#[cfg(target_os = "android")]
 const PLUGIN: &str = "io.github.solarka892.cloudify.mobile";
+
+#[cfg(target_os = "ios")]
+tauri::ios_plugin_binding!(init_plugin_cloudify_mobile);
 
 static HANDLE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 
+#[cfg(target_os = "android")]
 pub(crate) fn register(api: PluginApi<Wry, ()>) -> Result<(), Box<dyn std::error::Error>> {
     start_certificate_checks()?;
     let handle = api.register_android_plugin(PLUGIN, "MobilePlugin")?;
@@ -19,7 +24,14 @@ pub(crate) fn register(api: PluginApi<Wry, ()>) -> Result<(), Box<dyn std::error
     Ok(())
 }
 
-/// Runs a Kotlin command and waits for its answer: call it off the async
+#[cfg(target_os = "ios")]
+pub(crate) fn register(api: PluginApi<Wry, ()>) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = api.register_ios_plugin(init_plugin_cloudify_mobile)?;
+    let _ = HANDLE.set(handle);
+    Ok(())
+}
+
+/// Runs a native command (Kotlin or Swift) and waits for its answer: call it off the async
 /// runtime (`spawn_blocking`) — sign-in waits as long as the person takes.
 fn run<T: for<'de> Deserialize<'de>>(command: &str, payload: impl Serialize) -> Result<T, Error> {
     HANDLE
@@ -244,6 +256,7 @@ pub fn device_name() -> Result<String, Error> {
     run::<DeviceName>("deviceName", ()).map(|device| device.name)
 }
 
+#[cfg(target_os = "android")]
 /// Every HTTPS connection the app's Rust makes (reqwest with rustls) is
 /// checked against Android's own certificate store, through
 /// rustls-platform-verifier's Kotlin half; it needs the app's JVM and context

@@ -1,5 +1,7 @@
-//! Cloudify's Android side, in Kotlin (`android/`), reached from the app's
-//! Rust. Three things a phone needs that Rust has no portable answer for:
+//! Cloudify's phone side — Kotlin on Android (`android/`), Swift on iOS
+//! (`ios/`) — reached from the app's Rust. The iPhone half so far keeps the
+//! token in the Keychain, signs in, and shows the lock screen; the rest
+//! answers «not on iPhone yet». Three things a phone needs that Rust has no portable answer for:
 //!
 //! - **The token's safe.** The `keyring` crate has no Android store, so the
 //!   token is sealed with AES-GCM under a key that never leaves Android's
@@ -14,23 +16,24 @@
 //!   presses come back as [`MediaAction`]s.
 //!
 //! Elsewhere the plugin is empty and the functions don't exist: callers keep
-//! their own `#[cfg(target_os = "android")]`.
+//! their own `#[cfg(mobile)]` (or `target_os = "android"` for what only
+//! Android has).
 
 use serde::{Deserialize, Serialize};
 use tauri::Wry;
 use tauri::plugin::{Builder, TauriPlugin};
 
-#[cfg(target_os = "android")]
-mod android;
-#[cfg(target_os = "android")]
-pub use android::*;
+#[cfg(mobile)]
+mod native;
+#[cfg(mobile)]
+pub use native::*;
 
-/// What went wrong on the Android side.
+/// What went wrong on the phone side.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("the Android side is not ready")]
+    #[error("the phone side is not ready")]
     NotReady,
-    #[error("Android refused: {0}")]
+    #[error("the phone refused: {0}")]
     Refused(String),
 }
 
@@ -76,8 +79,8 @@ pub struct MediaAction {
 pub fn init() -> TauriPlugin<Wry> {
     Builder::new("cloudify-mobile")
         .setup(|_app, _api| {
-            #[cfg(target_os = "android")]
-            android::register(_api)?;
+            #[cfg(mobile)]
+            native::register(_api)?;
             Ok(())
         })
         .build()

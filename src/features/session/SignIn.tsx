@@ -1,6 +1,6 @@
 import { Globe, KeyRound, LoaderCircle, LogIn } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { ApiError } from "@/api/invoke";
 import { roomForTrafficLights } from "@/app/chrome";
 import { useAndroidBack } from "@/app/history";
@@ -145,7 +145,7 @@ export function SignIn({ expired }: { expired: boolean }) {
           {waiting ? words.window.waiting : words.signIn}
         </button>
         {/* A phone has no other browser whose cookies the app could read. */}
-        {!isAndroidApp() && (
+        {!isMobileApp() && (
           <button
             type="button"
             onClick={() => toggle("browser")}

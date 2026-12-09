@@ -22,7 +22,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
 import { useOpener } from "@/features/library/nav";
@@ -428,7 +428,7 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
               >
                 <row.icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className="flex-1 truncate">{row.label}</span>
-                {row.key && !isAndroidApp() && (
+                {row.key && !isMobileApp() && (
                   <kbd className="font-bold font-sans text-[12px] text-fg-faint">{row.key}</kbd>
                 )}
               </button>

@@ -133,7 +133,7 @@ pub fn run() {
             };
             app.manage(resume);
             // Presses on the lock screen and the notification reach the window as events.
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             {
                 use tauri::Emitter;
                 let handle = app.handle().clone();

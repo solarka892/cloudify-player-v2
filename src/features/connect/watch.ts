@@ -1,4 +1,4 @@
-import { isAndroidApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import {
   discordClear,
   discordSet,
@@ -83,7 +83,7 @@ export function startConnectWatcher(clock: () => number = Date.now): () => void 
 
   const toDiscord = (s: State) => {
     // The Android app has no Discord beside it; a status turned on elsewhere stays off.
-    const on = useDiscord.getState().on && !isAndroidApp();
+    const on = useDiscord.getState().on && !isMobileApp();
     const { appId } = useDiscord.getState();
     const track = currentTrack(s);
     const heard = track ? heardOf(track) : null;

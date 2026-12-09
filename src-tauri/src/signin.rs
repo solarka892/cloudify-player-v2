@@ -130,7 +130,7 @@ pub async fn wait(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>>
 
 /// On a phone there is no second window: SoundCloud's page opens in an
 /// activity of its own (the `cloudify-mobile` plugin) once `wait` starts.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 pub fn open(_app: &AppHandle, _title: &str) -> CommandResult<()> {
     Ok(())
 }
@@ -139,7 +139,7 @@ pub fn open(_app: &AppHandle, _title: &str) -> CommandResult<()> {
 /// there (the session checked with SoundCloud and kept) or gone back
 /// (`None`). A session SoundCloud refuses counts as going back: the person
 /// simply tries again.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 pub async fn wait(_app: &AppHandle, client: &Client) -> CommandResult<Option<Me>> {
     let found = tokio::task::spawn_blocking(tauri_plugin_cloudify_mobile::sign_in)
         .await

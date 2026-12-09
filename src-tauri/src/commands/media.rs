@@ -10,11 +10,11 @@ use crate::error::CommandResult;
 /// Shows the playing track on the lock screen and keeps the app alive while it plays.
 #[tauri::command]
 pub async fn media_update(state: MediaState) -> CommandResult<()> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
-        android(move || tauri_plugin_cloudify_mobile::media_update(&state)).await
+        native(move || tauri_plugin_cloudify_mobile::media_update(&state)).await
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         let _ = state;
         Ok(())
@@ -24,11 +24,11 @@ pub async fn media_update(state: MediaState) -> CommandResult<()> {
 /// Nothing to play any more: the lock screen lets go.
 #[tauri::command]
 pub async fn media_stop() -> CommandResult<()> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
-        android(tauri_plugin_cloudify_mobile::media_stop).await
+        native(tauri_plugin_cloudify_mobile::media_stop).await
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         Ok(())
     }
@@ -38,18 +38,18 @@ pub async fn media_stop() -> CommandResult<()> {
 /// screen, with the app (and the music) still running. Only on Android.
 #[tauri::command]
 pub async fn app_leave() -> CommandResult<()> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
-        android(tauri_plugin_cloudify_mobile::leave).await
+        native(tauri_plugin_cloudify_mobile::leave).await
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         Ok(())
     }
 }
 
-#[cfg(target_os = "android")]
-async fn android(
+#[cfg(mobile)]
+async fn native(
     work: impl FnOnce() -> Result<(), tauri_plugin_cloudify_mobile::Error> + Send + 'static,
 ) -> CommandResult<()> {
     use crate::error::CommandError;
