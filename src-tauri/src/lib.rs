@@ -29,6 +29,8 @@ mod stash_file;
 mod state;
 mod stream_files;
 mod weather;
+#[cfg(desktop)]
+mod write_relay;
 
 use tauri::{Manager, WindowEvent};
 
@@ -74,6 +76,13 @@ pub fn run() {
                 app.handle().plugin(global_keys::plugin())?;
                 global_keys::register(app.handle());
             }
+            // Likes, follows and the rest from a hidden soundcloud.com window, past DataDome.
+            #[cfg(desktop)]
+            app.state::<AppState>()
+                .client_unsigned()
+                .set_write_relay(std::sync::Arc::new(write_relay::BrowserRelay::new(
+                    app.handle().clone(),
+                )));
             let data = app
                 .path()
                 .app_data_dir()
@@ -288,6 +297,7 @@ pub fn run() {
             commands::ai::ai_save_settings,
             commands::ai::ai_set_key,
             commands::ai::ai_check,
+            commands::ai::ai_pull,
             commands::ai::ai_words,
             commands::ai::ai_names,
             commands::ai::ai_describe,

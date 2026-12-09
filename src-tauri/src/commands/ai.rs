@@ -9,6 +9,7 @@ use ai::{Config, Ledger, Task};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::State;
+use tauri::ipc::Channel;
 
 use crate::ai_audio::{Audio, audio_of};
 use crate::ai_state::{AiState, Fallback};
@@ -57,6 +58,10 @@ pub struct AiView {
     paid: bool,
     /// The provider can hear audio («Текст по звуку»).
     transcribes: bool,
+    /// The provider refuses without a key.
+    needs_key: bool,
+    /// The provider takes a key at all (Ollama does not).
+    takes_key: bool,
     /// The provider is this computer: nothing leaves it.
     stays_here: bool,
     /// Where requests go, as a host name.
@@ -68,17 +73,16 @@ pub struct AiView {
 async fn view(ai: &AiState) -> CommandResult<AiView> {
     let config = ai.config();
     // A provider that takes no key is not asked about one: the keychain stays closed.
-    let has_key = match config.kind {
-        Some(ai::Kind::Anthropic | ai::Kind::OpenAi) => ai.key().await?.is_some(),
-        _ => false,
-    };
+    let has_key = config.takes_key() && ai.key().await?.is_some();
     let host = url::Url::parse(&config.base_url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_owned))
         .unwrap_or_default();
     Ok(AiView {
         paid: config.paid(),
-        transcribes: config.kind.is_some_and(ai::Kind::transcribes),
+        transcribes: config.transcribes(),
+        needs_key: config.needs_key(),
+        takes_key: config.takes_key(),
         stays_here: config.kind.is_some() && ai::stays_here(&config.base_url),
         host,
         usage: ai.usage(),
@@ -111,6 +115,8 @@ pub async fn ai_set_key(key: String, ai: State<'_, AiState>) -> CommandResult<Ai
 #[serde(rename_all = "camelCase")]
 pub struct Check {
     models: Vec<String>,
+    /// What the models cost, where the provider says (OpenRouter): US dollars per million tokens.
+    prices: Vec<ai::Model>,
     /// The chosen model is among them.
     model_found: bool,
 }
@@ -123,7 +129,15 @@ pub async fn ai_check(ai: State<'_, AiState>) -> CommandResult<Outcome<Check>> {
         Err(fallback) => return Ok(fallback.into()),
     };
     match client.models().await {
-        Ok(models) => {
+        Ok(found) => {
+            let prices: Vec<ai::Model> = found
+                .iter()
+                .filter(|model| {
+                    model.input_per_million.is_some() || model.output_per_million.is_some()
+                })
+                .cloned()
+                .collect();
+            let models: Vec<String> = found.into_iter().map(|model| model.id).collect();
             // Ollama names a model with its tag: `llama3.2` is `llama3.2:latest`.
             let model_found = models.iter().any(|name| {
                 name == &config.model
@@ -134,12 +148,42 @@ pub async fn ai_check(ai: State<'_, AiState>) -> CommandResult<Outcome<Check>> {
             Ok(Outcome::Ok {
                 value: Check {
                     models,
+                    prices,
                     model_found,
                 },
             })
         }
         Err(error) => Ok(Fallback::from(error).into()),
     }
+}
+
+/// «Скачать»: downloads `model` into the local Ollama, step by step on `progress`.
+#[tauri::command]
+pub async fn ai_pull(
+    model: String,
+    progress: Channel<ai::PullStep>,
+    ai: State<'_, AiState>,
+) -> CommandResult<Outcome<()>> {
+    let config = ai.config();
+    if config.kind != Some(ai::Kind::Ollama) {
+        return Ok(Fallback::new("unsupported").into());
+    }
+    let client = match ai::Client::new(ai::Kind::Ollama, &config.base_url, None, &model) {
+        Ok(client) => client,
+        Err(error) => return Ok(Fallback::from(error).into()),
+    };
+    Ok(
+        match client
+            .pull(&model, |step| {
+                // A closed window only stops the telling, not the download.
+                let _ = progress.send(step);
+            })
+            .await
+        {
+            Ok(()) => Outcome::Ok { value: () },
+            Err(error) => Fallback::from(error).into(),
+        },
+    )
 }
 
 /// «Подборка по словам»: the selection's controls for what the person wrote.

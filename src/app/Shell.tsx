@@ -176,8 +176,20 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
 
   const open = useCallback((next: Tab) => {
     crossFade(() => {
+      const search = useSearch.getState();
+      // The library's tab pressed while it is showing one thing opened in it (an
+      // artist, a playlist…): back to the section that thing was opened from.
+      const library = useLibraryNav.getState();
+      if (
+        next === "library" &&
+        search.query === null &&
+        useTab.getState().tab === "library" &&
+        library.view.kind !== "section"
+      ) {
+        library.open({ kind: "section", section: sectionOf(library.view) });
+      }
       // A tab leaves the search; the field's recent searches bring it back.
-      useSearch.getState().close();
+      search.close();
       useTab.setState({ tab: next });
       // A section always opens at its top.
       page.current?.scrollTo({ top: 0 });

@@ -9,7 +9,7 @@ export function from(t: Words, source: QueueSource | null): string {
   const words = t.player.from;
   switch (source?.kind) {
     case "selection":
-      return words.selection;
+      return source.title ? words.selectionFrom(source.title) : words.selection;
     case "likes":
       return words.likes;
     case "playlist":
@@ -44,7 +44,7 @@ export function fromTitle(t: Words, source: QueueSource | null): string {
   const words = t.player.fromTitle;
   switch (source?.kind) {
     case "selection":
-      return words.selection;
+      return source.title ? words.selectionFrom(source.title) : words.selection;
     case "likes":
       return words.likes;
     case "playlist":
@@ -81,7 +81,7 @@ export function aheadFrom(t: Words, source: QueueSource | null): string {
   const words = t.player.nextFrom;
   switch (source?.kind) {
     case "selection":
-      return words.selection;
+      return source.title ? words.selectionFrom(source.title) : words.selection;
     case "likes":
       return words.likes;
     case "playlist":

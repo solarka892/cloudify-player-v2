@@ -1,3 +1,5 @@
+import { Channel } from "@tauri-apps/api/core";
+import { isTauri } from "@/api/app";
 import { call } from "@/api/invoke";
 
 // Twins of src-tauri/src/commands/ai.rs: the optional AI layer, by the
@@ -6,11 +8,27 @@ import { call } from "@/api/invoke";
 
 export type AiKind = "ollama" | "openai" | "anthropic";
 export type AiTask = "words" | "names" | "describe" | "transcribe";
+/** A known OpenAI-compatible service. Mirrors `ai::Service`. */
+export type AiService =
+  | "gemini"
+  | "openrouter"
+  | "deepseek"
+  | "mistral"
+  | "groq"
+  | "moonshot"
+  | "qwen"
+  | "yandex"
+  | "lmstudio"
+  | "llamacpp";
 
 /** Mirrors `ai::Config`. */
 export interface AiConfig {
   /** `null`: no AI, the app plays by its rules. */
   kind: AiKind | null;
+  /** A known service (with `openai` only); `null`: an address typed in by hand. */
+  service: AiService | null;
+  /** Yandex AI Studio's folder id. */
+  folder: string;
   baseUrl: string;
   model: string;
   /** OpenAI-compatible only: the model `/audio/transcriptions` is asked with. */
@@ -41,6 +59,10 @@ export interface AiView {
   paid: boolean;
   /** The provider can hear audio. */
   transcribes: boolean;
+  /** The provider refuses without a key. */
+  needsKey: boolean;
+  /** The provider takes a key at all (Ollama does not). */
+  takesKey: boolean;
   /** The provider is this computer: nothing leaves it. */
   staysHere: boolean;
   /** Where requests go. */
@@ -54,6 +76,7 @@ export type AiReason =
   | "off"
   | "consent"
   | "no-key"
+  | "folder"
   | "keychain"
   | "cap"
   | "network"
@@ -81,8 +104,29 @@ export interface WordsIntent {
   activity: "work" | "reading" | "running" | "road" | "sleep" | null;
   /** −1 only familiar … +1 only new; `null`: not said. */
   newness: number | null;
+  /** Start the selection from this track or artist, by name, or `"playing"`. */
+  like?: string | null;
+  /** «Больше такого» on the playing track. */
+  more?: boolean;
+  /** «Не то» on the playing track. */
+  less?: boolean;
+  /** An artist to leave out for today, by name, or `"playing"`. */
+  hideArtist?: string | null;
+  /** A genre to leave out for today, by name, or `"playing"`. */
+  hideGenre?: string | null;
+  /** What to do to each of the selection's sources; a missing one was not said. */
+  sources?: Partial<Record<WordsSource, SourceAmount | null>>;
+  /** Start the selection over (the app asks first). */
+  reset?: boolean;
   understood: boolean;
 }
+
+/** The selection's sources, as the model names them. Mirrors `words::SOURCES`. */
+export type WordsSource = "likes" | "history" | "winter" | "yearAgo" | "stations" | "related";
+/** Off, less often, as usual, more often. Mirrors `words::AMOUNTS`. */
+export type SourceAmount = "off" | "less" | "usual" | "more";
+/** «Этот»: the playing track, its artist or its genre. Mirrors `words::PLAYING`. */
+export const PLAYING = "playing";
 
 /** An upload to name: only these two strings leave the app. Mirrors `names::Ask`. */
 export interface NameAsk {
@@ -132,8 +176,23 @@ export interface Transcript {
   at: number;
 }
 
+/** A model's price where the provider says it (OpenRouter), in US dollars per million tokens. */
+export interface AiModelPrice {
+  id: string;
+  inputPerMillion: number | null;
+  outputPerMillion: number | null;
+}
+
+/** How far a model's download into Ollama got. Mirrors `ai::PullStep`. */
+export interface AiPullStep {
+  status: string;
+  total: number | null;
+  completed: number | null;
+}
+
 export interface AiCheck {
   models: string[];
+  prices: AiModelPrice[];
   modelFound: boolean;
 }
 
@@ -153,6 +212,17 @@ export function setAiKey(key: string): Promise<AiView> {
 /** Asks the provider for its models: the address, the key and the model work. */
 export function checkAi(): Promise<AiOutcome<AiCheck>> {
   return call<AiOutcome<AiCheck>>("ai_check");
+}
+
+/** Downloads `model` into the local Ollama, telling `onStep` how far it got. */
+export function pullAiModel(
+  model: string,
+  onStep: (step: AiPullStep) => void,
+): Promise<AiOutcome<null>> {
+  // Outside the app window (the development stand-in) a plain object takes the steps.
+  const progress = isTauri() ? new Channel<AiPullStep>() : { onmessage: onStep };
+  progress.onmessage = onStep;
+  return call<AiOutcome<null>>("ai_pull", { model, progress });
 }
 
 export function aiWords(text: string): Promise<AiOutcome<WordsIntent>> {

@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
-import type { Pool } from "@/features/selection/engine";
+import { artistNames, nameKey, type Pool } from "@/features/selection/engine";
+import { useHidden } from "@/features/selection/hidden";
 import {
   type BaseInput,
   build,
   provide,
   start,
+  startFrom,
+  takeBack,
   useSelectionSession,
 } from "@/features/selection/session";
 import { skippedTracks } from "@/features/selection/skipped";
@@ -14,9 +17,12 @@ import { skippedTracks } from "@/features/selection/skipped";
 // The session's short memory against the real player store: what a heard-out
 // track, an early skip and a heart while the selection plays leave behind.
 
+// A track's own radio: the other artist's tracks, 201 and on, for anything above 200.
+const own = (id: number) =>
+  id > 200 ? Array.from({ length: 12 }, (_, i) => track(201 + i, 90)) : [];
 vi.mock("@/api/player", async (original) => ({
   ...(await original<typeof import("@/api/player")>()),
-  trackStation: async () => [],
+  trackStation: async (id: number) => own(id),
   relatedTracks: async () => [],
 }));
 vi.mock("@/features/diary/record", () => ({
@@ -152,5 +158,72 @@ describe("the session's short memory", () => {
     // Taken off again: the session forgets it.
     provide({ ...base, likes });
     expect(useSelectionSession.getState().heard.some((p) => p.how === "liked")).toBe(false);
+  });
+});
+
+describe("«подборка по треку»", () => {
+  const seedTrack = () => track(250, 3);
+
+  it("plays the track first, names it, and leans what follows towards it", async () => {
+    const from = seedTrack();
+    expect(startFrom(from)).toBe(true);
+    const player = usePlayer.getState();
+    expect(playing()?.id).toBe(from.id);
+    expect(player.source).toEqual({ kind: "selection", title: from.title });
+    // Its artist (3) comes sooner than in the plain selection.
+    const ahead = player.queue.slice(1, 6).map((e) => e.track.user?.id);
+    expect(ahead).toContain(3);
+    // Its radio joins once it answers, and its tracks come early.
+    await settle();
+    await settle();
+    const soon = usePlayer
+      .getState()
+      .queue.slice(1, 13)
+      .map((e) => e.track.id);
+    expect(soon.some((id) => id > 200)).toBe(true);
+  });
+
+  it("a new start replaces the older one, and taking it back lets go of its radio", async () => {
+    startFrom(seedTrack());
+    await settle();
+    const second = track(260, 4);
+    startFrom(second);
+    await settle();
+    const s = useSelectionSession.getState();
+    expect(s.steers.filter((p) => p.kind === "from").map((p) => p.track.id)).toEqual([260]);
+    expect(s.extra.has(250)).toBe(false);
+    const press = s.steers.find((p) => p.kind === "from");
+    if (!press) throw new Error("the start should stand");
+    takeBack(press);
+    expect(useSelectionSession.getState().steers.some((p) => p.kind === "from")).toBe(false);
+    expect(useSelectionSession.getState().extra.has(260)).toBe(false);
+  });
+
+  it("the plain selection lets go of a start from a track", () => {
+    startFrom(seedTrack());
+    const selection = build({});
+    if (!selection) throw new Error("the selection should build");
+    start(selection);
+    expect(useSelectionSession.getState().steers.some((p) => p.kind === "from")).toBe(false);
+    expect(usePlayer.getState().source).toEqual({ kind: "selection" });
+  });
+});
+
+describe("left out for today", () => {
+  it("an artist hidden for today leaves what comes next at once, and comes back when let go", () => {
+    const one = { kind: "artist" as const, id: 2, name: "a2", until: Date.now() + 60_000 };
+    useHidden.getState().hide(one);
+    const ahead = () =>
+      usePlayer
+        .getState()
+        .queue.slice(usePlayer.getState().index + 1)
+        .map((e) => e.track.user?.id);
+    expect(ahead()).not.toContain(2);
+    // A re-upload that names the artist in its title is left out too.
+    expect(
+      artistNames({ ...track(900, 50), title: "a9, A2 - song (slowed)" }).includes(nameKey("a2")),
+    ).toBe(true);
+    useHidden.getState().show(one);
+    expect(ahead()).toContain(2);
   });
 });

@@ -19,6 +19,7 @@ import {
   Undo2,
   UserRound,
   WandSparkles,
+  Waves,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -44,13 +45,14 @@ import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { removeTrack, useOwnPlaylist } from "@/features/playlists/trackEdits";
+import { playMixFrom } from "@/features/selection/session";
 import { useT } from "@/i18n";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
 const WIDTH = 240;
 /** The menu's height with its items, to decide whether it opens up or down. */
-const HEIGHT = 472;
+const HEIGHT = 512;
 
 function Item({
   icon: Icon,
@@ -79,7 +81,7 @@ function Item({
 
 /**
  * What can be done with one track, from its «…» button: its own page, play
- * it next, put it in a playlist, its radio, its artist, its link. Floats over the page and closes on Escape, a
+ * it next, put it in a playlist, our selection from it, its radio, its artist, its link. Floats over the page and closes on Escape, a
  * click elsewhere or any scroll.
  */
 export function TrackMenu({
@@ -268,6 +270,9 @@ export function TrackMenu({
               {name.fixed ? words.asUploaded : words.realName}
             </Item>
           )}
+          <Item icon={Waves} onClick={done(() => playMixFrom(track))}>
+            {words.fromTrack}
+          </Item>
           <Item icon={Radio} onClick={done(() => void playRadio(track))}>
             {words.radio}
           </Item>

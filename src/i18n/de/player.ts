@@ -91,6 +91,7 @@ export const player: Words["player"] = {
   },
   from: {
     selection: "aus dem Mix",
+    selectionFrom: (title: string) => `Mix aus „${title}“`,
     likes: "aus deinen Likes",
     playlist: (title: string) => `aus „${title}“`,
     reposts: "aus deinen Reposts",
@@ -106,6 +107,7 @@ export const player: Words["player"] = {
   },
   fromTitle: {
     selection: "Mix",
+    selectionFrom: (title: string) => `Mix aus „${title}“`,
     likes: "Aus deinen Likes",
     playlist: (title: string) => `Aus „${title}“`,
     reposts: "Aus deinen Reposts",
@@ -122,6 +124,7 @@ export const player: Words["player"] = {
   },
   nextFrom: {
     selection: "Als Nächstes im Mix",
+    selectionFrom: (title: string) => `Als Nächstes im Mix aus „${title}“`,
     likes: "Als Nächstes aus deinen Likes",
     playlist: (title: string) => `Als Nächstes aus „${title}“`,
     reposts: "Als Nächstes aus deinen Reposts",

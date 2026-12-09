@@ -106,6 +106,8 @@ export const library: Words["library"] = {
     asUploaded: "Як завантажено",
     realName: "Справжнє ім'я",
     radio: "Радіо за треком",
+    fromTrack: "Добірка за треком",
+    fromTrackWait: "Добірка ще збирається — спробуй за пару секунд",
     toArtist: "Перейти до артиста",
     copied: "Посилання на трек скопійовано",
   },

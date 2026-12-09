@@ -20,6 +20,7 @@ import {
   select,
   tracksOf,
 } from "@/features/selection/engine";
+import { hiddenNow, useHidden } from "@/features/selection/hidden";
 import { MOODS, type MoodId } from "@/features/selection/moods";
 import { nextSeed } from "@/features/selection/random";
 import { useSelectionSettings } from "@/features/selection/settings";
@@ -203,6 +204,7 @@ export function build(patch: {
     mood: s.mood,
     seed: patch.seed ?? s.seed,
     skipped: skippedTracks(),
+    hidden: hiddenNow(),
     steers: s.steers,
     session: s.heard,
     settings: useSelectionSettings.getState().settings,
@@ -323,6 +325,82 @@ export function start(selection: Selection, index = 0) {
   if (tracks.length === 0) return;
   usePlayer.getState().playQueue(tracks, index, { kind: "selection" }, options());
   remember(selection, true);
+  // The plain selection leans on no started-from track: an earlier start lets go.
+  for (const press of useSelectionSession.getState().steers) {
+    if (press.kind === "from") takeBackFrom(press.track);
+  }
+}
+
+/**
+ * «Подборка по треку»: our own selection, pushed off from `track`. The track
+ * plays at once and leans the rest — its artist, genre and sound, its radio
+ * and related tracks once SoundCloud answers — and from there the selection
+ * learns as it always does: the lean fades like any press. Not SoundCloud's
+ * «радио по треку», which is its own station. Returns whether it started.
+ */
+export function startFrom(track: Track): boolean {
+  const s = useSelectionSession.getState();
+  if (!s.base) return false;
+  const at = Date.now();
+  // A new start replaces an older one, and its lists leave with it; other presses stay.
+  const extra = new Map(s.extra);
+  for (const old of s.steers) {
+    if (old.kind === "from" && extra.get(old.track.id)?.[0]?.seed?.reason === "from") {
+      extra.delete(old.track.id);
+    }
+  }
+  useSelectionSession.setState({
+    steers: [
+      ...s.steers.filter((press) => press.kind !== "from"),
+      { kind: "from", track, from: null, at },
+    ],
+    extra,
+  });
+  const selection = build({ exclude: new Set([track.id]), before: [track] });
+  const tracks = selection ? tracksOf(selection) : [];
+  // Started from the playing track: it goes on from where it is, not from the start.
+  const player = usePlayer.getState();
+  const playing = player.queue[player.index]?.track.id === track.id;
+  player.playQueue(
+    [track, ...tracks],
+    0,
+    { kind: "selection", title: track.title },
+    { ...options(), startAt: playing ? player.position : 0 },
+  );
+  if (selection) remember(selection, true);
+  void growFrom(track, at);
+  return true;
+}
+
+/** The started-from track's radio and related tracks join, while that start still stands. */
+async function growFrom(track: Track, at: number) {
+  const pools = await fetchMore(track, "from");
+  const standing = () =>
+    useSelectionSession
+      .getState()
+      .steers.some(
+        (press) => press.kind === "from" && press.track.id === track.id && press.at === at,
+      );
+  if (!standing() || pools.length === 0) return;
+  useSelectionSession.setState((s) => ({ extra: new Map(s.extra).set(track.id, pools) }));
+  rebuild();
+}
+
+/** «Подборка по треку» from a button: starts it, or says the selection is not ready yet. */
+export function playMixFrom(track: Track) {
+  if (!startFrom(track)) usePlayer.getState().say(tr().library.menu.fromTrackWait);
+}
+
+function takeBackFrom(track: Track) {
+  useSelectionSession.setState((s) => {
+    const extra = new Map(s.extra);
+    if (extra.get(track.id)?.[0]?.seed?.reason === "from") extra.delete(track.id);
+    return {
+      steers: s.steers.filter((press) => !(press.kind === "from" && press.track.id === track.id)),
+      extra,
+    };
+  });
+  rebuild();
 }
 
 /** The selection's side of a queue kept for the next run. */
@@ -359,7 +437,7 @@ export function saveSelection(tracks: readonly Track[]): SelectionSave {
 
 const MOOD_IDS = new Set<unknown>(MOODS.map((mood) => mood.id));
 const SOURCE_IDS = new Set<unknown>(SOURCES);
-const SEED_REASONS = new Set<unknown>(["finished", "played", "liked", "more"]);
+const SEED_REASONS = new Set<unknown>(["finished", "played", "liked", "more", "from"]);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -476,7 +554,7 @@ export function notThis() {
   usePlayer.getState().next("dislike");
 }
 
-async function fetchMore(track: Track, reason: "more" | "liked"): Promise<Pool[]> {
+async function fetchMore(track: Track, reason: "more" | "liked" | "from"): Promise<Pool[]> {
   const seed: Seed = { track, reason, at: Date.now() };
   const [station, related] = await Promise.allSettled([
     queryClient.fetchQuery({
@@ -526,6 +604,7 @@ function takeBackNotThis(track: Track) {
 export function takeBack(press: Steer) {
   if (press.kind === "more") takeBackMore(press.track);
   else if (press.kind === "less") takeBackNotThis(press.track);
+  else if (press.kind === "from") takeBackFrom(press.track);
 }
 
 /** How much is new, as the balance shows it: «Любимое» and «Незнакомое» pin it to its ends. */
@@ -549,4 +628,9 @@ export function setBalance(novelty: number) {
 /** A setting changed while the selection plays: what follows follows it at once. */
 useSelectionSettings.subscribe((now, before) => {
   if (now.settings !== before.settings) rebuild();
+});
+
+/** An artist or a genre left out (or let back) for today: what follows follows it at once. */
+useHidden.subscribe((now, before) => {
+  if (now.items !== before.items) rebuild();
 });

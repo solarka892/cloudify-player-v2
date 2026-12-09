@@ -106,6 +106,8 @@ export const library: Words["library"] = {
     asUploaded: "Tel que mis en ligne",
     realName: "Vrai nom",
     radio: "Radio du titre",
+    fromTrack: "Mix à partir de ce titre",
+    fromTrackWait: "Le mix se prépare encore — réessaie dans un instant",
     toArtist: "Aller à l’artiste",
     copied: "Lien du titre copié",
   },

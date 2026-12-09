@@ -189,6 +189,8 @@ export const selection = area({
               : `Похож на «${title}» — ты дослушал его ${when}`;
           case "more":
             return `Похож на «${title}» — ты просил больше такого`;
+          case "from":
+            return `Похож на «${title}» — с него началась подборка`;
           case "played":
             return related
               ? `Похож на «${title}» — его ты включал последним`
@@ -200,6 +202,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `Ты просил больше такого, как «${title}»`,
+      from: (title: string) => `Близко к «${title}» — с него началась подборка`,
       likedNow: (title: string) => `Ты только что лайкнул «${title}» — его артист`,
       winter: (times: number) =>
         times > 1 ? `Прошлой зимой ты слушал его ${ruTimes(times)}` : "Прошлой зимой ты его слушал",
@@ -286,6 +289,8 @@ export const selection = area({
       moreLike: (title: string) => `Больше такого, как «${title}»`,
       lessLike: (title: string) => `Меньше такого, как «${title}»`,
       takeBackMore: (title: string) => `Убрать: больше такого, как «${title}»`,
+      fromLike: (title: string) => `Подборка по «${title}»`,
+      takeBackFrom: (title: string) => `Убрать: подборка по «${title}»`,
       takeBackLess: (title: string) => `Убрать: меньше такого, как «${title}»`,
       sources: "Из чего",
       howOften: (source: string) => `Как часто: ${source}`,
@@ -460,6 +465,8 @@ export const selection = area({
               : `Similar to “${title}” — you played it to the end ${when}`;
           case "more":
             return `Similar to “${title}” — you asked for more like it`;
+          case "from":
+            return `Similar to “${title}” — your mix started from it`;
           case "played":
             return related
               ? `Similar to “${title}” — the last one you played`
@@ -471,6 +478,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `You asked for more like “${title}”`,
+      from: (title: string) => `Close to “${title}”, the track this mix started from`,
       likedNow: (title: string) => `You just liked “${title}” — same artist`,
       winter: (times: number) =>
         times > 1 ? `Last winter you played it ${enTimes(times)}` : "You played it last winter",
@@ -553,6 +561,8 @@ export const selection = area({
       moreLike: (title: string) => `More like “${title}”`,
       lessLike: (title: string) => `Less like “${title}”`,
       takeBackMore: (title: string) => `Remove: more like “${title}”`,
+      fromLike: (title: string) => `Mix from “${title}”`,
+      takeBackFrom: (title: string) => `Remove: mix from “${title}”`,
       takeBackLess: (title: string) => `Remove: less like “${title}”`,
       sources: "Made from",
       howOften: (source: string) => `How often: ${source}`,

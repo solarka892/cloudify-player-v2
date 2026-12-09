@@ -1,4 +1,5 @@
-import type { AiKind, AiReason, AiTask } from "@/api/ai";
+import type { AiReason, AiTask } from "@/api/ai";
+import type { AiProvider } from "@/features/ai/providers";
 import type { Words } from "@/i18n";
 import { countIn } from "@/i18n/numbers";
 import { enPlural } from "@/i18n/plural";
@@ -8,26 +9,54 @@ const de = (n: number) => countIn("de", n);
 const money = (usd: number) =>
   `${(usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)).replace(".", ",")} $`;
 
-const DE_KINDS: Record<AiKind, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI-kompatibel",
-  anthropic: "Anthropic",
-};
-
 export const ai: Words["ai"] = {
   settings: {
     title: "KI",
     lead: "Deine eigene KI – mit deinem Schlüssel oder Ollama direkt auf diesem Computer. Sie liest nur Wörter und beschreibt Titel; was gespielt wird, entscheiden weiterhin die üblichen Regeln. Ohne sie funktioniert alles wie bisher.",
     provider: "Wer antwortet",
     off: "Aus",
-    kinds: DE_KINDS,
-    kindHints: {
+    providers: {
+      off: "Aus",
+      ollama: "Ollama",
+      lmstudio: "LM Studio",
+      llamacpp: "llama.cpp",
+      gemini: "Gemini",
+      openrouter: "OpenRouter",
+      deepseek: "DeepSeek",
+      mistral: "Mistral",
+      groq: "Groq",
+      moonshot: "Kimi",
+      qwen: "Qwen",
+      yandex: "YandexGPT",
+      anthropic: "Claude",
+      openai: "Eigene Adresse",
+    } satisfies Record<AiProvider, string>,
+    providerHints: {
       ollama:
-        "Läuft kostenlos auf diesem Computer. Installiere Ollama (ollama.com) und lade ein Modell, zum Beispiel mit „ollama pull llama3.2“.",
-      openai: "OpenAI, OpenRouter, Groq, LM Studio – jeder Dienst, der /chat/completions spricht.",
+        "Läuft kostenlos auf diesem Computer. Installiere Ollama von ollama.com und lade das Modell gleich hier unten herunter.",
+      lmstudio:
+        "Kostenlos, auf diesem Computer. Lade in LM Studio ein Modell (Qwen 3, Bonsai oder ein anderes) und starte den Server: Developer → Start server.",
+      llamacpp:
+        "Kostenlos, auf diesem Computer: Starte llama-server mit einem Modell. Die 1-Bit-Bonsai-Modelle von PrismML brauchen deren eigenen llama.cpp-Build.",
+      gemini:
+        "Google. Schlüssel auf aistudio.google.com; kleine Modelle haben ein kostenloses Kontingent.",
+      openrouter:
+        "Ein Schlüssel, die Modelle aller Firmen: Qwen, Kimi, Llama, GPT, Claude. Schlüssel auf openrouter.ai. Die Preise füllen sich selbst aus.",
+      deepseek: "Günstig. Schlüssel auf platform.deepseek.com.",
+      mistral: "Schlüssel auf console.mistral.ai.",
+      groq: "Antwortet sehr schnell: Llama, Qwen, Kimi. Kann Audio hören (Whisper). Schlüssel auf console.groq.com.",
+      moonshot:
+        "Kimi von Moonshot AI. Schlüssel auf platform.moonshot.ai. Kimi ist zu groß für einen Heimcomputer, daher nur in der Cloud.",
+      qwen: "Qwen in der Alibaba Cloud (Model Studio, international). Kleine Qwen-3-Modelle laufen auch kostenlos auf diesem Computer – über Ollama oder LM Studio.",
+      yandex:
+        "Funktioniert aus Russland ohne VPN. Du brauchst den API-Schlüssel eines Dienstkontos und eine Ordner-ID aus Yandex Cloud (AI Studio). Kostenpflichtig, nach Tokens.",
       anthropic:
-        "Claude mit einem Schlüssel aus der Anthropic-Konsole. Kostenpflichtig, pro Token.",
-    } satisfies Record<AiKind, string>,
+        "Claude mit einem Schlüssel aus der Anthropic-Konsole. Kostenpflichtig, nach Tokens.",
+      openai:
+        "Jeder Dienst, der /chat/completions versteht: OpenAI, dein eigener Server. Trag die Adresse selbst ein.",
+    } satisfies Record<Exclude<AiProvider, "off">, string>,
+    groupHere: "Auf diesem Computer – kostenlos",
+    groupCloud: "In der Cloud – mit deinem Schlüssel",
     offHint:
       "Im Moment arbeiten Mix, Namen und Songtexte nach Regeln. Wähle, wer antwortet, dann erscheinen unten die Aufgaben.",
     address: "Adresse",
@@ -47,6 +76,16 @@ export const ai: Words["ai"] = {
     checkOk: (model: string) => `Verbunden, und das Modell „${model}“ ist da.`,
     checkNoModel: (model: string) => `Verbunden, aber es gibt kein Modell „${model}“.`,
     available: "Verfügbar:",
+    pickHint: "Klick eins an, um es zu wählen.",
+    folder: "Ordner-ID",
+    folderHint: "Aus der Yandex-Cloud-Konsole, etwa b1g…: Dort liegen die YandexGPT-Modelle.",
+    pull: "Modell herunterladen",
+    pullHint:
+      "Es landet in Ollama und ist sofort gewählt. Für diese Aufgaben reicht Qwen 3 mit 4B: etwa 2,5 GB.",
+    pulling: (model: string, percent: number | null) =>
+      percent === null ? `Lade „${model}“ herunter …` : `Lade „${model}“ herunter: ${percent} %`,
+    pulled: (model: string) => `„${model}“ ist heruntergeladen und gewählt.`,
+    pullFailed: (why: string) => `Download fehlgeschlagen. ${why}`,
     sends: "Was dieses Gerät verlässt",
     sendsWhere: (host: string) => `Wohin: ${host}`,
     staysHere: "Nichts verlässt den Computer: Die KI läuft auf diesem Computer.",
@@ -74,8 +113,8 @@ export const ai: Words["ai"] = {
         when: "Nur wenn du im Songtext auf „Nach Gehör erkennen“ drückst.",
       },
     } satisfies Record<AiTask, { name: string; sends: string; when: string }>,
-    cantHear: (kind: AiKind) =>
-      `${DE_KINDS[kind]} kann kein Audio hören: Du brauchst einen OpenAI-kompatiblen Dienst mit einem Whisper-Modell.`,
+    cantHear: (name: string) =>
+      `${name} kann kein Audio hören: Du brauchst Groq oder einen OpenAI-kompatiblen Dienst mit einem Whisper-Modell.`,
     spending: "Ausgaben",
     loading: "Die Einstellungen werden gelesen …",
     cap: "Monatslimit, $",
@@ -83,7 +122,9 @@ export const ai: Words["ai"] = {
     usage: (requests: number, tokens: number) =>
       `${de(requests)} ${enPlural(requests, ["Anfrage", "Anfragen"])} · ${de(tokens)} ${enPlural(tokens, ["Token", "Token"])}`,
     capReached: "Das Limit dieses Monats ist aufgebraucht: Bis zum 1. läuft alles nach Regeln.",
-    free: "Ollama ist kostenlos – kein Limit nötig.",
+    free: "Läuft auf diesem Computer – kostenlos, kein Limit nötig.",
+    pricesAuto:
+      "Die Preise von OpenRouter füllen sich selbst aus, wenn du „Prüfen“ drückst oder ein Modell wählst.",
     freeServer: "Die Preise sind null – es wird kein Limit gezählt.",
     prices: "Preise des Dienstes, $",
     priceInput: "pro 1 Mio. Prompt-Token",
@@ -101,6 +142,7 @@ export const ai: Words["ai"] = {
     off: "Die KI ist aus.",
     consent: "Diese Aufgabe ist in den KI-Einstellungen nicht erlaubt.",
     "no-key": "Es gibt keinen Schlüssel.",
+    folder: "Es fehlt die Ordner-ID von Yandex Cloud.",
     keychain: "Das System hat der App nicht erlaubt, den Schlüssel aus dem Schlüsselbund zu lesen.",
     cap: "Das Limit dieses Monats ist aufgebraucht.",
     network: "Die KI antwortet nicht: Prüfe die Adresse und die Verbindung.",
@@ -132,6 +174,36 @@ export const ai: Words["ai"] = {
     familiar: "mehr Bekanntes",
     row: (text: string) => `Mix: „${text}“`,
     rowAsk: "Ich frage die KI, was du meinst",
+  },
+  steer: {
+    source: (name: string, amount: string) => `${name}: ${amount}`,
+    amounts: { off: "aus", less: "seltener", usual: "wie immer", more: "öfter" },
+    hideArtist: (name: string) => `heute kein ${name}`,
+    hideGenre: (genre: string) => `heute kein „${genre}“`,
+    artistNotFound: (name: string) => `Künstler „${name}“ nicht gefunden`,
+    trackNotFound: (name: string) => `„${name}“ nicht gefunden`,
+    nothingPlaying: "gerade läuft nichts",
+    noGenre: "dieser Titel hat kein Genre",
+    like: (title: string) => `Mix aus „${title}“`,
+    more: (title: string) => `mehr wie „${title}“`,
+    less: (title: string) => `„${title}“ – nicht das`,
+    changed: (parts: string) => `Geändert: ${parts}`,
+    nothing: "Nichts geändert",
+    undo: "Rückgängig",
+    resetAsk:
+      "Mix zurücksetzen? Klicks, Regler, Einstellungen und „heute nicht“ gehen auf Anfang. Das Tagebuch bleibt.",
+    resetYes: "Zurücksetzen",
+    resetDone: "Der Mix ist zurückgesetzt – wir fangen neu an",
+    undone: "Wieder wie vorher",
+    label: "Dem Mix sagen",
+    placeholder: "Sag, was sich ändern soll: „was Neues“, „nicht dieser Künstler“",
+    hint: "Schreib wie an einen Freund: „ruhiger“, „wie …“, „weniger Likes“, „Mix zurücksetzen“.",
+    needsModel: "Das versteht eine KI – verbinde eine in den Einstellungen.",
+    connect: "Verbinden",
+    go: "Ändern",
+    hiddenArtist: (name: string) => `Heute kein ${name}`,
+    hiddenGenre: (genre: string) => `Heute kein „${genre}“`,
+    showAgain: (name: string) => `${name} wieder in den Mix lassen`,
   },
   byEar: {
     button: "Nach Gehör erkennen",
