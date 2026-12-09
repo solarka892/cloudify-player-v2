@@ -126,6 +126,14 @@ export function addLocalFiles(paths: string[], copy: boolean): Promise<LocalAdde
   return call<LocalAdded>("add_local_files", { paths, copy });
 }
 
+/**
+ * Android's file picker: the chosen files as paths (copies in the app's
+ * cache), ready for `addLocalFiles` or `localPicture`. Only on Android.
+ */
+export function pickFiles(kind: "audio" | "picture", multiple: boolean): Promise<string[]> {
+  return call<string[]>("pick_files", { kind, multiple });
+}
+
 /** Lets files go: the app's own copies are deleted, the person's originals stay where they are. */
 export function removeLocalFiles(ids: number[]): Promise<number> {
   return call<number>("remove_local_files", { ids });

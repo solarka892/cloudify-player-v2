@@ -332,6 +332,7 @@ pub fn run() {
             commands::mirror::mirror_forget,
             commands::local_files::local_files,
             commands::local_files::add_local_files,
+            commands::local_files::pick_files,
             commands::local_files::remove_local_files,
             commands::local_files::local_files_summary,
             commands::local_files::local_file_info,

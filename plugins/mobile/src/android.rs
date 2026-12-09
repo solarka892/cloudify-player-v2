@@ -151,3 +151,21 @@ pub fn open_url(url: &str) -> Result<(), Error> {
 pub fn share(url: &str) -> Result<(), Error> {
     run::<Value>("share", Link { url }).map(drop)
 }
+
+#[derive(Serialize)]
+struct Pick<'a> {
+    kind: &'a str,
+    multiple: bool,
+}
+
+#[derive(Deserialize)]
+struct Picked {
+    #[serde(default)]
+    paths: Vec<String>,
+}
+
+/// The system's file picker (`audio` or `picture`); the chosen files come back
+/// as paths of copies in the app's cache. Nothing chosen is an empty list.
+pub fn pick_files(kind: &str, multiple: bool) -> Result<Vec<String>, Error> {
+    run::<Picked>("pickFiles", Pick { kind, multiple }).map(|picked| picked.paths)
+}

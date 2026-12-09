@@ -37,6 +37,13 @@ class RelayArgs {
 }
 
 @InvokeArg
+class PickArgs {
+    /** `audio` or `picture`. */
+    lateinit var kind: String
+    var multiple: Boolean = false
+}
+
+@InvokeArg
 class UrlArgs {
     lateinit var url: String
 }
@@ -152,6 +159,70 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
             },
         )
     }
+
+    /**
+     * The system's file picker. Android hands back `content://` addresses, not
+     * paths, so the chosen files are copied into the app's cache (`picked/`,
+     * emptied at the next pick) and their paths go back: the app then takes
+     * them in as it takes files on a computer.
+     */
+    @Command
+    fun pickFiles(invoke: Invoke) {
+        val args = invoke.parseArgs(PickArgs::class.java)
+        val intent =
+            Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(if (args.kind == "picture") "image/*" else "audio/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, args.multiple)
+        if (args.kind == "picture") intent.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png"))
+        startActivityForResult(invoke, intent, "picked")
+    }
+
+    @ActivityCallback
+    private fun picked(invoke: Invoke, result: ActivityResult) {
+        val data = result.data
+        val uris = mutableListOf<android.net.Uri>()
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+            } else {
+                data.data?.let { uris.add(it) }
+            }
+        }
+        // Copying may take a while (a whole album): off the main thread.
+        kotlin.concurrent.thread(isDaemon = true) {
+            val folder = java.io.File(activity.cacheDir, "picked")
+            folder.deleteRecursively()
+            folder.mkdirs()
+            val paths = org.json.JSONArray()
+            for (uri in uris) {
+                try {
+                    val name = safeName(displayName(uri) ?: "file-${System.nanoTime()}")
+                    var target = java.io.File(folder, name)
+                    var n = 2
+                    while (target.exists()) target = java.io.File(folder, "${n++}-$name")
+                    activity.contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    if (target.length() > 0) paths.put(target.absolutePath)
+                } catch (error: Exception) {
+                    // One file that does not open is left out; the rest come in.
+                }
+            }
+            val answer = JSObject()
+            answer.put("paths", paths)
+            invoke.resolve(answer)
+        }
+    }
+
+    private fun displayName(uri: android.net.Uri): String? =
+        activity.contentResolver
+            .query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    /** A file name with nothing that would step out of the folder. */
+    private fun safeName(name: String): String = name.replace(Regex("[/\\\\:*?\"<>|]"), "_").trimStart('.').ifEmpty { "file" }
 
     /** A soundcloud.com page: SoundCloud's own app if it is installed (it claims those links), else the browser. */
     @Command

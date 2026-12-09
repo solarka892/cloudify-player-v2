@@ -1,9 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crop, FileMusic, ImageOff, ImagePlus, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isTauri } from "@/api/app";
+import { isAndroidApp, isTauri } from "@/api/app";
 import { ApiError } from "@/api/invoke";
-import { editLocalFile, localCoverBytes, localFileInfo, localPicture } from "@/api/localFiles";
+import {
+  editLocalFile,
+  localCoverBytes,
+  localFileInfo,
+  localPicture,
+  pickFiles,
+} from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import { CoverCropper, type Cropped } from "@/features/local/CoverCropper";
 import { type Draft, draftOf, isChanged, pictureName, yearOk } from "@/features/local/edit";
@@ -88,6 +94,15 @@ function Sheet({ track }: { track: Track }) {
   const set = (patch: Partial<Draft>) => setDraft((old) => (old ? { ...old, ...patch } : old));
 
   const choosePicture = async () => {
+    if (isAndroidApp()) {
+      try {
+        const [picked] = await pickFiles("picture", false);
+        if (picked) startCrop(await localPicture(picked));
+      } catch {
+        usePlayer.getState().say(words.badPicture);
+      }
+      return;
+    }
     const { open } = await import("@tauri-apps/plugin-dialog");
     const chosen = await open({
       multiple: false,
