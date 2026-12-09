@@ -70,6 +70,7 @@
 | **macOS** (Apple silicon и Intel) | `Cloudify_1.0.0_universal.dmg` |
 | **Windows** | `Cloudify_1.0.0_x64-setup.exe` (или `.msi`) |
 | **Linux** | `.AppImage` (сделай исполняемым и запусти), `.deb` или `.rpm` |
+| **Android** 8+ (когда он есть в релизе) | `Cloudify_1.0.0_android.apk` |
 
 Приложение не подписано сертификатом Apple или Microsoft, поэтому при первом
 запуске нужен один лишний шаг:
@@ -79,6 +80,9 @@
   Cloudify.
 - **Windows:** если SmartScreen предупреждает о неизвестном издателе, нажми
   **Подробнее → Выполнить в любом случае**.
+- **Android:** открой `.apk` и разреши браузеру или файловому менеджеру
+  ставить приложения, когда Android спросит. Синхронизация на телефоне идёт
+  через Google Drive.
 
 Релизы выходят только здесь, на GitHub, — никогда в App Store или Google Play.
 
@@ -115,6 +119,16 @@ pnpm check                                      # типы, линтер, тес
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+Для Android нужны JDK 17, Android SDK с NDK и Android-цели Rust (см. требования
+Tauri). Потом:
+
+```sh
+pnpm tauri android build --debug --target aarch64 --apk
+```
+
+Проект Android лежит в `src-tauri/gen/android`, свой Kotlin Cloudify — в
+`plugins/mobile`.
 
 Тег вида `v1.0.0` собирает установщики для всех систем на GitHub Actions в
 черновик релиза (`.github/workflows/release.yml`). Иконку рисует

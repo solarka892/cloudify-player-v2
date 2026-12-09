@@ -67,6 +67,7 @@ Download the file for your system from
 | **macOS** (Apple silicon and Intel) | `Cloudify_1.0.0_universal.dmg` |
 | **Windows** | `Cloudify_1.0.0_x64-setup.exe` (or the `.msi`) |
 | **Linux** | `.AppImage` (make it executable and run it), `.deb` or `.rpm` |
+| **Android** 8+ (when a release has it) | `Cloudify_1.0.0_android.apk` |
 
 The app isn't signed with an Apple or Microsoft certificate, so the first launch
 needs one extra step:
@@ -75,6 +76,8 @@ needs one extra step:
   Security** and press **Open Anyway** next to Cloudify.
 - **Windows:** if SmartScreen warns about an unknown publisher, press
   **More info → Run anyway**.
+- **Android:** open the `.apk` and allow your browser or file manager to
+  install apps when Android asks. Sync on a phone goes through Google Drive.
 
 Releases are published here on GitHub only — never on the App Store or Google
 Play.
@@ -111,6 +114,16 @@ pnpm check                                      # types, lint, frontend tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+Android needs a JDK 17, the Android SDK with the NDK, and Rust's Android
+targets (see Tauri's prerequisites). Then:
+
+```sh
+pnpm tauri android build --debug --target aarch64 --apk
+```
+
+The Android project is kept in `src-tauri/gen/android`; Cloudify's own Kotlin
+is in `plugins/mobile`.
 
 A tag like `v1.0.0` builds every desktop installer on GitHub Actions into a
 draft release (`.github/workflows/release.yml`). The icon is drawn by
