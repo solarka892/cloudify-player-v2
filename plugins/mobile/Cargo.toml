@@ -16,5 +16,11 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
+[target.'cfg(target_os = "android")'.dependencies]
+# Started once at launch: reqwest checks HTTPS against Android's own certificate store through it.
+rustls-platform-verifier = "0.7"
+jni = "0.22"
+ndk-context = "0.1"
+
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

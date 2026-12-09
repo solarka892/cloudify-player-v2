@@ -4860,6 +4860,9 @@ dependencies = [
 name = "tauri-plugin-cloudify-mobile"
 version = "1.0.0"
 dependencies = [
+ "jni 0.22.4",
+ "ndk-context",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "tauri",

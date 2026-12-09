@@ -13,6 +13,7 @@ const PLUGIN: &str = "io.github.solarka892.cloudify.mobile";
 static HANDLE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 
 pub(crate) fn register(api: PluginApi<Wry, ()>) -> Result<(), Box<dyn std::error::Error>> {
+    start_certificate_checks()?;
     let handle = api.register_android_plugin(PLUGIN, "MobilePlugin")?;
     let _ = HANDLE.set(handle);
     Ok(())
@@ -241,4 +242,21 @@ struct DeviceName {
 /// The phone's name («Pixel 8»).
 pub fn device_name() -> Result<String, Error> {
     run::<DeviceName>("deviceName", ()).map(|device| device.name)
+}
+
+/// Every HTTPS connection the app's Rust makes (reqwest with rustls) is
+/// checked against Android's own certificate store, through
+/// rustls-platform-verifier's Kotlin half; it needs the app's JVM and context
+/// once, before the first request. Without this the first request panics.
+fn start_certificate_checks() -> Result<(), Box<dyn std::error::Error>> {
+    let android = ndk_context::android_context();
+    // SAFETY: ndk-context holds the process's JavaVM and the app's Context, set by
+    // Tauri's activity before any plugin is set up; both outlive the app.
+    let vm = unsafe { jni::JavaVM::from_raw(android.vm().cast()) };
+    vm.attach_current_thread(|env| -> Result<(), jni::errors::Error> {
+        // SAFETY: the pointer is a live global reference to the Context (see above).
+        let context = unsafe { jni::objects::JObject::from_raw(env, android.context().cast()) };
+        rustls_platform_verifier::android::init_with_env(env, context)
+    })?;
+    Ok(())
 }

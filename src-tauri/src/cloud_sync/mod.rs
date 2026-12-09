@@ -554,6 +554,7 @@ fn storage(error: impl std::fmt::Display) -> CommandError {
 }
 
 /// Every cloud this computer can have, found ones first.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn clouds(home: &Path) -> Vec<Place> {
     cloudsync::clouds::detect(
         cloudsync::Os::current(),

@@ -1,9 +1,7 @@
 //! «Синхронизация». Twins: `src/api/sync.ts`.
 
-use std::path::PathBuf;
-
 use cloudsync::Place;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::cloud_sync::{Input, Outcome, Status, SyncState};
 use crate::diary_file::DiaryState;
@@ -17,21 +15,24 @@ pub async fn sync_clouds(app: AppHandle) -> CommandResult<Vec<Place>> {
     // A phone has no cloud folders: Google Drive, through a mirror of its own (see `phone`).
     #[cfg(target_os = "android")]
     {
-        return Ok(vec![Place {
+        Ok(vec![Place {
             kind: cloudsync::CloudKind::GoogleDrive,
             name: cloudsync::CloudKind::GoogleDrive.name().to_owned(),
             path: Some(phone::mirror(&app)?),
-        }]);
+        }])
     }
     #[cfg(not(target_os = "android"))]
-    let home = app
-        .path()
-        .home_dir()
-        .map_err(|error| CommandError::App(format!("no home folder: {error}")))?;
-    // A cloud's folder can be slow to answer (its app brings it down on demand): off the main thread.
-    Ok(tokio::task::block_in_place(|| {
-        crate::cloud_sync::clouds(&home)
-    }))
+    {
+        use tauri::Manager;
+        let home = app
+            .path()
+            .home_dir()
+            .map_err(|error| CommandError::App(format!("no home folder: {error}")))?;
+        // A cloud's folder can be slow to answer (its app brings it down on demand): off the main thread.
+        Ok(tokio::task::block_in_place(|| {
+            crate::cloud_sync::clouds(&home)
+        }))
+    }
 }
 
 /// Where this computer syncs, and the other computers on the same folder.
@@ -51,12 +52,12 @@ pub async fn sync_connect(
     #[cfg(target_os = "android")]
     {
         let _ = folder;
-        return phone::connect(&app, &sync, cloud).await;
+        phone::connect(&app, &sync, cloud).await
     }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        tokio::task::block_in_place(|| sync.connect(&PathBuf::from(folder), cloud))
+        tokio::task::block_in_place(|| sync.connect(&std::path::PathBuf::from(folder), cloud))
     }
 }
 
@@ -81,7 +82,7 @@ pub async fn sync_run(
     };
     #[cfg(target_os = "android")]
     {
-        return phone::run(&app, &sync, input, &local, &diary, &progress).await;
+        phone::run(&app, &sync, input, &local, &diary, &progress).await
     }
     #[cfg(not(target_os = "android"))]
     tokio::task::block_in_place(|| sync.run(input, &local, diary.shared(), &progress))
@@ -240,7 +241,7 @@ mod phone {
         input: Input,
         local: &LocalFilesState,
         diary: &DiaryState,
-        progress: &dyn Fn(Progress),
+        progress: &(dyn Fn(Progress) + Sync),
     ) -> CommandResult<Outcome> {
         let status = sync.status();
         if status.cloud.as_deref() != Some(GOOGLE_DRIVE) || status.folder.is_none() {

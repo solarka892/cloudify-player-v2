@@ -5,9 +5,9 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
-import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 
@@ -54,8 +54,14 @@ object GoogleDrive {
 
     /** A token Drive refused (it expired or was revoked): Play services forgets it and makes a new one. */
     fun forget(activity: Activity, token: String) {
-        Identity.getAuthorizationClient(activity)
-            .clearToken(ClearTokenRequest.builder().setToken(token).build())
+        // A blocking call: off the main thread.
+        kotlin.concurrent.thread(isDaemon = true) {
+            try {
+                GoogleAuthUtil.clearToken(activity.applicationContext, token)
+            } catch (error: Exception) {
+                // Already gone: the next token is fresh either way.
+            }
+        }
     }
 }
 
