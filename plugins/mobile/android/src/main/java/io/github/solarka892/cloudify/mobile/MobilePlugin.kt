@@ -2,6 +2,7 @@ package io.github.solarka892.cloudify.mobile
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -132,6 +133,10 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     /** Opened from «Share → Cloudify» or a soundcloud.com link: the first launch. */
     override fun load(webView: WebView) {
         super.load(webView)
+        // A phone stays upright, as most players do; a tablet (600 dp and wider) turns any way.
+        if (activity.resources.configuration.smallestScreenWidthDp < 600) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+        }
         linkIn(activity.intent)?.let { emitLink(it) }
         // The system's «back» (the gesture or the button) goes to the app, which closes
         // what is open or steps back; at the start it asks to step aside ([leave]).

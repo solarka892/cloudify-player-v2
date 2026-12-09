@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
 /*
- * A phone: the window is narrower than 640 px. The layout is designed for the
- * desktop window (960 px and wider); `phone:` classes give each part its
- * compact form, and everything wider stays exactly as it is.
+ * The compact layout: a phone, or a tablet held upright — the window is
+ * narrower than 960 px, the desktop window's least width. The layout is
+ * designed for the desktop window; `phone:` classes give each part its
+ * compact form (tabs at the bottom, panels across the width), and everything
+ * wider stays exactly as it is. A tablet lying down gets the desktop layout,
+ * with `touch:` showing what a mouse would find by hovering.
  */
-@custom-variant phone (@media (width < 40rem));
+@custom-variant phone (@media (width < 60rem));
 /*
  * A screen that is touched, not pointed at: there is no hover, so what shows
  * on hover (the play round on a playlist, a tile's heart and «…») is simply
@@ -316,7 +319,7 @@
    * A long wall's month handle stands in for the window's own scrollbar while
    * it is there. A phone has no handle, so it keeps its scrollbar.
    */
-  @media (width >= 40rem) {
+  @media (width >= 60rem) {
     main[data-handle] {
       scrollbar-width: none;
     }
@@ -445,7 +448,7 @@
     }
   }
   /* On a phone the queue and the lyrics are sheets across the width: they rise from its middle. */
-  @media (width < 40rem) {
+  @media (width < 60rem) {
     .sheet-rise {
       transform-origin: 50% 100%;
     }
@@ -625,7 +628,7 @@
     }
   }
   /* On a phone: one column, in the wide window's order. */
-  @media (width < 40rem) {
+  @media (width < 60rem) {
     .home-grid {
       row-gap: 32px;
       grid-template-columns: minmax(0, 1fr);

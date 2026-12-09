@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * A phone: the window is narrower than 640 px. The same query as the `phone:`
- * variant in `styles/index.css`; this is for the few places that lay out in
- * code (a wall's columns, the day strip) rather than in classes.
+ * The compact layout: a phone, or a tablet held upright — the window is
+ * narrower than 960 px. The same query as the `phone:` variant in
+ * `styles/index.css`; this is for the few places that lay out in code (a
+ * wall's columns, the day strip) rather than in classes.
  */
-const PHONE = "(width < 40rem)";
+const PHONE = "(width < 60rem)";
 
 const query = typeof matchMedia === "function" ? matchMedia(PHONE) : null;
 
