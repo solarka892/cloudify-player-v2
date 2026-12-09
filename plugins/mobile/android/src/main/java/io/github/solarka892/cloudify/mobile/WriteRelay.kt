@@ -276,7 +276,7 @@ class RelayCheckActivity : Activity() {
         web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
         web.webViewClient = WebViewClient()
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        setContentView(web)
+        setContentClearOfBars(web)
         web.loadUrl(intent.getStringExtra(EXTRA_URL) ?: "https://soundcloud.com/")
         ticks.postDelayed(look, 700)
     }

@@ -4,11 +4,16 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.content.pm.ActivityInfo
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -177,6 +182,68 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() = emit("back")
             },
+        )
+        followInsets(webView)
+    }
+
+    /**
+     * The app draws edge to edge, under the status bar and the gesture bar.
+     * WebView does not always tell the page how tall they are (CSS's
+     * `env(safe-area-inset-*)` is zero on many versions), so their sizes go
+     * to the page as `--safe-top` / `--safe-bottom` on `<html>`. The keyboard
+     * shrinks the WebView itself from below: the page gets shorter and a field
+     * being typed into stays in sight.
+     */
+    private fun followInsets(webView: WebView) {
+        page = webView
+        // A page that loads after the last change asks for the sizes itself (`src/ui/systemBars.ts`).
+        webView.addJavascriptInterface(barsBridge, "CloudifyBars")
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
+            sendInsets(insets)
+            insets
+        }
+    }
+
+    private var page: WebView? = null
+
+    /** The last sizes sent, `"<top>,<bottom>"` in CSS pixels. Read from WebView's own thread. */
+    @Volatile private var lastInsets = "0,0"
+
+    private val barsBridge =
+        object {
+            @JavascriptInterface
+            fun get(): String = lastInsets
+
+            /** The page's theme: dark icons on the bars over a light page, light over a dark one. */
+            @JavascriptInterface
+            fun lightPage(light: Boolean) {
+                activity.runOnUiThread {
+                    WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                        isAppearanceLightStatusBars = light
+                        isAppearanceLightNavigationBars = light
+                    }
+                }
+            }
+        }
+
+    private fun sendInsets(insets: WindowInsetsCompat) {
+        val webView = page ?: return
+        val density = activity.resources.displayMetrics.density
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        (webView.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+            if (params.bottomMargin != keyboard) {
+                params.bottomMargin = keyboard
+                webView.layoutParams = params
+            }
+        }
+        val top = bars.top / density
+        // Over the keyboard there is no gesture bar to keep clear of.
+        val bottom = if (keyboard > 0) 0f else bars.bottom / density
+        lastInsets = "$top,$bottom"
+        webView.evaluateJavascript(
+            "(function(s){s.setProperty('--safe-top','${top}px');s.setProperty('--safe-bottom','${bottom}px')})(document.documentElement.style)",
+            null,
         )
     }
 

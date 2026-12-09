@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { paintSystemBars } from "@/ui/systemBars";
 import { crossFade } from "@/ui/transition";
 
 // The theme: dark (as the app was designed), light, or as the system is. The
@@ -31,7 +32,9 @@ export function resolveTheme(theme: Theme, light = systemLight()): "dark" | "lig
 }
 
 function apply(theme: Theme) {
-  document.documentElement.dataset.theme = resolveTheme(theme);
+  const resolved = resolveTheme(theme);
+  document.documentElement.dataset.theme = resolved;
+  paintSystemBars(resolved);
 }
 
 export const useTheme = create<{ theme: Theme; setTheme: (theme: Theme) => void }>()((set) => ({

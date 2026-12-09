@@ -3,9 +3,12 @@ import "@fontsource-variable/unbounded";
 import "@/styles/index.css";
 import { MINI_LABEL, windowLabel } from "@/api/mini";
 import { syncSettingsFirst } from "@/features/sync/first";
+import { takeAndroidInsets } from "@/ui/systemBars";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");
+
+takeAndroidInsets();
 
 if (windowLabel() === MINI_LABEL) {
   // The mini player's window draws only the mini player: none of the app is even loaded there.

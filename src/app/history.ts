@@ -226,15 +226,21 @@ export function useNavigationHistory(page: HTMLElement | null) {
 /**
  * Android's «back»: closes what is open on top, else steps back a page; with
  * nothing to go back to, the app steps aside to the home screen and the music
- * plays on (closing it would stop the music). Mounted once by the shell.
+ * plays on (closing it would stop the music). Mounted once by the shell, and
+ * by the sign-in screens with `pages: false`.
  */
-export function useAndroidBack() {
+export function useAndroidBack({ pages = true }: { pages?: boolean } = {}) {
   useEffect(() => {
     if (!isAndroidApp()) return;
     let stop: (() => void) | null = null;
     let gone = false;
     void listen("android-back", () => {
       if (closeTopmost()) return;
+      // A screen with no pages behind it (signing in): back steps aside at once.
+      if (!pages) {
+        void invoke("app_leave");
+        return;
+      }
       if (useHistory.getState().past.length > 0) {
         useHistory.getState().back();
         return;
@@ -253,5 +259,5 @@ export function useAndroidBack() {
       gone = true;
       stop?.();
     };
-  }, []);
+  }, [pages]);
 }
