@@ -108,6 +108,12 @@
   --color-glow-1: var(--glow-1);
   --color-glow-2: var(--glow-2);
   --color-glow-3: var(--glow-3);
+  /*
+   * The cover's colour as small text: a deep blue or red on the dark ground
+   * reads as a smear, so it is lifted toward the text colour (and darkened in
+   * the light theme, where --color-fg is near black).
+   */
+  --color-glow-text: color-mix(in oklab, var(--glow-1) 55%, var(--color-fg));
 }
 
 /*
@@ -194,16 +200,34 @@
      * mini player, then the sections bar over the gesture bar.
      */
     --phone-top: calc(56px + var(--safe-top));
+    /* The big round buttons and pills (play, shuffle, sort…); lower on a phone. */
+    --round: 54px;
     --phone-player: 64px;
     --phone-tabs: calc(56px + var(--safe-bottom));
     /* All that stays at the bottom: what rises (sheets, panels) stops above it. */
-    --phone-dock: calc(var(--phone-player) + var(--phone-tabs));
+    --phone-dock: calc(var(--phone-player) + var(--phone-tabs) + var(--keyboard, 0px));
   }
 
   html,
   body,
   #root {
     height: 100%;
+  }
+  /* The iPhone's keyboard is up (src/ui/keyboard.ts): the app ends above it, as on Android. */
+  #root {
+    height: calc(100% - var(--keyboard, 0px));
+  }
+  @media (width < 60rem) {
+    :root {
+      --round: 46px;
+    }
+  }
+  /* While it is up, the mini player and the sections are hidden: only the page and the field. */
+  :root[data-keyboard] [data-dock] {
+    display: none;
+  }
+  :root[data-keyboard] {
+    --phone-dock: var(--keyboard, 0px);
   }
 
   body {
@@ -351,7 +375,7 @@
 
   /* The status button arrives quietly; something that did not happen makes it catch the eye. */
   .status-in {
-    animation: status-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: status-in 340ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .status-ping {
     animation: status-ping 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -377,7 +401,7 @@
   }
   /* «Что не так» and «Вход устарел» drop from the top bar. */
   .drop-in {
-    animation: drop-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: drop-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes drop-in {
     from {
@@ -407,7 +431,7 @@
 
   /* «Сейчас играет» grows out of the player; a new cover's blurred light fades in over the old. */
   .full-in {
-    animation: full-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: full-in 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes full-in {
     from {
@@ -433,10 +457,10 @@
   /* The queue rises out of its button in the player; the key help rises from the bar. */
   .sheet-rise {
     transform-origin: calc(100% - 172px) calc(100% + 54px);
-    animation: sheet-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-rise 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .sheet-up {
-    animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-up 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes sheet-rise {
     from {
@@ -468,7 +492,7 @@
     animation: command-scrim 160ms ease-out;
   }
   .command-in {
-    animation: command-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: command-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes command-scrim {
     from {
@@ -490,7 +514,7 @@
 
   /* Something that arrives where a placeholder stood: it fades in, it doesn't pop. */
   .fade-in {
-    animation: fade-in 220ms ease-out;
+    animation: fade-in 300ms ease-out;
   }
   @keyframes fade-in {
     from {
@@ -503,7 +527,7 @@
    * button already has; it lets go the moment the press does.
    */
   :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
-    animation: press 110ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    animation: press 140ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
   @keyframes press {
     to {
@@ -516,9 +540,65 @@
     }
   }
 
+  /*
+   * On a touch screen: no grey flash where a finger lands; what is pressed dims
+   * a little while held (rounds give a little too, above); the tab bar's pill comes in from its middle.
+   */
+  @media (hover: none) {
+    :root {
+      -webkit-tap-highlight-color: transparent;
+    }
+    :where(button:not(:disabled):not(.rounded-full), a[href], [role="button"]:not(.rounded-full)) {
+      transition-property: opacity, color, background-color, transform;
+      transition-duration: 160ms;
+    }
+    :where(
+        button:not(:disabled):not(.rounded-full),
+        a[href],
+        [role="button"]:not(.rounded-full)
+      ):active {
+      opacity: 0.7;
+    }
+  }
+  [data-tab-bar] [aria-current="page"] > span:first-child {
+    animation: tab-pill 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes tab-pill {
+    from {
+      background-color: transparent;
+      scale: 0.7;
+    }
+  }
+  /* The mini player's swipe: the next track comes in from the side it was sent to. */
+  .swipe-in-left {
+    animation: swipe-in-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .swipe-in-right {
+    animation: swipe-in-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes swipe-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(60%);
+    }
+  }
+  @keyframes swipe-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(-60%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-tab-bar] [aria-current="page"] > span:first-child,
+    .swipe-in-left,
+    .swipe-in-right {
+      animation: none;
+    }
+  }
+
   /* A new track's title and artist rise in a little, as its cover fades in. */
   .text-in {
-    animation: text-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: text-in 400ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes text-in {
     from {
@@ -550,25 +630,53 @@
   [data-presence="leaving"] > .drop-in,
   [data-presence="leaving"] > * > .drop-in,
   .drop-in[data-leaving] {
-    animation: drop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: drop-out 180ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .sheet-rise,
   [data-presence="leaving"] > * > .sheet-rise {
-    animation: sheet-fall 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheet-fall 190ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .sheet-up,
   [data-presence="leaving"] > * > .sheet-up {
-    animation: sheet-down 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheet-down 200ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .command-scrim,
   [data-presence="leaving"] .command-in {
-    animation: command-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: command-out 170ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .full-in {
-    animation: full-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: full-out 200ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+  /*
+   * On a phone «Сейчас играет» is a sheet: it rises from the mini player and goes
+   * back down, from wherever a pulling finger let it go (`--pulled`).
+   */
+  @media (width < 60rem) and (prefers-reduced-motion: no-preference) {
+    .full-in {
+      animation: full-rise 380ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-presence="leaving"] > .full-in {
+      animation: full-fall 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    }
+  }
+  @keyframes full-rise {
+    from {
+      transform: translateY(100%);
+      border-radius: 28px;
+    }
+  }
+  @keyframes full-fall {
+    from {
+      transform: translateY(var(--pulled, 0px));
+      border-radius: 28px;
+    }
+    to {
+      transform: translateY(100%);
+      border-radius: 28px;
+    }
   }
   [data-presence="leaving"] > .fade-in {
-    animation: fade-out 140ms ease-in forwards;
+    animation: fade-out 180ms ease-in forwards;
   }
   @keyframes drop-out {
     to {
@@ -609,8 +717,8 @@
   /* Going somewhere else in the window is a short cross-fade (src/ui/transition.ts). */
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 200ms;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   /* Your music under the light: three columns, two rows in a narrow window. */

@@ -25,6 +25,12 @@ export const session: Words["session"] = {
   signIn: "Увійти через SoundCloud",
   viaBrowser: "Через браузер",
   viaToken: "Вставити ключ вручну",
+  guest: {
+    go: "Увійти без акаунта",
+    hint: "Свої файли й завантажене, без SoundCloud. Увійти можна потім, у меню аватара.",
+    name: "Гість",
+    signIn: "Увійти в SoundCloud",
+  },
   privacy:
     "Пароль вводиться на сайті SoundCloud — застосунок його не бачить. Cloudify зберігає лише ключ входу, в в'язці ключів системи, і надсилає його тільки до SoundCloud.",
   window: {

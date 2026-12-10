@@ -4,6 +4,7 @@ export const settings: Words["settings"] = {
   title: "Ajustes",
   lead: "Cómo se ve y suena Cloudify, y qué guarda. Todo cambia al instante y se recuerda en este equipo.",
   sectionsLabel: "Secciones de ajustes",
+  whatIs: (name: string) => `Qué es: ${name}`,
   openSettings: "Ajustes",
   placeLine: "Sección de ajustes",
   inSettings: (section: string) => `Ajustes · ${section}`,
@@ -44,6 +45,12 @@ export const settings: Words["settings"] = {
     motionHint:
       "Los paneles aparecen sin deslizarse, las portadas no se desplazan y la luz se queda quieta. «Del sistema» sigue el ajuste del propio equipo.",
     motionSystemOn: "El propio equipo pide ahora menos movimiento.",
+    haptics: "Vibración",
+    hapticsHint: "Un toque ligero bajo el dedo: botones, deslizamientos, me gusta.",
+    trackView: "Pistas",
+    trackViewHint:
+      "Cómo se ven las listas de pistas: un muro de portadas o filas, como en la app de SoundCloud.",
+    trackViews: { covers: "Portadas", list: "Lista" },
     motions: { system: "Del sistema", reduce: "Siempre menos" },
     percent: (value: number) => `${Math.round(value * 100)}%`,
   },

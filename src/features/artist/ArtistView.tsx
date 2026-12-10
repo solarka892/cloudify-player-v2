@@ -420,7 +420,7 @@ export function ArtistView({
             onClick={follow.toggle}
             disabled={follow.busy}
             aria-pressed={follow.following}
-            className={`flex h-[54px] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 ${follow.following ? "bg-[var(--color-smoke)] text-tint/90 hover:bg-[var(--color-smoke-hover)]" : "bg-[var(--color-smoke)] text-fg hover:bg-[var(--color-smoke-hover)]"}`}
+            className={`flex h-[var(--round)] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 ${follow.following ? "bg-[var(--color-smoke)] text-tint/90 hover:bg-[var(--color-smoke-hover)]" : "bg-[var(--color-smoke)] text-fg hover:bg-[var(--color-smoke-hover)]"}`}
           >
             {follow.following ? (
               <Check className="size-[18px] text-glow-1" aria-hidden="true" />

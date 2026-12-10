@@ -29,6 +29,12 @@ export const session = area({
     signIn: "Войти через SoundCloud",
     viaBrowser: "Через браузер",
     viaToken: "Вставить ключ вручную",
+    guest: {
+      go: "Войти без аккаунта",
+      hint: "Свои файлы и скачанное, без SoundCloud. Войти можно потом, в меню аватара.",
+      name: "Гость",
+      signIn: "Войти в SoundCloud",
+    },
     privacy:
       "Пароль вводится на сайте SoundCloud — приложение его не видит. Cloudify хранит только ключ входа, в связке ключей системы, и отправляет его только в SoundCloud.",
     /** SoundCloud's own sign-in page, in a window of its own. */
@@ -96,6 +102,12 @@ export const session = area({
     signIn: "Sign in with SoundCloud",
     viaBrowser: "With a browser",
     viaToken: "Paste a key manually",
+    guest: {
+      go: "Continue without an account",
+      hint: "Your own files and downloads, without SoundCloud. Sign in later from the avatar menu.",
+      name: "Guest",
+      signIn: "Sign in to SoundCloud",
+    },
     privacy:
       "You type your password on SoundCloud's website — the app never sees it. Cloudify keeps only the sign-in key, in your system's keychain, and sends it nowhere but SoundCloud.",
     window: {

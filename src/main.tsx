@@ -17,16 +17,27 @@ if (windowLabel() === MINI_LABEL) {
   // Settings another computer changed are put in place first (when sync is on, a moment at
   // most), and only then is anything that reads them loaded.
   void syncSettingsFirst().then(async () => {
-    const [{ startTheme }, { startLang }, { startPrefs }, { startApp }] = await Promise.all([
+    const [
+      { startTheme },
+      { startLang },
+      { startPrefs },
+      { startHaptics },
+      { startKeyboard },
+      { startApp },
+    ] = await Promise.all([
       import("@/features/theme/theme"),
       import("@/i18n/lang"),
       import("@/features/settings/prefs"),
+      import("@/ui/haptics"),
+      import("@/ui/keyboard"),
       import("@/app/start"),
     ]);
     // The chosen theme, language, motion and light are on the page before anything is drawn.
     startTheme();
     startLang();
     startPrefs();
+    startHaptics();
+    startKeyboard();
     startApp(root);
   });
 }

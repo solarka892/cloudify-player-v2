@@ -9,6 +9,7 @@ export const settings = area({
     title: "Настройки",
     lead: "Как Cloudify выглядит, звучит и что хранит. Всё меняется сразу и запоминается на этом компьютере.",
     sectionsLabel: "Разделы настроек",
+    whatIs: (name: string) => `Что это: ${name}`,
     openSettings: "Настройки",
     /** The command line's line under a section's row. */
     placeLine: "Раздел настроек",
@@ -51,6 +52,12 @@ export const settings = area({
       motionHint:
         "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера.",
       motionSystemOn: "Сейчас компьютер сам просит меньше движения.",
+      haptics: "Вибрация",
+      hapticsHint: "Лёгкий отклик под пальцем: кнопки, свайпы, лайк.",
+      trackView: "Треки",
+      trackViewHint:
+        "Как показывать списки треков: стеной обложек или строками, как в приложении SoundCloud.",
+      trackViews: { covers: "Обложками", list: "Списком" },
       motions: { system: "Как в системе", reduce: "Всегда меньше" },
       percent: (value: number) => `${Math.round(value * 100)} %`,
     },
@@ -127,6 +134,7 @@ export const settings = area({
     title: "Settings",
     lead: "How Cloudify looks, sounds and what it keeps. Everything changes at once and is remembered on this computer.",
     sectionsLabel: "Settings sections",
+    whatIs: (name: string) => `What this is: ${name}`,
     openSettings: "Settings",
     placeLine: "Settings section",
     inSettings: (section: string) => `Settings · ${section}`,
@@ -167,6 +175,12 @@ export const settings = area({
       motionHint:
         "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting.",
       motionSystemOn: "The computer itself asks for less motion right now.",
+      haptics: "Haptics",
+      hapticsHint: "A light tap under your finger: buttons, swipes, likes.",
+      trackView: "Tracks",
+      trackViewHint:
+        "How lists of tracks look: a wall of covers, or rows as in the SoundCloud app.",
+      trackViews: { covers: "Covers", list: "List" },
       motions: { system: "System", reduce: "Always less" },
       percent: (value: number) => `${Math.round(value * 100)}%`,
     },

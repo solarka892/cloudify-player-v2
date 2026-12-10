@@ -186,7 +186,7 @@ const LOOKS = {
   /** Among a page's 54 px rounds on the light. */
   page: {
     button:
-      "relative grid size-[54px] place-content-center rounded-full bg-[var(--color-smoke)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-[var(--color-smoke-hover)] active:scale-[0.97] disabled:opacity-50",
+      "relative grid size-[var(--round)] place-content-center rounded-full bg-[var(--color-smoke)] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-[var(--color-smoke-hover)] active:scale-[0.97] disabled:opacity-50",
     icon: "size-[22px]",
     ring: 38,
   },

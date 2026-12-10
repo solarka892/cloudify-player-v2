@@ -7,6 +7,7 @@ import {
   ClockFading,
   ExternalLink,
   FileX2,
+  Heart,
   ListMinus,
   ListPlus,
   ListStart,
@@ -89,12 +90,15 @@ export function TrackMenu({
   track,
   anchor,
   source,
+  like,
   onClose,
 }: {
   track: Track;
   /** The «…» button it opens from. */
   anchor: HTMLElement;
   source: QueueSource;
+  /** A row of the list has no heart of its own: then the like is the menu's first item. */
+  like?: { liked: boolean; toggle: () => void } | undefined;
   onClose: () => void;
 }) {
   const t = useT();
@@ -157,7 +161,7 @@ export function TrackMenu({
   // room is between the top bar and the tab bar, and what does not fit there scrolls.
   const room = isPhone() ? phoneRoom() : null;
   // «Убрать из плейлиста» is one item more.
-  const height = HEIGHT + (inMine ? 40 : 0);
+  const height = HEIGHT + (inMine ? 40 : 0) + (like ? 40 : 0);
   const style = room
     ? rect.bottom + 8 + height <= room.bottom
       ? { left, top: rect.bottom + 8, maxHeight: room.bottom - rect.bottom - 8 }
@@ -182,6 +186,11 @@ export function TrackMenu({
       data-leaving={leaving || undefined}
       className="drop-in fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)] phone:overflow-y-auto phone:overscroll-contain"
     >
+      {like && (
+        <Item icon={Heart} onClick={done(like.toggle)}>
+          {like.liked ? t.library.tile.unlike : t.library.tile.like}
+        </Item>
+      )}
       {own ? (
         <>
           <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>

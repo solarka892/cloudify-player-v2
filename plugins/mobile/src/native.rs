@@ -85,6 +85,13 @@ pub fn sign_in() -> Result<Option<String>, Error> {
     run::<SignedIn>("signIn", ()).map(|signed| signed.token)
 }
 
+/// soundcloud.com out of sight, in case its own page renews a session the app's key fell
+/// out of: a fresh `oauth_token`, or `None` after a few seconds. iPhone only.
+#[cfg(target_os = "ios")]
+pub fn sign_in_silently() -> Result<Option<String>, Error> {
+    run::<SignedIn>("signInSilently", ()).map(|signed| signed.token)
+}
+
 /// Shows (or updates) the playing track on the lock screen and keeps the app alive.
 pub fn media_update(state: &MediaState) -> Result<(), Error> {
     run::<Value>("mediaUpdate", state).map(drop)
@@ -142,6 +149,19 @@ pub struct RelayAnswer {
 /// answer (or for DataDome's check to be passed). Call it off the async runtime.
 pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
     run::<RelayAnswer>("relaySend", write)
+}
+
+#[cfg(target_os = "ios")]
+#[derive(Serialize)]
+struct Kind<'a> {
+    kind: &'a str,
+}
+
+/// A light tap of the iPhone's Taptic Engine (`tap`, `tick` or `thud`). iOS only:
+/// Android buzzes from the page.
+#[cfg(target_os = "ios")]
+pub fn haptic(kind: &str) -> Result<(), Error> {
+    run::<Value>("haptic", Kind { kind }).map(drop)
 }
 
 /// Steps aside to the home screen (the system's «back» with nothing left to

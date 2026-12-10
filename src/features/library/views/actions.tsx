@@ -41,7 +41,7 @@ export function SectionTop({
           type="button"
           disabled={shuffle.disabled}
           onClick={shuffle.run}
-          className={`${primaryButton} phone:w-[54px] phone:justify-center phone:p-0`}
+          className={`${primaryButton} phone:w-[var(--round)] phone:justify-center phone:p-0`}
         >
           <Shuffle className="size-5" aria-hidden="true" />
           <span className="phone:sr-only">{shuffle.label}</span>

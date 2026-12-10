@@ -1,9 +1,11 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
+import { isIosApp } from "@/api/app";
 import { ApiError, isRetryable } from "@/api/invoke";
 import { onNetworkChange } from "@/api/network";
-import { session } from "@/api/session";
+import { session, signInSilently } from "@/api/session";
 import { isActive, useConnection, useProblems } from "@/features/problems/store";
 import { expiredWords, loadWords, partOf, type Words } from "@/features/problems/words";
+import { useGuest } from "@/features/session/guest";
 
 // Every request the app makes goes through TanStack Query, so failures are
 // heard in one place: the query cache. A failed query becomes a problem the
@@ -38,8 +40,43 @@ export function askAgain(client: QueryClient, kind?: ApiError["kind"]) {
   });
 }
 
+/** One quiet renewal at a time, and not again within ten minutes: a second refusal is real. */
+const RENEW_GAP_MS = 10 * 60_000;
+let renewing: Promise<boolean> | null = null;
+let lastRenewal = Number.NEGATIVE_INFINITY;
+
+/**
+ * On an iPhone: SoundCloud's own page, out of sight, may hold a renewed session.
+ * `true` when the window is signed in again (and what failed is asked for again).
+ */
+function renewQuietly(client: QueryClient | undefined): Promise<boolean> {
+  renewing ??= signInSilently()
+    .then((me) => {
+      if (!me) return false;
+      useConnection.getState().renewed();
+      useProblems.getState().resolve("session");
+      if (client) askAgain(client);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      renewing = null;
+    });
+  return renewing;
+}
+
 /** SoundCloud refused the sign-in: one problem for all of it, and the sheet that asks again. */
-export function sessionExpired(error: unknown) {
+export function sessionExpired(error: unknown, client?: QueryClient) {
+  // Nobody is signed in to expire.
+  if (useGuest.getState().on) return;
+  if (renewing) return;
+  if (isIosApp() && Date.now() - lastRenewal > RENEW_GAP_MS) {
+    lastRenewal = Date.now();
+    void renewQuietly(client).then((renewed) => {
+      if (!renewed) sessionExpired(error, client);
+    });
+    return;
+  }
   useConnection.getState().expire();
   useProblems.getState().add({
     id: "session",
@@ -54,9 +91,11 @@ export function queryFailed(client: QueryClient, error: unknown, query: AnyQuery
   const failed = ApiError.from(error);
   if (failed.kind === "network") useConnection.getState().lost();
   if (failed.kind === "unauthorized") {
-    sessionExpired(error);
+    sessionExpired(error, client);
     return;
   }
+  // Without an account, what needs one simply is not there: no problem to tell.
+  if (useGuest.getState().on) return;
   const part = partOf(query.queryKey);
   // Asked for in passing (a playlist fetched to play it): whoever asked tells it, as an action.
   if (!part || query.getObserversCount() === 0) return;

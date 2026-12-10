@@ -173,7 +173,7 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
             type="button"
             disabled={shuffle.disabled}
             onClick={shuffle.run}
-            className={`${primaryButton} phone:w-[54px] phone:justify-center phone:p-0`}
+            className={`${primaryButton} phone:w-[var(--round)] phone:justify-center phone:p-0`}
           >
             <Shuffle className="size-5" aria-hidden="true" />
             <span className="phone:sr-only">{shuffle.label}</span>
@@ -226,17 +226,20 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
       )}
       <section aria-labelledby="files-wall">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <SectionTitle
-            id="files-wall"
-            title={words.title}
-            count={
-              filtering
-                ? t.library.wall.found(shown.length)
-                : tracks.length > 0
-                  ? formatCount(tracks.length)
-                  : null
-            }
-          />
+          {/* On its own tab the page's word already says it: a phone keeps it for screen readers only. */}
+          <div className={place === "tab" ? "phone:sr-only" : "contents"}>
+            <SectionTitle
+              id="files-wall"
+              title={words.title}
+              count={
+                filtering
+                  ? t.library.wall.found(shown.length)
+                  : tracks.length > 0
+                    ? formatCount(tracks.length)
+                    : null
+              }
+            />
+          </div>
           {tracks.length > 0 && (
             // biome-ignore lint/a11y/useSemanticElements: a row of pressed chips, not a form's fieldset
             <div role="group" aria-label={words.view.label} className="mb-[18px] flex gap-2">

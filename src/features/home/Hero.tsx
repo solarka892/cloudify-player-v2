@@ -18,7 +18,7 @@ import { Ribbon } from "@/ui/Ribbon";
 type HeroWords = Words["home"]["hero"];
 
 const roundButton =
-  "grid size-[54px] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
+  "grid size-[var(--round)] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
 
 /** Why there is nothing to play yet; what exactly broke is in «Что не так». */
 function selectionProblem(words: HeroWords, error: unknown): string {
@@ -111,31 +111,31 @@ export function Hero({ me }: { me: Me }) {
         pace={mood.light.pace}
         loudness={loudness}
         live={dancing ? liveLevels : null}
-        className="page-light absolute inset-x-0 top-10 h-[440px] w-full"
+        className="page-light absolute inset-x-0 top-10 h-[440px] w-full phone:h-[calc(100%-80px)]"
       />
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-ground"
       />
-      {/* On a phone it stacks: the word, its line, the actions (the pill across the width, the
-          rounds under it), then the moods in one row that scrolls sideways. */}
-      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-8">
+      {/* On a phone it stacks: the word, the actions (the pill taking what the rounds leave),
+          then the moods in one row that scrolls sideways. */}
+      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+14px)] phone:pb-6">
         <div className="@container min-w-0">
           <h1
             id="selection-title"
-            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:text-[length:min(56px,15cqi)]"
+            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:text-[40px]"
           >
             {words.title}
           </h1>
-          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-3 phone:text-[15px]">
+          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:hidden">
             {selection.status === "loading" ? words.gathering : line}
           </p>
-          <div className="mt-[26px] flex items-center gap-3 phone:mt-5 phone:flex-wrap">
+          <div className="mt-[26px] flex items-center gap-3 phone:mt-4 phone:gap-2">
             <button
               type="button"
               onClick={onListen}
               disabled={!active && !ready}
-              className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 phone:w-full phone:justify-center"
+              className="flex h-[var(--round)] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 phone:min-w-0 phone:flex-1 phone:justify-center phone:pr-5"
             >
               {active && playing ? (
                 <Pause className="size-5 fill-current stroke-none" aria-hidden="true" />

@@ -19,10 +19,12 @@ import { beat, keysOf, type Place, useCoverMotion } from "@/features/library/mot
 import { COVERED } from "@/features/library/Stage";
 import { monthsOf, TimeHandle } from "@/features/library/TimeHandle";
 import { TrackMenu } from "@/features/library/TrackMenu";
+import { ROW_PITCH, RowsSkeleton, TrackRow } from "@/features/library/TrackRow";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useShownName } from "@/features/names/store";
 import { currentTrack, type QueueSource, usePlayer } from "@/features/player/store";
 import { canPlay } from "@/features/selection/engine";
+import { usePrefs } from "@/features/settings/prefs";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { usePhone } from "@/ui/phone";
@@ -115,11 +117,12 @@ export function TrackTile({
             {t.library.tile.preview}
           </span>
         )}
-        {/* Saved or on its way: a small mark in the corner, always in sight (Go+, which owns that corner, is never saved). */}
+        {/* Saved or on its way: a small mark in the corner, always in sight (Go+, which owns that corner, is never saved).
+            Not on a touch screen: there the download round below is always in sight and says the same. */}
         {download.kind !== "none" && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 left-2 grid size-7 place-content-center rounded-full bg-black/60 text-white"
+            className="pointer-events-none absolute top-2 left-2 grid size-7 touch:hidden place-content-center rounded-full bg-black/60 text-white"
           >
             {download.kind === "saved" ? (
               <CircleArrowDown className="size-4 fill-glow-1 text-on-glow" />
@@ -238,13 +241,15 @@ export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallPr
   const likedIds = useLikedIds();
   const toggleLike = useToggleLike();
   const phone = usePhone();
+  // On a phone the tracks may be rows instead (Settings → Look → «Треки»): one column, short rows.
+  const asRows = useRowsLook();
   const minTile = phone ? PHONE_TILE : MIN_TILE;
   const gapX = phone ? PHONE_GAP_X : GAP_X;
-  const gapY = phone ? PHONE_GAP_Y : GAP_Y;
+  const gapY = asRows ? ROW_PITCH - 64 : phone ? PHONE_GAP_Y : GAP_Y;
 
-  const columns = Math.max(1, Math.floor((width + gapX) / (minTile + gapX)));
-  const tile = width > 0 ? (width - gapX * (columns - 1)) / columns : minTile;
-  const rowHeight = tile + CAPTION + gapY;
+  const columns = asRows ? 1 : Math.max(1, Math.floor((width + gapX) / (minTile + gapX)));
+  const tile = asRows ? width : width > 0 ? (width - gapX * (columns - 1)) / columns : minTile;
+  const rowHeight = asRows ? ROW_PITCH : tile + CAPTION + gapY;
   const keys = useMemo(() => keysOf(tracks), [tracks]);
   const place = useCallback<Place>(
     (index) => [(index % columns) * (tile + gapX), Math.floor(index / columns) * rowHeight],
@@ -306,6 +311,19 @@ export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallPr
   const tileOf = (track: Track) => {
     const isNow = track.id === nowId;
     const liked = likedIds.has(track.id);
+    if (asRows) {
+      return (
+        <TrackRow
+          track={track}
+          isNow={isNow}
+          playing={isNow && playing}
+          liked={liked}
+          source={source}
+          onLike={() => toggleLike(track, liked)}
+          onPlay={() => (isNow ? usePlayer.getState().toggle() : onPlay(track))}
+        />
+      );
+    }
     return (
       <TrackTile
         track={track}
@@ -379,8 +397,17 @@ export function CoverWall({ tracks, label, source, onPlay, dateOf }: CoverWallPr
   );
 }
 
+/** Whether this phone shows its tracks as rows (`TrackRow`) rather than covers. */
+export function useRowsLook(): boolean {
+  const phone = usePhone();
+  const view = usePrefs((s) => s.trackView);
+  return phone && view === "list";
+}
+
 /** Quiet tiles in the wall's own rhythm while it loads. */
 export function WallSkeleton({ count = 12 }: { count?: number }) {
+  const asRows = useRowsLook();
+  if (asRows) return <RowsSkeleton count={Math.min(count, 10)} />;
   return (
     <ul
       aria-hidden="true"

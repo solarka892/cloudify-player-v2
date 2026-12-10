@@ -14,7 +14,11 @@ export type Motion = "system" | "reduce";
 /** How strong the light behind the pages' big word is. */
 export type PageLight = "soft" | "medium" | "full";
 
+/** How a phone shows a list of tracks: a wall of covers, or rows as in SoundCloud's app. */
+export type TrackView = "covers" | "list";
+
 export const MOTIONS: readonly Motion[] = ["system", "reduce"];
+export const TRACK_VIEWS: readonly TrackView[] = ["covers", "list"];
 export const PAGE_LIGHTS: readonly PageLight[] = ["soft", "medium", "full"];
 
 /** The light's opacity for each strength. */
@@ -29,6 +33,10 @@ export interface Prefs {
   miniOnMinimize: boolean;
   /** Play, pause, next, previous and the mini player from anywhere. */
   globalKeys: boolean;
+  /** A light tap under the finger on a phone (buttons, swipes, likes). */
+  haptics: boolean;
+  /** On a phone: covers or rows (`CoverWall`). */
+  trackView: TrackView;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -37,13 +45,15 @@ export const DEFAULT_PREFS: Prefs = {
   intoSelection: true,
   miniOnMinimize: false,
   globalKeys: true,
+  haptics: true,
+  trackView: "covers",
 };
 
 /** Whatever was stored, made safe to use. */
 export function sanePrefs(value: unknown): Prefs {
   if (typeof value !== "object" || value === null) return DEFAULT_PREFS;
   const kept = value as Partial<Record<keyof Prefs, unknown>>;
-  const flag = (key: "intoSelection" | "miniOnMinimize" | "globalKeys") =>
+  const flag = (key: "intoSelection" | "miniOnMinimize" | "globalKeys" | "haptics") =>
     typeof kept[key] === "boolean" ? (kept[key] as boolean) : DEFAULT_PREFS[key];
   return {
     motion: MOTIONS.find((one) => one === kept.motion) ?? DEFAULT_PREFS.motion,
@@ -51,6 +61,8 @@ export function sanePrefs(value: unknown): Prefs {
     intoSelection: flag("intoSelection"),
     miniOnMinimize: flag("miniOnMinimize"),
     globalKeys: flag("globalKeys"),
+    haptics: flag("haptics"),
+    trackView: TRACK_VIEWS.find((one) => one === kept.trackView) ?? DEFAULT_PREFS.trackView,
   };
 }
 
@@ -69,11 +81,20 @@ interface PrefsStore extends Prefs {
 
 export const usePrefs = create<PrefsStore>()((set, get) => {
   const save = () => {
-    const { motion, pageLight, intoSelection, miniOnMinimize, globalKeys } = get();
+    const { motion, pageLight, intoSelection, miniOnMinimize, globalKeys, haptics, trackView } =
+      get();
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ motion, pageLight, intoSelection, miniOnMinimize, globalKeys }),
+        JSON.stringify({
+          motion,
+          pageLight,
+          intoSelection,
+          miniOnMinimize,
+          globalKeys,
+          haptics,
+          trackView,
+        }),
       );
     } catch {
       // Storage unavailable: it holds for this run.

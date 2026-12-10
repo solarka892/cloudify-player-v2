@@ -127,8 +127,8 @@ export function addLocalFiles(paths: string[], copy: boolean): Promise<LocalAdde
 }
 
 /**
- * Android's file picker: the chosen files as paths (copies in the app's
- * cache), ready for `addLocalFiles` or `localPicture`. Only on Android.
+ * The phone's file picker (Android's, the iPhone's «Files»): the chosen files as
+ * paths (copies in the app's cache), ready for `addLocalFiles` or `localPicture`.
  */
 export function pickFiles(kind: "audio" | "picture", multiple: boolean): Promise<string[]> {
   return call<string[]>("pick_files", { kind, multiple });

@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isIosApp } from "@/api/app";
 import { forgetMirror } from "@/api/mirror";
 import {
   session,
+  signInSilently,
   signInWays,
   signInWithBrowser,
   signInWithToken,
@@ -15,16 +17,29 @@ import { usePlayer } from "@/features/player/store";
 import { sendPlaylistEditsNow } from "@/features/playlists/trackEdits";
 import { useConnection, useProblems } from "@/features/problems/store";
 import { askAgain } from "@/features/problems/watch";
+import { useGuest } from "@/features/session/guest";
 import { sendCommentDeletesNow } from "@/features/track/commentEdits";
 import { tr } from "@/i18n";
 
 export const sessionKey = ["session"] as const;
 
+/**
+ * Who is signed in. On an iPhone a key SoundCloud stopped taking is first renewed
+ * out of sight from SoundCloud's own page, which remembers the account; only if
+ * that fails does the window ask the person to sign in again.
+ */
+async function sessionOrRenewed(): Promise<SessionState> {
+  const state = await session();
+  if (state.state !== "expired" || !isIosApp()) return state;
+  const me = await signInSilently().catch(() => null);
+  return me ? { state: "signed-in", me } : state;
+}
+
 /** Who is signed in. Asked once; sign-in and sign-out write the answer themselves. */
 export function useSession() {
   return useQuery({
     queryKey: sessionKey,
-    queryFn: session,
+    queryFn: sessionOrRenewed,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
@@ -34,6 +49,7 @@ function useSignedIn() {
   const client = useQueryClient();
   return (me: Me | null) => {
     if (!me) return;
+    useGuest.getState().set(false);
     const before = client.getQueryData<SessionState>(sessionKey);
     const again = before?.state === "signed-in" && before.me.user.id === me.user.id;
     useConnection.getState().renewed();
@@ -101,6 +117,7 @@ export function useSignOut() {
       await forgetMirror().catch(() => 0);
     },
     onSuccess: () => {
+      useGuest.getState().set(false);
       usePlayer.getState().stop();
       forgetResume();
       // What went wrong for this account is not the next one's news.

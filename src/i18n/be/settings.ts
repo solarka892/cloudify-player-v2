@@ -4,6 +4,7 @@ export const settings: Words["settings"] = {
   title: "Налады",
   lead: "Як Cloudify выглядае, гучыць і што захоўвае. Усё мяняецца адразу і запамінаецца на гэтым камп'ютары.",
   sectionsLabel: "Раздзелы налад",
+  whatIs: (name: string) => `Што гэта: ${name}`,
   openSettings: "Налады",
   placeLine: "Раздзел налад",
   inSettings: (section: string) => `Налады · ${section}`,
@@ -43,6 +44,12 @@ export const settings: Words["settings"] = {
     motionHint:
       "Панэлі з'яўляюцца без палёту, вокладкі не едуць, святло стаіць на месцы. «Як у сістэме» слухаецца налады камп'ютара.",
     motionSystemOn: "Зараз камп'ютар сам просіць менш руху.",
+    haptics: "Вібрацыя",
+    hapticsHint: "Лёгкі водгук пад пальцам: кнопкі, свайпы, лайк.",
+    trackView: "Трэкі",
+    trackViewHint:
+      "Як паказваць спісы трэкаў: сцяной вокладак або радкамі, як у праграме SoundCloud.",
+    trackViews: { covers: "Вокладкамі", list: "Спісам" },
     motions: { system: "Як у сістэме", reduce: "Заўсёды менш" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },

@@ -22,19 +22,21 @@ import {
   Waves,
 } from "lucide-react";
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
+import { isIosApp } from "@/api/app";
 import { isLocal } from "@/api/localFiles";
 import { roomForTrafficLights } from "@/app/chrome";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/settings";
 import { Visualizer } from "@/features/fullscreen/Visualizer";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { beat } from "@/features/library/motion";
 import { useOpener } from "@/features/library/nav";
 import { FitBar, Body as LyricsBody, Source, Synced } from "@/features/lyrics/LyricsSheet";
 import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
-import { SpeedSleep } from "@/features/player/SpeedSleep";
+import { CompactSpeedSleep, SpeedSleep } from "@/features/player/SpeedSleep";
 import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -65,7 +67,8 @@ import { Ribbon } from "@/ui/Ribbon";
 export function FullPlayer() {
   const open = usePanels((s) => s.full);
   return (
-    <Presence show={open}>
+    // On a phone it falls back down a little longer than other panels take to leave.
+    <Presence show={open} ms={300}>
       <Full />
     </Presence>
   );
@@ -173,6 +176,7 @@ function Full() {
         <button
           type="button"
           onClick={close}
+          data-no-haptic
           aria-label={t.fullscreen.collapse}
           title={t.fullscreen.collapseHint}
           className={round}
@@ -184,6 +188,7 @@ function Full() {
           <button
             type="button"
             onClick={() => setMenu((value) => !value)}
+            data-menu-toggle
             aria-haspopup="menu"
             aria-expanded={menu}
             aria-label={t.fullscreen.more}
@@ -252,7 +257,11 @@ function Full() {
               <button
                 type="button"
                 disabled={!track}
-                onClick={() => track && toggleLike(track, liked)}
+                onClick={(event) => {
+                  if (!track) return;
+                  beat(event.currentTarget.querySelector("svg"), !liked);
+                  toggleLike(track, liked);
+                }}
                 aria-pressed={liked}
                 aria-label={liked ? words.unlike : words.like}
                 className={bare}
@@ -356,7 +365,11 @@ function Full() {
             <button
               type="button"
               disabled={!track}
-              onClick={() => track && toggleLike(track, liked)}
+              onClick={(event) => {
+                if (!track) return;
+                beat(event.currentTarget.querySelector("svg"), !liked);
+                toggleLike(track, liked);
+              }}
               aria-pressed={liked}
               aria-label={liked ? words.unlike : words.like}
               title={liked ? words.unlike : words.like}
@@ -413,13 +426,18 @@ function usePullDown(close: () => void) {
             start.current = null;
             return;
           }
-          setPulled(Math.max(0, dy));
+          const now = Math.max(0, dy);
+          setPulled(now);
         },
         onTouchEnd: () => {
           const far = pulled;
           start.current = null;
+          // Far enough: it goes on down from where the finger let go (the exit, `full-out`).
+          if (far >= PULL_CLOSE) {
+            close();
+            return;
+          }
           setPulled(0);
-          if (far >= PULL_CLOSE) close();
         },
         onTouchCancel: () => {
           start.current = null;
@@ -429,8 +447,12 @@ function usePullDown(close: () => void) {
     : {};
   const style =
     pulled > 0
-      ? { transform: `translateY(${pulled}px)`, borderRadius: Math.min(28, pulled / 4) }
-      : { transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)" };
+      ? {
+          transform: `translateY(${pulled}px)`,
+          borderRadius: Math.min(28, pulled / 4),
+          ["--pulled" as string]: `${pulled}px`,
+        }
+      : { transition: "transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1)" };
   return { handlers, style };
 }
 
@@ -493,10 +515,15 @@ function FullMenu({
     track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
   );
   useCloseOnBack(true, onClose);
+  // The iPhone's menu, kept small: steppers instead of chip rows, the light on one line.
+  const compact = isIosApp();
 
   useEffect(() => {
+    // A press outside closes the menu; a press on «…» itself is left to the round, which
+    // closes it (closed here first, the round's own click would open it again).
     const onPointer = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) onClose();
+      const target = event.target as Element;
+      if (!box.current?.contains(target) && !target.closest?.("[data-menu-toggle]")) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -587,29 +614,71 @@ function FullMenu({
           onChange={setSide}
         />
       )}
-      <div className="my-1 h-px bg-line" />
-      <Choice
-        label={words.light}
-        options={LIGHTS.map((id) => ({ id, name: words.lights[id] }))}
-        value={light}
-        onChange={setLight}
-      />
-      <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
-        {words.strength}
-        <input
-          type="range"
-          min={20}
-          max={100}
-          step={5}
-          value={Math.round(strength * 100)}
-          onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
-          aria-label={words.strengthLabel}
-          className="flex-1 accent-[var(--glow-1)]"
-        />
-      </label>
-      <div className="my-1 h-px bg-line" />
-      <SpeedSleep />
-      <div className="mt-2.5 mb-1 h-px bg-line" />
+      {compact ? (
+        <>
+          <div className="my-1 h-px bg-line" />
+          <CompactSpeedSleep />
+          <div className="my-1 h-px bg-line" />
+          {/* The light and its strength on one line: two small rounds and a slider. */}
+          <div className="flex h-11 items-center gap-2.5 px-3">
+            {/* biome-ignore lint/a11y/useSemanticElements: options of one menu, not a form */}
+            <div
+              role="group"
+              aria-label={words.light}
+              className="flex shrink-0 gap-0.5 rounded-full bg-tint/[0.06] p-0.5"
+            >
+              {LIGHTS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={light === id}
+                  onClick={() => setLight(id)}
+                  className={`h-7 rounded-full px-2.5 font-bold text-[12.5px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted"}`}
+                >
+                  {words.lights[id]}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={20}
+              max={100}
+              step={5}
+              value={Math.round(strength * 100)}
+              onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
+              aria-label={words.strengthLabel}
+              className="min-w-0 flex-1 accent-[var(--glow-1)]"
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="my-1 h-px bg-line" />
+          <Choice
+            label={words.light}
+            options={LIGHTS.map((id) => ({ id, name: words.lights[id] }))}
+            value={light}
+            onChange={setLight}
+          />
+          <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
+            {words.strength}
+            <input
+              type="range"
+              min={20}
+              max={100}
+              step={5}
+              value={Math.round(strength * 100)}
+              onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
+              aria-label={words.strengthLabel}
+              className="flex-1 accent-[var(--glow-1)]"
+            />
+          </label>
+          <div className="my-1 h-px bg-line" />
+          <SpeedSleep />
+        </>
+      )}
+      <div className={`${compact ? "my-1" : "mt-2.5 mb-1"} h-px bg-line`} />
       <MenuItem
         className={item}
         icon={ListMusic}
@@ -617,13 +686,16 @@ function FullMenu({
       >
         {t.player.bar.queue}
       </MenuItem>
-      <MenuItem
-        className={item}
-        icon={SlidersVertical}
-        onClick={leave(() => usePanels.getState().showSound(true))}
-      >
-        {t.player.bar.sound}
-      </MenuItem>
+      {/* The sound desk is a page of its own, not a «…» row (on an iPhone so far). */}
+      {!compact && (
+        <MenuItem
+          className={item}
+          icon={SlidersVertical}
+          onClick={leave(() => usePanels.getState().showSound(true))}
+        >
+          {t.player.bar.sound}
+        </MenuItem>
+      )}
       {track && (
         <MenuItem className={item} icon={Sparkles} onClick={leave(() => open.track(track))}>
           {words.openTrack}

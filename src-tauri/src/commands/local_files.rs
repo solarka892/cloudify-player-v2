@@ -88,12 +88,12 @@ pub async fn local_picture(path: String) -> CommandResult<Response> {
     tokio::task::block_in_place(|| picture_bytes(Path::new(&path))).map(Response::new)
 }
 
-/// Android's file picker (`audio` or `picture`): the chosen files, copied into
+/// The phone's file picker (Android's, the iPhone's «Files»; `audio` or `picture`): the chosen files, copied into
 /// the app's cache, as paths the other commands take. On a computer the window
 /// uses the system's dialog itself, and this is never called.
 #[tauri::command]
 pub async fn pick_files(kind: String, multiple: bool) -> CommandResult<Vec<String>> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         tauri::async_runtime::spawn_blocking(move || {
             tauri_plugin_cloudify_mobile::pick_files(&kind, multiple)
@@ -102,7 +102,7 @@ pub async fn pick_files(kind: String, multiple: bool) -> CommandResult<Vec<Strin
         .map_err(|_| crate::error::CommandError::App("the file picker did not answer".into()))?
         .map_err(|error| crate::error::CommandError::App(error.to_string()))
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(desktop)]
     {
         let _ = (kind, multiple);
         Err(crate::error::CommandError::App(

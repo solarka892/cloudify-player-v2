@@ -154,6 +154,23 @@ pub async fn wait(_app: &AppHandle, client: &Client) -> CommandResult<Option<Me>
     }
 }
 
+/// After the key fell out, on an iPhone: SoundCloud's own page, out of sight, may hold
+/// a renewed session. Signed in with it if so; `None` otherwise (then the person signs in).
+#[cfg(target_os = "ios")]
+pub async fn renew(client: &Client) -> CommandResult<Option<Me>> {
+    let found = tokio::task::spawn_blocking(tauri_plugin_cloudify_mobile::sign_in_silently)
+        .await
+        .map_err(|_| CommandError::App("sign-in stopped".into()))?
+        .map_err(|error| CommandError::App(error.to_string()))?;
+    let Some(token) = found.and_then(|value| Token::new(&value).ok()) else {
+        return Ok(None);
+    };
+    match try_cookie(client, token).await? {
+        Tried::SignedIn(me) => Ok(Some(*me)),
+        Tried::Refused => Ok(None),
+    }
+}
+
 /// What SoundCloud said about a session cookie found during sign-in.
 pub enum Tried {
     /// Accepted and stored in the keychain: the client is signed in with it.

@@ -496,7 +496,12 @@ export function StatusButton() {
   };
 
   return (
-    <div ref={box} className="relative min-w-[38px] shrink">
+    // On a phone the round's room opens and closes smoothly, so the search beside it slides
+    // aside rather than jumping; with nothing to say it takes no room at all.
+    <div
+      ref={box}
+      className={`relative min-w-[38px] shrink phone:transition-[width,min-width,margin] phone:duration-300 phone:ease-[cubic-bezier(0.2,0.8,0.2,1)] ${label ? "phone:w-[38px]" : "phone:-ml-2 phone:w-0 phone:min-w-0"}`}
+    >
       {label && (
         <button
           key={pings}

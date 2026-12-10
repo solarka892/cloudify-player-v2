@@ -12,6 +12,7 @@ import { useConnection } from "@/features/problems/store";
 import { actionFailed, requestFailed, requestSucceeded } from "@/features/problems/watch";
 import { likeWords } from "@/features/problems/words";
 import { tr } from "@/i18n";
+import { haptic } from "@/ui/haptics";
 
 const ALL_LIKES = ["library", "likes", "all"] as const;
 /** The latest two hundred: the home screen's list and the player's heart. */
@@ -226,6 +227,7 @@ export function useToggleLike() {
   const client = useQueryClient();
   return useCallback(
     (track: Track, liked: boolean) => {
+      if (!liked) haptic("thud");
       if (isLocal(track)) {
         // Not on SoundCloud: the like is kept here.
         useLocalLikes.getState().set(track.id, !liked);

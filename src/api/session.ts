@@ -15,6 +15,14 @@ export function signInWithWindow(title: string): Promise<Me | null> {
   return call<Me | null>("sign_in_with_window", { title });
 }
 
+/**
+ * The key fell out: on an iPhone SoundCloud's own page is asked, out of sight, for a
+ * renewed session. `null` when it has none (and always elsewhere, for now).
+ */
+export function signInSilently(): Promise<Me | null> {
+  return call<Me | null>("sign_in_silently");
+}
+
 /** The fallback: an `oauth_token` copied from soundcloud.com by hand. */
 export function signInWithToken(token: string): Promise<Me> {
   return call<Me>("sign_in_with_token", { token });

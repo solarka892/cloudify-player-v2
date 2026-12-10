@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  LogIn,
   LogOut,
   Monitor,
   Moon,
@@ -19,6 +20,7 @@ import { SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
 import { StatusButton } from "@/features/problems/StatusButton";
 import { SearchField } from "@/features/search/SearchField";
+import { isGuest, useGuest } from "@/features/session/guest";
 import { useSignOut } from "@/features/session/useSession";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
@@ -118,6 +120,10 @@ function AccountMenu({
   }, [open]);
 
   const plan = PLANS[me.plan];
+  // Without an account the menu offers the way in instead of the profile and signing out.
+  const guest = isGuest(me);
+  const item =
+    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg";
   return (
     <div ref={box} className="relative">
       <button
@@ -137,22 +143,40 @@ function AccountMenu({
         >
           <div className="px-3 py-2.5">
             <b className="block truncate font-extrabold text-[14.5px]">{me.user.username}</b>
-            <span className="font-bold text-[12.5px] text-fg-faint">
-              {plan ?? t.shell.freePlan}
-            </span>
+            {!guest && (
+              <span className="font-bold text-[12.5px] text-fg-faint">
+                {plan ?? t.shell.freePlan}
+              </span>
+            )}
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onProfile();
-            }}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <UserRound className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">{t.shell.profile}</span>
-          </button>
+          {guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                useGuest.getState().set(false);
+              }}
+              className={`${item} text-fg`}
+            >
+              <LogIn className="size-[18px]" aria-hidden="true" />
+              <span className="flex-1 text-left">{t.session.guest.signIn}</span>
+            </button>
+          )}
+          {!guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onProfile();
+              }}
+              className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+            >
+              <UserRound className="size-[18px]" aria-hidden="true" />
+              <span className="flex-1 text-left">{t.shell.profile}</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -168,16 +192,18 @@ function AccountMenu({
             <Keys caps={SETTINGS_KEYS} small className="phone:hidden" />
           </button>
           <ThemeRow />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => signOut.mutate()}
-            disabled={signOut.isPending}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <LogOut className="size-[18px]" aria-hidden="true" />
-            {t.shell.signOut}
-          </button>
+          {!guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => signOut.mutate()}
+              disabled={signOut.isPending}
+              className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+            >
+              <LogOut className="size-[18px]" aria-hidden="true" />
+              {t.shell.signOut}
+            </button>
+          )}
         </div>
       </Presence>
     </div>

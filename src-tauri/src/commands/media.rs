@@ -34,6 +34,21 @@ pub async fn media_stop() -> CommandResult<()> {
     }
 }
 
+/// A light tap of the iPhone's Taptic Engine: `tap`, `tick` or `thud`.
+/// Android buzzes from the page itself (`navigator.vibrate`); elsewhere nothing.
+#[tauri::command]
+pub async fn haptic(kind: String) -> CommandResult<()> {
+    #[cfg(target_os = "ios")]
+    {
+        native(move || tauri_plugin_cloudify_mobile::haptic(&kind)).await
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = kind;
+        Ok(())
+    }
+}
+
 /// The system's «back» with nothing left to close or go back to: the home
 /// screen, with the app (and the music) still running. Only on Android.
 #[tauri::command]

@@ -312,18 +312,16 @@ export function Synced({
               data-line={i}
               onClick={() => seek(line.at)}
               title={t.lyrics.playFrom}
-              className={`block w-full rounded-xl px-2 py-1.5 text-left font-extrabold leading-snug transition-[color,font-size,opacity] duration-300 hover:bg-tint/[0.05] motion-reduce:transition-none ${
+              // One size for every line, so a line breaks where it did before its turn; the
+              // line being sung only grows (a scale, not a bigger font) and lights up.
+              className={`block w-full origin-left rounded-xl px-2 py-1 text-left font-extrabold leading-snug transition-[color,transform] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-tint/[0.05] motion-reduce:transition-none ${
+                big ? "text-[32px] phone:text-[25px]" : "text-[20px]"
+              } ${
                 sung
-                  ? big
-                    ? "text-[34px] text-fg phone:text-[26px]"
-                    : "text-[21px] text-fg"
+                  ? "scale-100 text-fg"
                   : past
-                    ? big
-                      ? "text-[26px] text-tint/35 phone:text-[20px]"
-                      : "text-[17px] text-fg-faint"
-                    : big
-                      ? "text-[26px] text-tint/60 phone:text-[20px]"
-                      : "text-[17px] text-fg-muted"
+                    ? `scale-[0.82] ${big ? "text-tint/35" : "text-fg-faint"}`
+                    : `scale-[0.82] ${big ? "text-tint/60" : "text-fg-muted"}`
               }`}
             >
               {line.text || "♪"}

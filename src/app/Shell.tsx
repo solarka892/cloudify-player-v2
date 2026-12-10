@@ -59,6 +59,7 @@ import { useMiniOnMinimize } from "@/features/settings/miniOnMinimize";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SoundDesk } from "@/features/sound/SoundDesk";
 import { useT } from "@/i18n";
+import { stillMotion } from "@/ui/motion";
 import { crossFade } from "@/ui/transition";
 
 /**
@@ -82,21 +83,35 @@ const FORMS = {
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
   return (
-    <div className="px-14 pt-[164px] pb-14 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)]">
+    <div className="px-14 pt-[164px] pb-14 phone:px-4 phone:pt-[calc(var(--phone-top)+14px)]">
       <WallSkeleton count={12} />
     </div>
   );
 }
 
 /** The signed-in window: the page under the floating top bar, the player at the bottom. */
-export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
+export function Shell({
+  me,
+  offline,
+  guest = false,
+}: {
+  me: Me;
+  offline?: unknown;
+  guest?: boolean;
+}) {
   const t = useT();
   const part = (id: keyof typeof FORMS): Named => ({ name: t.shell.parts[id], form: FORMS[id] });
   // Opened without SoundCloud: straight to what plays without it.
   const tab = useTab((s) => s.tab);
   // Only the way the window opened decides this: a later change of `offline` opens nothing.
   const openedOffline = useRef(Boolean(offline));
+  const openedAsGuest = useRef(guest);
   useLayoutEffect(() => {
+    // Without an account: one's own files, which need none.
+    if (openedAsGuest.current) {
+      useTab.setState({ tab: "files" });
+      return;
+    }
     useTab.setState({ tab: openedOffline.current ? "library" : "home" });
     if (openedOffline.current) {
       useLibraryNav.getState().open({ kind: "section", section: "downloads" });
@@ -179,19 +194,31 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   );
 
   const open = useCallback((next: Tab) => {
-    crossFade(() => {
-      const search = useSearch.getState();
-      // The library's tab pressed while it is showing one thing opened in it (an
-      // artist, a playlist…): back to the section that thing was opened from.
-      const library = useLibraryNav.getState();
-      if (
-        next === "library" &&
-        search.query === null &&
-        useTab.getState().tab === "library" &&
-        library.view.kind !== "section"
-      ) {
-        library.open({ kind: "section", section: sectionOf(library.view) });
+    const search = useSearch.getState();
+    const library = useLibraryNav.getState();
+    const again = search.query === null && useTab.getState().tab === next;
+    // The current tab pressed again goes back to its start, a step at a time: first up to the
+    // top of the page, then (in the library) out of what was opened in it, then to its first
+    // section, as a phone's tab bar does.
+    if (again) {
+      const scroller = page.current;
+      if (scroller && scroller.scrollTop > 8) {
+        scroller.scrollTo({ top: 0, behavior: stillMotion() ? "auto" : "smooth" });
+        return;
       }
+      const { view } = library;
+      if (next !== "library" || (view.kind === "section" && view.section === "all")) return;
+      crossFade(() => {
+        library.open(
+          view.kind !== "section"
+            ? { kind: "section", section: sectionOf(view) }
+            : { kind: "section", section: "all" },
+        );
+        page.current?.scrollTo({ top: 0 });
+      });
+      return;
+    }
+    crossFade(() => {
       // A tab leaves the search; the field's recent searches bring it back.
       search.close();
       useTab.setState({ tab: next });
@@ -275,7 +302,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           <main
             ref={page}
             onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 8)}
-            className="h-full overflow-y-auto overscroll-contain"
+            // A phone's rubber band would pull the page off its light and show the bare
+            // ground above it: the page stops at its top instead.
+            className="h-full overflow-y-auto overscroll-contain phone:overscroll-none"
           >
             <ScrollRoot value={scroller}>
               <PageOverlay value={overlay}>
@@ -303,16 +332,19 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           {/* What the player says, just above it, over the page. */}
           <PlayerNotice />
         </div>
-        <Part
-          name={part("player")}
-          frames={
-            <div className="h-[84px] shrink-0 border-line border-t bg-dock phone:h-[var(--phone-player)]" />
-          }
-        >
-          <PlayerBar />
-        </Part>
-        {/* A phone's sections, under the mini player, where the thumb is. */}
-        <TabBar tab={searching ? null : tab} onTab={open} />
+        {/* The iPhone's keyboard up: the mini player and the sections step away, the page keeps the room. */}
+        <div data-dock="" className="contents">
+          <Part
+            name={part("player")}
+            frames={
+              <div className="h-[84px] shrink-0 border-line border-t bg-dock phone:h-[var(--phone-player)]" />
+            }
+          >
+            <PlayerBar />
+          </Part>
+          {/* A phone's sections, under the mini player, where the thumb is. */}
+          <TabBar tab={searching ? null : tab} onTab={open} />
+        </div>
         <Part name={part("queue")} frames={null}>
           <QueueSheet />
         </Part>

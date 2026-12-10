@@ -1,5 +1,5 @@
 import type Hls from "hls.js";
-import { isTauri } from "@/api/app";
+import { isIosApp, isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
 import { isLocal, type LocalSound, localTrackUrl } from "@/api/localFiles";
@@ -59,6 +59,18 @@ const wholeFiles =
   /AppleWebKit/.test(navigator.userAgent) &&
   !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
 
+/**
+ * A media element routed into Web Audio hands its sound on through a queue:
+ * after a seek, what was queued from the old place still comes out first.
+ * In WebKit (the Mac and the iPhone) that queue is about 0.45 s, and neither
+ * a seek nor a pause empties it (measured with a tone: the old place kept
+ * sounding 443 ms, the new one started at 443). Loading the same file again
+ * does empty it: the new place sounds after 160–185 ms, with nothing old. So
+ * there a seek reloads the file at the new second (`reloadAt`). Elsewhere
+ * (Chromium) the queue is shorter: the gate stays shut this long after the seek.
+ */
+const STALE_SECONDS = 0.15;
+
 /** One `<audio>` and what it holds. Two of them take turns, so one track can cross into the next. */
 interface Deck {
   audio: HTMLAudioElement;
@@ -86,6 +98,8 @@ interface Deck {
   endTimer: ReturnType<typeof setTimeout> | null;
   /** The engine paused it itself: the `pause` that follows is not the system's. */
   hushed: boolean;
+  /** Its gate was closed for a seek: how long it stays shut once the deck plays, in seconds. */
+  gated: number | null;
 }
 
 /**
@@ -125,7 +139,9 @@ export function startAudioEngine(): () => void {
     // The CDN, the saved files and the stand-in all allow it: the graph may read the sound.
     audio.crossOrigin = "anonymous";
     // A new source starts at the default rate, so the chosen speed lives there too.
-    audio.preservesPitch = true;
+    // On an iPhone a faster track also sounds higher (the person asked for it so); elsewhere,
+    // for now, the pitch stays (docs/android-todo.md).
+    audio.preservesPitch = !isIosApp();
     audio.defaultPlaybackRate = useSpeed.getState().speed;
     audio.playbackRate = audio.defaultPlaybackRate;
     return {
@@ -141,6 +157,7 @@ export function startAudioEngine(): () => void {
       ending: false,
       endTimer: null,
       hushed: false,
+      gated: null,
     };
   }
 
@@ -288,6 +305,7 @@ export function startAudioEngine(): () => void {
     deck.ending = false;
     if (deck.endTimer !== null) clearTimeout(deck.endTimer);
     deck.endTimer = null;
+    resetGate(deck);
     destroyHls(deck);
     hush(deck);
     deck.audio.removeAttribute("src");
@@ -315,6 +333,46 @@ export function startAudioEngine(): () => void {
       incoming.nodes.fade.gain.cancelScheduledValues(graph.context.currentTime);
       incoming.nodes.fade.gain.setValueAtTime(1, graph.context.currentTime);
     }
+  };
+
+  /** Silences a deck at once (a short ramp, no click) for a seek, to stay shut `hold` s after it. */
+  const closeGate = (deck: Deck, hold: number) => {
+    const graph = existingGraph();
+    if (!deck.nodes || !graph) return;
+    const gain = deck.nodes.gate.gain;
+    const now = graph.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, now + 0.012);
+    deck.gated = hold;
+  };
+
+  /**
+   * Once the seek is done and the deck plays, lets the sound back in after the
+   * old place's queue has run out. Called on `seeked` and on `playing`.
+   */
+  const openGate = (deck: Deck) => {
+    if (deck.gated === null || deck.audio.paused || deck.audio.seeking) return;
+    const hold = deck.gated;
+    deck.gated = null;
+    const graph = existingGraph();
+    if (!deck.nodes || !graph) return;
+    const gain = deck.nodes.gate.gain;
+    const now = graph.context.currentTime;
+    const at = now + hold;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(0, now);
+    gain.setValueAtTime(0, at);
+    gain.linearRampToValueAtTime(1, at + 0.06);
+  };
+
+  /** Lets a deck's sound straight through, for a new source. */
+  const resetGate = (deck: Deck) => {
+    deck.gated = null;
+    const graph = existingGraph();
+    if (!deck.nodes || !graph) return;
+    deck.nodes.gate.gain.cancelScheduledValues(graph.context.currentTime);
+    deck.nodes.gate.gain.setValueAtTime(1, graph.context.currentTime);
   };
 
   /** Seeks to a played second (the trim's start is 0), once the element can. */
@@ -393,7 +451,57 @@ export function startAudioEngine(): () => void {
   const wake = () => {
     route();
     const graph = existingGraph();
-    if (graph && graph.context.state !== "running") void graph.context.resume().catch(() => {});
+    if (!graph) return;
+    keepAwake(graph.context);
+    if (graph.context.state !== "running") void graph.context.resume().catch(() => {});
+  };
+
+  /** Contexts already watched for the system putting them to sleep. */
+  const watched = new WeakSet<AudioContext>();
+  /**
+   * The system may put the graph to sleep: an iPhone does as the app steps into the
+   * background. While the player plays it is woken at once (and again shortly after,
+   * should the first try come too early), not by the watchdog a second later, so the
+   * music does not stop for a moment.
+   */
+  const keepAwake = (context: AudioContext) => {
+    if (watched.has(context)) return;
+    watched.add(context);
+    const rouse = () => {
+      if (context.state === "running" || context.state === "closed" || !state().playing) return;
+      void context.resume().catch(() => {});
+    };
+    context.addEventListener("statechange", () => {
+      rouse();
+      setTimeout(rouse, 150);
+      setTimeout(rouse, 500);
+    });
+  };
+
+  /**
+   * A seek on a deck that may have sound queued in the graph (`STALE_SECONDS`):
+   * in WebKit the file is loaded again at the new second, elsewhere the gate
+   * hides the old place. A deck with nothing loaded yet just seeks.
+   */
+  const seekQueued = (deck: Deck, position: number) => {
+    const { audio } = deck;
+    const url = audio.getAttribute("src");
+    if (!deck.nodes || audio.readyState < HTMLMediaElement.HAVE_METADATA) {
+      seekWhenReady(deck, position);
+      return;
+    }
+    if (wholeFiles && !deck.hls && url) {
+      const playing = !audio.paused;
+      // A short fade in on the new place, no click; nothing old is left to hide.
+      closeGate(deck, 0);
+      hush(deck);
+      audio.src = url;
+      seekWhenReady(deck, position);
+      if (playing) void playNow(deck);
+      return;
+    }
+    closeGate(deck, STALE_SECONDS);
+    seekWhenReady(deck, position);
   };
 
   const playNow = async (deck: Deck = cur()) => {
@@ -454,6 +562,7 @@ export function startAudioEngine(): () => void {
   };
 
   const attach = async (deck: Deck, source: Stream) => {
+    resetGate(deck);
     destroyHls(deck);
     const native = deck.audio.canPlayType("application/vnd.apple.mpegurl") !== "";
     // Through the graph, HLS goes through hls.js: WebKit's own HLS does not reach Web Audio.
@@ -667,7 +776,7 @@ export function startAudioEngine(): () => void {
     if (track && key === keyOf(prev) && track !== currentTrack(prev)) describe(track);
     if (track && s.seekId !== prev.seekId && cur().key === key) {
       stopFade();
-      seekWhenReady(cur(), s.position);
+      seekQueued(cur(), s.position);
     }
     if (media) media.playbackState = track ? (s.playing ? "playing" : "paused") : "none";
   };
@@ -760,6 +869,8 @@ export function startAudioEngine(): () => void {
       [
         "timeupdate",
         () => {
+          // Reloaded for a seek (`seekQueued`): its 0 before the new second is not a place.
+          if (audio.readyState < HTMLMediaElement.HAVE_METADATA) return;
           report(deck, { position: playedAt(deck) });
           watchEnd(deck);
           nearTheEnd(deck);
@@ -773,7 +884,13 @@ export function startAudioEngine(): () => void {
           shapeDeck(deck);
         },
       ],
-      ["seeked", () => shapeDeck(deck)],
+      [
+        "seeked",
+        () => {
+          shapeDeck(deck);
+          openGate(deck);
+        },
+      ],
       [
         "pause",
         () => {
@@ -785,6 +902,13 @@ export function startAudioEngine(): () => void {
           // Paused by the system (a call, another player took the sound): the store hears it.
           if (deck === cur() && deck.key && !deck.ending && !audio.ended && state().playing)
             state().setPlaying(false);
+        },
+      ],
+      [
+        "playing",
+        () => {
+          openGate(deck);
+          if (deck === cur()) claimRemote();
         },
       ],
       [
@@ -858,13 +982,30 @@ export function startAudioEngine(): () => void {
       },
     ],
   ];
-  for (const [action, handler] of actions) {
-    try {
-      media?.setActionHandler(action, handler);
-    } catch {
-      // This webview does not know the action; the in-app buttons still work.
+  /**
+   * Hands the system our buttons: next and previous, no ±seconds. WebKit keeps them
+   * only while it has sound to speak for (an iPhone's lock screen loses them before
+   * the first track and between tracks, and shows its own ±10 s instead), so they are
+   * handed again each time a track starts playing.
+   */
+  const claimRemote = () => {
+    if (!media) return;
+    for (const [action, handler] of actions) {
+      try {
+        media.setActionHandler(action, handler);
+      } catch {
+        // This webview does not know the action; the in-app buttons still work.
+      }
     }
-  }
+    for (const action of ["seekforward", "seekbackward"] as const) {
+      try {
+        media.setActionHandler(action, null);
+      } catch {
+        // Never known here.
+      }
+    }
+  };
+  claimRemote();
 
   const initial = state();
   applySound();
@@ -879,6 +1020,16 @@ export function startAudioEngine(): () => void {
     }
   });
   const watchdog = setInterval(watchSilence, 1000);
+  // Into the background (or the screen locked): the buttons are handed again and the
+  // graph woken, should the system have taken either away on the way.
+  const onHidden = () => {
+    if (!document.hidden) return;
+    claimRemote();
+    const graph = existingGraph();
+    if (graph && state().playing && graph.context.state !== "running")
+      void graph.context.resume().catch(() => {});
+  };
+  document.addEventListener("visibilitychange", onHidden);
   // Asked to try the equaliser again: fresh decks, routed on the next play.
   const unsubscribeRouting = useRouting.subscribe((now, before) => {
     if (now.mode === "graph" && before.mode === "direct") {
@@ -917,6 +1068,7 @@ export function startAudioEngine(): () => void {
     unsubscribeCuts();
     unsubscribeRouting();
     clearInterval(watchdog);
+    document.removeEventListener("visibilitychange", onHidden);
     stopFade();
     for (const deck of decks) {
       unlisten(deck);

@@ -67,14 +67,14 @@ function FitTitle({ title, className = "" }: { title: string; className?: string
       const phone = isPhone();
       const whole = phone && !/\s/.test(title.trim()) && oneLine >= 24;
       const next =
-        oneLine >= (phone ? 40 : 64) || whole
-          ? { size: Math.min(phone ? 72 : 112, oneLine), lines: 1 }
-          : (200 * room * 0.88) / at100 >= (phone ? 32 : 44)
-            ? { size: Math.min(phone ? 56 : 84, (200 * room * 0.88) / at100), lines: 2 }
+        oneLine >= (phone ? 30 : 64) || whole
+          ? { size: Math.min(phone ? 44 : 112, oneLine), lines: 1 }
+          : (200 * room * 0.88) / at100 >= (phone ? 24 : 44)
+            ? { size: Math.min(phone ? 34 : 84, (200 * room * 0.88) / at100), lines: 2 }
             : {
                 size: Math.max(
-                  phone ? 26 : 34,
-                  Math.min(phone ? 44 : 60, (300 * room * 0.82) / at100),
+                  phone ? 22 : 34,
+                  Math.min(phone ? 28 : 60, (300 * room * 0.82) / at100),
                 ),
                 lines: 3,
               };
@@ -121,7 +121,7 @@ export function StageHeader({
   open?: { label: string; run: () => void };
 }) {
   return (
-    <header className="flex items-end gap-10 pt-[clamp(88px,13vh,112px)] pb-6 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-5">
+    <header className="flex items-end gap-10 pt-[clamp(88px,13vh,112px)] pb-6 phone:pt-[calc(var(--phone-top)+14px)] phone:pb-3">
       <div className="min-w-0 flex-1">
         {back && (
           <button
@@ -150,7 +150,7 @@ export function StageHeader({
         ) : (
           <FitTitle title={title} />
         )}
-        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-3 phone:text-[15px]">
+        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-2 phone:line-clamp-1 phone:text-[13.5px] phone:text-tint/65">
           {lead}
         </p>
         {actions && (
@@ -388,10 +388,10 @@ export function foundLine(filtering: boolean, shown: number, total: number): str
 }
 
 export const primaryButton =
-  "flex h-[54px] shrink-0 items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100";
+  "flex h-[var(--round)] shrink-0 items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100";
 
 export const roundButton =
-  "grid size-[54px] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
+  "grid size-[var(--round)] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
 
 /** The stage's filter. ⌘F / Ctrl+F jumps here; Escape empties it. */
 export function FilterField({

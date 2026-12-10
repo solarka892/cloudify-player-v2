@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCloseOnBack } from "@/ui/backStack";
+import { KEYBOARD_EVENT } from "@/ui/keyboard";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
@@ -41,6 +42,15 @@ export function Panel({
     width: number;
   } | null>(null);
 
+  // Placed when it opens, and again when an iPhone's keyboard comes or goes under it.
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const again = () => setKeyboard((n) => n + 1);
+    window.addEventListener(KEYBOARD_EVENT, again);
+    return () => window.removeEventListener(KEYBOARD_EVENT, again);
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `keyboard` asks for a new place
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
@@ -60,7 +70,7 @@ export function Panel({
       height,
       width: wide,
     });
-  }, [anchor, width, align]);
+  }, [anchor, width, align, keyboard]);
 
   useCloseOnBack(true, onClose);
 
@@ -81,7 +91,9 @@ export function Panel({
       }
     };
     const onScroll = (event: Event) => {
-      // Scrolling the panel's own list is not leaving it.
+      // Scrolling the panel's own list is not leaving it; nor is the iPhone's webview moving
+      // the whole document for its keyboard (src/ui/keyboard.ts puts it back).
+      if (event.target === document) return;
       if (!box.current?.contains(event.target as Node)) onClose();
     };
     // A phone's keyboard coming up for the panel's own field is not leaving it either.
