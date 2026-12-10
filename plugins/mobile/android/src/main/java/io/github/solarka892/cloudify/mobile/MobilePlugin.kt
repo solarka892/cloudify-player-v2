@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.content.pm.ActivityInfo
+import android.view.HapticFeedbackConstants
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -40,6 +41,12 @@ class RelayArgs {
     lateinit var url: String
     lateinit var authorization: String
     lateinit var body: String
+}
+
+@InvokeArg
+class HapticArgs {
+    /** `tap`, `tick` or `thud` (`src/ui/haptics.ts`). */
+    lateinit var kind: String
 }
 
 @InvokeArg
@@ -241,8 +248,11 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         // Over the keyboard there is no gesture bar to keep clear of.
         val bottom = if (keyboard > 0) 0f else bars.bottom / density
         lastInsets = "$top,$bottom"
+        // `data-keyboard` hides the mini player and the tab bar while typing (`index.css`).
+        // No `--keyboard`: the WebView itself is already shorter by the keyboard.
+        val typing = if (keyboard > 0) "h.dataset.keyboard=''" else "delete h.dataset.keyboard"
         webView.evaluateJavascript(
-            "(function(s){s.setProperty('--safe-top','${top}px');s.setProperty('--safe-bottom','${bottom}px')})(document.documentElement.style)",
+            "(function(h){var s=h.style;s.setProperty('--safe-top','${top}px');s.setProperty('--safe-bottom','${bottom}px');$typing})(document.documentElement)",
             null,
         )
     }
@@ -447,6 +457,25 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     /** «Back» with nothing left to go back to: home screen, as Android's own apps do; music plays on. */
+    /**
+     * A light tap under the finger, through the phone's own haptics (as a keyboard's
+     * keys feel): no VIBRATE permission, and the system's «touch feedback» switch is kept.
+     */
+    @Command
+    fun haptic(invoke: Invoke) {
+        val kind = invoke.parseArgs(HapticArgs::class.java).kind
+        val feel =
+            when (kind) {
+                "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                "thud" ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                    else HapticFeedbackConstants.LONG_PRESS
+                else -> HapticFeedbackConstants.VIRTUAL_KEY
+            }
+        activity.runOnUiThread { page?.performHapticFeedback(feel) }
+        invoke.resolve()
+    }
+
     @Command
     fun leave(invoke: Invoke) {
         activity.runOnUiThread { activity.moveTaskToBack(true) }

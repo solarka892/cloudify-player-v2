@@ -4,12 +4,10 @@ What the iPhone app has and the others do not yet. Shared page code reaches
 Android when `feat/ios` is merged into it; this list is for what each side does
 natively, and for page changes made on the iPhone first.
 
-- [ ] **Haptics (Вибрация).** The page calls `navigator.vibrate`
-  (`src/ui/haptics.ts`): Android's manifest needs
-  `<uses-permission android:name="android.permission.VIBRATE" />`, then check on
-  a phone that the taps are felt and the switch in Settings → Look turns them off.
-  Nicer still: `View.performHapticFeedback` from the plugin, like the iPhone's
-  Taptic Engine.
+- [x] **Haptics (Вибрация).** Done on Android (2026-12-10): the `haptic` command
+  runs on Android too, `View.performHapticFeedback` in `MobilePlugin.kt` (no
+  VIBRATE permission; the system's «touch feedback» switch is kept). Still to
+  feel on a real phone: the emulator has no motor.
 - [ ] **A compact «…» in «Сейчас играет».** On the iPhone (`compact` in
   `FullPlayer.tsx`): speed and the sleep timer are one line each, «− value +»
   (`CompactSpeedSleep` in `SpeedSleep.tsx`; any value: speed 0.5–2× in 0.05
@@ -59,13 +57,9 @@ natively, and for page changes made on the iPhone first.
   shows on any phone-narrow window, so it reaches Android with the merge;
   check it there: scrolling a long likes list, the «…» menu, the now-playing mark.
 
-- [ ] **The keyboard hides the mini player and the sections.** On the iPhone,
-  while the keyboard is up (`data-keyboard` on <html>, `src/ui/keyboard.ts`),
-  `[data-dock]` (the mini player and the tab bar, `Shell.tsx`) is hidden, so
-  only the page and the field stay above it; WebKit's «⌃ ⌄ ✓» bar is removed
-  in Swift (`dropAccessoryBar`). Android shortens the window itself, so the
-  bars still ride on the keyboard there: set `data-keyboard` from the window's
-  height drop (or `visualViewport`) on Android too, and the same CSS applies.
+- [x] **The keyboard hides the mini player and the sections.** Done on Android
+  (2026-12-10): `sendInsets` in `MobilePlugin.kt` sets `data-keyboard` while the
+  keyboard is up (no `--keyboard`: the WebView itself is already shorter).
 - [ ] **A quieter phone look (2026-12-10).** Page code, so it comes with the
   merge, but check it on Android: page words at 40 px and nearer the top, the
   lines under them hidden (a list's one line stays, faint), big rounds and

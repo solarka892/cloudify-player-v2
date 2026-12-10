@@ -151,15 +151,13 @@ pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
     run::<RelayAnswer>("relaySend", write)
 }
 
-#[cfg(target_os = "ios")]
 #[derive(Serialize)]
 struct Kind<'a> {
     kind: &'a str,
 }
 
-/// A light tap of the iPhone's Taptic Engine (`tap`, `tick` or `thud`). iOS only:
-/// Android buzzes from the page.
-#[cfg(target_os = "ios")]
+/// A light tap under the finger (`tap`, `tick` or `thud`): the iPhone's Taptic
+/// Engine, Android's own haptic feedback.
 pub fn haptic(kind: &str) -> Result<(), Error> {
     run::<Value>("haptic", Kind { kind }).map(drop)
 }

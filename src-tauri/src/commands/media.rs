@@ -34,15 +34,14 @@ pub async fn media_stop() -> CommandResult<()> {
     }
 }
 
-/// A light tap of the iPhone's Taptic Engine: `tap`, `tick` or `thud`.
-/// Android buzzes from the page itself (`navigator.vibrate`); elsewhere nothing.
+/// A light tap under the finger on a phone: `tap`, `tick` or `thud`. Nothing on a computer.
 #[tauri::command]
 pub async fn haptic(kind: String) -> CommandResult<()> {
-    #[cfg(target_os = "ios")]
+    #[cfg(mobile)]
     {
         native(move || tauri_plugin_cloudify_mobile::haptic(&kind)).await
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(not(mobile))]
     {
         let _ = kind;
         Ok(())

@@ -1,8 +1,9 @@
 import { isIosApp } from "@/api/app";
 
 // The iPhone's keyboard. Android shortens the window when its keyboard comes
-// up, so what sits at the bottom (the tab bar, the sheets, a panel with a field)
-// rises above it by itself. The iPhone's webview keeps its height and lays the
+// up, so what sits at the bottom (the sheets, a panel with a field) rises above
+// it by itself; its Kotlin side sets `data-keyboard` alone, which hides the mini
+// player and the tab bar there too (`sendInsets` in `MobilePlugin.kt`). The iPhone's webview keeps its height and lays the
 // keyboard over the page instead. Here the page does it itself: the keyboard's
 // height goes to `--keyboard` on <html>, the app's root shortens by it (and the
 // sheets sit on it, `--phone-dock`), and `KEYBOARD_EVENT` tells a panel to find
