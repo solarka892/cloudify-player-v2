@@ -222,10 +222,8 @@
       --round: 46px;
     }
   }
-  /* While it is up, the mini player and the sections are hidden: only the page and the field. */
-  :root[data-keyboard] [data-dock] {
-    display: none;
-  }
+  /* While it is up, the mini player and the sections are hidden (`[data-dock]` in Shell.tsx: a utility,
+     since a rule in this layer loses to the dock's own `contents`); only the page and the field. */
   :root[data-keyboard] {
     --phone-dock: var(--keyboard, 0px);
   }

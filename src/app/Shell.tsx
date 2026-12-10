@@ -332,8 +332,8 @@ export function Shell({
           {/* What the player says, just above it, over the page. */}
           <PlayerNotice />
         </div>
-        {/* The iPhone's keyboard up: the mini player and the sections step away, the page keeps the room. */}
-        <div data-dock="" className="contents">
+        {/* A phone's keyboard up (`data-keyboard`): the mini player and the sections step away, the page keeps the room. */}
+        <div data-dock="" className="contents [:root[data-keyboard]_&]:hidden">
           <Part
             name={part("player")}
             frames={

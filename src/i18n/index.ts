@@ -1,14 +1,19 @@
+import { isMobileApp } from "@/api/app";
 import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
 import { words as be } from "@/i18n/be";
+import { phone as bePhone } from "@/i18n/be/phone";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
 import { connect } from "@/i18n/connect";
 import { words as de } from "@/i18n/de";
+import { phone as dePhone } from "@/i18n/de/phone";
 import { diary } from "@/i18n/diary";
 import { downloads } from "@/i18n/downloads";
 import { words as es } from "@/i18n/es";
+import { phone as esPhone } from "@/i18n/es/phone";
 import { words as fr } from "@/i18n/fr";
+import { phone as frPhone } from "@/i18n/fr/phone";
 import { fullscreen } from "@/i18n/fullscreen";
 import { genres } from "@/i18n/genres";
 import { home } from "@/i18n/home";
@@ -20,6 +25,7 @@ import { local } from "@/i18n/local";
 import { lyrics } from "@/i18n/lyrics";
 import { names } from "@/i18n/names";
 import { localeOf } from "@/i18n/numbers";
+import { type PhoneWords, phone } from "@/i18n/phone";
 import { player } from "@/i18n/player";
 import { playlists } from "@/i18n/playlists";
 import { problems } from "@/i18n/problems";
@@ -35,6 +41,7 @@ import { sync } from "@/i18n/sync";
 import { track } from "@/i18n/track";
 import { ui } from "@/i18n/ui";
 import { words as uk } from "@/i18n/uk";
+import { phone as ukPhone } from "@/i18n/uk/phone";
 
 // The interface's words. Each part of the app has its own area (one file
 // here, every language side by side); `useT()` gives a component the words
@@ -84,17 +91,51 @@ export type Words = { [K in keyof Areas]: Areas[K]["ru"] };
 /** The languages that live in a folder of their own, each one `Words` whole. */
 const FOLDERS: Record<Exclude<Lang, "ru" | "en">, Words> = { uk, be, de, es, fr };
 
-const built = new Map<Lang, Words>();
+/** Any part of `Words`, for the phone's words laid over them. */
+type Over<T> = T extends (...args: never[]) => unknown
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: Over<T[K]> }
+    : T;
 
-/** Every area's words in one language (built once per language). */
-export function wordsIn(lang: Lang): Words {
-  if (lang !== "ru" && lang !== "en") return FOLDERS[lang];
-  let words = built.get(lang);
+/** The phone's words in every language; each must fit the words it is laid over. */
+const PHONE: Record<Lang, PhoneWords & Over<Words>> = {
+  ru: phone.ru,
+  en: phone.en,
+  uk: ukPhone,
+  be: bePhone,
+  de: dePhone,
+  es: esPhone,
+  fr: frPhone,
+};
+
+/** `over`'s words in place of `base`'s, key by key. */
+function lay<T>(base: T, over: unknown): T {
+  if (typeof over !== "object" || over === null) return over as T;
+  const out = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(over)) out[key] = lay(out[key], value);
+  return out as T;
+}
+
+const built = new Map<string, Words>();
+
+/**
+ * Every area's words in one language (built once per language). The phone
+ * app says «this device» where a computer says «this computer» (`phone.ts`);
+ * `onPhone` is for the tests.
+ */
+export function wordsIn(lang: Lang, onPhone = isMobileApp()): Words {
+  const key = `${lang}${onPhone ? ":phone" : ""}`;
+  let words = built.get(key);
   if (!words) {
-    words = Object.fromEntries(
-      Object.entries(AREAS).map(([name, area]) => [name, area[lang]]),
-    ) as Words;
-    built.set(lang, words);
+    words =
+      lang !== "ru" && lang !== "en"
+        ? FOLDERS[lang]
+        : (Object.fromEntries(
+            Object.entries(AREAS).map(([name, area]) => [name, area[lang]]),
+          ) as Words);
+    if (onPhone) words = lay(words, PHONE[lang]);
+    built.set(key, words);
   }
   return words;
 }

@@ -32,6 +32,20 @@ describe("languages", () => {
     for (const { id } of LANGS) expect(shape(wordsIn(id))).toEqual(shape(wordsIn("ru")));
   });
 
+  it("on a phone, changes only words, and says «device» where the phone's words do", () => {
+    const shape = (value: unknown): unknown =>
+      typeof value === "object" && value !== null
+        ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, shape(inner)]))
+        : typeof value;
+    for (const { id } of LANGS) expect(shape(wordsIn(id, true))).toEqual(shape(wordsIn(id, false)));
+    expect(wordsIn("ru", true).local.empty).not.toMatch(/компьютер|перетащи/);
+    expect(wordsIn("ru", false).local.empty).toMatch(/компьютер/);
+    expect(wordsIn("en", true).sync.thisDevice).toBe("This device");
+    expect(wordsIn("en", true).downloads.view.savedCount(2, "5 MB")).toBe(
+      "2 tracks · 5 MB · only on this device",
+    );
+  });
+
   it("has no Russian left in the other languages' words", () => {
     const strings = (value: unknown): string[] =>
       typeof value === "string"
