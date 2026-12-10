@@ -1,10 +1,9 @@
 import { create } from "zustand";
 
-// How fast the music plays. On a computer the pitch stays where it is, so a
-// faster track sounds faster, not higher; on an iPhone the pitch goes with it,
-// like a record played faster (see `engine.ts`). Kept across restarts, like the volume.
+// How fast the music plays. The pitch goes with it, like a record played faster:
+// a faster track also sounds higher (see `engine.ts`). Kept across restarts, like the volume.
 
-/** The chips the menus offer; the iPhone's stepper goes anywhere between the two ends. */
+/** The chips Settings offers; the menus' stepper goes anywhere between the two ends. */
 export const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
 export const SPEED_MIN = 0.5;
 export const SPEED_MAX = 2;

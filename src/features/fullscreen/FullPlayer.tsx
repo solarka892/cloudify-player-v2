@@ -22,7 +22,7 @@ import {
   Waves,
 } from "lucide-react";
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
-import { isIosApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { isLocal } from "@/api/localFiles";
 import { roomForTrafficLights } from "@/app/chrome";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
@@ -36,7 +36,7 @@ import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
-import { CompactSpeedSleep, SpeedSleep } from "@/features/player/SpeedSleep";
+import { CompactSpeedSleep } from "@/features/player/SpeedSleep";
 import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
@@ -515,8 +515,6 @@ function FullMenu({
     track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
   );
   useCloseOnBack(true, onClose);
-  // The iPhone's menu, kept small: steppers instead of chip rows, the light on one line.
-  const compact = isIosApp();
 
   useEffect(() => {
     // A press outside closes the menu; a press on «…» itself is left to the round, which
@@ -614,71 +612,43 @@ function FullMenu({
           onChange={setSide}
         />
       )}
-      {compact ? (
-        <>
-          <div className="my-1 h-px bg-line" />
-          <CompactSpeedSleep />
-          <div className="my-1 h-px bg-line" />
-          {/* The light and its strength on one line: two small rounds and a slider. */}
-          <div className="flex h-11 items-center gap-2.5 px-3">
-            {/* biome-ignore lint/a11y/useSemanticElements: options of one menu, not a form */}
-            <div
-              role="group"
-              aria-label={words.light}
-              className="flex shrink-0 gap-0.5 rounded-full bg-tint/[0.06] p-0.5"
+      <div className="my-1 h-px bg-line" />
+      <CompactSpeedSleep />
+      <div className="my-1 h-px bg-line" />
+      {/* The light and its strength on one line: two small rounds and a slider. */}
+      <div className="flex h-11 items-center gap-2.5 px-3">
+        {/* biome-ignore lint/a11y/useSemanticElements: options of one menu, not a form */}
+        <div
+          role="group"
+          aria-label={words.light}
+          className="flex shrink-0 gap-0.5 rounded-full bg-tint/[0.06] p-0.5"
+        >
+          {LIGHTS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={light === id}
+              onClick={() => setLight(id)}
+              className={`h-7 rounded-full px-2.5 font-bold text-[12.5px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted"}`}
             >
-              {LIGHTS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={light === id}
-                  onClick={() => setLight(id)}
-                  className={`h-7 rounded-full px-2.5 font-bold text-[12.5px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted"}`}
-                >
-                  {words.lights[id]}
-                </button>
-              ))}
-            </div>
-            <input
-              type="range"
-              min={20}
-              max={100}
-              step={5}
-              value={Math.round(strength * 100)}
-              onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
-              aria-label={words.strengthLabel}
-              className="min-w-0 flex-1 accent-[var(--glow-1)]"
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="my-1 h-px bg-line" />
-          <Choice
-            label={words.light}
-            options={LIGHTS.map((id) => ({ id, name: words.lights[id] }))}
-            value={light}
-            onChange={setLight}
-          />
-          <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
-            {words.strength}
-            <input
-              type="range"
-              min={20}
-              max={100}
-              step={5}
-              value={Math.round(strength * 100)}
-              onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
-              aria-label={words.strengthLabel}
-              className="flex-1 accent-[var(--glow-1)]"
-            />
-          </label>
-          <div className="my-1 h-px bg-line" />
-          <SpeedSleep />
-        </>
-      )}
-      <div className={`${compact ? "my-1" : "mt-2.5 mb-1"} h-px bg-line`} />
+              {words.lights[id]}
+            </button>
+          ))}
+        </div>
+        <input
+          type="range"
+          min={20}
+          max={100}
+          step={5}
+          value={Math.round(strength * 100)}
+          onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
+          aria-label={words.strengthLabel}
+          className="min-w-0 flex-1 accent-[var(--glow-1)]"
+        />
+      </div>
+
+      <div className="my-1 h-px bg-line" />
       <MenuItem
         className={item}
         icon={ListMusic}
@@ -686,8 +656,8 @@ function FullMenu({
       >
         {t.player.bar.queue}
       </MenuItem>
-      {/* The sound desk is a page of its own, not a «…» row (on an iPhone so far). */}
-      {!compact && (
+      {/* On a phone the sound desk is a page of its own, not a «…» row. */}
+      {!isMobileApp() && (
         <MenuItem
           className={item}
           icon={SlidersVertical}

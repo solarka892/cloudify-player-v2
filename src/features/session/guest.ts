@@ -2,8 +2,8 @@ import { create } from "zustand";
 import type { Me } from "@/api/types";
 
 // «Войти без аккаунта»: the app without SoundCloud — own files, saved tracks, the
-// diary. Remembered on this phone until the person signs in (or leaves it from the
-// avatar's menu). For now on phones only (docs/android-todo.md).
+// diary. Remembered on this device until the person signs in (or leaves it from the
+// avatar's menu).
 
 const KEY = "cloudify.guest";
 

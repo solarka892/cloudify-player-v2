@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isMobileApp } from "@/api/app";
 import { forgetMirror } from "@/api/mirror";
 import {
   session,
@@ -24,13 +23,13 @@ import { tr } from "@/i18n";
 export const sessionKey = ["session"] as const;
 
 /**
- * Who is signed in. On a phone a key SoundCloud stopped taking is first renewed
+ * Who is signed in. A key SoundCloud stopped taking is first renewed
  * out of sight from SoundCloud's own page, which remembers the account; only if
  * that fails does the window ask the person to sign in again.
  */
 async function sessionOrRenewed(): Promise<SessionState> {
   const state = await session();
-  if (state.state !== "expired" || !isMobileApp()) return state;
+  if (state.state !== "expired") return state;
   const me = await signInSilently().catch(() => null);
   return me ? { state: "signed-in", me } : state;
 }

@@ -8,33 +8,26 @@ natively, and for page changes made on the iPhone first.
   runs on Android too, `View.performHapticFeedback` in `MobilePlugin.kt` (no
   VIBRATE permission; the system's «touch feedback» switch is kept). Still to
   feel on a real phone: the emulator has no motor.
-- [ ] **A compact «…» in «Сейчас играет».** On the iPhone (`compact` in
-  `FullPlayer.tsx`): speed and the sleep timer are one line each, «− value +»
-  (`CompactSpeedSleep` in `SpeedSleep.tsx`; any value: speed 0.5–2× in 0.05
-  steps, the timer 5–180 min in 5), the light and its strength share one line,
-  and the «Звук» row (the equaliser) is gone. Do the same on Android **and on the
-  desktop** (and in the bar's «…», `PlayerBar.tsx`): drop the `compact` condition.
-- [ ] **Speed changes the pitch too.** On the iPhone `audio.preservesPitch` is
-  false (`makeDeck` in `engine.ts`): faster also sounds higher, like a record.
-  Turn it on for Android and the desktop (drop `!isIosApp()`) and fix the note in
-  `speed.ts`.
-
-- [x] **«Войти без аккаунта» (guest).** On Android too (2026-12-10): the gate in
-  `SignIn.tsx` is `isMobileApp()`. Still to do: the desktop (drop the gate), and
-  check each page without an account on an Android phone.
-- [x] **Sign in with Google.** Android done (2026-12-10): `SignInActivity.kt`
-  shows the window a page opens (`onCreateWindow`, a child WebView over the
-  page; «назад» closes it), and its user agent no longer says it is a WebView.
-  Still to check: the desktop window (`signin.rs`), and Google's button on a phone.
-- [x] **The sign-in window remembers the account.** Android done (2026-12-10):
-  `SignInActivity` keeps the cookies (`WebSession.kt`); only the `oauth_token`
-  the app found dead is dropped, by the hash of the last one handed. This also
-  keeps DataDome's cookie for the write relay.
-- [x] **A key that falls out is renewed quietly.** Android done (2026-12-10):
-  `SilentSignIn` in `WebSession.kt` (a hidden WebView on soundcloud.com, 12 s at
-  most); `useSession.ts` and `problems/watch.ts` ask on any phone. Still to do:
-  the desktop (a hidden window).
-
+- [x] **A compact «…» in «Сейчас играет».** Everywhere now (2026-12-10): the
+  steppers (`CompactSpeedSleep`) in «Сейчас играет» and the bar's «…»; the old
+  chip rows are gone. The «Звук» row goes on phones only: on a computer it is
+  the way to the equaliser from the full-screen player.
+- [x] **Speed changes the pitch too.** Everywhere now (2026-12-10):
+  `preservesPitch = false` in `makeDeck`, the note in `speed.ts` fixed.
+- [x] **«Войти без аккаунта» (guest).** Everywhere now (2026-12-10), no gate in
+  `SignIn.tsx`. Still to check: each page without an account, on a phone and a
+  computer.
+- [x] **Sign in with Google.** Android (`SignInActivity.kt`, a child WebView over
+  the page) and the computer (`signin.rs`: `on_new_window` opens it as one more
+  window, closed with the sign-in), 2026-12-10. Still to check with a real
+  Google account, on both.
+- [x] **The sign-in window remembers the account.** Android (`WebSession.kt`)
+  and the computer (`signin.rs`, no longer incognito; the hash of the last key
+  handed is `signin-handed` in the app's data folder), 2026-12-10. Only the key
+  the app found dead is dropped, after 4 s, and the page asks again.
+- [x] **A key that falls out is renewed quietly.** Android (`SilentSignIn`) and the
+  computer (`renew` in `signin.rs`, a hidden soundcloud.com window), 12 s at
+  most; the page asks on every device. Still to check with a real account.
 - [ ] **Check the seek hush on a phone.** A seek closes the deck's gate in the
   sound graph until the old place's queued sound has run out
   (`STALE_SECONDS` in `engine.ts`, 0.15 s: a guess for Chromium). On the
@@ -63,7 +56,8 @@ natively, and for page changes made on the iPhone first.
 
 ## Not needed on Android
 
-- The keyboard (`src/ui/keyboard.ts`): Android shortens the window for its
-  keyboard by itself; the code runs only on the iPhone.
+- The keyboard's measuring (`src/ui/keyboard.ts`): Android shortens the window
+  for its keyboard by itself and its Kotlin side sets `data-keyboard`; the page's
+  own measuring runs only on the iPhone.
 - The lock screen: on the iPhone the Swift side puts its own «now playing» back
   over WebKit's (its ±10 s rounds and «paused»); Android has its own notification.

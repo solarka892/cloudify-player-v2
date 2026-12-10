@@ -52,6 +52,8 @@ thiserror.workspace = true
 tokio.workspace = true
 # Reading a Firefox-family `cookies.sqlite` for sign-in through the browser.
 rusqlite.workspace = true
+# Which sign-in key was handed last, kept only as a hash (`signin.rs`).
+sha2 = "0.10"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # The OS keychain: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux.

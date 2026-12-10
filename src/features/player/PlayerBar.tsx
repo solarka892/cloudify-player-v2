@@ -33,7 +33,7 @@ import { useNameOf } from "@/features/names/store";
 import { MINI_KEYS, onMac } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
-import { SpeedSleep } from "@/features/player/SpeedSleep";
+import { CompactSpeedSleep } from "@/features/player/SpeedSleep";
 import { useSleep } from "@/features/player/sleep";
 import { from } from "@/features/player/source";
 import { useSpeed } from "@/features/player/speed";
@@ -566,8 +566,8 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
               </button>
             ))}
             <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-tint/[0.08]" />
-            <SpeedSleep />
-            <span aria-hidden="true" className="mx-3 mt-2.5 mb-1.5 h-px bg-tint/[0.08]" />
+            <CompactSpeedSleep />
+            <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-tint/[0.08]" />
             <div className="flex h-10 items-center gap-2.5 px-1.5">
               <button
                 type="button"
