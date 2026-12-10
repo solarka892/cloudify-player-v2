@@ -1,5 +1,5 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
-import { isIosApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { ApiError, isRetryable } from "@/api/invoke";
 import { onNetworkChange } from "@/api/network";
 import { session, signInSilently } from "@/api/session";
@@ -46,7 +46,7 @@ let renewing: Promise<boolean> | null = null;
 let lastRenewal = Number.NEGATIVE_INFINITY;
 
 /**
- * On an iPhone: SoundCloud's own page, out of sight, may hold a renewed session.
+ * On a phone: SoundCloud's own page, out of sight, may hold a renewed session.
  * `true` when the window is signed in again (and what failed is asked for again).
  */
 function renewQuietly(client: QueryClient | undefined): Promise<boolean> {
@@ -70,7 +70,7 @@ export function sessionExpired(error: unknown, client?: QueryClient) {
   // Nobody is signed in to expire.
   if (useGuest.getState().on) return;
   if (renewing) return;
-  if (isIosApp() && Date.now() - lastRenewal > RENEW_GAP_MS) {
+  if (isMobileApp() && Date.now() - lastRenewal > RENEW_GAP_MS) {
     lastRenewal = Date.now();
     void renewQuietly(client).then((renewed) => {
       if (!renewed) sessionExpired(error, client);

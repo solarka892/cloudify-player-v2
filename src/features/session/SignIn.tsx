@@ -1,6 +1,6 @@
 import { Globe, KeyRound, LoaderCircle, LogIn, UserRoundX } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { isIosApp, isMobileApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { ApiError } from "@/api/invoke";
 import { roomForTrafficLights } from "@/app/chrome";
 import { useAndroidBack } from "@/app/history";
@@ -166,8 +166,8 @@ export function SignIn({ expired }: { expired: boolean }) {
           <KeyRound className="size-[18px]" aria-hidden="true" />
           {words.viaToken}
         </button>
-        {/* For those who listen to their own files and what they saved (on an iPhone so far). */}
-        {isIosApp() && (
+        {/* For those who listen to their own files and what they saved (on a phone so far). */}
+        {isMobileApp() && (
           <button
             type="button"
             onClick={() => useGuest.getState().set(true)}
@@ -198,7 +198,7 @@ export function SignIn({ expired }: { expired: boolean }) {
       {other === "token" && (
         <TokenForm className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />
       )}
-      {isIosApp() && (
+      {isMobileApp() && (
         <p className="mt-2 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
           {words.guest.go}: {words.guest.hint}
         </p>

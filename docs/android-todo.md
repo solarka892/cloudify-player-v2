@@ -19,26 +19,21 @@ natively, and for page changes made on the iPhone first.
   Turn it on for Android and the desktop (drop `!isIosApp()`) and fix the note in
   `speed.ts`.
 
-- [ ] **«Войти без аккаунта» (guest).** On the iPhone (`isIosApp()` in
-  `SignIn.tsx`; `src/features/session/guest.ts`): the app opens on «Мои файлы»
-  with no SoundCloud account, the avatar menu offers «Войти в SoundCloud», and
-  what needs an account fails quietly. Show the button on Android and the desktop
-  too (drop the `isIosApp()` gate), and check each page without an account.
-- [ ] **Sign in with Google.** The iPhone's sign-in window shows the window a page
-  opens (`createWebViewWith` in `MobilePlugin.swift`), so Google's button works.
-  Android's `SignInActivity.kt` needs the same: `setSupportMultipleWindows(true)`,
-  `javaScriptCanOpenWindowsAutomatically`, and `onCreateWindow` showing a child
-  WebView. Check the desktop window (`signin.rs`) as well.
-- [ ] **The sign-in window remembers the account.** The iPhone keeps SoundCloud's
-  (and Google's) cookies in a persistent store; Android's `SignInActivity` clears
-  them all (`removeAllCookies`). Keep them there too, dropping only the one
-  `oauth_token` the app found dead (the iPhone keeps a hash of the last one).
-- [ ] **A key that falls out is renewed quietly.** On the iPhone, when SoundCloud
-  stops taking the key, soundcloud.com is opened out of sight first
-  (`sign_in_silently`, `SilentSignIn` in Swift); only if no fresh `oauth_token`
-  comes does the app ask to sign in. Do the same on Android (a hidden WebView) and
-  on the desktop (a hidden window), then drop the `isIosApp()` checks in
-  `useSession.ts` and `problems/watch.ts`.
+- [x] **«Войти без аккаунта» (guest).** On Android too (2026-12-10): the gate in
+  `SignIn.tsx` is `isMobileApp()`. Still to do: the desktop (drop the gate), and
+  check each page without an account on an Android phone.
+- [x] **Sign in with Google.** Android done (2026-12-10): `SignInActivity.kt`
+  shows the window a page opens (`onCreateWindow`, a child WebView over the
+  page; «назад» closes it), and its user agent no longer says it is a WebView.
+  Still to check: the desktop window (`signin.rs`), and Google's button on a phone.
+- [x] **The sign-in window remembers the account.** Android done (2026-12-10):
+  `SignInActivity` keeps the cookies (`WebSession.kt`); only the `oauth_token`
+  the app found dead is dropped, by the hash of the last one handed. This also
+  keeps DataDome's cookie for the write relay.
+- [x] **A key that falls out is renewed quietly.** Android done (2026-12-10):
+  `SilentSignIn` in `WebSession.kt` (a hidden WebView on soundcloud.com, 12 s at
+  most); `useSession.ts` and `problems/watch.ts` ask on any phone. Still to do:
+  the desktop (a hidden window).
 
 - [ ] **Check the seek hush on a phone.** A seek closes the deck's gate in the
   sound graph until the old place's queued sound has run out

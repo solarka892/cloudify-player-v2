@@ -155,6 +155,18 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         startActivityForResult(invoke, Intent(activity, SignInActivity::class.java), "signedIn")
     }
 
+    /** The key fell out: soundcloud.com, out of sight, may renew it by itself ([SilentSignIn]). */
+    @Command
+    fun signInSilently(invoke: Invoke) {
+        activity.runOnUiThread {
+            SilentSignIn.start(activity) { token ->
+                val answer = JSObject()
+                if (token != null) answer.put("token", token)
+                invoke.resolve(answer)
+            }
+        }
+    }
+
     @ActivityCallback
     private fun signedIn(invoke: Invoke, result: ActivityResult) {
         val answer = JSObject()

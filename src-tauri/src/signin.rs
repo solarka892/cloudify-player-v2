@@ -154,9 +154,9 @@ pub async fn wait(_app: &AppHandle, client: &Client) -> CommandResult<Option<Me>
     }
 }
 
-/// After the key fell out, on an iPhone: SoundCloud's own page, out of sight, may hold
+/// After the key fell out, on a phone: SoundCloud's own page, out of sight, may hold
 /// a renewed session. Signed in with it if so; `None` otherwise (then the person signs in).
-#[cfg(target_os = "ios")]
+#[cfg(mobile)]
 pub async fn renew(client: &Client) -> CommandResult<Option<Me>> {
     let found = tokio::task::spawn_blocking(tauri_plugin_cloudify_mobile::sign_in_silently)
         .await

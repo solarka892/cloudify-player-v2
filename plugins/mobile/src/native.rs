@@ -86,8 +86,7 @@ pub fn sign_in() -> Result<Option<String>, Error> {
 }
 
 /// soundcloud.com out of sight, in case its own page renews a session the app's key fell
-/// out of: a fresh `oauth_token`, or `None` after a few seconds. iPhone only.
-#[cfg(target_os = "ios")]
+/// out of: a fresh `oauth_token`, or `None` after a few seconds.
 pub fn sign_in_silently() -> Result<Option<String>, Error> {
     run::<SignedIn>("signInSilently", ()).map(|signed| signed.token)
 }
