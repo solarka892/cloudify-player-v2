@@ -231,6 +231,8 @@ export interface SelectionInput {
    * asked for in words. Leans from the first play, like the mood sliders.
    */
   describedBy?: ((track: Track) => number) | undefined;
+  /** An outside «не сегодня» for whole kinds of music («только фонк»): true leaves the track out. */
+  keepOut?: ((track: Track) => boolean) | undefined;
 }
 
 export interface SourceCount {
@@ -478,6 +480,7 @@ export function select(input: SelectionInput): Selection {
     !input.skipped.has(track.id) &&
     !sentAway.has(track.id) &&
     !leftOut(track) &&
+    !input.keepOut?.(track) &&
     !refused(evidence(track.id), likedIds.has(track.id)) &&
     !exclude.has(track.id);
 

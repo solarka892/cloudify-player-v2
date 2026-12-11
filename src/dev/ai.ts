@@ -9,11 +9,85 @@ import type {
   AiPullStep,
   AiService,
   AiView,
+  AssistantPlan,
   NameAsk,
+  Step,
   Transcript,
   WordsIntent,
 } from "@/api/ai";
 import { ruleIntent } from "@/features/ai/words";
+
+const EMPTY_STEP: Step = {
+  do: "say",
+  query: null,
+  what: null,
+  value: null,
+  text: null,
+  filter: null,
+  mix: null,
+};
+
+/** The development stand-in's «model»: a few requests by rules, enough to try the panel. */
+function standInPlan(request: string): AssistantPlan {
+  const text = request.toLowerCase();
+  if (/удал|remove/.test(text) && /лайк|like/.test(text)) {
+    return {
+      reply: "Нашёл лайки за это время, проверь список.",
+      steps: [
+        {
+          ...EMPTY_STEP,
+          do: "unlike",
+          filter: {
+            from: "likes",
+            since: "2025-09-01",
+            until: "2025-09-30",
+            artist: null,
+            genre: null,
+            title: null,
+            neverFinished: null,
+            longerThan: null,
+            shorterThan: null,
+            limit: null,
+            oldest: null,
+          },
+        },
+      ],
+    };
+  }
+  if (/кого|who/.test(text)) {
+    return {
+      reply: "Вот твой топ.",
+      steps: [{ ...EMPTY_STEP, do: "top", what: "artists", query: "month" }],
+    };
+  }
+  const intent = ruleIntent(request);
+  return {
+    reply: "Держи.",
+    steps: [
+      {
+        ...EMPTY_STEP,
+        do: "mix",
+        mix: {
+          hard: intent.hard,
+          dark: intent.dark,
+          activity: intent.activity,
+          newness: intent.newness,
+          genres: /фонк|phonk/.test(text) ? ["phonk"] : [],
+          avoidGenres: [],
+          tags: [],
+          only: false,
+          language: null,
+          tempo: null,
+          like: intent.like ?? null,
+          more: false,
+          less: false,
+          hideArtist: null,
+          sources: {},
+        },
+      },
+    ],
+  };
+}
 
 // Each known service's address and first model, as `ai::Service` fills them in.
 const SERVICES: Record<AiService, [string, string]> = {
@@ -124,6 +198,8 @@ export function answerAi(command: string, args: Record<string, unknown>): unknow
       });
     case "ai_words":
       return ok<WordsIntent>(ruleIntent(String(args.text ?? "")));
+    case "ai_assistant":
+      return ok<AssistantPlan>(standInPlan(String(args.request ?? "")));
     case "ai_names":
       return ok<AiName[]>(
         (args.items as NameAsk[]).slice(0, 3).map((ask) => ({

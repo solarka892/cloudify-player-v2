@@ -15,6 +15,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod assistant;
 mod cache;
 mod ledger;
 mod provider;

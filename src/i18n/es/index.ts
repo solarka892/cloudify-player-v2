@@ -1,6 +1,7 @@
 import type { Words } from "@/i18n";
 import { ai } from "@/i18n/es/ai";
 import { artist } from "@/i18n/es/artist";
+import { assistant } from "@/i18n/es/assistant";
 import { command } from "@/i18n/es/command";
 import { common } from "@/i18n/es/common";
 import { connect } from "@/i18n/es/connect";
@@ -62,4 +63,5 @@ export const words: Words = {
   genres,
   ai,
   connect,
+  assistant,
 };

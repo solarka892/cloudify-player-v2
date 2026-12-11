@@ -15,6 +15,7 @@ import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
 import { useStuckRow } from "@/app/scrollRoot";
+import { AssistantButton } from "@/features/assistant/AssistantPanel";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
@@ -296,6 +297,7 @@ export function TopBar({
       <StatusButton />
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">
+        <AssistantButton />
         <InboxButtons me={me} />
         <AccountMenu me={me} onSettings={() => onTab("settings")} onProfile={onProfile} />
       </div>

@@ -1,5 +1,6 @@
 import { ai } from "@/i18n/ai";
 import { artist } from "@/i18n/artist";
+import { assistant } from "@/i18n/assistant";
 import { words as be } from "@/i18n/be";
 import { command } from "@/i18n/command";
 import { common } from "@/i18n/common";
@@ -75,6 +76,7 @@ const AREAS = {
   search,
   genres,
   ai,
+  assistant,
   connect,
 };
 

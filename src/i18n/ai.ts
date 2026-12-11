@@ -97,8 +97,9 @@ export const ai = area({
         "Никогда не уходят: вход в SoundCloud, дневник, лайки, плейлисты и всё о тебе. Каждую задачу включаешь сам.",
       tasks: {
         words: {
-          name: "Подборка по словам",
-          sends: "Только то, что ты написал в поле «Подборка по словам».",
+          name: "Помощник и подборка по словам",
+          sends:
+            "То, что ты написал Помощнику или в поле «Подборка по словам», несколько последних реплик разговора и короткая справка: дата и время, что играет, названия твоих плейлистов, сколько у тебя лайков и твои частые жанры. Сами лайки и дневник не уходят: треки находит приложение.",
           when: "Когда нажмёшь Enter. Без разрешения слова разбирают простые правила.",
         },
         names: {
@@ -306,8 +307,9 @@ export const ai = area({
         "Never sent: your SoundCloud sign-in, diary, likes, playlists or anything about you. You switch on each task yourself.",
       tasks: {
         words: {
-          name: "Mix from words",
-          sends: "Only what you typed in the “Mix from words” field.",
+          name: "Assistant and mix from words",
+          sends:
+            "What you wrote to the Assistant or in the “Mix from words” field, the last few turns of the conversation and a short note: the date and time, what plays, the names of your playlists, how many likes you have and the genres you play most. Your likes and diary themselves never leave: the app finds the tracks.",
           when: "When you press Enter. Without permission simple rules read the words.",
         },
         names: {

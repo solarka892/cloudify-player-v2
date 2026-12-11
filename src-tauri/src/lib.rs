@@ -322,6 +322,7 @@ pub fn run() {
             commands::ai::ai_check,
             commands::ai::ai_pull,
             commands::ai::ai_words,
+            commands::ai::ai_assistant,
             commands::ai::ai_names,
             commands::ai::ai_describe,
             commands::ai::ai_descriptions,

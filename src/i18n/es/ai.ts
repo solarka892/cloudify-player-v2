@@ -95,8 +95,9 @@ export const ai: Words["ai"] = {
       "Nunca se envía: tu sesión de SoundCloud, el diario, los me gusta, las listas ni nada sobre ti. Cada tarea la activas tú.",
     tasks: {
       words: {
-        name: "Mezcla con palabras",
-        sends: "Solo lo que escribiste en el campo «Mezcla con palabras».",
+        name: "Asistente y mezcla con palabras",
+        sends:
+          "Lo que escribiste al Asistente o en el campo «Mezcla con palabras», los últimos turnos de la conversación y una nota breve: fecha y hora, qué suena, los nombres de tus playlists, cuántos me gusta tienes y tus géneros más escuchados. Tus me gusta y tu diario nunca salen: la app encuentra las canciones.",
         when: "Cuando pulsas Intro. Sin permiso, unas reglas sencillas leen las palabras.",
       },
       names: {

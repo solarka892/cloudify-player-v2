@@ -7,6 +7,7 @@ import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
 import { TopBar } from "@/app/TopBar";
 import { useDescribeInBackground } from "@/features/ai/describe";
+import { AssistantPanel } from "@/features/assistant/AssistantPanel";
 import { startConnectWatcher } from "@/features/connect/watch";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
@@ -359,6 +360,9 @@ export function Shell({
         </Part>
         <Part name={part("sound")} frames={null}>
           <SoundDesk />
+        </Part>
+        <Part name={part("desk")} frames={null}>
+          <AssistantPanel />
         </Part>
         <Part name={part("full")} frames={null}>
           <FullPlayer />

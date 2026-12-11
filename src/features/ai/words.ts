@@ -116,6 +116,54 @@ const STEMS: readonly {
     ],
     dark: -0.6,
   },
+  // «Вруби что-нибудь»: no mood, but plainly music — the selection plays as it is.
+  { stems: ["вруб", "включ", "постав", "сыграй", "музык", "play", "music"] },
+  // Situations, not moods: what a friend would hear in them.
+  {
+    // A breakup: sad and quiet.
+    stems: [
+      "расста",
+      "разош",
+      "бросил",
+      "бросила",
+      "разбит",
+      "разлук",
+      "бывш",
+      "скучаю",
+      "тошно",
+      "плохо",
+      "breakup",
+      "broke",
+      "heartbr",
+      "dumped",
+      "miss",
+    ],
+    dark: 0.8,
+    hard: -0.3,
+  },
+  {
+    // Angry: loud and dark.
+    stems: ["зл", "бесит", "бешен", "ярост", "angry", "mad", "rage", "furious"],
+    hard: 0.7,
+    dark: 0.4,
+  },
+  {
+    // Tired, late at night: calm.
+    stems: ["устал", "ночь", "ночн", "засып", "tired", "night", "late"],
+    hard: -0.5,
+    dark: 0.2,
+  },
+  {
+    // In love: warm and light.
+    stems: ["влюб", "свидан", "романт", "love", "date", "romant", "crush"],
+    hard: -0.2,
+    dark: -0.4,
+  },
+  {
+    // A workout: hard.
+    stems: ["трениров", "спортзал", "зал", "качат", "workout", "gym", "train"],
+    hard: 0.8,
+  },
   {
     stems: ["нов", "незнаком", "свеж", "открыт", "new", "discover", "fresh", "unfamiliar"],
     newness: 0.7,

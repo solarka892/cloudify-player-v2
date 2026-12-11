@@ -1,6 +1,8 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { type Told, tellSelection } from "@/features/ai/steer";
+import { aiReady, ensureAi } from "@/features/ai/store";
+import { useAssistant } from "@/features/assistant/store";
 import { useT } from "@/i18n";
 
 // «Подборка по словам» on the home hero, under the moods, and «Сказать
@@ -18,9 +20,18 @@ export function WordsField({ look = "hero" }: { look?: "hero" | "desk" }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Told | null>(null);
 
+  // With a model the words go to «Помощник», which understands anything and
+  // answers in its own panel; without one the rules read them right here.
   const submit = async () => {
     const typed = text.trim();
     if (!typed || busy) return;
+    const view = await ensureAi();
+    if (aiReady(view, "words")) {
+      setText("");
+      setSaid(null);
+      void useAssistant.getState().ask(typed);
+      return;
+    }
     setBusy(true);
     setSaid({ line: t.ai.words.thinking, action: null });
     try {

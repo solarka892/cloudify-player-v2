@@ -95,8 +95,9 @@ export const ai: Words["ai"] = {
       "Jamais envoyé : ta connexion SoundCloud, ton journal, tes J’aime, tes playlists ni rien sur toi. Tu actives chaque tâche toi-même.",
     tasks: {
       words: {
-        name: "Mix à partir de mots",
-        sends: "Uniquement ce que tu as tapé dans le champ « Mix à partir de mots ».",
+        name: "Assistant et mix à partir de mots",
+        sends:
+          "Ce que tu as écrit à l’Assistant ou dans le champ « Mix à partir de mots », les derniers échanges de la conversation et une courte note : la date et l’heure, ce qui joue, les noms de tes playlists, combien de j’aime tu as et tes genres les plus écoutés. Tes j’aime et ton journal eux-mêmes ne partent jamais : l’app trouve les titres.",
         when: "Quand tu appuies sur Entrée. Sans autorisation, de simples règles lisent les mots.",
       },
       names: {

@@ -4,6 +4,7 @@
 //! reached, a bad answer…) is not an error: it comes back as a fallback with
 //! its reason, and the frontend quietly keeps to its rules.
 
+use ai::assistant;
 use ai::tasks::{describe, names, words};
 use ai::{Config, Ledger, Task};
 use serde::Serialize;
@@ -196,6 +197,26 @@ pub async fn ai_words(
     Ok(match ai.ask(Task::Words, &prompt, false).await {
         Ok(value) => match words::read(value) {
             Ok(intent) => Outcome::Ok { value: intent },
+            Err(error) => Fallback::from(error).into(),
+        },
+        Err(fallback) => fallback.into(),
+    })
+}
+
+/// «Помощник»: a request in words becomes steps the app knows how to do.
+/// Asks under the «words» consent: the request, the last turns and the short
+/// context the frontend gathered leave the app, nothing else.
+#[tauri::command]
+pub async fn ai_assistant(
+    request: String,
+    context: assistant::Context,
+    earlier: Vec<assistant::Turn>,
+    ai: State<'_, AiState>,
+) -> CommandResult<Outcome<assistant::Plan>> {
+    let prompt = assistant::prompt(&request, &context, &earlier);
+    Ok(match ai.ask(Task::Words, &prompt, false).await {
+        Ok(value) => match assistant::read(value) {
+            Ok(plan) => Outcome::Ok { value: plan },
             Err(error) => Fallback::from(error).into(),
         },
         Err(fallback) => fallback.into(),

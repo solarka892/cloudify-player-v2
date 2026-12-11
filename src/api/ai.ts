@@ -255,3 +255,118 @@ export function aiTranscribe(trackId: number, seconds: number): Promise<AiOutcom
 export function forgetAi(): Promise<number> {
   return call<number>("ai_forget");
 }
+
+// --- «Помощник» ------------------------------------------------------------------
+
+/** Mirrors `assistant::DOS`. */
+export type StepKind =
+  | "mix"
+  | "mix_reset"
+  | "play"
+  | "pause"
+  | "resume"
+  | "next"
+  | "previous"
+  | "shuffle"
+  | "repeat"
+  | "volume"
+  | "seek"
+  | "speed"
+  | "sleep"
+  | "queue_add"
+  | "queue_clear"
+  | "radio"
+  | "like"
+  | "unlike"
+  | "play_filter"
+  | "playlist_create"
+  | "playlist_add"
+  | "playlist_delete"
+  | "playlist_rename"
+  | "follow"
+  | "unfollow"
+  | "repost"
+  | "count"
+  | "top"
+  | "why"
+  | "now"
+  | "open"
+  | "setting"
+  | "say";
+
+/** Which tracks a step is about. Mirrors `assistant::Filter`. */
+export interface TrackFilter {
+  from: "likes" | "played";
+  /** `YYYY-MM-DD`, included. */
+  since: string | null;
+  until: string | null;
+  artist: string | null;
+  genre: string | null;
+  title: string | null;
+  neverFinished: boolean | null;
+  longerThan: number | null;
+  shorterThan: number | null;
+  limit: number | null;
+  oldest: boolean | null;
+}
+
+/** The selection's controls. Mirrors `assistant::Mix`. */
+export interface MixIntent {
+  hard: number;
+  dark: number;
+  activity: WordsIntent["activity"];
+  newness: number | null;
+  genres: string[];
+  avoidGenres: string[];
+  tags: string[];
+  only: boolean;
+  language: string | null;
+  tempo: "slow" | "mid" | "fast" | null;
+  like: string | null;
+  more: boolean;
+  less: boolean;
+  hideArtist: string | null;
+  sources: Partial<Record<WordsSource, SourceAmount | null>>;
+}
+
+/** One thing to do. Mirrors `assistant::Step`. */
+export interface Step {
+  do: StepKind;
+  query: string | null;
+  what: string | null;
+  value: number | null;
+  text: string | null;
+  filter: TrackFilter | null;
+  mix: MixIntent | null;
+}
+
+export interface AssistantPlan {
+  reply: string;
+  steps: Step[];
+}
+
+/** What the model is told about the moment. Mirrors `assistant::Context`. */
+export interface AssistantContext {
+  now: string;
+  language: string;
+  playing: string;
+  playingFrom: string;
+  page: string;
+  playlists: string[];
+  likes: number | null;
+  genres: string[];
+}
+
+/** An earlier turn of the conversation. Mirrors `assistant::Turn`. */
+export interface AssistantTurn {
+  asked: string;
+  replied: string;
+}
+
+export function aiAssistant(
+  request: string,
+  context: AssistantContext,
+  earlier: AssistantTurn[],
+): Promise<AiOutcome<AssistantPlan>> {
+  return call<AiOutcome<AssistantPlan>>("ai_assistant", { request, context, earlier });
+}

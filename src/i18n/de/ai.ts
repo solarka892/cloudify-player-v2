@@ -95,8 +95,9 @@ export const ai: Words["ai"] = {
       "Nie gesendet: deine SoundCloud-Anmeldung, das Tagebuch, Likes, Playlists oder irgendetwas über dich. Jede Aufgabe schaltest du selbst ein.",
     tasks: {
       words: {
-        name: "Mix aus Worten",
-        sends: "Nur das, was du in das Feld „Mix aus Worten“ getippt hast.",
+        name: "Assistent und Mix aus Worten",
+        sends:
+          "Was du dem Assistenten oder in das Feld „Mix aus Worten“ geschrieben hast, die letzten paar Wortwechsel und eine kurze Notiz: Datum und Uhrzeit, was läuft, die Namen deiner Playlists, wie viele Likes du hast und deine häufigsten Genres. Deine Likes und dein Tagebuch selbst gehen nie raus: die App findet die Titel.",
         when: "Wenn du Eingabe drückst. Ohne Erlaubnis lesen einfache Regeln die Worte.",
       },
       names: {

@@ -20,6 +20,7 @@ import {
   select,
   tracksOf,
 } from "@/features/selection/engine";
+import { focusNow, leanOf, leftOutBy, useFocus } from "@/features/selection/focus";
 import { hiddenNow, useHidden } from "@/features/selection/hidden";
 import { MOODS, type MoodId } from "@/features/selection/moods";
 import { nextSeed } from "@/features/selection/random";
@@ -200,9 +201,14 @@ export function build(patch: {
 }): Selection | null {
   const s = useSelectionSession.getState();
   if (!s.base) return null;
+  const focus = focusNow();
+  const found = focus ? useFocus.getState().found : [];
+  const focusPools: Pool[] = found.length > 0 ? [{ source: "stations", tracks: found }] : [];
   return select({
     ...s.base,
-    pools: [...morePools(s.extra), ...s.base.pools],
+    pools: [...focusPools, ...morePools(s.extra), ...s.base.pools],
+    describedBy: focus ? leanOf(focus) : undefined,
+    keepOut: focus ? (leftOutBy(focus) ?? undefined) : undefined,
     mood: s.mood,
     seed: patch.seed ?? s.seed,
     skipped: skippedTracks(),
@@ -410,6 +416,25 @@ async function growFrom(track: Track, at: number) {
 /** «Подборка по треку» from a button: starts it, or says the selection is not ready yet. */
 export function playMixFrom(track: Track) {
   if (!startFrom(track)) usePlayer.getState().say(tr().library.menu.fromTrackWait);
+}
+
+/** The track the selection is pushed off from now, if it still is. */
+export function useStartedFrom(): Track | null {
+  return useSelectionSession((s) => s.steers.find((press) => press.kind === "from")?.track ?? null);
+}
+
+/**
+ * «✕» on the home's «Подборка по „…“»: the selection lets go of the track it
+ * was started from and goes on as the usual one, from the next track.
+ */
+export function letGoFrom() {
+  for (const press of useSelectionSession.getState().steers) {
+    if (press.kind === "from") takeBackFrom(press.track);
+  }
+  const player = usePlayer.getState();
+  if (player.source?.kind === "selection" && player.source.title) {
+    usePlayer.setState({ source: { kind: "selection" } });
+  }
 }
 
 function takeBackFrom(track: Track) {
@@ -655,4 +680,9 @@ useSelectionSettings.subscribe((now, before) => {
 /** An artist or a genre left out (or let back) for today: what follows follows it at once. */
 useHidden.subscribe((now, before) => {
   if (now.items !== before.items) rebuild();
+});
+
+/** The kind of music asked for changed, or its tracks arrived: what follows follows it at once. */
+useFocus.subscribe((now, before) => {
+  if (now.focus !== before.focus || now.found !== before.found) rebuild();
 });
