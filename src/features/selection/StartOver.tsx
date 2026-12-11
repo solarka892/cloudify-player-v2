@@ -69,7 +69,12 @@ export function StartOver() {
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button type="button" onClick={() => setAsking(true)} className={actionPill}>
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            title={words.hint}
+            className={actionPill}
+          >
             <RotateCcw aria-hidden="true" />
             {words.button}
           </button>
@@ -78,9 +83,9 @@ export function StartOver() {
               {words.bringBack}
             </button>
           )}
-          <span className="font-bold text-[13px] text-fg-faint">
-            {learnFrom === null ? words.hint : words.since(learnFrom)}
-          </span>
+          {learnFrom !== null && (
+            <span className="font-bold text-[13px] text-fg-faint">{words.since(learnFrom)}</span>
+          )}
         </div>
       )}
     </div>

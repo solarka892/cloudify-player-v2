@@ -276,6 +276,7 @@ export const selection = area({
     },
     /** «Настроить подборку». */
     desk: {
+      empty: "Пока пусто",
       title: "Настроить подборку",
       closeHint: "Закрыть (Esc)",
       balance: "Знакомое и новое",
@@ -564,6 +565,7 @@ export const selection = area({
       yearAgoEmpty: "Empty: you didn't play anything to the end here this week a year ago",
     },
     desk: {
+      empty: "Empty for now",
       title: "Tune the mix",
       closeHint: "Close (Esc)",
       balance: "Familiar and new",

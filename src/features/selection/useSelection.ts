@@ -5,7 +5,7 @@ import { diaryTaste } from "@/api/diary";
 import { isLocal } from "@/api/localFiles";
 import { relatedTracks, trackStation } from "@/api/player";
 import { soundProfilesKnown } from "@/api/sound";
-import type { DiaryTaste, Track } from "@/api/types";
+import type { DiaryTaste, LikedTrack, Track } from "@/api/types";
 import { weatherNow } from "@/api/weather";
 import { useDiarySettings } from "@/features/diary/queries";
 import { onDiaryWritten } from "@/features/diary/record";
@@ -50,18 +50,25 @@ import { tr } from "@/i18n";
 // the same answer: what would play now, and how much it has learned.
 
 const NO_TRACKS: readonly Track[] = [];
+const NO_LIKED: readonly LikedTrack[] = [];
 const NO_PICKS: readonly Pick[] = [];
 const NO_POOLS: readonly Pool[] = [];
 /** Radios and related lists grow from the track heard to the end last… */
 const SEEDS = 1;
 /**
- * …and two long-time favourites by other artists (different ones each day), so
- * the wave follows what you hear now without folding into it: when the radios
- * all grew from the last few tracks, each one heard out pulled the next radio
- * closer still.
+ * …and three favourites of the last months, by other artists and other genres
+ * where it can, so the wave follows what you hear now without folding into
+ * it: when the radios all grew from the last few tracks, each one heard out
+ * pulled the next radio closer still.
  */
-const ANCHORS = 2;
-const ANCHOR_FROM = 30;
+const ANCHORS = 3;
+/** What counts as a favourite now: liked or heard out more than once in this long. */
+const TASTE_SPAN_MS = 90 * 86_400_000;
+/** Fewer than this many likes in that span: the latest likes stand in, this many. */
+const ANCHOR_LEAST = 20;
+const ANCHOR_FALLBACK = 150;
+/** The favourites the radios grow from change this often. */
+const ANCHOR_SLOT_MS = 3 * 3_600_000;
 /** The diary is read again at most this often while music plays. */
 const TASTE_EVERY_MS = 20_000;
 
@@ -204,43 +211,79 @@ const answersOf = (results: UseQueryResult<Track[]>[]) => ({
   pending: results.length > 0 && results.every((result) => result.isPending),
 });
 
+/** A number from 0 to 1 that stays the same for the same id and slot. */
+function spread(id: number, slot: number): number {
+  let h = (id ^ Math.imul(slot, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296;
+}
+
+const genreOfTrack = (track: Track) => (track.genre ?? "").trim().toLowerCase();
+
 /**
- * Where the radios and related lists grow from: the two tracks you heard to the
- * end last, and one long-time favourite by another artist (a different one each
- * day); else what played last.
+ * The favourites of the last months, in an order that changes every few
+ * hours: the tracks heard out more than once, and the likes of the last three
+ * months (the latest likes when there are few).
  */
-function seedsOf(
+export function favouritesOf(
+  kept: readonly Track[],
+  liked: readonly LikedTrack[],
+  now: number,
+): Track[] {
+  const from = now - TASTE_SPAN_MS;
+  let recent = liked.filter((item) => item.likedAt && Date.parse(item.likedAt) >= from);
+  if (recent.length < ANCHOR_LEAST) recent = liked.slice(0, ANCHOR_FALLBACK);
+  const seen = new Set<number>();
+  const all: Track[] = [];
+  for (const track of [...kept, ...recent.map((item) => item.track)]) {
+    if (seen.has(track.id) || !canPlayHere(track) || isLocal(track)) continue;
+    seen.add(track.id);
+    all.push(track);
+  }
+  const slot = Math.floor(now / ANCHOR_SLOT_MS);
+  return all
+    .map((track) => ({ track, at: spread(track.id, slot) }))
+    .sort((a, b) => a.at - b.at)
+    .map((one) => one.track);
+}
+
+/**
+ * Where the radios and related lists grow from: the track you heard to the end
+ * last (or, before that, the one that played last), and three favourites of
+ * the last months by other artists, in other genres where it can.
+ */
+export function seedsOf(
   taste: DiaryTaste | undefined,
   history: readonly Track[],
-  likes: readonly Track[],
+  liked: readonly LikedTrack[],
   now = Date.now(),
 ): { stations: Seed[]; related: Seed[] } {
-  const finished = (taste?.finished ?? [])
-    .filter((f) => canPlayHere(f.track) && !isLocal(f.track))
-    .slice(0, SEEDS)
-    .map((f): Seed => ({ track: f.track, reason: "finished", at: f.at }));
-  if (finished.length > 0) {
-    const taken = new Set(finished.map((seed) => seed.track.id));
-    const artists = new Set(finished.map((seed) => seed.track.user?.id));
-    // Favourites heard out more than once, then the likes, for a short diary.
-    const anchors = [...(taste?.kept ?? []).slice(0, ANCHOR_FROM), ...likes.slice(0, ANCHOR_FROM)];
-    const day = Math.floor(now / 86_400_000);
-    const seeds = [...finished];
-    for (let i = 0; i < anchors.length && seeds.length < SEEDS + ANCHORS; i++) {
-      const track = anchors[(day * 7 + i) % anchors.length] as Track;
-      if (!canPlayHere(track) || isLocal(track) || taken.has(track.id)) continue;
-      if (artists.has(track.user?.id)) continue;
+  const last = (taste?.finished ?? []).find((f) => canPlayHere(f.track) && !isLocal(f.track));
+  const played = history.find((track) => canPlayHere(track) && !isLocal(track));
+  const seeds: Seed[] = last
+    ? [{ track: last.track, reason: "finished", at: last.at }]
+    : played
+      ? [{ track: played, reason: "played", at: null }]
+      : [];
+  const taken = new Set(seeds.map((seed) => seed.track.id));
+  const artists = new Set(seeds.map((seed) => seed.track.user?.id));
+  const genres = new Set(seeds.map((seed) => genreOfTrack(seed.track)).filter(Boolean));
+  const favourites = favouritesOf(taste?.kept ?? [], liked, now);
+  // Twice through: first only other genres, then any genre by another artist.
+  for (const strict of [true, false]) {
+    for (const track of favourites) {
+      if (seeds.length >= SEEDS + ANCHORS) break;
+      if (taken.has(track.id) || artists.has(track.user?.id)) continue;
+      const genre = genreOfTrack(track);
+      if (strict && (!genre || genres.has(genre))) continue;
       taken.add(track.id);
       artists.add(track.user?.id);
+      if (genre) genres.add(genre);
       seeds.push({ track, reason: "finished", at: null });
     }
-    return { stations: seeds, related: seeds };
   }
-  // Nothing heard out yet: the radio grows from what played last, as it always did.
-  const played = history.find((track) => canPlayHere(track) && !isLocal(track));
-  if (played) return { stations: [{ track: played, reason: "played", at: null }], related: [] };
-  const liked = likes.find(canPlayHere);
-  return { stations: liked ? [{ track: liked, reason: "liked", at: null }] : [], related: [] };
+  return { stations: seeds, related: seeds };
 }
 
 /**
@@ -293,13 +336,14 @@ export function useSelectionFeed() {
   }, [client]);
 
   // All your likes once they are in; the latest two hundred until then.
-  const likes = useMemo(() => {
-    if (allLikes.complete) return allLikes.items.map((item) => item.track);
-    return firstLikes.data?.items.map((item) => item.track) ?? NO_TRACKS;
+  const liked = useMemo(() => {
+    if (allLikes.complete) return allLikes.items;
+    return firstLikes.data?.items ?? NO_LIKED;
   }, [allLikes.complete, allLikes.items, firstLikes.data]);
+  const likes = useMemo(() => liked.map((item) => item.track), [liked]);
   const played = useMemo(() => history.items.map((item) => item.track), [history.items]);
 
-  const seeds = useMemo(() => seedsOf(tasteData, played, likes), [tasteData, played, likes]);
+  const seeds = useMemo(() => seedsOf(tasteData, played, liked), [tasteData, played, liked]);
   const stations = useQueries({
     queries: seeds.stations.map((seed) => ({
       queryKey: ["station", seed.track.id],

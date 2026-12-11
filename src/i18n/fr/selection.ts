@@ -190,6 +190,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Vide : tu n’as rien écouté jusqu’au bout ici cette semaine il y a un an",
   },
   desk: {
+    empty: "Vide pour l’instant",
     title: "Régler le mix",
     closeHint: "Fermer (Esc)",
     balance: "Connu et nouveau",

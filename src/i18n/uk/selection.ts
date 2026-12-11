@@ -214,6 +214,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Порожньо: цього тижня рік тому ти тут нічого не дослухав",
   },
   desk: {
+    empty: "Поки порожньо",
     title: "Налаштувати добірку",
     closeHint: "Закрити (Esc)",
     balance: "Знайоме й нове",

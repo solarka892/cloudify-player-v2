@@ -389,10 +389,12 @@ function Sources() {
               </span>
               <div className="min-w-0 pt-px">
                 <b className="block font-extrabold text-[14px] leading-tight">{row.name}</b>
+                {/* One short line, as in the settings; the whole story is in the hint. */}
                 <small
-                  className={`mt-0.5 block text-pretty font-bold text-[12.5px] leading-snug ${row.empty ? "text-fg-muted" : "text-fg-faint"}`}
+                  title={row.line}
+                  className="mt-0.5 block truncate font-bold text-[12.5px] text-fg-faint leading-snug"
                 >
-                  {row.line}
+                  {row.empty ? t.selection.desk.empty : row.line}
                 </small>
                 {row.on && !row.empty && (
                   <fieldset className="mt-2 flex h-7 w-max rounded-full bg-tint/[0.06] p-0.5">

@@ -214,6 +214,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Leer: In dieser Woche vor einem Jahr hast du hier nichts bis zum Ende gehört",
   },
   desk: {
+    empty: "Noch leer",
     title: "Mix abstimmen",
     closeHint: "Schließen (Esc)",
     balance: "Bekanntes und Neues",

@@ -222,6 +222,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Пуста: на гэтым тыдні год таму ты тут нічога не даслухаў",
   },
   desk: {
+    empty: "Пакуль пуста",
     title: "Наладзіць падборку",
     closeHint: "Закрыць (Esc)",
     balance: "Знаёмае і новае",
