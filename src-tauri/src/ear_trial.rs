@@ -432,6 +432,25 @@ fn trial() {
             artist_of.insert(track, artist);
         }
     }
+    // The same plays in time order, for the session's short memory.
+    let mut plays: Vec<Play> = taste
+        .plays
+        .iter()
+        .rev()
+        .filter(|row| listing.contains_key(&row.0))
+        .map(
+            |&(track, _, at, outcome, heard, position, length, flags, _)| Play {
+                track,
+                at,
+                outcome,
+                heard,
+                position,
+                length,
+                flags,
+            },
+        )
+        .collect();
+    plays.sort_by_key(|play| play.at);
     let all_tracks = order.len();
     if let Some(limit) = limit {
         order.truncate(limit);
@@ -501,6 +520,9 @@ fn trial() {
 
     // 3. Prints, per model.
     let mut timings = Vec::new();
+    // Per model: tracks in a group, and (size, how many groups of it).
+    type Groups = (String, usize, Vec<(usize, usize)>);
+    let mut twin_groups: Vec<Groups> = Vec::new();
     let mut by_model: Vec<(String, HashMap<u64, Print>)> = Vec::new();
     for model in &models {
         let started = Instant::now();
@@ -551,6 +573,23 @@ fn trial() {
                 }
             }
         }
+        // The twin groups of the whole file, by the app's own rule.
+        crate::ears::regroup(&mut prints, &by).unwrap();
+        let mut sizes: HashMap<u64, usize> = HashMap::new();
+        for stored in prints.all_by(&by).unwrap() {
+            if let Some(twin) = stored.twin {
+                *sizes.entry(twin).or_default() += 1;
+            }
+        }
+        let mut groups: Vec<(usize, usize)> = Vec::new();
+        for &size in sizes.values() {
+            match groups.iter_mut().find(|(s, _)| *s == size) {
+                Some((_, n)) => *n += 1,
+                None => groups.push((size, 1)),
+            }
+        }
+        groups.sort_unstable();
+        twin_groups.push((ear.id().to_owned(), sizes.values().sum::<usize>(), groups));
         let wanted: HashSet<u64> = order.iter().copied().collect();
         let known: HashMap<u64, Print> = prints
             .all_by(&by)
@@ -617,6 +656,29 @@ fn trial() {
             mean_ms.map_or("–".into(), |ms| format!("{ms:.0}"))
         );
     }
+    let _ = writeln!(
+        report,
+        "\n## Twin groups (cosine at least {}, lengths within {} s)\n",
+        ear::TWIN_COSINE,
+        ear::TWIN_SECONDS
+    );
+    let _ = writeln!(report, "| model | tracks in a group | groups by size |");
+    let _ = writeln!(report, "|---|---|---|");
+    for (id, grouped, groups) in &twin_groups {
+        let sizes: Vec<String> = groups
+            .iter()
+            .map(|(size, n)| format!("{n} of {size}"))
+            .collect();
+        let _ = writeln!(
+            report,
+            "| {id} | {grouped} | {} |",
+            if sizes.is_empty() {
+                "–".into()
+            } else {
+                sizes.join(", ")
+            }
+        );
+    }
     for (model, prints) in &by_model {
         score_model(
             &mut report,
@@ -628,6 +690,7 @@ fn trial() {
             &weight_of,
             &artist_of,
         );
+        score_session(&mut report, model, &plays, prints, &points);
     }
 
     // 7. Twins and the shape of the space, by the main model.
@@ -699,7 +762,7 @@ const LAMBDAS: [f64; 3] = [0.0, 0.6, 1.0];
 const MAX_WEIGHT: f64 = 3.0;
 /// The rule the app itself uses: `ALIKE_AGGREGATE` and `ALIKE_CENTRED` in
 /// `ears.rs`, `LEFT_SHARE` in `src/features/selection/sound.ts`. Keep in step.
-const APP_RULE: &str = "prints centred top5 λ=0.6";
+const APP_RULE: &str = "prints plain top10 λ=0.6";
 
 #[allow(clippy::too_many_arguments)]
 fn score_model(
@@ -831,18 +894,21 @@ fn score_model(
                 bootstrap(&kept, &left, ROUNDS, SEED),
             )
         };
-        let best = methods[1..]
+        // `both` is what the app does where a track has a print: the three
+        // numbers and the app's own print rule, each in its own spread. The
+        // rule is fixed beforehand, not picked for coming out best here.
+        let app = methods
             .iter()
-            .max_by(|a, b| auc_of(&a.scores).0.total_cmp(&auc_of(&b.scores).0))
-            .map(|best| (best.name.clone(), best.scores.clone()));
-        if let Some((name, scores)) = best {
+            .find(|method| method.name == APP_RULE)
+            .map(|app| app.scores.clone());
+        if let Some(scores) = app {
             let both: Vec<f64> = zscores(&m0)
                 .iter()
                 .zip(zscores(&scores))
                 .map(|(a, b)| a + b)
                 .collect();
             methods.push(Scored {
-                name: format!("both: z(M0) + z({name})"),
+                name: format!("both: z(M0) + z({APP_RULE})"),
                 scores: both,
             });
         }
@@ -915,7 +981,7 @@ fn score_model(
     }
     let _ = writeln!(
         report,
-        "\nThe best print method is picked on the same tracks it is scored on, so its AUC (and `both`) leans optimistic."
+        "\nThe best print method is picked on the same tracks it is scored on, so its AUC leans optimistic. The app's rule ({APP_RULE}) was itself settled after a first look at these tables, so it leans optimistic too, though less."
     );
 }
 
@@ -1011,6 +1077,565 @@ fn space(
     for &(cosine, i, j) in pairs.iter().take(TOP_PAIRS) {
         let _ = writeln!(pairs_md, "| {cosine:.4} | {} | {} |", name(i), name(j));
     }
+}
+
+// ── Session: this half hour's short memory ──────────────────────────────────
+
+/// A session press or play's pull by sound: `PULL[kind].sound` in
+/// `src/features/selection/engine.ts`. Twin of its kinds `finished`,
+/// `liked`, `more`, `skip`, `mid` and `less`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Says {
+    Finished,
+    Liked,
+    More,
+    Skip,
+    Mid,
+    Less,
+}
+
+impl Says {
+    fn sound(self) -> f64 {
+        match self {
+            Says::Finished => 0.3,
+            Says::Liked => 0.5,
+            Says::More => 0.6,
+            Says::Skip => -0.25,
+            Says::Mid => -0.15,
+            Says::Less => -1.0,
+        }
+    }
+
+    /// `SESSION_HALF_MS`, and `SKIP_HALF_MS` for a skip (it fades three times as fast).
+    fn half_ms(self) -> f64 {
+        match self {
+            Says::Skip => 10.0 * 60_000.0,
+            _ => 30.0 * 60_000.0,
+        }
+    }
+}
+
+/// Faded below this, a signal says nothing (`SESSION_QUIET`).
+const SESSION_QUIET: f64 = 0.05;
+/// Nothing older than this counts at all.
+const SESSION_REACH_MS: i64 = 3 * 3_600_000;
+/// Kept tracks with a print and a profile the session needs before its sound
+/// has a say (`SESSION_SOUND_TRACKS`).
+const SESSION_SOUND_TRACKS: usize = 2;
+/// Leaving the last quarter is as good as hearing it out (`LATE_SHARE` in `session.ts`).
+const LATE_SHARE: f64 = 0.75;
+const DAY_MS: i64 = 86_400_000;
+
+/// One closed play of the diary, as the session reads it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Play {
+    track: u64,
+    /// When it started, ms since 1970, UTC.
+    at: i64,
+    outcome: u8,
+    /// Seconds really heard.
+    heard: u32,
+    /// Seconds in when it ended, and the track's length.
+    position: u32,
+    length: u32,
+    flags: u8,
+}
+
+impl Play {
+    /// What this play tells the session, as `signalsOf` gets it: heard out
+    /// (or again) is «finished», the flags add «liked» and «more», an early
+    /// skip is «skip», a later one before the last quarter «mid», «не то» is
+    /// «less». The app also counts a skip in the last quarter as «finished»
+    /// (`onLeave` in `session.ts`); here, as the brief has it, it says nothing.
+    fn says(&self) -> Vec<Says> {
+        use diary::{flag, outcome as o};
+        let mut says = Vec::new();
+        match self.outcome {
+            o::FINISHED | o::AGAIN => says.push(Says::Finished),
+            o::REJECTED => says.push(Says::Less),
+            o::SKIPPED if self.heard < EARLY_S => says.push(Says::Skip),
+            o::SKIPPED
+                if self.length == 0
+                    || f64::from(self.position) < LATE_SHARE * f64::from(self.length) =>
+            {
+                says.push(Says::Mid);
+            }
+            _ => {}
+        }
+        if self.flags & flag::LIKED != 0 {
+            says.push(Says::Liked);
+        }
+        if self.flags & flag::MORE != 0 {
+            says.push(Says::More);
+        }
+        says
+    }
+
+    /// Whether the play itself was kept (`Some(true)`) or left: heard out,
+    /// again, liked or «больше такого» against an early skip or «не то».
+    /// `None` when it says neither, or both.
+    fn label(&self) -> Option<bool> {
+        use diary::{flag, outcome as o};
+        let kept = matches!(self.outcome, o::FINISHED | o::AGAIN)
+            || self.flags & (flag::LIKED | flag::MORE) != 0;
+        let left =
+            self.outcome == o::REJECTED || (self.outcome == o::SKIPPED && self.heard < EARLY_S);
+        match (kept, left) {
+            (true, false) => Some(true),
+            (false, true) => Some(false),
+            _ => None,
+        }
+    }
+
+    /// When it ended (what the app's session stamps it with), not after `now`.
+    fn ended(&self, now: i64) -> i64 {
+        (self.at + i64::from(self.heard) * 1000).min(now)
+    }
+}
+
+/// The session's tracks at `now`, each with its signals faded and summed, as
+/// `sessionAlikeRequest` sums them: above 0 kept, below 0 left. `plays` are
+/// those that started before `now`; `except` (the track being asked about)
+/// never counts. Sorted by track id.
+fn session_weights(plays: &[Play], now: i64, except: u64) -> Vec<(u64, f64)> {
+    let mut sums: HashMap<u64, f64> = HashMap::new();
+    for play in plays.iter().filter(|p| p.at < now && p.track != except) {
+        let age = now - play.ended(now);
+        if age > SESSION_REACH_MS {
+            continue;
+        }
+        for says in play.says() {
+            let weight = 0.5f64.powf(age as f64 / says.half_ms());
+            if weight < SESSION_QUIET {
+                continue;
+            }
+            *sums.entry(play.track).or_default() += weight * says.sound();
+        }
+    }
+    let mut weights: Vec<(u64, f64)> = sums.into_iter().filter(|&(_, w)| w != 0.0).collect();
+    weights.sort_by_key(|&(track, _)| track);
+    weights
+}
+
+/// The share of `crowd` that `score` outscores, ties half: where one track
+/// sits among the others of the same answer. `None` for an empty crowd.
+fn share_of(score: f64, crowd: &[f64]) -> Option<f64> {
+    if crowd.is_empty() {
+        return None;
+    }
+    let beaten: f64 = crowd
+        .iter()
+        .map(|&other| {
+            if score > other {
+                1.0
+            } else if score == other {
+                0.5
+            } else {
+                0.0
+            }
+        })
+        .sum();
+    Some(beaten / crowd.len() as f64)
+}
+
+/// The tracks of each bootstrap round, drawn by whole days: as many days as
+/// there are, with replacement, and every track of each day drawn.
+fn day_rounds(days: &[i64], rounds: usize, seed: u64) -> Vec<Vec<usize>> {
+    let mut by_day: std::collections::BTreeMap<i64, Vec<usize>> = Default::default();
+    for (i, &day) in days.iter().enumerate() {
+        by_day.entry(day).or_default().push(i);
+    }
+    let groups: Vec<Vec<usize>> = by_day.into_values().collect();
+    if groups.is_empty() {
+        return Vec::new();
+    }
+    let mut rng = Rng(seed);
+    (0..rounds)
+        .map(|_| {
+            (0..groups.len())
+                .flat_map(|_| groups[rng.below(groups.len())].iter().copied())
+                .collect()
+        })
+        .collect()
+}
+
+/// The AUC of the tracks at `at`.
+fn auc_at(scores: &[f64], kept_mask: &[bool], at: &[usize]) -> Option<f64> {
+    let (mut kept, mut left) = (Vec::new(), Vec::new());
+    for &i in at {
+        (if kept_mask[i] { &mut kept } else { &mut left }).push(scores[i]);
+    }
+    auc(&kept, &left)
+}
+
+/// A 95 % interval for the AUC, resampling whole days: plays of one evening
+/// are not independent. A round that draws no kept or no left track is
+/// passed over.
+fn bootstrap_by_day(
+    scores: &[f64],
+    kept_mask: &[bool],
+    days: &[i64],
+    rounds: usize,
+    seed: u64,
+) -> Option<(f64, f64)> {
+    let mut aucs: Vec<f64> = day_rounds(days, rounds, seed)
+        .iter()
+        .filter_map(|at| auc_at(scores, kept_mask, at))
+        .collect();
+    if aucs.is_empty() {
+        return None;
+    }
+    aucs.sort_by(f64::total_cmp);
+    Some((quantile(&aucs, 0.025), quantile(&aucs, 0.975)))
+}
+
+/// [`gain`], resampling whole days.
+fn gain_by_day(
+    ours: &[f64],
+    theirs: &[f64],
+    kept_mask: &[bool],
+    days: &[i64],
+    rounds: usize,
+    seed: u64,
+) -> Option<Gain> {
+    let every: Vec<usize> = (0..kept_mask.len()).collect();
+    let difference = |at: &[usize]| -> Option<f64> {
+        Some(auc_at(ours, kept_mask, at)? - auc_at(theirs, kept_mask, at)?)
+    };
+    let by = difference(&every)?;
+    let mut gains: Vec<f64> = day_rounds(days, rounds, seed)
+        .iter()
+        .filter_map(|at| difference(at))
+        .collect();
+    if gains.is_empty() {
+        return None;
+    }
+    let ahead = gains.iter().filter(|gain| **gain > 0.0).count() as f64 / gains.len() as f64;
+    gains.sort_by(f64::total_cmp);
+    Some(Gain {
+        by,
+        interval: (quantile(&gains, 0.025), quantile(&gains, 0.975)),
+        ahead,
+    })
+}
+
+const SESSION_AGGREGATES: [(&str, Aggregate); 4] = [
+    ("mean", Aggregate::Mean),
+    ("top1", Aggregate::Top(1)),
+    ("top3", Aggregate::Top(3)),
+    // The app's own: in a session's small sets this is nearly the mean.
+    ("top10", Aggregate::Top(10)),
+];
+
+/// One scored target: kept or left, its day, whether it was the track's
+/// first play, and its share of the crowd by every method.
+struct Target {
+    kept: bool,
+    day: i64,
+    first: bool,
+    shares: Vec<f64>,
+}
+
+/// Does this session's short memory pull the next tracks by sound? Every
+/// play with a clear label is held against the session before it, among a
+/// crowd of every track that could have been offered.
+fn score_session(
+    report: &mut String,
+    model: &str,
+    plays: &[Play],
+    prints: &HashMap<u64, Print>,
+    points: &HashMap<u64, Point>,
+) {
+    let _ = writeln!(report, "\n## Session: {model}\n");
+    // The crowd: every track with both a print by this model and a profile.
+    let mut crowd: Vec<u64> = prints
+        .keys()
+        .copied()
+        .filter(|id| points.contains_key(id))
+        .collect();
+    crowd.sort_unstable();
+    let place: HashMap<u64, usize> = crowd.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    let centre = ear::centre(prints.values());
+    let plain: Vec<&Print> = crowd.iter().map(|id| &prints[id]).collect();
+    let centred: Vec<Print> = plain
+        .iter()
+        .map(|p| match &centre {
+            Some(centre) => p.about(centre).unwrap_or_else(|| (*p).clone()),
+            None => (*p).clone(),
+        })
+        .collect();
+    let matrix = |prints: &[&Print]| -> Vec<Vec<f32>> {
+        prints
+            .iter()
+            .map(|a| prints.iter().map(|b| a.cosine(b)).collect())
+            .collect()
+    };
+    let spaces = [
+        ("plain", matrix(&plain)),
+        ("centred", matrix(&centred.iter().collect::<Vec<_>>())),
+    ];
+    let mut names = vec!["M0 (three numbers)".to_owned()];
+    for (space_name, _) in &spaces {
+        for (aggregate_name, _) in SESSION_AGGREGATES {
+            for lambda in LAMBDAS {
+                names.push(format!("prints {space_name} {aggregate_name} λ={lambda}"));
+            }
+        }
+    }
+
+    let (mut targets, mut kept_targets, mut no_label) = (0usize, 0usize, 0usize);
+    let mut skipped: Vec<(String, usize)> = Vec::new();
+    let mut scored: Vec<Target> = Vec::new();
+    let mut seen: HashSet<u64> = HashSet::new();
+    let mut start = 0;
+    for (i, play) in plays.iter().enumerate() {
+        let first = seen.insert(play.track);
+        let Some(kept) = play.label() else {
+            no_label += 1;
+            continue;
+        };
+        targets += 1;
+        kept_targets += usize::from(kept);
+        // Only plays that started before this one, and not too long before.
+        while plays[start].at < play.at - SESSION_REACH_MS - DAY_MS {
+            start += 1;
+        }
+        let before: Vec<Play> = plays[start..i]
+            .iter()
+            .copied()
+            .filter(|p| p.at < play.at)
+            .collect();
+        let Some(&me) = place.get(&play.track) else {
+            bump(&mut skipped, "no print or profile");
+            continue;
+        };
+        // The context: the session's tracks that have a print and a profile.
+        let members: Vec<(usize, f64)> = session_weights(&before, play.at, play.track)
+            .into_iter()
+            .filter_map(|(track, weight)| Some((*place.get(&track)?, weight)))
+            .collect();
+        if members.iter().filter(|(_, w)| *w > 0.0).count() < SESSION_SOUND_TRACKS {
+            bump(&mut skipped, "context too thin");
+            continue;
+        }
+        // Every method's score of one track of the crowd, without itself in the sets.
+        let score = |c: usize| -> Vec<f64> {
+            let others = || members.iter().filter(move |(m, _)| *m != c);
+            let heard: Vec<(Point, f64)> = others().map(|&(m, w)| (points[&crowd[m]], w)).collect();
+            let taste = sound_taste_of(&heard, SESSION_SOUND_TRACKS);
+            let mut out = vec![sound_lean(points[&crowd[c]], taste.as_ref())];
+            for (_, cos) in &spaces {
+                for (_, how) in SESSION_AGGREGATES {
+                    let set = |kept: bool| {
+                        let members = others()
+                            .filter(|(_, w)| (*w > 0.0) == kept)
+                            .map(|&(m, w)| (cos[c][m], w.abs() as f32))
+                            .collect();
+                        aggregate(members, how).unwrap_or(0.0)
+                    };
+                    let (to_kept, to_left) = (set(true), set(false));
+                    for lambda in LAMBDAS {
+                        out.push(to_kept - lambda * to_left);
+                    }
+                }
+            }
+            out
+        };
+        let mine = score(me);
+        let others: Vec<Vec<f64>> = (0..crowd.len()).filter(|&c| c != me).map(score).collect();
+        let shares = (0..names.len())
+            .map(|k| {
+                let crowd_scores: Vec<f64> = others.iter().map(|s| s[k]).collect();
+                share_of(mine[k], &crowd_scores).unwrap_or(0.5)
+            })
+            .collect();
+        scored.push(Target {
+            kept,
+            day: play.at.div_euclid(DAY_MS),
+            first,
+            shares,
+        });
+    }
+
+    let kept_scored = scored.iter().filter(|t| t.kept).count();
+    let mut days: Vec<i64> = scored.iter().map(|t| t.day).collect();
+    days.sort_unstable();
+    let mut per_day: Vec<usize> = days.chunk_by(|a, b| a == b).map(<[i64]>::len).collect();
+    per_day.sort_unstable_by(|a, b| b.cmp(a));
+    let _ = writeln!(
+        report,
+        "{} SoundCloud plays: {targets} targets ({kept_targets} kept, {} left); {no_label} plays with no clear label are not targets.",
+        plays.len(),
+        targets - kept_targets
+    );
+    let _ = writeln!(
+        report,
+        "{} scored ({kept_scored} kept, {} left), each placed among a crowd of {} tracks (a print and a profile), less itself.",
+        scored.len(),
+        scored.len() - kept_scored,
+        crowd.len()
+    );
+    for (reason, count) in &skipped {
+        let _ = writeln!(report, "- not scored, {reason}: {count}");
+    }
+    let _ = writeln!(
+        report,
+        "\nIntervals resample whole days (UTC day of the play's start, {} rounds): {} days; the busiest holds {} scored targets ({:.0}%), the next {}.",
+        ROUNDS,
+        per_day.len(),
+        per_day.first().copied().unwrap_or(0),
+        100.0 * per_day.first().copied().unwrap_or(0) as f64 / scored.len().max(1) as f64,
+        per_day
+            .iter()
+            .skip(1)
+            .take(4)
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    if kept_scored == 0 || kept_scored == scored.len() {
+        let _ = writeln!(report, "\nNo AUC without both kept and left targets.");
+        return;
+    }
+
+    let column =
+        |k: usize, of: &[&Target]| -> Vec<f64> { of.iter().map(|t| t.shares[k]).collect() };
+    let all: Vec<&Target> = scored.iter().collect();
+    let first: Vec<&Target> = scored.iter().filter(|t| t.first).collect();
+    let mask = |of: &[&Target]| -> Vec<bool> { of.iter().map(|t| t.kept).collect() };
+    let days_of = |of: &[&Target]| -> Vec<i64> { of.iter().map(|t| t.day).collect() };
+    let auc_of = |scores: &[f64], of: &[&Target]| {
+        auc_at(scores, &mask(of), &(0..of.len()).collect::<Vec<_>>())
+    };
+    // The best print method on all targets, for the record; `both` is the
+    // mean of M0's share and the app's own rule's, fixed beforehand.
+    let best = (1..names.len())
+        .max_by(|&a, &b| {
+            let at = |k| auc_of(&column(k, &all), &all).unwrap_or(f64::NAN);
+            at(a).total_cmp(&at(b))
+        })
+        .unwrap_or(1);
+    let app = names
+        .iter()
+        .position(|name| name == APP_RULE)
+        .unwrap_or(best);
+    let both_name = format!("both: mean of M0's share and {}'s", names[app]);
+    let with_both = |of: &[&Target]| -> Vec<(String, Vec<f64>)> {
+        let mut methods: Vec<(String, Vec<f64>)> = names
+            .iter()
+            .enumerate()
+            .map(|(k, name)| (name.clone(), column(k, of)))
+            .collect();
+        let both = column(0, of)
+            .iter()
+            .zip(column(app, of))
+            .map(|(a, b)| (a + b) / 2.0)
+            .collect();
+        methods.push((both_name.clone(), both));
+        methods
+    };
+    let table = |report: &mut String, of: &[&Target], title: &str| {
+        let kept_n = of.iter().filter(|t| t.kept).count();
+        let mut day_set: Vec<i64> = days_of(of);
+        day_set.sort_unstable();
+        day_set.dedup();
+        let _ = writeln!(
+            report,
+            "\n### {title}\n\n{} targets ({kept_n} kept, {} left) on {} days.\n",
+            of.len(),
+            of.len() - kept_n,
+            day_set.len()
+        );
+        if kept_n == 0 || kept_n == of.len() {
+            let _ = writeln!(report, "No AUC without both kept and left targets.");
+            return;
+        }
+        let _ = writeln!(report, "| method | AUC | 95% interval (by day) |");
+        let _ = writeln!(report, "|---|---|---|");
+        for (name, scores) in with_both(of) {
+            let value = auc_of(&scores, of).unwrap_or(f64::NAN);
+            let interval = bootstrap_by_day(&scores, &mask(of), &days_of(of), ROUNDS, SEED);
+            let _ = writeln!(
+                report,
+                "| {name} | {value:.3} | {} |",
+                interval.map_or("–".into(), |(lo, hi)| format!("{lo:.3}–{hi:.3}"))
+            );
+        }
+    };
+    table(report, &all, "All targets");
+
+    let methods = with_both(&all);
+    let kept_mask = mask(&all);
+    let day_of = days_of(&all);
+    let _ = writeln!(
+        report,
+        "\n| method | AUC less M0's | 95% interval (by day) | rounds ahead | kept in its top quarter | in its bottom quarter | among all |"
+    );
+    let _ = writeln!(report, "|---|---|---|---|---|---|---|");
+    let mut shown_rows = vec![0, app];
+    if best != app {
+        shown_rows.push(best);
+    }
+    shown_rows.push(methods.len() - 1);
+    for &k in &shown_rows {
+        let (name, scores) = &methods[k];
+        let against = (k != 0)
+            .then(|| gain_by_day(scores, &methods[0].1, &kept_mask, &day_of, ROUNDS, SEED))
+            .flatten();
+        let (top, bottom, among) = quarters(scores, &kept_mask).unwrap_or_default();
+        let _ = writeln!(
+            report,
+            "| {name} | {} | {} | {} | {:.0}% | {:.0}% | {:.0}% |",
+            against.map_or("–".into(), |gain| format!("{:+.3}", gain.by)),
+            against.map_or("–".into(), |gain| format!(
+                "{:+.3}…{:+.3}",
+                gain.interval.0, gain.interval.1
+            )),
+            against.map_or("–".into(), |gain| format!("{:.0}%", gain.ahead * 100.0)),
+            top * 100.0,
+            bottom * 100.0,
+            among * 100.0
+        );
+    }
+    // How much one day decides: the same three without the busiest day.
+    let mut per_day_count: HashMap<i64, usize> = HashMap::new();
+    for target in &all {
+        *per_day_count.entry(target.day).or_default() += 1;
+    }
+    let busiest = per_day_count
+        .into_iter()
+        .max_by_key(|&(day, n)| (n, std::cmp::Reverse(day)))
+        .map(|(day, _)| day);
+    if let Some(busiest) = busiest {
+        let rest: Vec<&Target> = all.iter().copied().filter(|t| t.day != busiest).collect();
+        let shown: Vec<String> = with_both(&rest)
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| shown_rows.contains(k))
+            .map(|(_, (name, scores))| {
+                format!(
+                    "{} {}",
+                    name.split(':').next().unwrap_or(name),
+                    auc_of(scores, &rest).map_or("–".into(), |v| format!("{v:.3}"))
+                )
+            })
+            .collect();
+        let _ = writeln!(
+            report,
+            "\nWithout the busiest day ({} targets left): AUC of {}.",
+            rest.len(),
+            shown.join("; ")
+        );
+    }
+    table(
+        report,
+        &first,
+        "First plays only (the track's first play in the diary)",
+    );
+    let _ = writeln!(
+        report,
+        "\nThe best print method is picked on the same targets it is scored on, so its AUC leans optimistic; `both` uses the app's rule ({APP_RULE}), fixed beforehand."
+    );
 }
 
 #[cfg(test)]
@@ -1134,6 +1759,147 @@ mod tests {
         assert_eq!(zscores(&[2.0, 2.0]), [0.0, 0.0]);
         assert_eq!(mean_of([1.0, 2.0].into_iter()), 1.5);
         assert_eq!(mean_of(std::iter::empty()), 0.0);
+    }
+
+    const MIN: i64 = 60_000;
+
+    fn play(track: u64, at: i64, outcome: u8, heard: u32, flags: u8) -> Play {
+        Play {
+            track,
+            at,
+            outcome,
+            heard,
+            position: heard,
+            length: 200,
+            flags,
+        }
+    }
+
+    #[test]
+    fn a_play_says_what_the_session_hears() {
+        let says = |p: Play| p.says();
+        assert_eq!(
+            says(play(1, 0, outcome::FINISHED, 200, 0)),
+            [Says::Finished]
+        );
+        assert_eq!(
+            says(play(1, 0, outcome::AGAIN, 200, flag::LIKED | flag::MORE)),
+            [Says::Finished, Says::Liked, Says::More]
+        );
+        assert_eq!(says(play(1, 0, outcome::SKIPPED, 29, 0)), [Says::Skip]);
+        assert_eq!(says(play(1, 0, outcome::SKIPPED, 90, 0)), [Says::Mid]);
+        // Left in the last quarter, or stopped by the app: nothing by how it ended.
+        assert!(says(play(1, 0, outcome::SKIPPED, 160, 0)).is_empty());
+        assert_eq!(
+            says(play(1, 0, outcome::STOPPED, 10, flag::LIKED)),
+            [Says::Liked]
+        );
+        assert_eq!(says(play(1, 0, outcome::REJECTED, 5, 0)), [Says::Less]);
+        // Labels: clear ones only.
+        assert_eq!(play(1, 0, outcome::FINISHED, 200, 0).label(), Some(true));
+        assert_eq!(
+            play(1, 0, outcome::STOPPED, 10, flag::MORE).label(),
+            Some(true)
+        );
+        assert_eq!(play(1, 0, outcome::SKIPPED, 10, 0).label(), Some(false));
+        assert_eq!(play(1, 0, outcome::REJECTED, 100, 0).label(), Some(false));
+        assert_eq!(play(1, 0, outcome::SKIPPED, 90, 0).label(), None);
+        assert_eq!(play(1, 0, outcome::STOPPED, 90, 0).label(), None);
+        assert_eq!(play(1, 0, outcome::REJECTED, 5, flag::LIKED).label(), None);
+    }
+
+    #[test]
+    fn session_signals_fade_and_add_up_per_track() {
+        let now = 1_000 * MIN;
+        // Each play ends `heard` seconds after it starts: 1 s here, so ages are exact-ish.
+        let at = |minutes_ago: i64| now - minutes_ago * MIN - 1000;
+        let plays = [
+            // Heard out half an hour ago: 0.3 × 0.5; liked too: + 0.5 × 0.5.
+            play(1, at(30), outcome::FINISHED, 1, flag::LIKED),
+            // An early skip ten minutes ago: −0.25 × 0.5…
+            play(2, at(10), outcome::SKIPPED, 1, 0),
+            // …and one 50 minutes ago is under 0.05 by then (1/32): dropped.
+            play(3, at(50), outcome::SKIPPED, 1, 0),
+            // Track 4 heard out just now and left in the middle (it ends after
+            // `now`, so it counts as now): 0.3 − 0.15.
+            play(4, at(0), outcome::FINISHED, 1, 0),
+            play(4, at(0), outcome::SKIPPED, 90, 0),
+            // Older than three hours: nothing, even «не то».
+            play(5, at(200), outcome::REJECTED, 1, 0),
+            // The track asked about never counts…
+            play(9, at(0), outcome::FINISHED, 1, 0),
+            // …nor anything that starts at `now` or later.
+            play(6, now, outcome::FINISHED, 1, 0),
+        ];
+        let weights = session_weights(&plays, now, 9);
+        let ids: Vec<u64> = weights.iter().map(|&(id, _)| id).collect();
+        assert_eq!(ids, [1, 2, 4]);
+        let near = |got: f64, want: f64| (got - want).abs() < 1e-3;
+        assert!(near(weights[0].1, 0.4), "{weights:?}");
+        assert!(near(weights[1].1, -0.125), "{weights:?}");
+        assert!(near(weights[2].1, 0.15), "{weights:?}");
+        // Two heard out and three early skips of one track: one sum, left.
+        let even = [
+            play(7, at(0), outcome::FINISHED, 0, 0),
+            play(7, at(0), outcome::FINISHED, 0, 0),
+            play(7, at(0), outcome::SKIPPED, 0, 0),
+            play(7, at(0), outcome::SKIPPED, 0, 0),
+            play(7, at(0), outcome::SKIPPED, 0, 0),
+        ];
+        let summed = session_weights(&even, now, 0);
+        assert!(
+            summed.len() == 1 && near(summed[0].1, 0.6 - 0.75),
+            "{summed:?}"
+        );
+    }
+
+    #[test]
+    fn a_share_of_the_crowd_counts_ties_half() {
+        assert_eq!(share_of(0.5, &[0.1, 0.5, 0.9, 0.2]), Some(0.625));
+        assert_eq!(share_of(1.0, &[0.1, 0.2]), Some(1.0));
+        assert_eq!(share_of(0.0, &[0.0]), Some(0.5));
+        assert_eq!(share_of(0.0, &[]), None);
+    }
+
+    #[test]
+    fn the_day_bootstrap_brackets_the_auc_and_repeats() {
+        // Ten days, eight targets each, kept ones scoring a little higher.
+        let n = 80;
+        let days: Vec<i64> = (0..n).map(|i| i64::from(i) / 8).collect();
+        let kept_mask: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
+        let scores: Vec<f64> = (0..n)
+            .map(|i| f64::from((i * 37) % 23) / 23.0 + if i % 2 == 0 { 0.3 } else { 0.0 })
+            .collect();
+        let value = auc_at(&scores, &kept_mask, &(0..80).collect::<Vec<_>>()).unwrap();
+        let (lo, hi) = bootstrap_by_day(&scores, &kept_mask, &days, 500, 7).unwrap();
+        assert!(lo < value && value < hi, "{lo} {value} {hi}");
+        assert_eq!(
+            bootstrap_by_day(&scores, &kept_mask, &days, 500, 7),
+            Some((lo, hi))
+        );
+        // Each round draws whole days: as many tracks as the days drawn hold.
+        for round in day_rounds(&days, 20, 3) {
+            assert_eq!(round.len(), 80);
+            assert!(
+                round
+                    .chunks(8)
+                    .all(|day| day.windows(2).all(|w| w[1] == w[0] + 1))
+            );
+        }
+        // One day holding everything: every round is that day.
+        let one = vec![0; n as usize];
+        let (lo, hi) = bootstrap_by_day(&scores, &kept_mask, &one, 50, 7).unwrap();
+        assert!((lo - value).abs() < 1e-12 && (hi - value).abs() < 1e-12);
+        assert_eq!(bootstrap_by_day(&scores, &[true; 80], &days, 50, 7), None);
+        // The paired gain, by day: against itself nothing, against noise a clear win.
+        let same = gain_by_day(&scores, &scores, &kept_mask, &days, 200, 5).unwrap();
+        assert_eq!((same.by, same.interval, same.ahead), (0.0, (0.0, 0.0), 0.0));
+        let sharp: Vec<f64> = kept_mask.iter().map(|&k| f64::from(u8::from(k))).collect();
+        let won = gain_by_day(&sharp, &scores, &kept_mask, &days, 200, 5).unwrap();
+        assert!(
+            won.by > 0.0 && won.interval.0 > 0.0 && won.ahead == 1.0,
+            "{won:?}"
+        );
     }
 
     #[test]
