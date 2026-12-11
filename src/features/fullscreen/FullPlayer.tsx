@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   AudioLines,
   Check,
@@ -22,9 +23,12 @@ import {
   Waves,
 } from "lucide-react";
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
+import { aiTranscript } from "@/api/ai";
 import { isIosApp } from "@/api/app";
 import { isLocal } from "@/api/localFiles";
+import type { Track } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
+import { ByEar } from "@/features/ai/ByEar";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/settings";
 import { Visualizer } from "@/features/fullscreen/Visualizer";
@@ -114,7 +118,9 @@ function Full() {
   // A phone has no room beside the cover: its words take the cover's place, behind a round.
   const [lyricsHere, setLyricsHere] = useState(false);
   const wordsShown = lyricsHere && track !== null;
-  const lyrics = useLyrics(side === "lyrics" || lyricsHere ? track : null);
+  // Read for the playing track in either view: the menu greys «Текст» when there are no words.
+  const lyrics = useLyrics(track);
+  const noWords = useNoWords(track, lyrics);
   const [menu, setMenu] = useState(false);
   const close = () => usePanels.getState().showFull(false);
 
@@ -201,6 +207,7 @@ function Full() {
             <FullMenu
               onClose={() => setMenu(false)}
               words={{ shown: wordsShown, toggle: () => setLyricsHere((on) => !on) }}
+              noWords={noWords}
             />
           </Presence>
         </div>
@@ -223,7 +230,15 @@ function Full() {
           {wordsShown && (
             // The lines' own inset sits them flush with the name under them.
             <div data-no-pull className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
-              <LyricsBody view={lyrics} big />
+              {track && lyrics.kind === "none" ? (
+                <ByEar
+                  key={track.id}
+                  track={track}
+                  none={{ title: t.lyrics.none, text: t.lyrics.noneHint(lyrics.asked) }}
+                />
+              ) : (
+                <LyricsBody view={lyrics} big />
+              )}
             </div>
           )}
           <div
@@ -277,7 +292,7 @@ function Full() {
         </div>
         <div className="h-full min-h-0 py-4 max-[1000px]:hidden">
           {side === "lyrics" ? (
-            <FullLyrics view={lyrics} playing={playing && track !== null} />
+            <FullLyrics view={lyrics} track={track} playing={playing && track !== null} />
           ) : (
             <Visualizer playing={playing && track !== null} />
           )}
@@ -456,7 +471,16 @@ function usePullDown(close: () => void) {
   return { handlers, style };
 }
 
-function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; playing: boolean }) {
+function FullLyrics({
+  view,
+  track,
+  playing,
+}: {
+  view: ReturnType<typeof useLyrics>;
+  track: Track | null;
+  playing: boolean;
+}) {
+  const t = useT();
   switch (view.kind) {
     case "synced":
       return (
@@ -483,8 +507,20 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
       );
     case "loading":
       return null;
+    case "none":
+      // LRCLIB has nothing: the words by ear (an AI, on a press), as in the lyrics sheet —
+      // not the visualizer, which is the other side's.
+      return track ? (
+        <div className="flex h-full min-h-0 flex-col">
+          <ByEar
+            key={track.id}
+            track={track}
+            none={{ title: t.lyrics.none, text: t.lyrics.noneHint(view.asked) }}
+          />
+        </div>
+      ) : null;
     default:
-      // No words here: the sound itself takes the place.
+      // An instrumental, or no answer: the sound itself takes the place.
       return <Visualizer playing={playing} />;
   }
 }
@@ -492,8 +528,11 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
 function FullMenu({
   onClose,
   words: lyricsHere,
+  noWords,
 }: {
   onClose: () => void;
+  /** No words for this track anywhere: «Текст» is greyed. */
+  noWords: boolean;
   /** On a phone: whether the words stand in the cover's place, and the way to switch them. */
   words: { shown: boolean; toggle: () => void };
 }) {
@@ -569,7 +608,7 @@ function FullMenu({
             lyricsHere.toggle();
             onClose();
           }}
-          className={`${item} ${lyricsHere.shown ? "text-glow-1 hover:text-glow-1" : ""}`}
+          className={`${item} ${lyricsHere.shown ? "text-glow-1 hover:text-glow-1" : noWords ? "opacity-45" : ""}`}
         >
           <MicVocal className="size-[18px] shrink-0" aria-hidden="true" />
           <span className="flex-1">{t.player.bar.lyrics}</span>
@@ -607,7 +646,12 @@ function FullMenu({
       {!phone && (
         <Choice
           label={words.show}
-          options={SIDES.map((id) => ({ id, name: words.sides[id], icon: SIDE_ICONS[id] }))}
+          options={SIDES.map((id) => ({
+            id,
+            name: words.sides[id],
+            icon: SIDE_ICONS[id],
+            dim: id === "lyrics" && noWords,
+          }))}
           value={side}
           onChange={setSide}
         />
@@ -703,7 +747,8 @@ function Choice<Id extends string>({
   onChange,
 }: {
   label: string;
-  options: { id: Id; name: string; icon?: typeof Heart }[];
+  /** `dim`: there is nothing behind it now (no words for this track): greyed, still pressable. */
+  options: { id: Id; name: string; icon?: typeof Heart; dim?: boolean }[];
   value: Id;
   onChange: (id: Id) => void;
 }) {
@@ -716,14 +761,14 @@ function Choice<Id extends string>({
         aria-label={label}
         className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
       >
-        {options.map(({ id, name, icon: Icon }) => (
+        {options.map(({ id, name, icon: Icon, dim }) => (
           <button
             key={id}
             type="button"
             role="menuitemradio"
             aria-checked={value === id}
             onClick={() => onChange(id)}
-            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg font-bold text-[13px] transition-colors ${value === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
+            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg font-bold text-[13px] transition-colors ${value === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"} ${dim ? "opacity-45" : ""}`}
           >
             {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
             {name}
@@ -751,4 +796,23 @@ function MenuItem({
       {children}
     </button>
   );
+}
+
+/**
+ * No words for this track anywhere: LRCLIB has none (or it is an instrumental)
+ * and no AI has written any down by ear. While the lookup runs it counts as
+ * words, so nothing flickers grey.
+ */
+function useNoWords(track: Track | null, view: ReturnType<typeof useLyrics>): boolean {
+  const kept = useQuery({
+    queryKey: ["ai-transcript", track?.id],
+    queryFn: () => aiTranscript(track?.id ?? 0),
+    enabled: track !== null && view.kind === "none",
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  if (!track) return true;
+  if (view.kind === "instrumental") return true;
+  if (view.kind !== "none") return false;
+  return !kept.isPending && !kept.data?.text.trim();
 }
