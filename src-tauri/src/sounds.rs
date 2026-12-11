@@ -8,6 +8,11 @@
 //! a few hundred kilobytes, and says how the body of the song sounds rather
 //! than its intro. One measurement at a time, so playing never waits behind
 //! a crowd of them.
+//!
+//! Whatever audio a measurement reads is also handed to the hearing
+//! (`ears.rs`), which makes the track's print in the background; a track
+//! measured before there was a model gets its audio once more, for the
+//! print only, the next time it is played.
 
 use serde::{Deserialize, Serialize};
 use sound::id3::strip_id3;
@@ -18,6 +23,7 @@ use tokio::sync::Semaphore;
 use url::Url;
 
 use crate::downloads::{DownloadsState, Shape, now_ms, shape_of};
+use crate::ears::{Audio, EarsState};
 use crate::error::{CommandError, CommandResult};
 use crate::local_files::LocalFilesState;
 use crate::stash_file::SharedStash;
@@ -39,6 +45,17 @@ pub struct KnownSound {
     pub profile: SoundProfile,
     /// Measured on the whole track (its saved file), not on a part.
     pub whole: bool,
+}
+
+/// About thirty seconds of a track's stream, as a file the decoder reads.
+pub(crate) struct Sample {
+    pub bytes: Vec<u8>,
+    pub extension: &'static str,
+    /// The whole track's length, seconds, when the stream says it (an HLS
+    /// playlist does, unless it is a preview; a progressive MP3 does not).
+    pub seconds: Option<f64>,
+    /// SoundCloud gave a 30-second preview, not the track.
+    pub preview: bool,
 }
 
 /// How a measurement is kept in the stash.
@@ -83,6 +100,7 @@ impl SoundsState {
         client: &Client,
         downloads: &DownloadsState,
         local: &LocalFilesState,
+        ears: &EarsState,
         track_id: u64,
     ) -> CommandResult<Option<KnownSound>> {
         // An own file is measured whole, from where it is.
@@ -90,6 +108,7 @@ impl SoundsState {
         if let Some(known) = self.known(&[track_id])?.into_iter().next() {
             // A part measured earlier gives way once the whole track is saved.
             if known.whole || downloads.file(track_id).is_none() {
+                hear_known(client, downloads, own, ears, track_id);
                 return Ok(Some(known));
             }
         }
@@ -102,19 +121,45 @@ impl SoundsState {
         if let Some(known) = self.known(&[track_id])?.into_iter().next()
             && (known.whole || downloads.file(track_id).is_none())
         {
+            hear_known(client, downloads, own, ears, track_id);
             return Ok(Some(known));
         }
         let saved = downloads.file(track_id).map(|(path, _)| path).or(own);
-        let (profile, whole) = match saved {
-            Some(path) => (blocking(move || analyse_path(&path)).await?, true),
+        // The same audio goes to the hearing once the profile is made: the
+        // player waits on the profile, the print waits on nobody.
+        let (profile, whole, heard) = match saved {
+            Some(path) => {
+                let heard = ears
+                    .wants(track_id)
+                    .then(|| (Audio::File(path.clone()), None));
+                (blocking(move || analyse_path(&path)).await?, true, heard)
+            }
             None => {
-                let (bytes, extension) = sample(client, track_id).await?;
+                let Sample {
+                    bytes,
+                    extension,
+                    seconds,
+                    preview,
+                } = sample(client, track_id).await?;
+                // About half a megabyte: a copy costs less than hearing it later from the network.
+                // A preview is not the track: its print waits for the whole stream.
+                let heard = (ears.wants(track_id) && !preview).then(|| {
+                    let audio = Audio::Sample {
+                        bytes: bytes.clone(),
+                        extension: extension.to_owned(),
+                    };
+                    (audio, seconds)
+                });
                 (
                     blocking(move || analyse_file(bytes, extension)).await?,
                     false,
+                    heard,
                 )
             }
         };
+        if let Some((audio, seconds)) = heard {
+            ears.hear_later(track_id, audio, seconds);
+        }
         let Some(profile) = profile else {
             return Ok(None);
         };
@@ -144,7 +189,44 @@ impl SoundsState {
     }
 }
 
-fn read(stored: StoredSound) -> Option<KnownSound> {
+/// A track already measured but not yet heard (the model came later): its
+/// audio once more, for the print only, in the background. A saved file is
+/// read from disk; otherwise the same sample is fetched again. `wants` keeps
+/// this to once per track per model.
+fn hear_known(
+    client: &Client,
+    downloads: &DownloadsState,
+    own: Option<std::path::PathBuf>,
+    ears: &EarsState,
+    track_id: u64,
+) {
+    if !ears.wants(track_id) {
+        return;
+    }
+    if let Some(path) = downloads.file(track_id).map(|(path, _)| path).or(own) {
+        ears.hear_later(track_id, Audio::File(path), None);
+        return;
+    }
+    let client = client.clone();
+    ears.fetch_and_hear(track_id, async move {
+        match sample(&client, track_id).await {
+            Ok(sample) if sample.preview => None,
+            Ok(sample) => Some((
+                Audio::Sample {
+                    bytes: sample.bytes,
+                    extension: sample.extension.to_owned(),
+                },
+                sample.seconds,
+            )),
+            Err(error) => {
+                eprintln!("cloudify: no audio of track {track_id} to hear: {error}");
+                None
+            }
+        }
+    });
+}
+
+pub(crate) fn read(stored: StoredSound) -> Option<KnownSound> {
     if stored.version != ANALYSER_VERSION {
         return None;
     }
@@ -166,8 +248,16 @@ async fn blocking<T: Send + 'static>(
 }
 
 /// About thirty seconds of the track's stream, as a file the decoder reads.
-async fn sample(client: &Client, track_id: u64) -> CommandResult<(Vec<u8>, &'static str)> {
+pub(crate) async fn sample(client: &Client, track_id: u64) -> CommandResult<Sample> {
     let stream = client.stream(track_id).await?;
+    let preview = stream.preview;
+    let sample = |bytes, extension, seconds: Option<f64>| Sample {
+        bytes,
+        extension,
+        // A preview's playlist is the preview's length, not the track's.
+        seconds: seconds.filter(|_| !preview),
+        preview,
+    };
     let shape = shape_of(&stream)
         .ok_or_else(|| CommandError::App(format!("cannot measure {}", stream.mime_type)))?;
     match shape {
@@ -191,7 +281,7 @@ async fn sample(client: &Client, track_id: u64) -> CommandResult<(Vec<u8>, &'sta
                 .header(&Tags::default())
                 .map_err(|error| CommandError::App(error.to_string()))?;
             file.extend_from_slice(&data);
-            Ok((file, "m4a"))
+            Ok(sample(file, "m4a", length(&playlist)))
         }
         Shape::Mp3Segments => {
             let playlist = playlist(client, &stream).await?;
@@ -200,7 +290,7 @@ async fn sample(client: &Client, track_id: u64) -> CommandResult<(Vec<u8>, &'sta
                 let bytes = client.media(segment.url.as_str()).await?;
                 file.extend_from_slice(strip_id3(&bytes));
             }
-            Ok((file, "mp3"))
+            Ok(sample(file, "mp3", length(&playlist)))
         }
         Shape::Progressive => {
             let mut body = match client.media_body(&stream.url, MP3_FROM).await {
@@ -215,7 +305,7 @@ async fn sample(client: &Client, track_id: u64) -> CommandResult<(Vec<u8>, &'sta
                     None => break,
                 }
             }
-            Ok((file, "mp3"))
+            Ok(sample(file, "mp3", None))
         }
     }
 }
@@ -225,6 +315,12 @@ async fn playlist(client: &Client, stream: &Stream) -> CommandResult<sound::Medi
     let base = Url::parse(&stream.url).map_err(|_| CommandError::App("a bad stream URL".into()))?;
     sound::parse_media_playlist(&String::from_utf8_lossy(&text), &base)
         .map_err(|error| CommandError::App(error.to_string()))
+}
+
+/// The whole track's length: every segment of the playlist, not just those fetched.
+fn length(playlist: &sound::MediaPlaylist) -> Option<f64> {
+    let seconds = playlist.duration();
+    (seconds > 0.0).then_some(seconds)
 }
 
 /// The segments to measure: `SEGMENTS` of them from `FROM` of the way in.
@@ -262,8 +358,12 @@ mod tests {
             .unwrap();
         runtime.block_on(async {
             let client = Client::new().unwrap();
-            let (bytes, extension) = sample(&client, 293).await.unwrap();
-            let profile = analyse_file(bytes, extension).unwrap().expect("sound");
+            let sample = sample(&client, 293).await.unwrap();
+            println!("{:?} s in all", sample.seconds);
+            assert!(sample.seconds.is_none_or(|seconds| seconds > 60.0));
+            let profile = analyse_file(sample.bytes, sample.extension)
+                .unwrap()
+                .expect("sound");
             println!("{profile:?}");
             assert!(
                 (25.0..35.0).contains(&profile.seconds),

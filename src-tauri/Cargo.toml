@@ -15,6 +15,10 @@ publish.workspace = true
 name = "cloudify_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# «Слух»: hearing tracks with a neural network (ONNX Runtime linked into the app). Off until it is decided how the model reaches people.
+hearing = ["ear/model"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -25,6 +29,8 @@ soundcloud.workspace = true
 diary.workspace = true
 sound.workspace = true
 stash.workspace = true
+# Prints of how tracks sound; the network itself only with the `hearing` feature.
+ear.workspace = true
 lyrics.workspace = true
 catalog.workspace = true
 # Last.fm scrobbling, by the person's own API key.

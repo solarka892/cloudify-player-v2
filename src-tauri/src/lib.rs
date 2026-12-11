@@ -13,6 +13,9 @@ mod diary_file;
 mod discord;
 mod dock_icon;
 mod downloads;
+#[cfg(all(test, feature = "hearing"))]
+mod ear_trial;
+mod ears;
 mod error;
 mod global_keys;
 mod keychain;
@@ -40,6 +43,7 @@ use crate::catalog_cache::CatalogState;
 use crate::connect_state::ConnectState;
 use crate::diary_file::DiaryState;
 use crate::downloads::DownloadsState;
+use crate::ears::EarsState;
 use crate::local_files::LocalFilesState;
 use crate::lyrics_cache::LyricsState;
 use crate::proxy_state::ProxyState;
@@ -115,6 +119,8 @@ pub fn run() {
             };
             app.manage(downloads);
             app.manage(SoundsState::new(stash.clone()));
+            // «Слух»: prints of how tracks sound, in `prints.sqlite3` (only with a model; see `ears.rs`).
+            app.manage(EarsState::open(data.as_deref().ok()));
             app.manage(LyricsState::new(stash.clone()));
             app.manage(CatalogState::new(stash.clone()));
             app.manage(ConnectState::default());
@@ -300,6 +306,9 @@ pub fn run() {
             commands::sound::sound_profile,
             commands::sound::sound_profiles_known,
             commands::sound::sound_forget,
+            commands::sound::ear_status,
+            commands::sound::sound_alike,
+            commands::sound::sound_twins,
             commands::lyrics::lyrics,
             commands::lyrics::lyrics_forget,
             commands::catalog::catalog_original,
