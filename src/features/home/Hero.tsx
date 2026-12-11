@@ -1,4 +1,4 @@
-import { Pause, Play, SkipForward, SlidersHorizontal, ThumbsDown } from "lucide-react";
+import { Pause, Play, Radio, SkipForward, SlidersHorizontal, ThumbsDown, X } from "lucide-react";
 import { ApiError } from "@/api/invoke";
 import type { Me } from "@/api/types";
 import { WordsField } from "@/features/ai/WordsField";
@@ -9,6 +9,7 @@ import { useMoment } from "@/features/selection/context";
 import { LEARNING_PLAYS } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MOODS, moodById } from "@/features/selection/moods";
+import { letGoFrom, useStartedFrom } from "@/features/selection/session";
 import { type Learning, useSelection } from "@/features/selection/useSelection";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
@@ -204,9 +205,40 @@ export function Hero({ me }: { me: Me }) {
             </button>
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
+          <StartedFrom />
           <WordsField />
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * «Подборка по „…“» while it stands, as «Моя волна» shows the track it was
+ * started from: a quiet pill with a cross that lets it go. It fades by itself
+ * like any press, and does not come back after a restart.
+ */
+function StartedFrom() {
+  const t = useT();
+  const track = useStartedFrom();
+  const playingMix = usePlayer((s) => s.source?.kind === "selection");
+  if (!track || !playingMix) return null;
+  const words = t.selection.desk;
+  return (
+    <div className="mt-3 flex w-fit max-w-full items-center gap-1 rounded-full bg-[var(--color-smoke)] py-1 pr-1 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px]">
+      <Radio className="size-4 shrink-0 text-glow-1" aria-hidden="true" />
+      <span className="min-w-0 truncate pl-1 font-bold text-[13.5px] text-fg">
+        {words.fromLike(track.title)}
+      </span>
+      <button
+        type="button"
+        onClick={letGoFrom}
+        aria-label={words.takeBackFrom(track.title)}
+        title={words.takeBackFrom(track.title)}
+        className="grid size-7 shrink-0 place-content-center rounded-full text-tint/70 transition-colors hover:bg-tint/[0.1] hover:text-fg"
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
