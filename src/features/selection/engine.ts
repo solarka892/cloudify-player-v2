@@ -267,6 +267,15 @@ const SPREAD = 3;
 /** …and play one artist at most twice in any twelve tracks. */
 const ARTIST_WINDOW = 12;
 const ARTIST_MOST = 2;
+/**
+ * In those twelve, one genre at most half, and one radio or related list (what
+ * grew from one track) at most a third: a like or «больше такого» brings more
+ * of it, and the rest of the music still comes between. The genre rule needs
+ * at least three genres on offer: with two, half of each is just the plain mix.
+ */
+const GENRE_MOST = 6;
+const GENRES_FOR_RULE = 3;
+const SEED_MOST = 4;
 /** This session's presses and plays count half after this long… */
 const SESSION_HALF_MS = 30 * 60_000;
 /** …but a skip is «не сейчас» more often than «не нравится»: it fades three times as fast. */
@@ -288,9 +297,17 @@ const SESSION_SOUND_TRACKS = 2;
 const NEAR_SHARE = 0.6;
 /** …and a track more than one list offers, this much per extra list (two at most). */
 const AGREE_SHARE = 0.2;
-/** The newest like leans this much, halving every fifty likes back (scaled by what was learned). */
-const FRESH_LIKE = 0.3;
-const FRESH_LIKES = 50;
+/** The newest like leans this much, halving every hundred and fifty likes back (scaled by what was learned). */
+const FRESH_LIKE = 0.12;
+const FRESH_LIKES = 150;
+/**
+ * A like already says yes: hearing it out often is no reason to hear it again
+ * sooner, so its own record leans it forward at most this much…
+ */
+const LIKED_OWN_MOST = 0.15;
+/** …and a like that has rested comes forward this much: never heard here, all of it; heard two weeks ago, half. */
+const LIKE_REST = 0.35;
+const LIKE_REST_DAYS = 14;
 /** An outside lean (`describedBy`) counts this much against a track's own record (1). */
 const DESCRIBED_SHARE = 0.5;
 /** The opening track is one of the few strongest familiar ones: within this share of the best. */
@@ -553,12 +570,24 @@ export function select(input: SelectionInput): Selection {
   }
 
   // What the diary taught, and what was pressed this session.
+  // How much the like rules below moved each like: the opening track is chosen without them.
+  const likeShift = new Map<number, number>();
   const lean = (track: Track): number => {
     if (!taste) return 0;
     let score = 0;
     const own = evidence(track.id);
+    const isLiked = likedIds.has(track.id);
+    // The whole like list takes turns, not only the ones heard most: the longer a like rested, the sooner.
+    if (isLiked) {
+      const rest =
+        LIKE_REST * (own ? 1 - 0.5 ** ((now - own.lastAt) / DAY_MS / LIKE_REST_DAYS) : 1);
+      const mine = own ? affinity(own, TRACK_PRIOR) : 0;
+      score += rest;
+      likeShift.set(track.id, learned * (rest + Math.min(LIKED_OWN_MOST, mine) - mine));
+    }
     if (own) {
-      score += affinity(own, TRACK_PRIOR);
+      const mine = affinity(own, TRACK_PRIOR);
+      score += isLiked ? Math.min(LIKED_OWN_MOST, mine) : mine;
       const days = (now - own.lastAt) / DAY_MS;
       if (own.finished + own.again >= 2 && days > MISSED_DAYS) score += MISSED_BONUS;
       // Heard in the last week: let it rest a while longer.
@@ -702,19 +731,58 @@ export function select(input: SelectionInput): Selection {
   const taken = (c: Candidate) => used.has(c.track.id) || songs.has(songOf(c.track));
   const cursor = new Map<SourceId, number>();
   const credit = new Map<SourceId, number>();
-  const lastArtists: (number | null)[] = (input.before ?? []).slice(-ARTIST_WINDOW).map(artistOf);
-  /** Artists kept out of the next place: the last few, and any heard twice in the last twelve. */
-  const avoided = (): Set<number> => {
-    const avoid = new Set<number>();
-    for (const artist of lastArtists.slice(-gap)) if (artist !== null) avoid.add(artist);
-    const counts = new Map<number, number>();
-    for (const artist of lastArtists.slice(-ARTIST_WINDOW)) {
-      if (artist === null) continue;
-      const count = (counts.get(artist) ?? 0) + 1;
-      counts.set(artist, count);
-      if (count >= ARTIST_MOST) avoid.add(artist);
+  /** What played last, newest last: its artist, genre and the track its list grew from. */
+  interface Mark {
+    artist: number | null;
+    genre: string;
+    seed: number | null;
+  }
+  const markOf = (track: Track, seed: Seed | null): Mark => ({
+    artist: artistOf(track),
+    genre: genreOf(track),
+    seed: seed?.track.id ?? null,
+  });
+  const offeredGenres = new Set<string>();
+  for (const list of lists.values()) for (const c of list) offeredGenres.add(genreOf(c.track));
+  offeredGenres.delete("");
+  const genreRule = offeredGenres.size >= GENRES_FOR_RULE;
+  const lastMarks: Mark[] = (input.before ?? [])
+    .slice(-ARTIST_WINDOW)
+    .map((track) => markOf(track, origin.get(track.id)?.seed ?? null));
+  const tally = <K>(keys: (K | null)[], most: number, into: Set<K>) => {
+    const counts = new Map<K, number>();
+    for (const key of keys) {
+      if (key === null || key === "") continue;
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      if (count >= most) into.add(key);
     }
-    return avoid;
+  };
+  /** What is kept out of the next place: the last few artists, and whatever has had its share of the last twelve. */
+  const avoided = () => {
+    const window = lastMarks.slice(-ARTIST_WINDOW);
+    const artists = new Set<number>();
+    for (const mark of lastMarks.slice(-gap)) if (mark.artist !== null) artists.add(mark.artist);
+    tally(
+      window.map((m) => m.artist),
+      ARTIST_MOST,
+      artists,
+    );
+    const genres = new Set<string>();
+    if (genreRule) {
+      tally(
+        window.map((m) => m.genre),
+        GENRE_MOST,
+        genres,
+      );
+    }
+    const seeds = new Set<number>();
+    tally(
+      window.map((m) => m.seed),
+      SEED_MOST,
+      seeds,
+    );
+    return { artists, genres, seeds };
   };
 
   const firstFree = (source: SourceId): number => {
@@ -745,19 +813,29 @@ export function select(input: SelectionInput): Selection {
     credit.set(chosen, (credit.get(chosen) ?? 0) - total);
     const first = (lists.get(chosen) ?? [])[firstFree(chosen)] ?? null;
     if (gap === 0) return first;
-    // Keep the last artists apart: the chosen source's next ones first, then the side's others.
+    // Keep the last artists apart, and no genre or radio taking over: the chosen
+    // source's next ones first, then the side's others. If only the genre and radio
+    // rules cannot be kept (a library of one genre), the artists still are.
     const avoid = avoided();
     const others = sources
       .filter((source) => source !== chosen)
       .sort((a, b) => (credit.get(b) ?? 0) - (credit.get(a) ?? 0));
-    for (const source of [chosen, ...others]) {
-      const list = lists.get(source) ?? [];
-      const start = firstFree(source);
-      for (let at = start; at < Math.min(list.length, start + LOOK); at++) {
-        const c = list[at] as Candidate;
-        if (taken(c)) continue;
-        const artist = artistOf(c.track);
-        if (artist === null || !avoid.has(artist)) return c;
+    const fine = (c: Candidate) => {
+      const artist = artistOf(c.track);
+      return artist === null || !avoid.artists.has(artist);
+    };
+    const varied = (c: Candidate) =>
+      fine(c) &&
+      !avoid.genres.has(genreOf(c.track)) &&
+      !(c.seed !== null && avoid.seeds.has(c.seed.track.id));
+    for (const ok of [varied, fine]) {
+      for (const source of [chosen, ...others]) {
+        const list = lists.get(source) ?? [];
+        const start = firstFree(source);
+        for (let at = start; at < Math.min(list.length, start + LOOK); at++) {
+          const c = list[at] as Candidate;
+          if (!taken(c) && ok(c)) return c;
+        }
       }
     }
     return first;
@@ -770,7 +848,8 @@ export function select(input: SelectionInput): Selection {
     for (const source of SOURCES) {
       if (SIDE[source] !== "familiar") continue;
       for (const c of (lists.get(source) ?? []).slice(0, LOOK)) {
-        const strength = c.place - c.value;
+        // The favourites you really hear out: their own record, without the like list's turn-taking.
+        const strength = c.place - c.value - (likeShift.get(c.track.id) ?? 0);
         if (strength >= OPEN_LEAST) strong.push({ c, strength });
       }
     }
@@ -784,12 +863,18 @@ export function select(input: SelectionInput): Selection {
   };
 
   const chosen: Candidate[] = [];
-  let familiarCount = 0;
+  // The mix counts what just played too: a queue picked again after every track
+  // would otherwise start each time with the familiar side and never reach the new.
+  const lately = (input.before ?? []).slice(-NOVELTY_STEPS);
+  let familiarCount = lately.filter(
+    (track) => likedIds.has(track.id) || !origin.has(track.id),
+  ).length;
   while (chosen.length < MAX_QUEUE) {
     const wantFamiliar =
       only === "familiar" ||
       (only === null &&
-        familiarCount * NOVELTY_STEPS < (NOVELTY_STEPS - novelty) * (chosen.length + 1));
+        familiarCount * NOVELTY_STEPS <
+          (NOVELTY_STEPS - novelty) * (lately.length + chosen.length + 1));
     const want: Side = wantFamiliar ? "familiar" : "new";
     let c = chosen.length === 0 && opening && want === "familiar" ? opener() : null;
     c ??= takeFrom(want);
@@ -799,7 +884,7 @@ export function select(input: SelectionInput): Selection {
     songs.add(songOf(c.track));
     chosen.push(c);
     if (SIDE[c.source] === "familiar") familiarCount += 1;
-    lastArtists.push(artistOf(c.track));
+    lastMarks.push(markOf(c.track, c.seed));
     counts[c.source].picked += 1;
   }
   if ((input.mood === "up" || input.mood === "calm" || strict) && chosen.length < MIN_MOOD_TRACKS) {

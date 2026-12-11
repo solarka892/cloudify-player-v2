@@ -1008,7 +1008,8 @@ describe("the rest of the wave", () => {
       newer += familiar.filter((t) => t.id <= 50).length;
       older += familiar.filter((t) => t.id > 150).length;
     }
-    expect(newer).toBeGreaterThan(older * 1.5);
+    // A little: the whole list takes turns, so old likes are not left behind (2026-12-11).
+    expect(newer).toBeGreaterThan(older * 1.1);
   });
 
   it("a track two lists agree on comes before one only a single list offers", () => {

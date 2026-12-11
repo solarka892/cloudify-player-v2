@@ -51,9 +51,15 @@ import { tr } from "@/i18n";
 const NO_TRACKS: readonly Track[] = [];
 const NO_PICKS: readonly Pick[] = [];
 const NO_POOLS: readonly Pool[] = [];
-/** Radios and related lists grow from this many tracks heard to the end lately… */
-const SEEDS = 2;
-/** …and one long-time favourite (heard out more than once), so the wave drifts but stays yours. */
+/** Radios and related lists grow from the track heard to the end last… */
+const SEEDS = 1;
+/**
+ * …and two long-time favourites by other artists (different ones each day), so
+ * the wave follows what you hear now without folding into it: when the radios
+ * all grew from the last few tracks, each one heard out pulled the next radio
+ * closer still.
+ */
+const ANCHORS = 2;
 const ANCHOR_FROM = 30;
 /** The diary is read again at most this often while music plays. */
 const TASTE_EVERY_MS = 20_000;
@@ -215,19 +221,18 @@ function seedsOf(
   if (finished.length > 0) {
     const taken = new Set(finished.map((seed) => seed.track.id));
     const artists = new Set(finished.map((seed) => seed.track.user?.id));
-    const anchors = (taste?.kept ?? [])
-      .slice(0, ANCHOR_FROM)
-      .filter(
-        (track) =>
-          canPlayHere(track) &&
-          !isLocal(track) &&
-          !taken.has(track.id) &&
-          !artists.has(track.user?.id),
-      );
-    const anchor = anchors[Math.floor(now / 86_400_000) % Math.max(1, anchors.length)];
-    const seeds = anchor
-      ? [...finished, { track: anchor, reason: "finished" as const, at: null }]
-      : finished;
+    // Favourites heard out more than once, then the likes, for a short diary.
+    const anchors = [...(taste?.kept ?? []).slice(0, ANCHOR_FROM), ...likes.slice(0, ANCHOR_FROM)];
+    const day = Math.floor(now / 86_400_000);
+    const seeds = [...finished];
+    for (let i = 0; i < anchors.length && seeds.length < SEEDS + ANCHORS; i++) {
+      const track = anchors[(day * 7 + i) % anchors.length] as Track;
+      if (!canPlayHere(track) || isLocal(track) || taken.has(track.id)) continue;
+      if (artists.has(track.user?.id)) continue;
+      taken.add(track.id);
+      artists.add(track.user?.id);
+      seeds.push({ track, reason: "finished", at: null });
+    }
     return { stations: seeds, related: seeds };
   }
   // Nothing heard out yet: the radio grows from what played last, as it always did.
