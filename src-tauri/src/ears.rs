@@ -26,13 +26,17 @@ use serde::{Deserialize, Serialize};
 use stash::Prints;
 
 /// How a candidate is held against the kept and the left sets: the mean of
-/// its five strongest likenesses (near one corner of a varied taste is
-/// enough). To be tuned from the trial (`ear_trial.rs`).
-pub const ALIKE_AGGREGATE: Aggregate = Aggregate::Top(5);
+/// its ten strongest likenesses (near one corner of a varied taste is
+/// enough; the mean over a whole taste told nothing). From the trial
+/// (`ear_trial.rs`, `docs/ear-trial.md`): the steadiest across three models,
+/// and in a session's small sets it is simply every member.
+pub const ALIKE_AGGREGATE: Aggregate = Aggregate::Top(10);
 /// Whether prints are compared "about the centre" (the mean of every print
-/// in memory taken out first), so what all music shares does not make every
-/// track look alike. To be tuned from the trial.
-pub const ALIKE_CENTRED: bool = true;
+/// in memory taken out first). The trial found no gain in it for the diary's
+/// long memory and a small loss for a session, and the centre moves as
+/// prints arrive: so no. The selection ranks candidates against each other,
+/// which already takes out what all music shares.
+pub const ALIKE_CENTRED: bool = false;
 /// A member of a set counts at most this much, however strong its evidence.
 const MAX_WEIGHT: f32 = 3.0;
 
@@ -202,6 +206,13 @@ impl Memory {
 
     /// Keeps a new print and its twin group in memory.
     fn keep(&mut self, track_id: u64, heard: Heard, group: Option<&(u64, Vec<u64>)>) {
+        self.join(track_id, heard, group);
+        self.recentre();
+    }
+
+    /// [`Self::keep`] without working out the centre again (that walks
+    /// every print), for adding many at once.
+    fn join(&mut self, track_id: u64, heard: Heard, group: Option<&(u64, Vec<u64>)>) {
         if let Some((twin, members)) = group {
             for member in members {
                 if let Some(other) = self.prints.get_mut(member) {
@@ -210,7 +221,6 @@ impl Memory {
             }
         }
         self.prints.insert(track_id, heard);
-        self.recentre();
     }
 
     fn alike(&self, candidates: &[u64], kept: &[Weighed], left: &[Weighed]) -> Alike {
@@ -280,6 +290,91 @@ impl Memory {
             })
             .collect()
     }
+}
+
+/// Works out the twin groups of every print by `by` in the file from
+/// scratch and writes them: the prints are replayed in track-id order
+/// through the same rule a new print meets ([`Memory::twin_group`]), and a
+/// group that no longer holds is cleared. Prints by other models are left
+/// alone. Returns how many tracks are in a group.
+///
+/// For a file whose groups were never worked out, or were by another
+/// threshold: the trial calls it; the app does not need it yet.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn regroup(prints: &mut Prints, by: &str) -> Result<u64, String> {
+    let stored = prints.all_by(by).map_err(|error| error.to_string())?;
+    let mut memory = Memory::default();
+    for row in &stored {
+        let print = match Print::from_bytes(&row.vector) {
+            Ok(print) => print,
+            Err(error) => {
+                eprintln!("cloudify: a print of {} is broken: {error}", row.track_id);
+                continue;
+            }
+        };
+        let group = memory.twin_group(row.track_id, &print, row.seconds);
+        let heard = Heard {
+            print,
+            seconds: row.seconds,
+            twin: group.as_ref().map(|(twin, _)| *twin),
+        };
+        memory.join(row.track_id, heard, group.as_ref());
+    }
+    // Only rows whose group changed are written, gathered by their new group.
+    let mut changes: HashMap<Option<u64>, Vec<u64>> = HashMap::new();
+    for row in &stored {
+        let twin = memory
+            .prints
+            .get(&row.track_id)
+            .and_then(|heard| heard.twin);
+        if twin != row.twin {
+            changes.entry(twin).or_default().push(row.track_id);
+        }
+    }
+    for (twin, track_ids) in changes {
+        prints
+            .set_twin(&track_ids, twin)
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(memory
+        .prints
+        .values()
+        .filter(|heard| heard.twin.is_some())
+        .count() as u64)
+}
+
+/// Whether the model file is the one the table of known models describes:
+/// its size first (cheap), then its SHA-256. `Err` says why not, in plain words.
+#[cfg(any(test, feature = "hearing"))]
+fn check_model(path: &Path, bytes: u64, sha256: &str) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    const DAMAGED: &str = "the model file is damaged or is not the one expected";
+    let unreadable = |error: std::io::Error| format!("the model file could not be read: {error}");
+    let size = std::fs::metadata(path).map_err(unreadable)?.len();
+    if size != bytes {
+        return Err(format!("{DAMAGED} ({size} bytes, not {bytes})"));
+    }
+    let mut file = std::fs::File::open(path).map_err(unreadable)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        let read = file.read(&mut buffer).map_err(unreadable)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    let found: String = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if !found.eq_ignore_ascii_case(sha256) {
+        return Err(format!("{DAMAGED} (its SHA-256 differs)"));
+    }
+    Ok(())
 }
 
 /// Owned members as the set `ear::likeness` reads.
@@ -490,6 +585,16 @@ impl EarsState {
             let Some((path, _)) = &self.0.model else {
                 return Ok(None);
             };
+            // A model the table knows is checked before it is opened (once:
+            // a mismatch is kept in `failed`); one named outright that the
+            // table does not know is opened as it is.
+            if let (_, Some(known)) = ear::identify(path)
+                && let Err(reason) = check_model(path, known.bytes, known.sha256)
+            {
+                eprintln!("cloudify: {reason}");
+                *lock(&self.0.failed) = Some(reason.clone());
+                return Err(reason);
+            }
             match ear::Ear::open(path) {
                 Ok(opened) => *ear = Some(opened),
                 Err(error) => {
@@ -675,10 +780,10 @@ mod tests {
     fn an_upload_that_links_two_groups_merges_them() {
         // Two groups of the same recording that did not quite reach each other.
         let memory = memory(vec![
-            (7, heard(print(0, 1, 0.2), None, Some(7))),
-            (50, heard(print(0, 1, 0.22), None, Some(7))),
-            (3, heard(print(0, 2, 0.2), None, Some(3))),
-            (60, heard(print(0, 2, 0.22), None, Some(3))),
+            (7, heard(print(0, 1, 0.15), None, Some(7))),
+            (50, heard(print(0, 1, 0.16), None, Some(7))),
+            (3, heard(print(0, 2, 0.15), None, Some(3))),
+            (60, heard(print(0, 2, 0.16), None, Some(3))),
             (99, heard(print(8, 9, 0.0), None, None)),
         ]);
         assert!(memory.prints[&7].print.cosine(&memory.prints[&3].print) < ear::TWIN_COSINE);
@@ -711,6 +816,79 @@ mod tests {
                 },
             ]
         );
+    }
+
+    fn stored(track_id: u64, by: &str, print: &Print, twin: Option<u64>) -> stash::StoredPrint {
+        stash::StoredPrint {
+            track_id,
+            by: by.into(),
+            vector: print.to_bytes(),
+            seconds: Some(200.0),
+            whole: false,
+            twin,
+            heard_at: 0,
+        }
+    }
+
+    #[test]
+    fn regrouping_replays_the_whole_file() {
+        let mut file = Prints::in_memory().unwrap();
+        let rows = [
+            // Two pairs, saved before any grouping (or with a wrong one)…
+            stored(40, "model/1", &print(0, 1, 0.0), None),
+            stored(12, "model/1", &print(0, 1, 0.05), None),
+            stored(30, "model/1", &print(5, 6, 0.0), Some(30)),
+            stored(31, "model/1", &print(5, 6, 0.04), None),
+            // …a loner with a group that no longer holds…
+            stored(20, "model/1", &print(9, 1, 0.0), Some(12)),
+            // …and another model's prints, grouped or not, left as they are.
+            stored(5, "other/1", &print(0, 1, 0.0), Some(5)),
+            stored(6, "other/1", &print(0, 1, 0.0), None),
+        ];
+        for row in &rows {
+            file.save(row).unwrap();
+        }
+        assert_eq!(regroup(&mut file, "model/1").unwrap(), 4);
+        let twins = |file: &Prints, by: &str| -> Vec<(u64, Option<u64>)> {
+            file.all_by(by)
+                .unwrap()
+                .iter()
+                .map(|p| (p.track_id, p.twin))
+                .collect()
+        };
+        assert_eq!(
+            twins(&file, "model/1"),
+            [
+                (12, Some(12)),
+                (20, None),
+                (30, Some(30)),
+                (31, Some(30)),
+                (40, Some(12)),
+            ]
+        );
+        assert_eq!(twins(&file, "other/1"), [(5, Some(5)), (6, None)]);
+        // Once more changes nothing.
+        assert_eq!(regroup(&mut file, "model/1").unwrap(), 4);
+        assert_eq!(twins(&file, "model/1")[0], (12, Some(12)));
+        assert_eq!(regroup(&mut file, "nobody/1").unwrap(), 0);
+    }
+
+    #[test]
+    fn a_known_model_is_checked_before_it_opens() {
+        let folder = std::env::temp_dir().join(format!("ears-model-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("model.onnx");
+        std::fs::write(&path, b"abc").unwrap();
+        // SHA-256 of "abc".
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(check_model(&path, 3, abc), Ok(()));
+        assert_eq!(check_model(&path, 3, &abc.to_uppercase()), Ok(()));
+        let short = check_model(&path, 4, abc).unwrap_err();
+        assert!(short.starts_with("the model file is damaged or is not the one expected"));
+        let other = check_model(&path, 3, &"0".repeat(64)).unwrap_err();
+        assert!(other.starts_with("the model file is damaged or is not the one expected"));
+        assert!(check_model(&folder.join("none.onnx"), 3, abc).is_err());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

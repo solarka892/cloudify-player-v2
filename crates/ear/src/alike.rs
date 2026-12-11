@@ -5,8 +5,10 @@
 use crate::print::{Centre, Print};
 
 /// Two uploads whose prints are at least this alike may be the same recording.
-/// A first guess, to be tuned from real data.
-pub const TWIN_COSINE: f32 = 0.97;
+/// Set from a trial on a real diary of about 290 tracks: the true twins (one
+/// recording uploaded twice) were at 0.993 and above, while different songs
+/// of the same length reached 0.976.
+pub const TWIN_COSINE: f32 = 0.985;
 /// …and, when both lengths are known, are no further apart than this, seconds.
 pub const TWIN_SECONDS: f64 = 3.0;
 
@@ -145,7 +147,10 @@ mod tests {
         let a = print(0, 1, 0.0);
         let close = print(0, 1, 0.1); // cosine ≈ 0.995
         let far = print(0, 1, 0.5); // cosine ≈ 0.894
+        // Different songs of equal length reached 0.976 on a real diary.
+        let near_but_not = print(0, 1, 0.2); // cosine ≈ 0.981
         assert!(twins(&a, &close, Some(200.0), Some(202.5)));
+        assert!(!twins(&a, &near_but_not, Some(200.0), Some(200.0)));
         assert!(twins(&a, &close, None, Some(10.0)));
         assert!(!twins(&a, &close, Some(200.0), Some(204.0)));
         assert!(!twins(&a, &far, None, None));
