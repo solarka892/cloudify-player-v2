@@ -71,6 +71,10 @@ natively, and for page changes made on the iPhone first.
   lines under them hidden (a list's one line stays, faint), big rounds and
   pills 46 px (`--round`), «Слушать подборку» and its rounds in one row, the
   settings' hints behind an «i» by each name, no second «Мои файлы» heading.
+  **The desktop wants it too** (the owner, 2026-12-11): the quieter page
+  without the phone-width condition, above all the hidden text — the lines
+  under the page titles and the settings' hints behind an «i». Titles,
+  rounds and pills keep the desktop's own sizes unless they look loud there.
 
 ## Not needed on Android
 
