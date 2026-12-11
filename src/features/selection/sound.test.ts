@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SoundAlike, SoundProfile } from "@/api/sound";
 import {
+  ALIKE_SAYS,
   ALIKE_SCORED,
   ALIKE_STEP,
   alikeOf,
@@ -9,6 +10,7 @@ import {
   LEFT_SHARE,
   SOUND_PLAYS,
   soundLean,
+  soundOpinion,
   soundsCalm,
   soundsUpbeat,
   soundTaste,
@@ -40,6 +42,21 @@ const evidence = (patch: Partial<Evidence>): Evidence => ({
   lastAt: 0,
   lastFinishedAt: null,
   ...patch,
+});
+
+describe("two opinions about how a track sounds", () => {
+  it("hears both, the one there is, or nothing", () => {
+    expect(soundOpinion(0.2, 0.1)).toBeCloseTo(0.3);
+    expect(soundOpinion(0.2, -0.2)).toBe(0);
+    // No print: the three numbers as they were before there was an ear.
+    expect(soundOpinion(0.4, undefined)).toBe(0.4);
+    // No three numbers learned yet (their lean is 0): the print alone.
+    expect(soundOpinion(0, -0.2)).toBe(-0.2);
+    expect(soundOpinion(0, undefined)).toBe(0);
+    // Together they still stay in the range one of them has.
+    expect(soundOpinion(0.4, 0.3)).toBe(0.5);
+    expect(soundOpinion(-0.45, -0.15)).toBe(-0.5);
+  });
 });
 
 describe("what the selection hears", () => {
@@ -137,17 +154,21 @@ describe("what the selection hears in prints", () => {
     expect(alikeOf(unscored, SOUND_PLAYS)?.lean.has(1)).toBe(false);
   });
 
-  it("leans by how far a candidate sits from the usual one, within −0.5…0.5", () => {
+  it("leans by how far a candidate sits from the usual one, three deviations at most", () => {
     // Five at −1 and five at +1: the mean is 0, one standard deviation is 1.
-    const even = alikeOf(answer([-1, -1, -1, -1, -1, 1, 1, 1, 1, 1]), SOUND_PLAYS);
+    const halves = [-1, -1, -1, -1, -1, 1, 1, 1, 1, 1];
+    const even = alikeOf(answer(halves), SOUND_PLAYS);
     expect(even?.lean.get(1)).toBeCloseTo(-ALIKE_STEP);
     expect(even?.lean.get(10)).toBeCloseTo(ALIKE_STEP);
     expect(even?.like.get(10)).toBe(109);
-    // One far above the rest is held to the range.
-    const far = alikeOf(answer([0, 0, 0, 0, 0, 0, 0, 0, 0, 10]), SOUND_PLAYS);
-    expect(far?.lean.get(10)).toBe(0.5);
+    // One far above the rest counts as three deviations away, no more.
+    const far = alikeOf(answer([...Array.from({ length: 19 }, () => 0), 10]), SOUND_PLAYS);
+    expect(far?.lean.get(20)).toBeCloseTo(3 * ALIKE_STEP);
     expect(far?.lean.get(1)).toBeLessThan(0);
-    expect(far?.lean.get(1)).toBeGreaterThan(-0.5);
+    expect(far?.lean.get(1)).toBeGreaterThan(-ALIKE_STEP);
+    // Far enough to be worth a word in the «почему» line; one deviation is not.
+    expect(far?.lean.get(20)).toBeGreaterThanOrEqual(ALIKE_SAYS);
+    expect(even?.lean.get(10)).toBeLessThan(ALIKE_SAYS);
   });
 
   it("counts sounding like the left tracks against a candidate", () => {

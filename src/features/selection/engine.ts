@@ -13,6 +13,7 @@ import {
 import { isCalm, isUpbeat, type MoodId } from "@/features/selection/moods";
 import { placeOf, random } from "@/features/selection/random";
 import {
+  ALIKE_SAYS,
   type Alike,
   type AlikeRequest,
   alikeOf,
@@ -20,6 +21,7 @@ import {
   SOUND_PLAYS,
   type Sounds,
   soundLean,
+  soundOpinion,
   soundsCalm,
   soundsUpbeat,
   soundTaste,
@@ -509,10 +511,11 @@ export function select(input: SelectionInput): Selection {
   const cold = learned === 0 && steers.length === 0 && session.length === 0 && !describedBy;
   const sounds = input.sounds ?? NO_SOUNDS;
   const heard = soundTaste(taste, sounds);
-  // Where a track has a print, it leans by it instead of by the three numbers.
+  // Where a track has a print, it leans by it beside the three numbers, with the same say.
   const alike = alikeOf(input.alike, SOUND_PLAYS);
   const sessionAlike = alikeOf(input.sessionAlike, SESSION_SOUND_TRACKS);
   const songKeys = songKeysOf(input.twins);
+  /** The three numbers' opinion of a track; none when it was not measured or nothing is learned. */
   const moment = input.moment;
   const exclude = input.exclude ?? NONE;
   const on = (source: SourceId) => settings.sources[source].on;
@@ -666,7 +669,8 @@ export function select(input: SelectionInput): Selection {
     }
     const artist = artistEvidence(track);
     if (artist) score += ARTIST_SHARE * affinity(artist, ARTIST_PRIOR);
-    score += SOUND_SHARE * (alike?.lean.get(track.id) ?? soundLean(sounds.get(track.id), heard));
+    score +=
+      SOUND_SHARE * soundOpinion(soundLean(sounds.get(track.id), heard), alike?.lean.get(track.id));
     if (moment?.lean) score += MOMENT_SHARE * momentLean(track.id, input.momentTaste ?? null);
     return learned * score;
   };
@@ -705,7 +709,7 @@ export function select(input: SelectionInput): Selection {
     score += Math.max(-SESSION_GENRE_MOST, Math.min(SESSION_GENRE_MOST, genreLean));
     score +=
       SESSION_SOUND_SHARE *
-      (sessionAlike?.lean.get(track.id) ?? soundLean(sounds.get(track.id), sessionSound));
+      soundOpinion(soundLean(sounds.get(track.id), sessionSound), sessionAlike?.lean.get(track.id));
     // Agreeing signals add up, but softly: the session tilts the queue, it never takes it over.
     return SESSION_MOST * Math.tanh(score / SESSION_MOST) + meant;
   };
@@ -1101,10 +1105,10 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
       facts.push({ kind: "stranger" });
     }
     const sound = sounds.get(track.id);
-    // The same lean the build used: by the print where there is one, else by the three numbers.
+    // The same lean the build used: the print beside the three numbers, or the one there is.
     const printLean = alike?.lean.get(track.id);
-    const soundSays = (printLean ?? soundLean(sound, heard)) >= SOUND_SAYS;
-    if (printLean !== undefined && printLean >= SOUND_SAYS) {
+    const soundSays = soundOpinion(soundLean(sound, heard), printLean) >= SOUND_SAYS;
+    if (printLean !== undefined && printLean >= ALIKE_SAYS) {
       const likeId = alike?.like.get(track.id);
       const like = likeId === undefined || likeId === track.id ? undefined : named.get(likeId);
       // Another upload of this very song does not "sound like" it: it is the song.

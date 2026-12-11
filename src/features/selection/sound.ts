@@ -9,7 +9,8 @@ import type { Evidence, Taste } from "@/features/selection/taste";
 //
 // Where the app can hear (a desktop build with its small neural network), a
 // track also has a print: 512 numbers, alike for tracks that sound alike. The
-// network only describes the sound; the rules below decide how much that leans.
+// network only describes the sound; the rules below decide how much that leans,
+// and the print never replaces the three numbers: it is heard beside them.
 
 export type Sounds = ReadonlyMap<number, SoundProfile>;
 
@@ -159,19 +160,27 @@ export function alikeRequest(taste: Taste | null): AlikeRequest {
 export const LEFT_SHARE = 0.6;
 /**
  * A candidate one standard deviation more alike to the kept tracks than the
- * usual candidate leans this much. A first setting, to be tuned from a
- * measurement on a real diary.
+ * usual candidate leans this much. Set from a measurement on a real diary
+ * (`docs/ear-trial.md`): a print was not shown to tell kept tracks from left
+ * ones better than the three numbers, so it gets the same say and no more.
+ * The three numbers' own lean spread by 0.057 over the diary's long memory and
+ * by about 0.07 within a session there; this is that, rounded.
  */
-export const ALIKE_STEP = 0.2;
+export const ALIKE_STEP = 0.06;
+/** However unlike the rest, a candidate counts as at most this many standard deviations away. */
+const ALIKE_FAR = 3;
+/**
+ * A print's lean from this on is worth a word in the «почему» line: one and a
+ * half standard deviations more alike than the usual candidate, about one
+ * track in fifteen.
+ */
+export const ALIKE_SAYS = 1.5 * ALIKE_STEP;
 /**
  * Fewer candidates with a print than this, and the spread among them says
  * nothing yet: no lean at all. A first setting, to be tuned from a
  * measurement on a real diary.
  */
 export const ALIKE_SCORED = 8;
-/** The same range {@link soundLean} has, so the engine's shares keep their meaning. */
-const ALIKE_MOST = 0.5;
-
 /** One candidate's raw likeness: like the kept, less like the left. `null` when it cannot be scored. */
 export function alikeRaw(track: SoundAlike["tracks"][number]): number | null {
   if (track.kept === null) return null;
@@ -180,7 +189,7 @@ export function alikeRaw(track: SoundAlike["tracks"][number]): number | null {
 
 /** An answer about prints, ready for the engine: each scored candidate's lean, and what it sounds most like. */
 export interface Alike {
-  /** −0.5 … +0.5 per candidate that has a print and was scored. */
+  /** Per candidate that has a print and was scored: its step times how many standard deviations it sits from the usual one. */
   lean: ReadonlyMap<number, number>;
   /** The kept track each candidate sounds most like. */
   like: ReadonlyMap<number, number>;
@@ -206,11 +215,24 @@ export function alikeOf(answer: SoundAlike | null | undefined, least: number): A
   if (!(sd > 1e-9)) return null;
   const lean = new Map<number, number>();
   for (const { id, raw } of scored) {
-    lean.set(id, Math.max(-ALIKE_MOST, Math.min(ALIKE_MOST, (ALIKE_STEP * (raw - mean)) / sd)));
+    lean.set(id, ALIKE_STEP * Math.max(-ALIKE_FAR, Math.min(ALIKE_FAR, (raw - mean) / sd)));
   }
   const like = new Map<number, number>();
   for (const track of answer.tracks) if (track.like !== null) like.set(track.trackId, track.like);
   return { lean, like };
+}
+
+/**
+ * Two opinions about one thing: the three numbers ({@link soundLean}) and the
+ * print each say how much a track sounds like what you keep. On a real diary
+ * the two together did no worse than the three numbers alone
+ * (`docs/ear-trial.md`), so a track that has a print leans by both, each with
+ * the same say (see {@link ALIKE_STEP}); a track without one, by the three
+ * numbers as before. The same range `soundLean` has, so the engine's shares
+ * keep their meaning.
+ */
+export function soundOpinion(byNumbers: number, byPrint: number | undefined): number {
+  return Math.max(-0.5, Math.min(0.5, byNumbers + (byPrint ?? 0)));
 }
 
 /** Track id → its twin group: one recording uploaded more than once. */

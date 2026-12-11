@@ -219,6 +219,25 @@ describe("the long memory leans by prints", () => {
     expect(measured).toBeLessThan(unmeasured);
   });
 
+  it("a track with both a print and the three numbers leans by both", () => {
+    // Every background track is loud and bright, and track 9's print says "like the kept ones".
+    const kept = new Map<number, SoundProfile>();
+    for (let i = 0; i < 40; i++) kept.set(5000 + i, profile(0.85, 0.75, 130));
+    const prints = answer({ 9: { kept: 0.95, left: 0.1 } });
+    const place = (numbers: SoundProfile | null) =>
+      averagePlace(
+        (seed) =>
+          input({ seed, alike: prints, sounds: numbers ? new Map(kept).set(9, numbers) : kept }),
+        9,
+      );
+    const agree = place(profile(0.85, 0.75, 130));
+    const printAlone = place(null);
+    const disagree = place(profile(0.15, 0.15, 70));
+    // The numbers are heard beside the print: agreeing brings it sooner, disagreeing pulls it back.
+    expect(agree).toBeLessThan(printAlone);
+    expect(disagree).toBeGreaterThan(printAlone);
+  });
+
   it("says which kept track it sounds like, and never names the track itself", () => {
     const heard = answer({
       9: { kept: 0.95, left: 0.1, like: 3 },
