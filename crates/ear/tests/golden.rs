@@ -124,6 +124,24 @@ mod model {
         )
     }
 
+    /// ONNX Runtime keeps one environment per process: a second ear, and one
+    /// opened after the first is gone, must share it instead of failing.
+    #[test]
+    #[ignore = "needs the model file"]
+    fn more_than_one_ear_opens_in_a_process() {
+        let audio = signal(480_000);
+        let mut first = Ear::open(&model_path()).expect("the first ear opens");
+        let mut second = Ear::open(&model_path()).expect("a second ear opens beside it");
+        let one = first.hear(&audio, 48_000).unwrap().expect("a print");
+        let two = second.hear(&audio, 48_000).unwrap().expect("a print");
+        assert!(one.cosine(&two) > 0.9999);
+        drop(first);
+        drop(second);
+        let mut third = Ear::open(&model_path()).expect("an ear opens after the others are gone");
+        let three = third.hear(&audio, 48_000).unwrap().expect("a print");
+        assert!(one.cosine(&three) > 0.9999);
+    }
+
     /// Needs the model file (`CLOUDIFY_EAR_MODEL`, or the app's `ear` folder on a Mac).
     #[test]
     #[ignore = "needs the model file"]

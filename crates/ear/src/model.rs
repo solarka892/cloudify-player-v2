@@ -1,8 +1,10 @@
 //! The network itself, run with ONNX Runtime on the CPU (feature `model`).
 
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::value::{TensorElementType, TensorRef, ValueType};
@@ -17,6 +19,25 @@ const INPUT: &str = "input_features";
 const OUTPUT: &str = "audio_embeds";
 /// Music is playing while the ear listens: it takes no more than two cores.
 const THREADS: usize = 2;
+
+/// ONNX Runtime allows one environment per process, and for good: making a
+/// second fails even after the first is gone. So it is made with the first
+/// ear and kept, and every ear after it (another model, or the same one
+/// opened again) shares it.
+static ENVIRONMENT: Mutex<Option<Environment>> = Mutex::new(None);
+
+fn environment() -> Result<Environment> {
+    let mut kept = ENVIRONMENT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(environment) = kept.as_ref() {
+        return Ok(environment.clone());
+    }
+    let made = ort::init()
+        .with_name("cloudify-ear")
+        .build()
+        .map_err(runtime)?;
+    *kept = Some(made.clone());
+    Ok(made)
+}
 
 /// A loaded network that turns audio into prints. Hearing takes `&mut self`
 /// and blocks for a while: keep it behind a mutex and call it from a
@@ -49,10 +70,7 @@ impl Ear {
                 format!("no model at {}", path.display()),
             )));
         }
-        let environment = ort::init()
-            .with_name("cloudify-ear")
-            .build()
-            .map_err(runtime)?;
+        let environment = environment()?;
         let session = Session::builder(&environment)
             .map_err(runtime)?
             .with_optimization_level(GraphOptimizationLevel::Level3)
