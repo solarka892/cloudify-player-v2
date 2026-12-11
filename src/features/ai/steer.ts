@@ -1,12 +1,14 @@
 import { PLAYING, type SourceAmount, type WordsIntent } from "@/api/ai";
 import { searchTracks, searchUsers } from "@/api/search";
 import type { Track } from "@/api/types";
+import { genresIn } from "@/features/ai/genreWords";
 import { openAiSettings } from "@/features/ai/open";
 import { aiReady, useAi } from "@/features/ai/store";
 import { balanceFor, intentParts, interpret } from "@/features/ai/words";
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useMoment } from "@/features/selection/context";
 import { canPlayHere, SOURCES } from "@/features/selection/engine";
+import { focusFrom, growFocus, useFocus } from "@/features/selection/focus";
 import { endOfDay, genreKey, type Hidden, useHidden } from "@/features/selection/hidden";
 import { nextSeed } from "@/features/selection/random";
 import {
@@ -313,9 +315,32 @@ function resetNow(): Told {
  */
 export async function tellSelection(text: string): Promise<Told> {
   const reading = await interpret(text);
+  // Genres the rules read themselves («гранжа побольше», «без техно»): a model's reading
+  // of the words knows no genres to lean to, so these always count.
+  const kinds = genresIn(text);
+  const saidKinds = kinds.genres.length > 0 || kinds.avoid.length > 0;
+  if (saidKinds) {
+    reading.intent = {
+      ...reading.intent,
+      understood: true,
+      hideGenre: reading.intent.hideGenre ?? kinds.avoid[0] ?? null,
+    };
+  }
   const t = tr();
   const words = t.ai.steer;
   const player = usePlayer.getState();
+  const focusBefore = useFocus.getState().focus;
+  if (kinds.genres.length > 0) {
+    const focus = focusFrom({
+      genres: kinds.genres,
+      tags: [],
+      only: kinds.only,
+      language: null,
+      tempo: null,
+    });
+    useFocus.getState().set(focus);
+    if (focus) void growFocus(focus);
+  }
   if (!reading.intent.understood) {
     const needsModel = !aiReady(useAi.getState().view, "words");
     return needsModel
@@ -331,7 +356,27 @@ export async function tellSelection(text: string): Promise<Told> {
         }
       : { line: t.ai.words.notUnderstood, action: null };
   }
-  const change = await steerBy(reading.intent, t);
+  const steered = await steerBy(reading.intent, t);
+  const change = saidKinds
+    ? {
+        ...steered,
+        parts: [
+          ...steered.parts.filter((part) => !kinds.avoid.some((g) => part.includes(g))),
+          ...(kinds.genres.length > 0
+            ? [
+                kinds.only
+                  ? t.assistant.mix.only(kinds.genres.join(", "))
+                  : t.assistant.mix.genres(kinds.genres.join(", ")),
+              ]
+            : []),
+          ...(kinds.avoid.length > 0 ? [t.assistant.mix.without(kinds.avoid.join(", "))] : []),
+        ],
+        undo: () => {
+          steered.undo?.();
+          useFocus.getState().set(focusBefore);
+        },
+      }
+    : steered;
   if (change.askReset) {
     // The question waits in the field, and in the player for the command line.
     player.say(words.resetAsk, { label: words.resetYes, run: () => void resetNow() });

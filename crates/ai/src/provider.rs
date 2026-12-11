@@ -6,7 +6,7 @@
 //!   one (its progress streamed line by line). No key.
 //! - **OpenAI-compatible**: `POST {base}/chat/completions` with a
 //!   `json_schema` response format (a server that does not know it gets
-//!   one more try with plain `json_object`), `GET {base}/models`,
+//!   one more try with plain `json_object`, then with no format at all), `GET {base}/models`,
 //!   `POST {base}/audio/transcriptions`. The key, if any, as a bearer token.
 //!   OpenRouter's `/models` also says what each model costs.
 //! - **Anthropic**: `POST /v1/messages` with `output_config.format` (JSON
@@ -366,25 +366,30 @@ impl Client {
         } else {
             REMOTE_ANSWER
         };
-        let answer = self
-            .send(
-                self.request(Method::POST, "chat/completions")
-                    .timeout(timeout)
-                    .json(&strict),
-            )
-            .await;
-        let text = match answer {
-            // A compatible server that does not know `json_schema`: the shape is in the prompt.
-            Err(Error::Status(400 | 422, _)) => {
-                let mut loose = strict.clone();
-                loose["response_format"] = json!({ "type": "json_object" });
-                self.send(
-                    self.request(Method::POST, "chat/completions")
-                        .timeout(timeout)
-                        .json(&loose),
-                )
-                .await?
-            }
+        let mut loose = strict.clone();
+        loose["response_format"] = json!({ "type": "json_object" });
+        let mut plain = strict.clone();
+        if let Some(body) = plain.as_object_mut() {
+            body.remove("response_format");
+        }
+        let post = |body: &Value| {
+            self.request(Method::POST, "chat/completions")
+                .timeout(timeout)
+                .json(body)
+        };
+        // DeepSeek knows only `json_object`; asking it for a schema first is a wasted turn.
+        let first = if knows_no_schema(&self.base) {
+            &loose
+        } else {
+            &strict
+        };
+        let text = match self.send(post(first)).await {
+            // A compatible server that does not know `json_schema` (servers refuse it with
+            // 400, 422 or even 500): the shape is in the prompt; then without any format.
+            Err(Error::Status(..)) => match self.send(post(&loose)).await {
+                Err(Error::Status(..)) => self.send(post(&plain)).await?,
+                other => other?,
+            },
             other => other?,
         };
         let value: Value =
@@ -512,6 +517,12 @@ fn count(value: &Value, pointer: &str) -> u64 {
 
 /// The system prompt with the shape written out, for providers that only
 /// promise JSON and not this JSON.
+/// Servers that refuse `json_schema` outright: they get `json_object` from the start.
+fn knows_no_schema(base: &Url) -> bool {
+    base.host_str()
+        .is_some_and(|host| host.eq_ignore_ascii_case("api.deepseek.com"))
+}
+
 fn system_with_shape(prompt: &Prompt) -> String {
     format!(
         "{}\n\nAnswer with one JSON object and nothing else, matching this JSON Schema:\n{}",
@@ -779,6 +790,30 @@ mod tests {
                 "choices": [{ "finish_reason": "stop", "message": { "content": "{\"dark\":1}" } }]
             })))
             .expect(1)
+            .mount(&server)
+            .await;
+        let client = Client::new(Kind::OpenAi, &server.uri(), None, "local").unwrap();
+        let (text, _) = client.ask(&prompt()).await.unwrap();
+        assert_eq!(text, "{\"dark\":1}");
+    }
+
+    #[tokio::test]
+    async fn a_server_that_fails_both_formats_is_asked_with_none() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .and(body_partial_json(json!({ "response_format": {} })))
+            .respond_with(ResponseTemplate::new(500).set_body_json(json!({
+                "error": { "message": "unknown response_format" }
+            })))
+            .expect(2)
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "choices": [{ "finish_reason": "stop", "message": { "content": "{\"dark\":1}" } }]
+            })))
             .mount(&server)
             .await;
         let client = Client::new(Kind::OpenAi, &server.uri(), None, "local").unwrap();

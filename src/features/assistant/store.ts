@@ -137,8 +137,11 @@ async function answer(
   if (!aiReady(view, "words")) return byRules(text);
   const outcome = await aiAssistant(text, gatherContext(), earlier).catch(() => null);
   if (outcome?.status !== "ok") {
+    // The service's own words (short, the key blotted out in Rust) say what it disliked.
     const reason =
-      outcome?.status === "fallback" ? t.ai.reasons[outcome.reason] : t.assistant.failed;
+      outcome?.status === "fallback"
+        ? `${t.ai.reasons[outcome.reason]}${outcome.detail ? ` (${outcome.detail.slice(0, 160)})` : ""}`
+        : t.assistant.failed;
     const rules = await byRules(text);
     return { text: `${reason} ${t.assistant.triedRules}`, cards: rules.cards.slice(0, -1) };
   }
