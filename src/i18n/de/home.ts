@@ -16,13 +16,13 @@ export const home: Words["home"] = {
     signedOut: "Der Mix entsteht, sobald du dich wieder anmeldest.",
     failed: "Der Mix ist nicht zustande gekommen: Deine Likes wurden nicht geladen.",
     rules:
-      "Vorerst nach festen Regeln: zwei Likes, dann ein Titel von einem Sender. Ich kenne dich noch nicht – ich lerne aus jedem Titel, den du bis zum Ende hörst oder überspringst.",
+      "Vorerst nach festen Regeln: ein Like, dann zwei Titel von Sendern. Ich kenne dich noch nicht – ich lerne aus jedem Titel, den du bis zum Ende hörst oder überspringst.",
     learning: (plays: number, of: number) =>
       `Ich lerne aus deinem Tagebuch: ${plays} von ${of} Wiedergaben. Vorerst zählen die Regeln mehr als das Gelernte.`,
     learned: (plays: number) =>
       `Ausgewählt nach deinem Tagebuch – ${common.plays(plays)}. Übersprungene Titel kommen nicht wieder.`,
     unreadable:
-      "Das Tagebuch lässt sich gerade nicht lesen, deshalb gelten die Regeln: zwei Likes, dann ein Titel von einem Sender.",
+      "Das Tagebuch lässt sich gerade nicht lesen, deshalb gelten die Regeln: ein Like, dann zwei Titel von Sendern.",
     noLikes:
       "Noch nichts, woraus ich etwas bauen könnte: Like ein paar Titel auf SoundCloud, dann erscheint der Mix.",
     needsMeasured: (activity: string) =>

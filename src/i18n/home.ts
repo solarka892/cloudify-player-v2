@@ -24,13 +24,13 @@ export const home = area({
       failed: "Подборка не собралась: лайки не загрузились.",
       /** «Как обычно» says honestly how the selection picks: by its rules, or by what it has learned. */
       rules:
-        "Пока по правилам: два лайка, потом трек со станции. Тебя ещё не выучил — учусь с каждым треком, который дослушаешь или пропустишь.",
+        "Пока по правилам: лайк, потом два трека со станций. Тебя ещё не выучил — учусь с каждым треком, который дослушаешь или пропустишь.",
       learning: (plays: number, of: number) =>
         `Учусь на твоём дневнике: ${plays} из ${of} прослушиваний. Пока правила главнее того, что я выучил.`,
       learned: (plays: number) =>
         `Подбираю по твоему дневнику — ${common.ru.plays(plays)}. Скипнутое сюда не вернётся.`,
       unreadable:
-        "Дневник сейчас не читается, поэтому по правилам: два лайка, потом трек со станции.",
+        "Дневник сейчас не читается, поэтому по правилам: лайк, потом два трека со станций.",
       noLikes: "Пока не из чего собрать: поставь пару лайков на SoundCloud — и подборка появится.",
       /** `activity`: its name, as on its chip. */
       needsMeasured: (activity: string) =>
@@ -119,13 +119,13 @@ export const home = area({
       signedOut: "The mix comes together once you sign in again.",
       failed: "The mix didn't come together: your likes didn't load.",
       rules:
-        "By the rules for now: two likes, then a track from a station. I don't know you yet — I learn from every track you play to the end or skip.",
+        "By the rules for now: a like, then two tracks from stations. I don't know you yet — I learn from every track you play to the end or skip.",
       learning: (plays: number, of: number) =>
         `Learning from your diary: ${plays} of ${of} plays. For now the rules outweigh what I've learned.`,
       learned: (plays: number) =>
         `Picking by your diary — ${common.en.plays(plays)}. Skipped tracks won't come back.`,
       unreadable:
-        "The diary can't be read right now, so it's by the rules: two likes, then a track from a station.",
+        "The diary can't be read right now, so it's by the rules: a like, then two tracks from stations.",
       noLikes:
         "Nothing to build from yet: like a couple of tracks on SoundCloud and the mix will appear.",
       needsMeasured: (activity: string) =>

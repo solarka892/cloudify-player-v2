@@ -16,13 +16,13 @@ export const home: Words["home"] = {
     signedOut: "La mezcla se arma cuando vuelvas a iniciar sesión.",
     failed: "La mezcla no se armó: tus me gusta no se cargaron.",
     rules:
-      "Por ahora, por reglas: dos me gusta y luego una pista de una emisora. Aún no te conozco: aprendo de cada pista que oyes hasta el final o que saltas.",
+      "Por ahora, por reglas: un me gusta y luego dos pistas de emisoras. Aún no te conozco: aprendo de cada pista que oyes hasta el final o que saltas.",
     learning: (plays: number, of: number) =>
       `Aprendiendo de tu diario: ${plays} de ${of} reproducciones. Por ahora las reglas pesan más que lo aprendido.`,
     learned: (plays: number) =>
       `Elijo según tu diario — ${common.plays(plays)}. Las pistas que saltas no vuelven.`,
     unreadable:
-      "Ahora mismo no se puede leer el diario, así que va por reglas: dos me gusta y luego una pista de una emisora.",
+      "Ahora mismo no se puede leer el diario, así que va por reglas: un me gusta y luego dos pistas de emisoras.",
     noLikes:
       "Aún no hay de dónde armarla: dale me gusta a un par de pistas en SoundCloud y aparecerá la mezcla.",
     needsMeasured: (activity: string) =>

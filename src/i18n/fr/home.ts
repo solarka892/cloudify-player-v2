@@ -16,13 +16,13 @@ export const home: Words["home"] = {
     signedOut: "Le mix se compose dès que tu te reconnectes.",
     failed: "Le mix ne s’est pas composé : tes J’aime ne se sont pas chargés.",
     rules:
-      "Selon les règles pour l’instant : deux J’aime, puis un titre d’une radio. Je ne te connais pas encore — j’apprends à chaque titre que tu écoutes jusqu’au bout ou que tu passes.",
+      "Selon les règles pour l’instant : un J’aime, puis deux titres de radios. Je ne te connais pas encore — j’apprends à chaque titre que tu écoutes jusqu’au bout ou que tu passes.",
     learning: (plays: number, of: number) =>
       `J’apprends grâce à ton journal : ${plays} écoutes sur ${of}. Pour l’instant, les règles pèsent plus que ce que j’ai appris.`,
     learned: (plays: number) =>
       `Choix d’après ton journal — ${common.plays(plays)}. Les titres passés ne reviendront pas.`,
     unreadable:
-      "Le journal est illisible pour l’instant, donc on suit les règles : deux J’aime, puis un titre d’une radio.",
+      "Le journal est illisible pour l’instant, donc on suit les règles : un J’aime, puis deux titres de radios.",
     noLikes:
       "Rien pour composer le mix pour l’instant : aime quelques titres sur SoundCloud et le mix apparaîtra.",
     needsMeasured: (activity: string) =>
