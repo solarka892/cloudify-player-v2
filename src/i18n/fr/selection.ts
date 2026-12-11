@@ -336,6 +336,8 @@ export const selection: Words["selection"] = {
       `« ${title} » — je ne le proposerai plus, et moins de titres comme lui`,
     notThisShort: "Pas celui-ci — retiré",
     undo: "Annuler",
+    anew: "La vague repart avec les nouveaux réglages",
+    anewShort: "Vague relancée",
     alreadyMore: (title: string) => `Je cherche déjà plus de titres comme « ${title} »`,
     more: (title: string) => `Ensuite : plus comme « ${title} »`,
     moreShort: "Plus comme ça",

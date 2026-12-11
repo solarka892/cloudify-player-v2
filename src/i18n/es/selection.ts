@@ -340,6 +340,8 @@ export const selection: Words["selection"] = {
     notThis: (title: string) => `«${title}»: no se volverá a sugerir, y menos como ella`,
     notThisShort: "Esta no: quitada",
     undo: "Deshacer",
+    anew: "La ola empieza de nuevo con los nuevos ajustes",
+    anewShort: "Ola de nuevo",
     alreadyMore: (title: string) => `Ya se buscan más como «${title}»`,
     more: (title: string) => `Siguiente: más como «${title}»`,
     moreShort: "Más como esta",

@@ -24,7 +24,13 @@ import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MixSlider } from "@/features/selection/MixSlider";
 import { MomentBlock } from "@/features/selection/MomentBlock";
 import { StartOver } from "@/features/selection/StartOver";
-import { balanceOf, setBalance, takeBack, useSelectionSession } from "@/features/selection/session";
+import {
+  balanceOf,
+  setBalance,
+  setSourceByHand,
+  takeBack,
+  useSelectionSession,
+} from "@/features/selection/session";
 import { useSelectionSettings, WEIGHTS } from "@/features/selection/settings";
 import { useSelection } from "@/features/selection/useSelection";
 import { whyParts } from "@/features/selection/why";
@@ -359,7 +365,7 @@ function Sources() {
   const t = useT();
   const selection = useSelection();
   const settings = useSelectionSettings((s) => s.settings);
-  const setSource = useSelectionSettings((s) => s.setSource);
+  const setSource = setSourceByHand;
   const rows = sourceRows({
     likes: selection.likesCount,
     counts: selection.sources,

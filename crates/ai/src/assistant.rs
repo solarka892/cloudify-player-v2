@@ -60,7 +60,9 @@ pub const DOS: [&str; 33] = [
 ];
 
 /// What `play` and `queue_add` look for.
-pub const WHATS: [&str; 6] = ["track", "artist", "playlist", "album", "likes", "mix"];
+pub const WHATS: [&str; 7] = [
+    "track", "artist", "playlist", "album", "likes", "mix", "search",
+];
 /// Pages `open` knows.
 pub const PAGES: [&str; 20] = [
     "home",
@@ -438,7 +440,11 @@ these: rain and autumn lean dark and calm, a party hard and light, a workout har
 moderate numbers (about 0.5) unless the request is strong. Leave the rest at 0, null, false, [].\n\
 - mix_reset: start the selection over (the app asks first).\n\
 - play: what=track|artist|playlist|album with query the name to find on SoundCloud; what=likes \
-(query null) plays their likes shuffled; what=mix plays the selection as it is.\n\
+(query null) plays their likes shuffled; what=mix plays the selection as it is; what=search \
+plays many tracks SoundCloud's search finds for query — use it for anything not in their likes: \
+reuploads, covers, remixes, slowed or sped up versions, songs by a band that has no account of \
+its own (query the band's name in Latin letters, plus words like \"slowed\" when asked). \
+A filter looks only in their own likes or diary: never use play_filter to find new music.\n\
 - pause, resume, next, previous. shuffle: value 1 on, 0 off. repeat: what off|all|one.\n\
 - volume: value 0–100; for \"louder\"/\"quieter\" use what=up|down. seek: value seconds from the \
 start. speed: value 0.5–2 (1 normal). sleep: value minutes until the music stops, 0 cancels.\n\

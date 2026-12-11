@@ -5,6 +5,7 @@ import { queryClient } from "@/app/queryClient";
 import { noteMore, takeBackRejected } from "@/features/diary/record";
 import { isTrack, leanTrack } from "@/features/player/resume";
 import { onLeave, type QueueOptions, usePlayer } from "@/features/player/store";
+import { useMoment } from "@/features/selection/context";
 import {
   explainer,
   NOVELTY_STEPS,
@@ -13,9 +14,11 @@ import {
   type Seed,
   type Selection,
   type SelectionInput,
+  type SelectionSettings,
   type SessionPlay,
   SOURCES,
   type SourceId,
+  type SourceSetting,
   type Steer,
   select,
   tracksOf,
@@ -539,13 +542,16 @@ export function resumeSelection(saved: unknown, tracks: readonly Track[]): Queue
 
 /** A new mood: a playing selection keeps its track and changes what follows. */
 export function chooseMood(mood: MoodId) {
+  beforeHand();
   useSelectionSession.setState({ mood });
   rebuild();
+  changedByHand();
 }
 
 /** What you are doing or the mood sliders changed: what comes next is picked again. */
 export function momentChanged() {
   rebuild();
+  changedByHand();
 }
 
 /**
@@ -663,6 +669,7 @@ export function balanceOf(mood: MoodId, novelty: number): number {
 
 /** The balance moved: a pinned mood lets go of it, and what follows follows the new balance. */
 export function setBalance(novelty: number) {
+  beforeHand();
   const pinned = ["fav", "new"].includes(useSelectionSession.getState().mood);
   if (pinned) useSelectionSession.setState({ mood: "usual" });
   const settings = useSelectionSettings.getState();
@@ -670,6 +677,112 @@ export function setBalance(novelty: number) {
   settings.setNovelty(novelty);
   // The same number as before: no setting changed, but the mood did.
   if (pinned && useSelectionSettings.getState().settings === before) rebuild();
+  changedByHand();
+}
+
+/** A source switched or weighed on the desk: as any setting, and the wave starts anew. */
+export function setSourceByHand(id: SourceId, patch: Partial<SourceSetting>) {
+  beforeHand();
+  useSelectionSettings.getState().setSource(id, patch);
+  changedByHand();
+}
+
+// «Моя волна» starts anew when its settings change: a fresh track at once, picked by
+// the new settings, and «Вернуть» brings back the old ones and the track where it was.
+// A change by hand is a burst (a slider dragged, a few chips pressed): the state as it
+// stood before the first of them is kept, and the wave starts once the hand rests.
+
+/** How long the hand rests before the wave starts anew. */
+const HAND_RESTS_MS = 700;
+
+interface BeforeHand {
+  mood: MoodId;
+  settings: SelectionSettings;
+  moment: {
+    hard: ReturnType<typeof useMoment.getState>["hard"];
+    dark: ReturnType<typeof useMoment.getState>["dark"];
+    activity: ReturnType<typeof useMoment.getState>["activity"];
+  };
+  queue: Track[];
+  index: number;
+  position: number;
+}
+
+let handBefore: BeforeHand | null = null;
+let handTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Keeps the state as it stands, unless a burst of changes already kept it. */
+export function beforeHand() {
+  if (handBefore || !playingSelection()) return;
+  const player = usePlayer.getState();
+  const { hard, dark, activity } = useMoment.getState();
+  handBefore = {
+    mood: useSelectionSession.getState().mood,
+    settings: useSelectionSettings.getState().settings,
+    moment: { hard, dark, activity },
+    queue: player.queue.map((entry) => entry.track),
+    index: player.index,
+    position: player.position,
+  };
+}
+
+function changedByHand() {
+  if (!handBefore) return;
+  if (handTimer) clearTimeout(handTimer);
+  handTimer = setTimeout(startAnew, HAND_RESTS_MS);
+}
+
+/** The wave from a fresh track, picked by the settings as they are now. */
+function startAnew() {
+  handTimer = null;
+  const old = handBefore;
+  handBefore = null;
+  if (!old || !playingSelection()) return;
+  const player = usePlayer.getState();
+  const heard = player.queue.slice(0, player.index + 1).map((entry) => entry.track);
+  const added = player.queue
+    .slice(player.index + 1)
+    .filter((entry) => entry.added)
+    .map((entry) => entry.track);
+  const selection = build({
+    exclude: new Set([...heard, ...added].map((track) => track.id)),
+    places: useSelectionSession.getState().places,
+    before: heard,
+  });
+  const [first, ...rest] = selection ? tracksOf(selection) : [];
+  if (!selection || !first) return;
+  // What the person queued plays right after the first new track.
+  player.playQueue(
+    [...heard, first, ...added, ...rest],
+    heard.length,
+    { kind: "selection" },
+    options(),
+  );
+  remember(selection, false);
+  const said = tr().selection.said;
+  usePlayer
+    .getState()
+    .say(said.anew, { label: said.undo, run: () => backToBefore(old) }, said.anewShort);
+}
+
+/** «Вернуть»: the settings as they were, and the old track from where it was left. */
+function backToBefore(old: BeforeHand) {
+  if (handTimer) clearTimeout(handTimer);
+  handTimer = null;
+  handBefore = null;
+  useSelectionSession.setState({ mood: old.mood });
+  useSelectionSettings.getState().put(old.settings);
+  useMoment.setState(old.moment);
+  if (old.queue.length === 0 || old.index < 0) return;
+  usePlayer.getState().playQueue(
+    old.queue,
+    old.index,
+    { kind: "selection" },
+    {
+      ...options(),
+      startAt: old.position,
+    },
+  );
 }
 
 /** A setting changed while the selection plays: what follows follows it at once. */

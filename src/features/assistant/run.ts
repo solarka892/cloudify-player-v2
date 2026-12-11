@@ -242,13 +242,17 @@ async function play(step: Step): Promise<Card[]> {
     }
     case "artist": {
       const user = await userOf(query);
-      if (!user) return fail(w.notFound.artist(query));
-      const top = await artistTopTracks(user.id, { limit: 50 }).catch(() => null);
+      const top = user ? await artistTopTracks(user.id, { limit: 50 }).catch(() => null) : null;
       const tracks = top?.items.filter(playable) ?? [];
-      if (tracks.length === 0) return fail(w.notFound.artistTracks(user.username));
-      playInOrder(tracks, { kind: "artist", title: user.username });
-      return done(w.play.artist(user.username));
+      if (user && tracks.length > 0) {
+        playInOrder(tracks, { kind: "artist", title: user.username });
+        return done(w.play.artist(user.username));
+      }
+      // A band with no account of its own (Nirvana): what others uploaded of it.
+      return playSearch(query || user?.username || "");
     }
+    case "search":
+      return playSearch(query);
     case "playlist":
     case "album": {
       const mine = what === "playlist" ? await findMine(query).catch(() => null) : null;
@@ -274,6 +278,35 @@ async function play(step: Step): Promise<Card[]> {
       return done(w.play.track(track.title, track.user?.username ?? ""));
     }
   }
+}
+
+/** How many tracks a search brings at most: two pages. */
+const SEARCH_PAGES = 2;
+
+/** Plays what SoundCloud's search finds for `query`: reuploads, covers, a band with no account. */
+async function playSearch(query: string): Promise<Card[]> {
+  const w = words();
+  if (!query.trim()) return fail(w.unclear);
+  const tracks: Track[] = [];
+  let offset: number | null = 0;
+  for (let n = 0; n < SEARCH_PAGES && offset !== null; n++) {
+    const page: Awaited<ReturnType<typeof searchTracks>> | null = await searchTracks(
+      query,
+      undefined,
+      {
+        offset,
+        limit: 50,
+      },
+    ).catch(() => null);
+    if (!page) break;
+    tracks.push(...page.items.filter(playable));
+    offset = page.nextOffset;
+  }
+  const seen = new Set<number>();
+  const unique = tracks.filter((track) => !seen.has(track.id) && seen.add(track.id));
+  if (unique.length === 0) return fail(w.notFound.track(query));
+  playInOrder(unique, { kind: "search", title: query });
+  return done(w.play.found(unique.length, `«${query}»`));
 }
 
 async function playFiltered(step: Step): Promise<Card[]> {

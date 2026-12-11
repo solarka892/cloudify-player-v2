@@ -351,6 +351,8 @@ export const selection: Words["selection"] = {
     notThis: (title: string) => `«${title}» — більше не запропоную, і схожого менше`,
     notThisShort: "Не те — прибрав",
     undo: "Повернути",
+    anew: "Хвиля заново — за новими налаштуваннями",
+    anewShort: "Хвиля заново",
     alreadyMore: (title: string) => `Уже шукаю більше такого, як «${title}»`,
     more: (title: string) => `Далі — більше схожого на «${title}»`,
     moreShort: "Більше такого",
