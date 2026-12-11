@@ -223,6 +223,12 @@ function library(seed: number) {
   return { likes, station, history, skipped };
 }
 
+/**
+ * The first version's mix: two likes, then one from the radio. The default is
+ * two new in three since 2026-12-11; these tests pin the mechanics at the old mix.
+ */
+const FIRST_MIX: SelectionSettings = { ...DEFAULT_SETTINGS, novelty: 4 };
+
 function engineInput(base: FirstVersionInput): SelectionInput {
   return {
     likes: base.likes,
@@ -233,6 +239,7 @@ function engineInput(base: FirstVersionInput): SelectionInput {
     exclude: base.exclude,
     mood: base.mood,
     seed: base.seed,
+    settings: FIRST_MIX,
   };
 }
 
@@ -309,6 +316,7 @@ describe("an empty diary plays the first version", () => {
         skipped: new Set(),
         mood: "usual",
         seed: 7,
+        settings: FIRST_MIX,
       }),
     );
     expect(queue.slice(0, 9).map((t) => (t.id > 100 ? "radio" : "like"))).toEqual([
@@ -403,6 +411,7 @@ function learnedInput(rows: PlayRow[], patch: Partial<SelectionInput> = {}): Sel
     mood: "usual",
     seed: 11,
     now: NOW,
+    settings: FIRST_MIX,
     ...patch,
   };
 }
@@ -981,7 +990,8 @@ describe("this session's short memory", () => {
       const first = result.picks.filter((p) => p.source === "stations").slice(0, 6);
       fromNow += first.filter((p) => p.seed?.track.id === 91).length;
     }
-    expect(fromNow / (30 * 6)).toBeGreaterThan(0.65);
+    // Sooner, not only: one radio is held to a quarter of any twelve tracks.
+    expect(fromNow / (30 * 6)).toBeGreaterThan(0.6);
   });
 
   it("says when a track comes because its artist was liked a moment ago", () => {

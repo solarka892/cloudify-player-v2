@@ -96,7 +96,9 @@ export function provide(base: BaseInput) {
     before !== null &&
     ((before.taste?.plays ?? 0) !== (base.taste?.plays ?? 0) ||
       poolsKey(before.pools) !== poolsKey(base.pools));
-  if (liked || moved) rebuild();
+  // Heard out, liked, or the radios grew: what comes next was already planned and
+  // stays (as «Моя волна» keeps its next few); only the rest is picked again.
+  if (liked || moved) rebuild(PLANNED);
   // The diary changed (a play written, a play forgotten, everything erased): the reasons say so.
   // The first reading also explains a queue the last run left, kept without its reasons.
   if (!before || before.taste !== base.taste || before.sounds !== base.sounds) refreshFacts();
@@ -224,13 +226,30 @@ function remember(selection: Selection, fresh: boolean) {
   });
 }
 
+/**
+ * How many of the next tracks a quiet change (a track heard out, a like) leaves
+ * where they are. «Моя волна» does the same: it plays its planned five and only
+ * then asks again, while a skip or a press replans at once. Without it the
+ * queue changed under you after every track.
+ */
+const PLANNED = 4;
+
 /** The queue after the playing track is picked again: a press, a mood or a setting changed. */
-export function rebuild() {
+export function rebuild(keepAhead = 0) {
   if (!playingSelection()) return;
   const player = usePlayer.getState();
   const { queue, index } = player;
-  // What played, what plays and what the person added stay; the rest is picked again.
-  const kept = queue.filter((entry, i) => i <= index || (i > index && entry.added));
+  // What played, what plays and what the person added stay, and the next
+  // `keepAhead` of the selection's own; the rest is picked again.
+  const planned = queue
+    .slice(index + 1)
+    .filter((entry) => !entry.added)
+    .slice(0, keepAhead)
+    .map((entry) => entry.track);
+  const plannedIds = new Set(planned.map((track) => track.id));
+  const kept = queue.filter(
+    (entry, i) => i <= index || (i > index && (entry.added || plannedIds.has(entry.track.id))),
+  );
   const selection = build({
     exclude: new Set(kept.map((entry) => entry.track.id)),
     places: useSelectionSession.getState().places,
@@ -238,7 +257,7 @@ export function rebuild() {
     before: kept.map((entry) => entry.track),
   });
   if (!selection) return;
-  player.replaceUpcoming(tracksOf(selection));
+  player.replaceUpcoming([...planned, ...tracksOf(selection)]);
   remember(selection, false);
 }
 
@@ -307,7 +326,9 @@ onLeave((track, reason, position) => {
   } else return;
   hear({ track, how, from: fromOf(track), at: Date.now() });
   // The player moves on after telling: what comes next is picked again once it has.
-  queueMicrotask(rebuild);
+  // Heard out keeps the planned few; left in the middle is a skip and replans at once.
+  const keep = how === "finished" ? PLANNED : 0;
+  queueMicrotask(() => rebuild(keep));
 });
 
 /** The track a queued track's radio or related list grew from, if it came from one. */
@@ -545,7 +566,8 @@ async function grow(track: Track, reason: "more" | "liked") {
   if (!stillAsked(track, reason) || pools.length === 0) return;
   const now = useSelectionSession.getState();
   useSelectionSession.setState({ extra: new Map(now.extra).set(track.id, pools) });
-  rebuild();
+  // A like leans what comes after the planned few; «больше такого» is asked for now.
+  rebuild(reason === "liked" ? PLANNED : 0);
 }
 
 /** «Не то» on the playing track: skipped, never offered again, and less of what is like it. */

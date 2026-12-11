@@ -86,8 +86,13 @@ export interface SelectionSettings {
 }
 
 export const NOVELTY_STEPS = 12;
-/** One new track in three: the first version's two likes and one from the radio. */
-export const DEFAULT_NOVELTY = 4;
+/**
+ * Two new tracks in three. «Моя волна» as it is by default plays almost no
+ * likes (they are its «Любимое» setting) — new tracks, mostly by artists you
+ * know and their neighbours (checked on the owner's account, 2026-12-11). Ours
+ * keeps a third familiar: SoundCloud's radios are a thinner source than Yandex's.
+ */
+export const DEFAULT_NOVELTY = 8;
 
 export const DEFAULT_SETTINGS: SelectionSettings = {
   novelty: DEFAULT_NOVELTY,
@@ -269,13 +274,13 @@ const ARTIST_WINDOW = 12;
 const ARTIST_MOST = 2;
 /**
  * In those twelve, one genre at most half, and one radio or related list (what
- * grew from one track) at most a third: a like or «больше такого» brings more
+ * grew from one track) at most a quarter: a like or «больше такого» brings more
  * of it, and the rest of the music still comes between. The genre rule needs
  * at least three genres on offer: with two, half of each is just the plain mix.
  */
 const GENRE_MOST = 6;
 const GENRES_FOR_RULE = 3;
-const SEED_MOST = 4;
+const SEED_MOST = 3;
 /** This session's presses and plays count half after this long… */
 const SESSION_HALF_MS = 30 * 60_000;
 /** …but a skip is «не сейчас» more often than «не нравится»: it fades three times as fast. */

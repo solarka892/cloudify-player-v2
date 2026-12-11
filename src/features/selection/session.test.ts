@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "@/api/types";
 import { usePlayer } from "@/features/player/store";
-import { artistNames, nameKey, type Pool } from "@/features/selection/engine";
+import { artistNames, DEFAULT_SETTINGS, nameKey, type Pool } from "@/features/selection/engine";
 import { useHidden } from "@/features/selection/hidden";
 import {
   type BaseInput,
@@ -12,6 +12,7 @@ import {
   takeBack,
   useSelectionSession,
 } from "@/features/selection/session";
+import { useSelectionSettings } from "@/features/selection/settings";
 import { skippedTracks } from "@/features/selection/skipped";
 
 // The session's short memory against the real player store: what a heard-out
@@ -98,6 +99,8 @@ function playUntil(fits: (t: Track) => boolean) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
+  // The first version's mix (two likes, one new): these tests were written for it.
+  useSelectionSettings.getState().put({ ...DEFAULT_SETTINGS, novelty: 4 });
   useSelectionSession.setState({
     mood: "usual",
     seed: 7,
@@ -158,6 +161,20 @@ describe("the session's short memory", () => {
     // Taken off again: the session forgets it.
     provide({ ...base, likes });
     expect(useSelectionSession.getState().heard.some((p) => p.how === "liked")).toBe(false);
+  });
+
+  it("a heart leaves the next four where they are and replans after them, as «Моя волна»", async () => {
+    playUntil((t) => t.id > 100);
+    const hearted = playing() as Track;
+    const ahead = () =>
+      usePlayer
+        .getState()
+        .queue.slice(usePlayer.getState().index + 1)
+        .map((e) => e.track.id);
+    const before = ahead();
+    provide({ ...base, likes: [hearted, ...likes] });
+    await settle();
+    expect(ahead().slice(0, 4)).toEqual(before.slice(0, 4));
   });
 });
 

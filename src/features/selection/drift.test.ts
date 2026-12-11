@@ -191,7 +191,9 @@ function measure() {
 // from beyond the newest hundred, and the new side all but gone (rebuilt after
 // every track, the mix started over with the familiar side each time).
 // After: Phonk 45% (20% with no like), the old likes 68%, new music 30% — half
-// of it from elsewhere than the liked track's radio.
+// of it from elsewhere than the liked track's radio. Then the default became two
+// new in three, as «Моя волна» (2026-12-11): new music 62%, the liked track's
+// radio at most a quarter of it all, old likes 64%.
 describe("a long session after one like", () => {
   const m = measure();
   console.log(JSON.stringify(m));
@@ -202,9 +204,9 @@ describe("a long session after one like", () => {
   });
 
   it("keeps mixing in new music from beyond the liked track's radio", () => {
-    expect(m.corner + m.otherNew).toBeGreaterThan(0.25);
-    expect(m.otherNew).toBeGreaterThan(0.1);
-    expect(m.corner).toBeLessThan(0.25);
+    expect(m.corner + m.otherNew).toBeGreaterThan(0.5);
+    expect(m.otherNew).toBeGreaterThan(0.3);
+    expect(m.corner).toBeLessThanOrEqual(0.25);
   });
 
   it("plays the whole like list, not only the newest likes", () => {
