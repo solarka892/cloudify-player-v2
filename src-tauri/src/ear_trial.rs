@@ -237,6 +237,78 @@ fn quantile(sorted: &[f64], q: f64) -> f64 {
     sorted[((sorted.len() - 1) as f64 * q).round() as usize]
 }
 
+/// How one method's AUC compares with another's on the same tracks.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Gain {
+    /// Its AUC less the other's.
+    by: f64,
+    /// A 95 % interval for that difference.
+    interval: (f64, f64),
+    /// The share of rounds in which it came out ahead.
+    ahead: f64,
+}
+
+/// How much better `ours` tells kept from left than `theirs`. Both are
+/// scored on the same resampled tracks each round (kept and left resampled
+/// on their own), so whatever makes a set of tracks easy or hard for both
+/// cancels out: the interval is about the difference, not about each AUC.
+fn gain(
+    ours: &[f64],
+    theirs: &[f64],
+    kept_mask: &[bool],
+    rounds: usize,
+    seed: u64,
+) -> Option<Gain> {
+    let kept: Vec<usize> = (0..kept_mask.len()).filter(|&i| kept_mask[i]).collect();
+    let left: Vec<usize> = (0..kept_mask.len()).filter(|&i| !kept_mask[i]).collect();
+    if kept.is_empty() || left.is_empty() || rounds == 0 {
+        return None;
+    }
+    let pick =
+        |scores: &[f64], at: &[usize]| -> Vec<f64> { at.iter().map(|&i| scores[i]).collect() };
+    let difference = |k: &[usize], l: &[usize]| -> Option<f64> {
+        Some(auc(&pick(ours, k), &pick(ours, l))? - auc(&pick(theirs, k), &pick(theirs, l))?)
+    };
+    let by = difference(&kept, &left)?;
+    let mut rng = Rng(seed);
+    let mut gains = Vec::with_capacity(rounds);
+    for _ in 0..rounds {
+        let k: Vec<usize> = (0..kept.len())
+            .map(|_| kept[rng.below(kept.len())])
+            .collect();
+        let l: Vec<usize> = (0..left.len())
+            .map(|_| left[rng.below(left.len())])
+            .collect();
+        gains.push(difference(&k, &l)?);
+    }
+    let ahead = gains.iter().filter(|gain| **gain > 0.0).count() as f64 / rounds as f64;
+    gains.sort_by(f64::total_cmp);
+    Some(Gain {
+        by,
+        interval: (quantile(&gains, 0.025), quantile(&gains, 0.975)),
+        ahead,
+    })
+}
+
+/// The share of kept tracks in the quarter a method scores highest, in the
+/// quarter it scores lowest, and among all of them: what an AUC means in
+/// plays. `None` for fewer than four tracks.
+fn quarters(scores: &[f64], kept_mask: &[bool]) -> Option<(f64, f64, f64)> {
+    let quarter = scores.len() / 4;
+    if quarter == 0 {
+        return None;
+    }
+    let mut order: Vec<usize> = (0..scores.len()).collect();
+    order.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]));
+    let kept_share =
+        |of: &[usize]| of.iter().filter(|&&i| kept_mask[i]).count() as f64 / of.len() as f64;
+    Some((
+        kept_share(&order[..quarter]),
+        kept_share(&order[order.len() - quarter..]),
+        kept_share(&order),
+    ))
+}
+
 /// The mean, 0 for none.
 fn mean_of(values: impl Iterator<Item = f64>) -> f64 {
     let (sum, count) = values.fold((0.0, 0usize), |(sum, count), v| (sum + v, count + 1));
@@ -625,6 +697,9 @@ const AGGREGATES: [(&str, Aggregate); 5] = [
 ];
 const LAMBDAS: [f64; 3] = [0.0, 0.6, 1.0];
 const MAX_WEIGHT: f64 = 3.0;
+/// The rule the app itself uses: `ALIKE_AGGREGATE` and `ALIKE_CENTRED` in
+/// `ears.rs`, `LEFT_SHARE` in `src/features/selection/sound.ts`. Keep in step.
+const APP_RULE: &str = "prints centred top5 λ=0.6";
 
 #[allow(clippy::too_many_arguments)]
 fn score_model(
@@ -789,6 +864,52 @@ fn score_model(
                 "| {} | {value:.3} | {} |",
                 method.name,
                 interval.map_or("–".into(), |(lo, hi)| format!("{lo:.3}–{hi:.3}"))
+            );
+        }
+
+        // The few that matter, held against the three numbers on the same
+        // resampled tracks, and what each means in plays.
+        let best_name = methods[1..methods.len().saturating_sub(1)]
+            .iter()
+            .max_by(|a, b| auc_of(&a.scores).0.total_cmp(&auc_of(&b.scores).0))
+            .map(|best| best.name.clone());
+        let both_name = methods.last().map(|both| both.name.clone());
+        let mut shown: Vec<&Scored> = vec![&methods[0]];
+        for name in [Some(APP_RULE.to_owned()), best_name, both_name]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(method) = methods.iter().find(|method| method.name == name)
+                && !shown.iter().any(|seen| seen.name == method.name)
+            {
+                shown.push(method);
+            }
+        }
+        let _ = writeln!(
+            report,
+            "\n| method | AUC less M0's | 95% interval | rounds ahead | kept in its top quarter | in its bottom quarter | among all |"
+        );
+        let _ = writeln!(report, "|---|---|---|---|---|---|---|");
+        for method in shown {
+            let against = if method.name == methods[0].name {
+                None
+            } else {
+                gain(&method.scores, &m0, &kept_mask, ROUNDS, SEED)
+            };
+            let (top, bottom, all) = quarters(&method.scores, &kept_mask).unwrap_or_default();
+            let _ = writeln!(
+                report,
+                "| {} | {} | {} | {} | {:.0}% | {:.0}% | {:.0}% |",
+                method.name,
+                against.map_or("–".into(), |gain| format!("{:+.3}", gain.by)),
+                against.map_or("–".into(), |gain| format!(
+                    "{:+.3}…{:+.3}",
+                    gain.interval.0, gain.interval.1
+                )),
+                against.map_or("–".into(), |gain| format!("{:.0}%", gain.ahead * 100.0)),
+                top * 100.0,
+                bottom * 100.0,
+                all * 100.0
             );
         }
     }
@@ -978,6 +1099,31 @@ mod tests {
         assert!(lo < value && value < hi, "{lo} {value} {hi}");
         assert_eq!(bootstrap(&kept, &left, 500, 7), Some((lo, hi)));
         assert_eq!(bootstrap(&[], &left, 500, 7), None);
+    }
+
+    #[test]
+    fn a_gain_is_about_the_difference() {
+        // One method tells them apart perfectly, the other not at all.
+        let kept_mask: Vec<bool> = (0..40).map(|i| i < 20).collect();
+        let sharp: Vec<f64> = (0..40).map(|i| if i < 20 { 1.0 } else { 0.0 }).collect();
+        let blind: Vec<f64> = (0..40).map(|i| f64::from(i % 2)).collect();
+        let won = gain(&sharp, &blind, &kept_mask, 300, 3).unwrap();
+        assert!((won.by - 0.5).abs() < 1e-12);
+        assert!(won.interval.0 > 0.2 && won.interval.1 <= 0.8, "{won:?}");
+        assert_eq!(won.ahead, 1.0);
+        // Against itself there is nothing to gain, in any round.
+        let same = gain(&sharp, &sharp, &kept_mask, 300, 3).unwrap();
+        assert_eq!((same.by, same.interval, same.ahead), (0.0, (0.0, 0.0), 0.0));
+        assert_eq!(gain(&sharp, &blind, &[true; 40], 300, 3), None);
+    }
+
+    #[test]
+    fn quarters_count_the_kept_at_both_ends() {
+        let scores = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
+        let kept = [true, true, false, true, false, false, true, false];
+        // The top two are both kept, the bottom two hold one, half are kept in all.
+        assert_eq!(quarters(&scores, &kept), Some((1.0, 0.5, 0.5)));
+        assert_eq!(quarters(&[1.0, 2.0, 3.0], &[true, false, true]), None);
     }
 
     #[test]
