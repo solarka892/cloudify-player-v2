@@ -16,7 +16,8 @@
       "!pnpm-workspace.yaml",
       "!**/*.md",
       "!**/site",
-      "!**/promo"
+      "!**/promo",
+      "!**/tests/fixtures"
     ]
   },
   "formatter": {
