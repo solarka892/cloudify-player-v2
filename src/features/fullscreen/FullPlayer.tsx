@@ -160,7 +160,7 @@ function Full() {
               key={cover}
               src={cover}
               alt=""
-              className="cover-in absolute inset-0 size-full scale-125 object-cover blur-[80px] saturate-150"
+              className="heavy-blur cover-in absolute inset-0 size-full scale-125 object-cover blur-[80px] saturate-150"
               style={{ opacity: strength }}
             />
           )

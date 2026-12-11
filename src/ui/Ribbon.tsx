@@ -85,7 +85,7 @@ export function Ribbon({
     const node = canvas.current;
     const ctx = node?.getContext("2d");
     if (!node || !ctx) return;
-    const still = stillMotion();
+    let still = stillMotion();
     let phase = 0;
     // Mood changes ease in rather than jump.
     let shownEnergy = live.current.energy;
@@ -174,7 +174,24 @@ export function Ribbon({
     draw();
     run();
     // Without motion the light still follows the cover's colours, at a walk.
-    const repaint = still ? setInterval(draw, 2000) : 0;
+    let repaint = still ? setInterval(draw, 2000) : 0;
+    // Less motion or light drawing switched on (by hand, or by the window when it draws
+    // too slowly) stills the light at once; switched off, it moves again.
+    const marks = new MutationObserver(() => {
+      const now = stillMotion();
+      if (now === still) return;
+      still = now;
+      clearInterval(repaint);
+      repaint = 0;
+      if (still) {
+        halt();
+        repaint = setInterval(draw, 2000);
+      } else run();
+    });
+    marks.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-motion", "data-lite"],
+    });
     const visibility = new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? true;
       if (onScreen) run();
@@ -186,6 +203,7 @@ export function Ribbon({
     return () => {
       halt();
       clearInterval(repaint);
+      marks.disconnect();
       visibility.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };

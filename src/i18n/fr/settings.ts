@@ -52,13 +52,18 @@ export const settings: Words["settings"] = {
       "L’aspect des listes de titres : un mur de pochettes ou des lignes, comme dans l’app SoundCloud.",
     trackViews: { covers: "Pochettes", list: "Liste" },
     motions: { system: "Système", reduce: "Toujours moins" },
+    drawing: "Affichage",
+    drawingHint:
+      "Léger : sans lumière animée, sans flou sous les panneaux ni grain, pour les ordinateurs où la fenêtre s’affiche lentement. « Automatique » l’active quand la fenêtre rame visiblement.",
+    drawingFound: "La fenêtre s’affichait trop lentement : l’affichage léger est activé.",
+    drawings: { auto: "Automatique", full: "Complet", light: "Léger" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {
     playback: "Lecture",
     speed: "Vitesse",
     speedHint:
-      "Les voix ne deviennent pas plus aiguës. La vitesse est mémorisée jusqu’au prochain démarrage.",
+      "Plus vite, c’est aussi plus aigu, comme un disque. La vitesse est mémorisée jusqu’au prochain démarrage.",
     sleep: "Minuteur de sommeil",
     sleepHint:
       "La musique se met en pause toute seule — après un moment ou à la fin du titre. Le minuteur ne survit pas à un redémarrage.",

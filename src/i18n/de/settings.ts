@@ -52,12 +52,19 @@ export const settings: Words["settings"] = {
       "Wie Titellisten aussehen: eine Wand aus Covern oder Zeilen wie in der SoundCloud-App.",
     trackViews: { covers: "Cover", list: "Liste" },
     motions: { system: "System", reduce: "Immer weniger" },
+    drawing: "Darstellung",
+    drawingHint:
+      "Leicht: kein bewegtes Licht, keine Unschärfe unter Leisten, kein Korn — für Computer, auf denen das Fenster langsam zeichnet. „Automatisch“ schaltet sie ein, wenn das Fenster sichtbar ruckelt.",
+    drawingFound:
+      "Das Fenster hat zu langsam gezeichnet, darum ist die leichte Darstellung jetzt an.",
+    drawings: { auto: "Automatisch", full: "Voll", light: "Leicht" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {
     playback: "Wiedergabe",
     speed: "Tempo",
-    speedHint: "Stimmen werden nicht höher. Das Tempo bleibt bis zum nächsten Start gespeichert.",
+    speedHint:
+      "Schneller klingt auch höher, wie eine Schallplatte. Das Tempo bleibt bis zum nächsten Start gespeichert.",
     sleep: "Schlaftimer",
     sleepHint:
       "Die Musik pausiert von selbst – nach einer Weile oder am Ende des Titels. Der Timer übersteht keinen Neustart.",

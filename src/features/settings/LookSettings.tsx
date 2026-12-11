@@ -4,10 +4,11 @@ import { type FullLight, useFull } from "@/features/fullscreen/settings";
 import { useNames } from "@/features/names/store";
 import { LangMenu } from "@/features/settings/LangMenu";
 import { Choice, SettingRow, SettingsGroup } from "@/features/settings/parts";
-import { MOTIONS, PAGE_LIGHTS, TRACK_VIEWS, usePrefs } from "@/features/settings/prefs";
+import { DRAWINGS, MOTIONS, PAGE_LIGHTS, TRACK_VIEWS, usePrefs } from "@/features/settings/prefs";
 import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
+import { forgetSlow, foundSlow } from "@/ui/drawing";
 import { haptic } from "@/ui/haptics";
 import { systemStill } from "@/ui/motion";
 import { usePhone } from "@/ui/phone";
@@ -27,6 +28,7 @@ export function LookSettings() {
   const icon = useDockIcon((s) => s.icon);
   const pageLight = usePrefs((s) => s.pageLight);
   const motion = usePrefs((s) => s.motion);
+  const drawing = usePrefs((s) => s.drawing);
   const haptics = usePrefs((s) => s.haptics);
   const trackView = usePrefs((s) => s.trackView);
   const full = useFull();
@@ -166,6 +168,28 @@ export function LookSettings() {
             onChange={(id) => prefs.set("motion", id)}
           />
         </SettingRow>
+        {!isMobileApp() && (
+          <SettingRow
+            name={words.drawing}
+            hint={
+              <>
+                {words.drawingHint}
+                {drawing === "auto" && foundSlow() && ` ${words.drawingFound}`}
+              </>
+            }
+          >
+            <Choice
+              label={words.drawing}
+              value={drawing}
+              options={DRAWINGS.map((id) => ({ id, name: words.drawings[id] }))}
+              onChange={(id) => {
+                // «Сама решает» picked again looks afresh.
+                if (id === "auto") forgetSlow();
+                prefs.set("drawing", id);
+              }}
+            />
+          </SettingRow>
+        )}
         {isMobileApp() && (
           <SettingRow name={words.haptics} hint={words.hapticsHint}>
             <Switch

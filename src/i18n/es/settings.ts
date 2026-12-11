@@ -52,13 +52,19 @@ export const settings: Words["settings"] = {
       "Cómo se ven las listas de pistas: un muro de portadas o filas, como en la app de SoundCloud.",
     trackViews: { covers: "Portadas", list: "Lista" },
     motions: { system: "Del sistema", reduce: "Siempre menos" },
+    drawing: "Dibujo",
+    drawingHint:
+      "Ligero: sin luz en movimiento, sin desenfoque bajo los paneles ni grano, para equipos donde la ventana dibuja despacio. «Automático» lo activa si la ventana va a tirones.",
+    drawingFound:
+      "La ventana dibujaba demasiado despacio, así que ahora el dibujo ligero está activado.",
+    drawings: { auto: "Automático", full: "Completo", light: "Ligero" },
     percent: (value: number) => `${Math.round(value * 100)}%`,
   },
   sound: {
     playback: "Reproducción",
     speed: "Velocidad",
     speedHint:
-      "Las voces no se vuelven más agudas. La velocidad se recuerda hasta el próximo inicio.",
+      "Más rápido también suena más agudo, como un disco. La velocidad se recuerda hasta el próximo inicio.",
     sleep: "Temporizador de apagado",
     sleepHint:
       "La música se pausa sola, pasado un rato o al final de la pista. El temporizador no sobrevive a un reinicio.",

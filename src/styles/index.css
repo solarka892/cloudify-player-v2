@@ -773,6 +773,25 @@
   transition: none;
 }
 
+/*
+ * Light drawing (`data-lite`, see ui/drawing.ts): what the GPU chokes on goes —
+ * blur behind glass (the glass colours are nearly solid anyway), the grain, the
+ * cover blurred across «Сейчас играет». The light itself stands still (in code).
+ */
+/* biome-ignore-start lint/complexity/noImportantStyles: it must outrank each part's own glass */
+:root[data-lite] *,
+:root[data-lite] *::before,
+:root[data-lite] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: auto !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: — */
+:root[data-lite] .grain::after,
+:root[data-lite] .heavy-blur {
+  display: none;
+}
+
 /* The light behind a page's big word, as strong as the settings say (`--page-light`). */
 .page-light {
   opacity: var(--page-light, 1);

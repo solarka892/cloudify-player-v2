@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { hasMini, setGlobalKeys } from "@/api/mini";
+import { foundSlow, watchDrawing } from "@/ui/drawing";
 
 // The settings no other part of the app owns: less motion, how strong the
 // pages' light is, what happens when a queue runs out, the mini player
@@ -11,6 +12,11 @@ const KEY = "cloudify.prefs";
 
 /** «Как в системе», or less motion in this app whatever the system says. */
 export type Motion = "system" | "reduce";
+/**
+ * How the window draws: «Сама решает» (full, until the window is caught drawing
+ * too slowly — see `ui/drawing.ts`), always full, or always light.
+ */
+export type Drawing = "auto" | "full" | "light";
 /** How strong the light behind the pages' big word is. */
 export type PageLight = "soft" | "medium" | "full";
 
@@ -18,6 +24,7 @@ export type PageLight = "soft" | "medium" | "full";
 export type TrackView = "covers" | "list";
 
 export const MOTIONS: readonly Motion[] = ["system", "reduce"];
+export const DRAWINGS: readonly Drawing[] = ["auto", "full", "light"];
 export const TRACK_VIEWS: readonly TrackView[] = ["covers", "list"];
 export const PAGE_LIGHTS: readonly PageLight[] = ["soft", "medium", "full"];
 
@@ -26,6 +33,7 @@ const LIGHT_OPACITY: Record<PageLight, number> = { soft: 0.4, medium: 0.7, full:
 
 export interface Prefs {
   motion: Motion;
+  drawing: Drawing;
   pageLight: PageLight;
   /** A queue that runs out (repeat off) goes on as «Подборка», from what was just heard. */
   intoSelection: boolean;
@@ -41,6 +49,7 @@ export interface Prefs {
 
 export const DEFAULT_PREFS: Prefs = {
   motion: "system",
+  drawing: "auto",
   pageLight: "full",
   intoSelection: true,
   miniOnMinimize: false,
@@ -57,6 +66,7 @@ export function sanePrefs(value: unknown): Prefs {
     typeof kept[key] === "boolean" ? (kept[key] as boolean) : DEFAULT_PREFS[key];
   return {
     motion: MOTIONS.find((one) => one === kept.motion) ?? DEFAULT_PREFS.motion,
+    drawing: DRAWINGS.find((one) => one === kept.drawing) ?? DEFAULT_PREFS.drawing,
     pageLight: PAGE_LIGHTS.find((one) => one === kept.pageLight) ?? DEFAULT_PREFS.pageLight,
     intoSelection: flag("intoSelection"),
     miniOnMinimize: flag("miniOnMinimize"),
@@ -81,13 +91,22 @@ interface PrefsStore extends Prefs {
 
 export const usePrefs = create<PrefsStore>()((set, get) => {
   const save = () => {
-    const { motion, pageLight, intoSelection, miniOnMinimize, globalKeys, haptics, trackView } =
-      get();
+    const {
+      motion,
+      drawing,
+      pageLight,
+      intoSelection,
+      miniOnMinimize,
+      globalKeys,
+      haptics,
+      trackView,
+    } = get();
     try {
       localStorage.setItem(
         KEY,
         JSON.stringify({
           motion,
+          drawing,
           pageLight,
           intoSelection,
           miniOnMinimize,
@@ -115,22 +134,44 @@ export const usePrefs = create<PrefsStore>()((set, get) => {
 
 /**
  * Puts what the page draws from on <html>: `data-motion="reduce"` (read by
- * `ui/motion.ts` and the stylesheet) and `--page-light`. Both windows call it.
+ * `ui/motion.ts` and the stylesheet), `data-lite` (`ui/drawing.ts`) and
+ * `--page-light`. Both windows call it.
  */
-export function applyLook(prefs: Pick<Prefs, "motion" | "pageLight"> = usePrefs.getState()) {
+export function applyLook(
+  prefs: Pick<Prefs, "motion" | "drawing" | "pageLight"> = usePrefs.getState(),
+) {
   const html = document.documentElement;
   if (prefs.motion === "reduce") html.dataset.motion = "reduce";
   else delete html.dataset.motion;
+  const light = prefs.drawing === "light" || (prefs.drawing === "auto" && foundSlow());
+  if (light) html.dataset.lite = "1";
+  else delete html.dataset.lite;
   html.style.setProperty("--page-light", String(LIGHT_OPACITY[prefs.pageLight]));
 }
 
 /** Called once in the main window before the first render; follows every change from then on. */
 export function startPrefs() {
   applyLook();
+  // «Сама решает»: the window watches how fast it draws, and goes light if it cannot keep up.
+  let stopWatch = () => {};
+  const watch = () => {
+    stopWatch();
+    stopWatch = () => {};
+    if (usePrefs.getState().drawing === "auto" && !foundSlow()) {
+      stopWatch = watchDrawing(() => applyLook());
+    }
+  };
+  watch();
   // The keys are taken at every start; turned off, they are given straight back.
   if (hasMini() && !usePrefs.getState().globalKeys) void setGlobalKeys(false).catch(() => {});
   usePrefs.subscribe((now, before) => {
-    if (now.motion !== before.motion || now.pageLight !== before.pageLight) applyLook(now);
+    if (
+      now.motion !== before.motion ||
+      now.drawing !== before.drawing ||
+      now.pageLight !== before.pageLight
+    )
+      applyLook(now);
+    if (now.drawing !== before.drawing) watch();
     if (now.globalKeys !== before.globalKeys && hasMini()) {
       void setGlobalKeys(now.globalKeys).catch(() => {});
     }

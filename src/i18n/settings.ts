@@ -59,12 +59,18 @@ export const settings = area({
         "Как показывать списки треков: стеной обложек или строками, как в приложении SoundCloud.",
       trackViews: { covers: "Обложками", list: "Списком" },
       motions: { system: "Как в системе", reduce: "Всегда меньше" },
+      drawing: "Отрисовка",
+      drawingHint:
+        "Лёгкая — без живого света, размытия под панелями и зерна: для компьютеров, где окно рисует медленно. «Сама решает» включает её, если окно заметно тормозит.",
+      drawingFound: "Окно рисовало слишком медленно — сейчас включена лёгкая.",
+      drawings: { auto: "Сама решает", full: "Полная", light: "Лёгкая" },
       percent: (value: number) => `${Math.round(value * 100)} %`,
     },
     sound: {
       playback: "Воспроизведение",
       speed: "Скорость",
-      speedHint: "Голос не становится выше. Скорость запоминается до следующего запуска.",
+      speedHint:
+        "Быстрее — значит и выше, как пластинка. Скорость запоминается до следующего запуска.",
       sleep: "Таймер сна",
       sleepHint:
         "Музыка сама встанет на паузу — через время или в конце трека. Таймер не переживает перезапуск.",
@@ -182,12 +188,18 @@ export const settings = area({
         "How lists of tracks look: a wall of covers, or rows as in the SoundCloud app.",
       trackViews: { covers: "Covers", list: "List" },
       motions: { system: "System", reduce: "Always less" },
+      drawing: "Drawing",
+      drawingHint:
+        "Light: no moving light, no blur under panels, no grain — for computers where the window draws slowly. “Auto” turns it on when the window visibly lags.",
+      drawingFound: "The window drew too slowly, so light drawing is on now.",
+      drawings: { auto: "Auto", full: "Full", light: "Light" },
       percent: (value: number) => `${Math.round(value * 100)}%`,
     },
     sound: {
       playback: "Playback",
       speed: "Speed",
-      speedHint: "Voices don't get higher. The speed is remembered until the next start.",
+      speedHint:
+        "Faster also sounds higher, like a record. The speed is remembered until the next start.",
       sleep: "Sleep timer",
       sleepHint:
         "The music pauses by itself — after a while or at the end of the track. The timer does not survive a restart.",
