@@ -344,9 +344,7 @@ export function DiaryPage() {
         <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:pt-[calc(var(--phone-top)+14px)] phone:text-[40px]">
           {t.diary.title}
         </h1>
-        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] [@media(max-height:700px)]:mt-2.5 [@media(max-height:700px)]:text-[15px] [@media(max-height:700px)]:leading-[1.4] phone:hidden">
-          {t.diary.lead}
-        </p>
+        <p className="sr-only">{t.diary.lead}</p>
         <div className="mt-[22px] flex flex-wrap items-center gap-2 [@media(max-height:700px)]:mt-3.5 phone:mt-4">
           <ViewChips />
           <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-tint/[0.16] phone:hidden" />

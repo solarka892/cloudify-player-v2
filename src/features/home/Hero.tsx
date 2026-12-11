@@ -127,9 +127,7 @@ export function Hero({ me }: { me: Me }) {
           >
             {words.title}
           </h1>
-          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:hidden">
-            {selection.status === "loading" ? words.gathering : line}
-          </p>
+          <p className="sr-only">{selection.status === "loading" ? words.gathering : line}</p>
           <div className="mt-[26px] flex items-center gap-3 phone:mt-4 phone:gap-2">
             <button
               type="button"

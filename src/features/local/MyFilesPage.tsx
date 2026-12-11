@@ -19,9 +19,7 @@ export function MyFilesPage({ me }: { me: Me }) {
         <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:pt-[calc(var(--phone-top)+14px)] phone:pb-4 phone:text-[40px]">
           {t.local.title}
         </h1>
-        <p className="mt-[18px] mb-[22px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:hidden">
-          {t.local.lead}
-        </p>
+        <p className="sr-only">{t.local.lead}</p>
         <LocalFilesView me={me} place="tab" />
       </div>
     </div>

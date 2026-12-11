@@ -81,24 +81,24 @@ pub async fn sign_in_with_window(
     Ok(me)
 }
 
-/// The key fell out: on an iPhone SoundCloud's own page (which remembers the account)
-/// is asked, out of sight, for a renewed session. `None` when it has none, and always
-/// elsewhere (for now: docs/android-todo.md).
+/// The key fell out: SoundCloud's own page (which remembers the account) is asked, out
+/// of sight, for a renewed session. `None` when it has none, and always on Android (for
+/// now: docs/android-todo.md).
 #[tauri::command]
 pub async fn sign_in_silently(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> CommandResult<Option<Me>> {
-    #[cfg(target_os = "ios")]
+    #[cfg(any(desktop, target_os = "ios"))]
     {
         let client = state.client().await;
-        let me = signin::renew(client).await?;
+        let me = signin::renew(&app, client).await?;
         if let Some(me) = &me {
             me_file::remember(&app, me);
         }
         Ok(me)
     }
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(target_os = "android")]
     {
         let _ = (app, state);
         Ok(None)

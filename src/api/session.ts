@@ -16,8 +16,8 @@ export function signInWithWindow(title: string): Promise<Me | null> {
 }
 
 /**
- * The key fell out: on an iPhone SoundCloud's own page is asked, out of sight, for a
- * renewed session. `null` when it has none (and always elsewhere, for now).
+ * The key fell out: SoundCloud's own page is asked, out of sight, for a renewed
+ * session. `null` when it has none (and always on Android, for now).
  */
 export function signInSilently(): Promise<Me | null> {
   return call<Me | null>("sign_in_silently");

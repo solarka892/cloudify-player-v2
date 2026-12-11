@@ -63,6 +63,8 @@ arboard = { version = "3", default-features = false }
 tauri-plugin-global-shortcut = "2"
 # «Играет в Discord»: the status, over Discord's own local socket (only if the person turns it on).
 discord-rich-presence = "1"
+# Which SoundCloud session the sign-in window last handed over, kept only as a hash.
+sha2 = "0.10"
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The shared folder, mirrored to and from Google Drive (a phone has no cloud folder on disk).

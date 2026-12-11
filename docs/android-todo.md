@@ -1,5 +1,10 @@
 # The same on Android (and the desktop)
 
+The desktop's share of this list was done on 2026-12-11 (branch
+`feat/desktop-parity`): the compact «…», speed with pitch, the guest, Google in
+the sign-in window, the window that remembers the account, the quiet renewal
+(a hidden window) and the quieter page. What is left below is Android's.
+
 What the iPhone app has and the others do not yet. Shared page code reaches
 Android when `feat/ios` is merged into it; this list is for what each side does
 natively, and for page changes made on the iPhone first.

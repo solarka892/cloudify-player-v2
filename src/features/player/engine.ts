@@ -1,5 +1,5 @@
 import type Hls from "hls.js";
-import { isIosApp, isTauri } from "@/api/app";
+import { isTauri } from "@/api/app";
 import { savedTrackUrl } from "@/api/downloads";
 import { ApiError } from "@/api/invoke";
 import { isLocal, type LocalSound, localTrackUrl } from "@/api/localFiles";
@@ -139,9 +139,8 @@ export function startAudioEngine(): () => void {
     // The CDN, the saved files and the stand-in all allow it: the graph may read the sound.
     audio.crossOrigin = "anonymous";
     // A new source starts at the default rate, so the chosen speed lives there too.
-    // On an iPhone a faster track also sounds higher (the person asked for it so); elsewhere,
-    // for now, the pitch stays (docs/android-todo.md).
-    audio.preservesPitch = !isIosApp();
+    // A faster track also sounds higher, like a record played faster (the person asked for it so).
+    audio.preservesPitch = false;
     audio.defaultPlaybackRate = useSpeed.getState().speed;
     audio.playbackRate = audio.defaultPlaybackRate;
     return {

@@ -150,7 +150,7 @@ export function StageHeader({
         ) : (
           <FitTitle title={title} />
         )}
-        <p className="mt-[18px] max-w-[60ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-2 phone:line-clamp-1 phone:text-[13.5px] phone:text-tint/65">
+        <p className="mt-3 line-clamp-1 max-w-[60ch] text-[15px] text-tint/60 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-2 phone:text-[13.5px]">
           {lead}
         </p>
         {actions && (

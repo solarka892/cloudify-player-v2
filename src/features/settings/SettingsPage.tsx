@@ -52,9 +52,7 @@ export function SettingsPage() {
         <h1 className="whitespace-nowrap pt-[clamp(80px,13vh,104px)] font-display font-extrabold text-[length:min(108px,12.5cqi,15vh)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:pt-[calc(var(--phone-top)+14px)] phone:text-[40px]">
           {t.settings.title}
         </h1>
-        <p className="mt-[18px] max-w-[60ch] text-pretty text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:hidden">
-          {t.settings.lead}
-        </p>
+        <p className="sr-only">{t.settings.lead}</p>
         <div ref={top} className="h-[22px] phone:h-4" />
         <StageActions jump={false}>
           <nav
