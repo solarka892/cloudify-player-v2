@@ -97,3 +97,36 @@ export function watchDrawing(onSlow: () => void): () => void {
 export function lightDrawing(): boolean {
   return typeof document !== "undefined" && document.documentElement.dataset.lite === "1";
 }
+
+/** What the window draws with and how fast, for «О приложении» (to send when the light lags). */
+export interface DrawingReport {
+  /** The graphics card the page draws with, as WebGL names it; `null` when it will not say. */
+  gpu: string | null;
+  /** Frames a second; `null` when the window was hidden while it counted. */
+  fps: number | null;
+}
+
+/** The graphics card's name, read once from a throwaway WebGL context. */
+function graphicsCard(): string | null {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return null;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = info
+      ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return typeof name === "string" && name ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Measures for about three seconds (the frame rate is the average over them). */
+export async function drawingReport(): Promise<DrawingReport> {
+  const frames = await sample();
+  return {
+    gpu: graphicsCard(),
+    fps: frames === null ? null : Math.round(frames / (SAMPLE_MS / 1000)),
+  };
+}

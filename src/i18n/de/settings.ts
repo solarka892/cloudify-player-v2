@@ -118,6 +118,16 @@ export const settings: Words["settings"] = {
     resetDone: "Die Einstellungen sind wie beim ersten Start",
   },
   about: {
+    drawTitle: "Wie das Fenster zeichnet",
+    drawText:
+      "Wenn das Licht oder das Fenster ruckelt, schick diese Zeilen — sie zeigen, wo es hakt.",
+    gpu: "Grafikkarte",
+    fps: "Bilder pro Sekunde",
+    fpsHidden: "Das Fenster ist verdeckt — nicht gezählt",
+    unknown: "sagt nichts",
+    measuring: "Zähle…",
+    measureAgain: "Noch einmal messen",
+    liteOn: "Leichte Darstellung ist an",
     version: (version: string) => `Version ${version}`,
     versionUnknown: "Version unbekannt",
     openSource: "Open Source",

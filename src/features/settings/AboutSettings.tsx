@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bug, ExternalLink, Scale } from "lucide-react";
-import { appInfo, isTauri, openProjectPage, type ProjectPage } from "@/api/app";
+import { Bug, ExternalLink, Gauge, Scale } from "lucide-react";
+import { appInfo, isMobileApp, isTauri, openProjectPage, type ProjectPage } from "@/api/app";
 import { usePlayer } from "@/features/player/store";
 import { actionPill, SettingRow, SettingsGroup } from "@/features/settings/parts";
 import { useT } from "@/i18n";
+import { drawingReport, lightDrawing } from "@/ui/drawing";
 import { Mark } from "@/ui/Mark";
 
 // «О приложении»: the name and version, the disclaimer the app owes wherever
@@ -53,9 +54,58 @@ export function AboutSettings() {
           ))}
         </SettingRow>
       </SettingsGroup>
+      {!isMobileApp() && <DrawingGroup />}
       <SettingsGroup>
         <SettingRow name={words.thanks} hint={words.thanksText} />
       </SettingsGroup>
     </>
+  );
+}
+
+/**
+ * What the window draws with and how fast, measured when the section opens: the
+ * lines to send when the light or the window lags (as it did on a Windows computer).
+ */
+function DrawingGroup() {
+  const words = useT().settings.about;
+  const report = useQuery({
+    queryKey: ["app", "drawing"],
+    queryFn: drawingReport,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const line = "flex justify-between gap-4 py-1.5 font-bold text-[13.5px]";
+  const fps = report.data?.fps;
+  return (
+    <SettingsGroup title={words.drawTitle}>
+      <p className="max-w-[62ch] pt-1 pb-2 font-bold text-[13px] text-fg-faint leading-snug">
+        {words.drawText}
+      </p>
+      <div className={line}>
+        <span className="text-fg-muted">{words.gpu}</span>
+        <span className="min-w-0 truncate text-right select-text">
+          {report.isFetching ? words.measuring : (report.data?.gpu ?? words.unknown)}
+        </span>
+      </div>
+      <div className={line}>
+        <span className="text-fg-muted">{words.fps}</span>
+        <span className="tabular-nums select-text">
+          {report.isFetching ? words.measuring : fps === null ? words.fpsHidden : fps}
+        </span>
+      </div>
+      {lightDrawing() && <p className={`${line} text-fg-muted`}>{words.liteOn}</p>}
+      <div className="pt-2 pb-3">
+        <button
+          type="button"
+          disabled={report.isFetching}
+          onClick={() => void report.refetch()}
+          className={actionPill}
+        >
+          <Gauge aria-hidden="true" />
+          {words.measureAgain}
+        </button>
+      </div>
+    </SettingsGroup>
   );
 }

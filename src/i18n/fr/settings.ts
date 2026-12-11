@@ -115,6 +115,16 @@ export const settings: Words["settings"] = {
     resetDone: "Les réglages sont comme au premier démarrage",
   },
   about: {
+    drawTitle: "Comment la fenêtre s’affiche",
+    drawText:
+      "Si la lumière ou la fenêtre rame, envoie ces lignes : elles montrent où est le problème.",
+    gpu: "Carte graphique",
+    fps: "Images par seconde",
+    fpsHidden: "La fenêtre est cachée : non compté",
+    unknown: "ne le dit pas",
+    measuring: "Je compte…",
+    measureAgain: "Mesurer à nouveau",
+    liteOn: "L’affichage léger est activé",
     version: (version: string) => `Version ${version}`,
     versionUnknown: "Version inconnue",
     openSource: "Open source",

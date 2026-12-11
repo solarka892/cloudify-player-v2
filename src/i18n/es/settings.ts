@@ -116,6 +116,16 @@ export const settings: Words["settings"] = {
     resetDone: "Los ajustes están como en el primer inicio",
   },
   about: {
+    drawTitle: "Cómo dibuja la ventana",
+    drawText:
+      "Si la luz o la ventana van a tirones, envía estas líneas: muestran dónde está el problema.",
+    gpu: "Tarjeta gráfica",
+    fps: "Fotogramas por segundo",
+    fpsHidden: "La ventana está oculta: no cuenta",
+    unknown: "no lo dice",
+    measuring: "Contando…",
+    measureAgain: "Medir otra vez",
+    liteOn: "El dibujo ligero está activado",
     version: (version: string) => `Versión ${version}`,
     versionUnknown: "Versión desconocida",
     openSource: "Código abierto",
