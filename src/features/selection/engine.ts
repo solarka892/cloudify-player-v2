@@ -19,7 +19,14 @@ import {
   soundTaste,
   soundTasteOf,
 } from "@/features/selection/sound";
-import { affinity, type Evidence, known, refused, type Taste } from "@/features/selection/taste";
+import {
+  affinity,
+  type Evidence,
+  known,
+  LONG_S,
+  refused,
+  type Taste,
+} from "@/features/selection/taste";
 
 // «Подборка»: tracks from several sources, a score for each from what you did
 // with it (the listening diary), and a queue that mixes the familiar and the
@@ -27,8 +34,10 @@ import { affinity, type Evidence, known, refused, type Taste } from "@/features/
 //
 // With nothing in the diary and nothing steered, it is exactly the first
 // version: your likes shuffled, two of them, then one track from SoundCloud's
-// radio. What the diary teaches comes in gradually: after 30 plays it has half
-// the say, after 300 almost all of it.
+// radio. One rule on top: a new track of fifteen minutes or more (a DJ set, a
+// podcast) waits until you have shown you hear long ones out. What the diary
+// teaches comes in gradually: after 30 plays it has half the say, after 300
+// almost all of it.
 //
 // On top of the diary's long memory sits this session's short one: what you
 // heard out, liked, left or pressed in the last half hour or so leans at once
@@ -323,6 +332,16 @@ const OPEN_FEW = 5;
 const OPEN_LEAST = 0.3;
 /** How far down a source's list to look for another artist: far enough for a library of favourites. */
 const LOOK = 600;
+/**
+ * Radios and related lists are full of hour-long DJ sets and podcasts, and one
+ * from a stranger derails an endless mix. A new one that long waits until the
+ * diary has seen this many long plays heard out: once could be chance, twice is
+ * a habit. A «больше такого» or «подборка по треку» on a long track lets them in
+ * at once: that was asked for. Your likes and what you already hear are never held back.
+ */
+const LONG_HEARD_ENOUGH = 2;
+/** At least {@link LONG_S} long: a set or a podcast rather than a song. */
+const long = (track: Track) => track.durationMs >= LONG_S * 1000;
 /** A recent track goes behind everything else. */
 const BACK = 10;
 /** How much a track's sound leans, against a track's own record (1). */
@@ -559,10 +578,14 @@ export function select(input: SelectionInput): Selection {
       } else near.set(track.id, { near: closeness, lists: 1 });
     });
   }
+  const longWelcome =
+    (taste?.longHeard ?? 0) >= LONG_HEARD_ENOUGH ||
+    steers.some((s) => (s.kind === "more" || s.kind === "from") && long(s.track));
   const fresh = unique(
     newPools.flatMap((pool) => pool.tracks),
     (track) =>
       usable(track) &&
+      (longWelcome || !long(track)) &&
       !likedIds.has(track.id) &&
       !heardSongs.has(songOf(track)) &&
       !recent.has(track.id) &&

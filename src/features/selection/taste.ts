@@ -31,6 +31,11 @@ export type PlayRow = readonly [
 export const EARLY_S = 30;
 /** Leaving in the last quarter is as good as hearing it out. */
 const LATE_SHARE = 0.75;
+/**
+ * A track this long (in seconds) is a DJ set, a podcast, an hour of one mood:
+ * not a song. The selection keeps new ones back until you show you hear them out.
+ */
+export const LONG_S = 15 * 60;
 /** A play counts half after this many days, a quarter after twice as many. */
 const HALF_LIFE_DAYS = 120;
 const DAY_MS = 86_400_000;
@@ -67,9 +72,22 @@ export interface Taste {
   plays: number;
   tracks: ReadonlyMap<number, Evidence>;
   artists: ReadonlyMap<number, Evidence>;
+  /**
+   * Plays of tracks at least {@link LONG_S} long that were heard to the end,
+   * started over or left in their last quarter. Not faded with time: it says
+   * whether you are someone who hears long ones out, and a habit does not age.
+   */
+  longHeard: number;
 }
 
-export const NO_TASTE: Taste = { plays: 0, tracks: new Map(), artists: new Map() };
+export const NO_TASTE: Taste = { plays: 0, tracks: new Map(), artists: new Map(), longHeard: 0 };
+
+/** Heard to the end, started over, or left in its last quarter. */
+function heardOut(row: PlayRow): boolean {
+  const [, , , outcome, , positionS, durationS] = row;
+  if (outcome === OUTCOME.finished || outcome === OUTCOME.again) return true;
+  return outcome === OUTCOME.skipped && durationS > 0 && positionS >= durationS * LATE_SHARE;
+}
 
 function empty(): Evidence {
   return {
@@ -148,14 +166,16 @@ export function learn(rows: readonly PlayRow[], now: number): Taste {
   const tracks = new Map<number, Evidence>();
   const artists = new Map<number, Evidence>();
   let plays = 0;
+  let longHeard = 0;
   for (const row of rows) {
-    const [track, artist, at, outcome] = row;
+    const [track, artist, at, outcome, , , durationS] = row;
     if (outcome !== OUTCOME.stopped) plays += 1;
+    if (durationS >= LONG_S && heardOut(row)) longHeard += 1;
     const weight = 0.5 ** (Math.max(0, now - at) / DAY_MS / HALF_LIFE_DAYS);
     add(tracks, track, row, weight);
     if (artist !== null) add(artists, artist, row, weight);
   }
-  return { plays, tracks, artists };
+  return { plays, tracks, artists, longHeard };
 }
 
 /**

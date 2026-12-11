@@ -54,7 +54,7 @@ describe("what the selection hears", () => {
       tracks.set(id, evidence({ finished: 2 }));
       sounds.set(id, profile(0.8, 0.7, 128));
     }
-    const taste: Taste = { plays: 20, tracks, artists: new Map() };
+    const taste: Taste = { plays: 20, tracks, artists: new Map(), longHeard: 0 };
     expect(soundTaste(taste, sounds)).toBeNull();
     expect(soundTaste(null, sounds)).toBeNull();
     expect(soundLean(profile(0.8, 0.7, 128), null)).toBe(0);
@@ -72,7 +72,7 @@ describe("what the selection hears", () => {
       tracks.set(id, evidence({ early: 2 }));
       sounds.set(id, profile(0.25, 0.2, 75));
     }
-    const taste = soundTaste({ plays: 40, tracks, artists: new Map() }, sounds);
+    const taste = soundTaste({ plays: 40, tracks, artists: new Map(), longHeard: 0 }, sounds);
     expect(taste?.count).toBe(10);
     const alike = soundLean(profile(0.78, 0.68, 126), taste);
     const unlike = soundLean(profile(0.28, 0.22, 78), taste);

@@ -28,6 +28,7 @@ describe("the likes' cleanup", () => {
   it("finds likes you keep leaving, and leaves the ones you hear", () => {
     const taste: Taste = {
       plays: 40,
+      longHeard: 0,
       artists: new Map(),
       tracks: new Map([
         [1, evidence({ plays: 5, early: 4 })],
