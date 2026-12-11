@@ -6,8 +6,9 @@
 //! live files): it fetches the same ~30-second sample the app fetches for
 //! every track it plays (once per track, gently, keeping what it fetched),
 //! hears each with one or more models, and scores every track leave-one-out
-//! against the others the listener kept or left. Everything it writes goes
-//! into its out folder: `report.md` (numbers only, fit to quote) and
+//! against the others the listener kept or left. Then the same for a
+//! session's short memory: every play is held against what the plays just
+//! before it said. Everything it writes goes into its out folder: `report.md` (numbers only, fit to quote) and
 //! `pairs.md` (the most alike pairs with titles: private).
 //!
 //! ```text
@@ -315,11 +316,21 @@ fn mean_of(values: impl Iterator<Item = f64>) -> f64 {
     if count == 0 { 0.0 } else { sum / count as f64 }
 }
 
+/// The standard deviation of the values about their mean, 0 for none.
+fn spread_of(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n).sqrt()
+}
+
 /// Each score as standard deviations from their mean (0 for all when they do not vary).
 fn zscores(values: &[f64]) -> Vec<f64> {
     let n = values.len() as f64;
     let mean = values.iter().sum::<f64>() / n;
-    let spread = (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n).sqrt();
+    let spread = spread_of(values);
     values
         .iter()
         .map(|v| {
@@ -932,6 +943,12 @@ fn score_model(
                 interval.map_or("–".into(), |(lo, hi)| format!("{lo:.3}–{hi:.3}"))
             );
         }
+        // What a print's step is set by (`ALIKE_STEP` in the selection).
+        let _ = writeln!(
+            report,
+            "\nThe three numbers' lean has a standard deviation of {:.3} across these tracks.",
+            spread_of(&m0)
+        );
 
         // The few that matter, held against the three numbers on the same
         // resampled tracks, and what each means in plays.
@@ -1143,10 +1160,10 @@ struct Play {
 
 impl Play {
     /// What this play tells the session, as `signalsOf` gets it: heard out
-    /// (or again) is «finished», the flags add «liked» and «more», an early
-    /// skip is «skip», a later one before the last quarter «mid», «не то» is
-    /// «less». The app also counts a skip in the last quarter as «finished»
-    /// (`onLeave` in `session.ts`); here, as the brief has it, it says nothing.
+    /// (or again) is «finished», and so is a skip in the last quarter
+    /// (`onLeave` in `session.ts`); the flags add «liked» and «more», an
+    /// early skip is «skip», a later one before the last quarter «mid»,
+    /// «не то» is «less».
     fn says(&self) -> Vec<Says> {
         use diary::{flag, outcome as o};
         let mut says = Vec::new();
@@ -1160,6 +1177,7 @@ impl Play {
             {
                 says.push(Says::Mid);
             }
+            o::SKIPPED => says.push(Says::Finished),
             _ => {}
         }
         if self.flags & flag::LIKED != 0 {
@@ -1334,6 +1352,9 @@ struct Target {
     day: i64,
     first: bool,
     shares: Vec<f64>,
+    /// The standard deviation of the three numbers' lean across the crowd
+    /// under this target's context.
+    numbers_spread: f64,
 }
 
 /// Does this session's short memory pull the next tracks by sound? Every
@@ -1443,6 +1464,7 @@ fn score_session(
         };
         let mine = score(me);
         let others: Vec<Vec<f64>> = (0..crowd.len()).filter(|&c| c != me).map(score).collect();
+        let numbers: Vec<f64> = others.iter().map(|s| s[0]).chain([mine[0]]).collect();
         let shares = (0..names.len())
             .map(|k| {
                 let crowd_scores: Vec<f64> = others.iter().map(|s| s[k]).collect();
@@ -1454,6 +1476,7 @@ fn score_session(
             day: play.at.div_euclid(DAY_MS),
             first,
             shares,
+            numbers_spread: spread_of(&numbers),
         });
     }
 
@@ -1493,6 +1516,18 @@ fn score_session(
             .collect::<Vec<_>>()
             .join(", ")
     );
+    // What a print's step in a session is set by (`SESSION_ALIKE_STEP` in the selection).
+    let mut spreads: Vec<f64> = scored.iter().map(|t| t.numbers_spread).collect();
+    spreads.sort_by(f64::total_cmp);
+    if !spreads.is_empty() {
+        let _ = writeln!(
+            report,
+            "\nThe three numbers' lean across the crowd has a standard deviation of {:.3} under the middle target's context (a quarter of targets under {:.3}, a quarter over {:.3}).",
+            quantile(&spreads, 0.5),
+            quantile(&spreads, 0.25),
+            quantile(&spreads, 0.75)
+        );
+    }
     if kept_scored == 0 || kept_scored == scored.len() {
         let _ = writeln!(report, "\nNo AUC without both kept and left targets.");
         return;
@@ -1757,6 +1792,8 @@ mod tests {
         assert!(z[1].abs() < 1e-12);
         assert!((z[2] - 1.224_744_871).abs() < 1e-6);
         assert_eq!(zscores(&[2.0, 2.0]), [0.0, 0.0]);
+        assert!((spread_of(&[1.0, 3.0]) - 1.0).abs() < 1e-12);
+        assert_eq!(spread_of(&[]), 0.0);
         assert_eq!(mean_of([1.0, 2.0].into_iter()), 1.5);
         assert_eq!(mean_of(std::iter::empty()), 0.0);
     }
@@ -1788,8 +1825,9 @@ mod tests {
         );
         assert_eq!(says(play(1, 0, outcome::SKIPPED, 29, 0)), [Says::Skip]);
         assert_eq!(says(play(1, 0, outcome::SKIPPED, 90, 0)), [Says::Mid]);
-        // Left in the last quarter, or stopped by the app: nothing by how it ended.
-        assert!(says(play(1, 0, outcome::SKIPPED, 160, 0)).is_empty());
+        // Left in the last quarter: as good as heard out.
+        assert_eq!(says(play(1, 0, outcome::SKIPPED, 160, 0)), [Says::Finished]);
+        // Stopped by the app: nothing by how it ended.
         assert_eq!(
             says(play(1, 0, outcome::STOPPED, 10, flag::LIKED)),
             [Says::Liked]
