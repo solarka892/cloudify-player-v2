@@ -28,6 +28,7 @@ import {
   type SourceId,
   tracksOf,
 } from "@/features/selection/engine";
+import { sinceReset, useFresh } from "@/features/selection/fresh";
 import { useHidden } from "@/features/selection/hidden";
 import type { MoodId } from "@/features/selection/moods";
 import {
@@ -268,6 +269,12 @@ export function useSelectionFeed() {
     staleTime: TASTE_EVERY_MS,
     retry: false,
   });
+  // After «Сбросить подборку» only the plays since then teach it; the diary keeps the rest.
+  const learnFrom = useFresh((s) => s.learnFrom);
+  const tasteData = useMemo(
+    () => (taste.data ? sinceReset(taste.data, learnFrom) : undefined),
+    [taste.data, learnFrom],
+  );
 
   // What the player writes to the diary reaches the selection, a little later.
   useEffect(() => {
@@ -292,7 +299,7 @@ export function useSelectionFeed() {
   }, [allLikes.complete, allLikes.items, firstLikes.data]);
   const played = useMemo(() => history.items.map((item) => item.track), [history.items]);
 
-  const seeds = useMemo(() => seedsOf(taste.data, played, likes), [taste.data, played, likes]);
+  const seeds = useMemo(() => seedsOf(tasteData, played, likes), [tasteData, played, likes]);
   const stations = useQueries({
     queries: seeds.stations.map((seed) => ({
       queryKey: ["station", seed.track.id],
@@ -320,7 +327,7 @@ export function useSelectionFeed() {
       const tracks = related.lists[i];
       if (tracks) out.push({ source: "related", seed, tracks });
     });
-    const diary = taste.data;
+    const diary = tasteData;
     out.push({
       source: "history",
       tracks: diary ? [...played, ...diary.kept] : played,
@@ -338,21 +345,21 @@ export function useSelectionFeed() {
       });
     }
     return out.length > 0 ? out : NO_POOLS;
-  }, [seeds, played, taste.data, stations.lists, related.lists]);
+  }, [seeds, played, tasteData, stations.lists, related.lists]);
 
   const learned = useMemo(
-    () => (taste.data ? learn(taste.data.plays, Date.now()) : null),
-    [taste.data],
+    () => (tasteData ? learn(tasteData.plays, Date.now()) : null),
+    [tasteData],
   );
   const names = useMemo(
-    () => (taste.data ? new Map(taste.data.artists.map((a) => [a.id, a.name])) : NO_NAMES),
-    [taste.data],
+    () => (tasteData ? new Map(tasteData.artists.map((a) => [a.id, a.name])) : NO_NAMES),
+    [tasteData],
   );
 
   // How the tracks it could pick and the ones it learned from sound, where that was measured.
   const sounds = useKnownSounds(likes, pools, learned);
   // The moment: the part of the day, what you are doing, the weather, the fading mood sliders.
-  const { moment, atMoments } = useMomentOf(taste.data);
+  const { moment, atMoments } = useMomentOf(tasteData);
 
   useEffect(() => {
     provide({
@@ -398,7 +405,7 @@ export function useSelectionFeed() {
       : plays < LEARNING_PLAYS
         ? "learning"
         : "learned";
-  const diary = taste.data;
+  const diary = tasteData;
   // «Повторить» asks the lists that failed again; the store keeps one function that reads the latest.
   const again = useRef(() => {});
   again.current = () => {

@@ -211,10 +211,10 @@ export const selection: Words["selection"] = {
     weights: { 0.5: "moins", 1: "comme d’habitude", 2: "plus" },
     known: "Ce que le mix sait de toi",
     unreadable:
-      "Le journal est illisible pour l’instant, donc le mix suit les règles : deux J’aime, puis un titre d’une radio.",
+      "Le journal est illisible pour l’instant, donc le mix suit les règles : un J’aime, puis deux titres de radios.",
     rules: {
       before: "Rien pour l’instant : le journal est vide. Le mix suit les règles — ",
-      strong: "deux J’aime, puis un titre d’une radio",
+      strong: "un J’aime, puis deux titres de radios",
       after: ".",
     },
     rulesNext: (plays: number) =>
@@ -235,6 +235,22 @@ export const selection: Words["selection"] = {
     leftOf: (n: number, of: number) => `${n} sur ${of} abandonnés`,
     rejected: (n: number) =>
       `« Pas celui-ci » — ${common.tracks(n)} : le mix ne ${frPlural(n, ["le proposera", "les proposera"])} plus.`,
+  },
+  /** «Сбросить подборку» at the foot of «Настроить подборку». */
+  startOver: {
+    button: "Réinitialiser le mix",
+    hint: "Oublier ce qu’il a appris et réapprendre",
+    /** When it began to learn again. */
+    since: (at: number) =>
+      `Réapprend depuis le ${new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`,
+    ask: "Le mix oubliera tout ce qu’il a appris : ce que tu as écouté jusqu’au bout et passé jusqu’ici, tes clics, les curseurs et les réglages de ce panneau. Le journal reste entier — le mix recommence simplement à apprendre de lui, à partir de maintenant. Pour confirmer, tape cloudify.",
+    typeLabel: (word: string) => `Tape ${word}`,
+    yes: "Réinitialiser",
+    no: "Annuler",
+    done: "Mix réinitialisé : il réapprend à partir de maintenant",
+    undo: "Annuler",
+    bringBack: "Récupérer ce qu’il a appris",
+    broughtBack: "Le mix se souvient de nouveau de tout le journal",
   },
   moment: {
     mood: "Ambiance du moment",
@@ -311,7 +327,7 @@ export const selection: Words["selection"] = {
     learningHint: (of: number) =>
       `Le mix apprend de ton journal : après ${of} écoutes, ce qu’il a appris pèse plus que les règles`,
     rulesHint:
-      "Le mix n’a encore rien appris sur toi et suit les règles : deux J’aime, puis un titre d’une radio",
+      "Le mix n’a encore rien appris sur toi et suit les règles : un J’aime, puis deux titres de radios",
   },
   slider: { familiar: "Connu", new: "Nouveau", name: "Connu ou nouveau" },
   said: {

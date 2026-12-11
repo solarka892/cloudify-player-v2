@@ -217,10 +217,10 @@ export const selection: Words["selection"] = {
     weights: { 0.5: "menos", 1: "como siempre", 2: "más" },
     known: "Lo que la mezcla sabe de ti",
     unreadable:
-      "Ahora mismo no se puede leer el diario, así que la mezcla va por reglas: dos me gusta y luego una pista de una emisora.",
+      "Ahora mismo no se puede leer el diario, así que la mezcla va por reglas: un me gusta y luego dos pistas de emisoras.",
     rules: {
       before: "Aún nada: el diario está vacío. La mezcla va por reglas: ",
-      strong: "dos me gusta y luego una pista de una emisora",
+      strong: "un me gusta y luego dos pistas de emisoras",
       after: ".",
     },
     rulesNext: (plays: number) =>
@@ -242,6 +242,22 @@ export const selection: Words["selection"] = {
     leftOf: (n: number, of: number) => `${n} de ${of} dejadas`,
     rejected: (n: number) =>
       `«Esta no»: ${common.tracks(n)}; la mezcla no volverá a ${enPlural(n, ["ofrecerla", "ofrecerlas"])}.`,
+  },
+  /** «Сбросить подборку» at the foot of «Настроить подборку». */
+  startOver: {
+    button: "Reiniciar la mezcla",
+    hint: "Olvidar lo que aprendió y aprender de nuevo",
+    /** When it began to learn again. */
+    since: (at: number) =>
+      `Aprende de nuevo desde el ${new Date(at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`,
+    ask: "La mezcla olvidará todo lo que aprendió: lo que escuchaste entero y saltaste hasta ahora, tus pulsaciones, los controles y los ajustes de este panel. El diario queda entero: la mezcla solo vuelve a aprender de él desde este momento. Para confirmar, escribe cloudify.",
+    typeLabel: (word: string) => `Escribe ${word}`,
+    yes: "Reiniciar",
+    no: "Cancelar",
+    done: "Mezcla reiniciada: aprende de nuevo desde ahora",
+    undo: "Deshacer",
+    bringBack: "Recuperar lo aprendido",
+    broughtBack: "La mezcla vuelve a recordar todo el diario",
   },
   moment: {
     mood: "Ánimo del momento",
@@ -316,7 +332,7 @@ export const selection: Words["selection"] = {
     learningHint: (of: number) =>
       `La mezcla aprende de tu diario: tras ${of} reproducciones, lo aprendido pesa más que las reglas`,
     rulesHint:
-      "La mezcla aún no ha aprendido nada de ti y va por reglas: dos me gusta y luego una pista de una emisora",
+      "La mezcla aún no ha aprendido nada de ti y va por reglas: un me gusta y luego dos pistas de emisoras",
   },
   slider: { familiar: "Conocidas", new: "Nuevas", name: "Conocidas o nuevas" },
   said: {

@@ -23,6 +23,7 @@ import { useHidden } from "@/features/selection/hidden";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MixSlider } from "@/features/selection/MixSlider";
 import { MomentBlock } from "@/features/selection/MomentBlock";
+import { StartOver } from "@/features/selection/StartOver";
 import { balanceOf, setBalance, takeBack, useSelectionSession } from "@/features/selection/session";
 import { useSelectionSettings, WEIGHTS } from "@/features/selection/settings";
 import { useSelection } from "@/features/selection/useSelection";
@@ -133,6 +134,7 @@ function Desk() {
         <Known />
       </div>
       <MomentBlock />
+      <StartOver />
     </section>
   );
 }

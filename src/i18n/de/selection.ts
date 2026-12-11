@@ -235,10 +235,10 @@ export const selection: Words["selection"] = {
     weights: { 0.5: "seltener", 1: "wie üblich", 2: "häufiger" },
     known: "Was der Mix über dich weiß",
     unreadable:
-      "Das Tagebuch lässt sich gerade nicht lesen, deshalb spielt der Mix nach den Regeln: zwei Likes, dann ein Titel von einem Sender.",
+      "Das Tagebuch lässt sich gerade nicht lesen, deshalb spielt der Mix nach den Regeln: ein Like, dann zwei Titel von Sendern.",
     rules: {
       before: "Noch nichts: Das Tagebuch ist leer. Der Mix spielt nach den Regeln – ",
-      strong: "zwei Likes, dann ein Titel von einem Sender",
+      strong: "ein Like, dann zwei Titel von Sendern",
       after: ".",
     },
     rulesNext: (plays: number) =>
@@ -259,6 +259,22 @@ export const selection: Words["selection"] = {
     leftOf: (n: number, of: number) => `${n} von ${of} abgebrochen`,
     rejected: (n: number) =>
       `„Nicht den“ – ${common.tracks(n)}: Der Mix schlägt sie nicht wieder vor.`,
+  },
+  /** «Сбросить подборку» at the foot of «Настроить подборку». */
+  startOver: {
+    button: "Mix zurücksetzen",
+    hint: "Vergessen, was er gelernt hat, und neu lernen",
+    /** When it began to learn again. */
+    since: (at: number) =>
+      `Lernt neu seit ${new Date(at).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}`,
+    ask: "Der Mix vergisst alles, was er gelernt hat: was du bis jetzt zu Ende gehört und übersprungen hast, deine Klicks, die Regler und die Einstellungen dieses Bereichs. Das Tagebuch bleibt ganz – der Mix lernt nur ab jetzt neu daraus. Zum Bestätigen tippe cloudify.",
+    typeLabel: (word: string) => `Tippe ${word}`,
+    yes: "Zurücksetzen",
+    no: "Abbrechen",
+    done: "Mix zurückgesetzt: er lernt ab jetzt neu",
+    undo: "Rückgängig",
+    bringBack: "Gelerntes zurückholen",
+    broughtBack: "Der Mix kennt wieder das ganze Tagebuch",
   },
   moment: {
     mood: "Stimmung gerade jetzt",
@@ -328,7 +344,7 @@ export const selection: Words["selection"] = {
     learningHint: (of: number) =>
       `Der Mix lernt aus deinem Tagebuch: Nach ${of} Wiedergaben zählt das Gelernte mehr als die Regeln`,
     rulesHint:
-      "Der Mix hat noch nichts über dich gelernt und spielt nach den Regeln: zwei Likes, dann ein Titel von einem Sender",
+      "Der Mix hat noch nichts über dich gelernt und spielt nach den Regeln: ein Like, dann zwei Titel von Sendern",
   },
   slider: { familiar: "Bekannt", new: "Neu", name: "Bekannt oder neu" },
   said: {
