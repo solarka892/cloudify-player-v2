@@ -41,3 +41,74 @@ export function soundProfilesKnown(trackIds: number[]): Promise<KnownSound[]> {
 export function forgetSounds(): Promise<number> {
   return call<number>("sound_forget");
 }
+
+/** Whether the app can hear tracks (the `hearing` build, with its model file). Mirrors `ear::EarStatus`. */
+export interface EarStatus {
+  /** This build was made with hearing in it. */
+  built: boolean;
+  /** Built, and the model file was found and loaded: prints are being made. */
+  ready: boolean;
+  /** The model's name, when one is loaded. */
+  model: string | null;
+  /** Tracks heard so far: how many prints are kept. */
+  prints: number;
+  /** Tracks measured but not heard yet. */
+  waiting: number;
+  /** Why hearing is not ready, in the app's words, if it is not. */
+  problem: string | null;
+}
+
+/** A track in a set to compare with, and how much it counts. */
+export interface Weighed {
+  trackId: number;
+  weight: number;
+}
+
+/** How one candidate with a print sounds next to the kept and the left sets. */
+export interface AlikeTrack {
+  trackId: number;
+  /** Likeness to the kept set, roughly −1…1; `null` when no kept track has a print. */
+  kept: number | null;
+  /** Likeness to the left set; `null` when no left track has a print. */
+  left: number | null;
+  /** The kept track it sounds most like, and how alike they are. */
+  like: number | null;
+  likeness: number | null;
+}
+
+/** The answer of `sound_alike`. */
+export interface SoundAlike {
+  /** How many tracks of the kept set and of the left set have a print. */
+  kept: number;
+  left: number;
+  /** One entry per candidate that has a print. */
+  tracks: AlikeTrack[];
+}
+
+/** Tracks that are one recording uploaded more than once share a `twin` group. */
+export interface SoundTwin {
+  trackId: number;
+  twin: number;
+}
+
+/** Whether hearing is built in and ready. Cheap: asked once. */
+export function earStatus(): Promise<EarStatus> {
+  return call<EarStatus>("ear_status");
+}
+
+/**
+ * How alike each candidate sounds to the kept tracks and to the left ones, by
+ * their prints. Candidates without a print are left out of the answer.
+ */
+export function soundAlike(
+  candidates: number[],
+  kept: Weighed[],
+  left: Weighed[],
+): Promise<SoundAlike> {
+  return call<SoundAlike>("sound_alike", { candidates, kept, left });
+}
+
+/** Which of these tracks are the same recording; only tracks in a group come back. */
+export function soundTwins(trackIds: number[]): Promise<SoundTwin[]> {
+  return call<SoundTwin[]>("sound_twins", { trackIds });
+}

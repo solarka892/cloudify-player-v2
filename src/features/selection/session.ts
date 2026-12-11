@@ -53,6 +53,10 @@ export interface BaseInput {
   sounds?: SelectionInput["sounds"];
   moment?: SelectionInput["moment"];
   momentTaste?: SelectionInput["momentTaste"];
+  /** What the app hears in the tracks' prints, where it can: the long memory, this session, the twins. */
+  alike?: SelectionInput["alike"];
+  sessionAlike?: SelectionInput["sessionAlike"];
+  twins?: SelectionInput["twins"];
 }
 
 /** How long a SoundCloud list stays fresh for the selection. */
@@ -105,7 +109,13 @@ export function provide(base: BaseInput) {
   if (liked || moved) rebuild(PLANNED);
   // The diary changed (a play written, a play forgotten, everything erased): the reasons say so.
   // The first reading also explains a queue the last run left, kept without its reasons.
-  if (!before || before.taste !== base.taste || before.sounds !== base.sounds) refreshFacts();
+  if (
+    !before ||
+    before.taste !== base.taste ||
+    before.sounds !== base.sounds ||
+    before.alike !== base.alike
+  )
+    refreshFacts();
 }
 
 /** What the pools hold, in short: the same lists read again are not a change. */

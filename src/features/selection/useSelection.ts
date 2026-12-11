@@ -29,6 +29,7 @@ import {
   tracksOf,
 } from "@/features/selection/engine";
 import { sinceReset, useFresh } from "@/features/selection/fresh";
+import { idsKey, useHearing } from "@/features/selection/hearing";
 import { useHidden } from "@/features/selection/hidden";
 import type { MoodId } from "@/features/selection/moods";
 import {
@@ -171,30 +172,31 @@ function useMomentOf(diary: DiaryTaste | undefined) {
 const SOUND_IDS = 6000;
 const NO_SOUNDS: Sounds = new Map();
 
-/**
- * What is already known of how these tracks sound (measured as they played
- * or were saved): the diary's tracks, the candidates and the likes. Asked
- * again when that set changes, and every few minutes as more gets measured.
- */
-function useKnownSounds(
+/** The tracks whose sound is asked about: the diary's tracks, the candidates and the likes. */
+function useSoundIds(
   likes: readonly Track[],
   pools: readonly Pool[],
   taste: Taste | null,
-): Sounds {
-  const ids = useMemo(() => {
+): readonly number[] {
+  return useMemo(() => {
     const all = new Set<number>(taste ? taste.tracks.keys() : []);
     for (const pool of pools) for (const track of pool.tracks) all.add(track.id);
     for (const track of likes) all.add(track.id);
     return [...all].slice(0, SOUND_IDS);
   }, [likes, pools, taste]);
-  const key = useMemo(
-    () => `${ids.length}:${ids.reduce((sum, id) => (sum + id) % 1e15, 0)}`,
-    [ids],
-  );
+}
+
+/**
+ * What is already known of how these tracks sound (measured as they played
+ * or were saved). Asked again when the set changes, and every few minutes as
+ * more gets measured.
+ */
+function useKnownSounds(ids: readonly number[]): Sounds {
+  const key = useMemo(() => idsKey(ids), [ids]);
   const known = useQuery({
     queryKey: ["sounds", "known", key],
     queryFn: async () => {
-      const found = await soundProfilesKnown(ids);
+      const found = await soundProfilesKnown([...ids]);
       return new Map(found.map((one) => [one.trackId, one.profile])) as Sounds;
     },
     enabled: ids.length > 0,
@@ -401,7 +403,13 @@ export function useSelectionFeed() {
   );
 
   // How the tracks it could pick and the ones it learned from sound, where that was measured.
-  const sounds = useKnownSounds(likes, pools, learned);
+  const soundIds = useSoundIds(likes, pools, learned);
+  const sounds = useKnownSounds(soundIds);
+  // What plays and is pressed this session.
+  const steers = useSelectionSession((s) => s.steers);
+  const heard = useSelectionSession((s) => s.heard);
+  // Where the app can hear: how alike the candidates sound, by their prints, and which are twins.
+  const { alike, sessionAlike, twins } = useHearing(soundIds, learned, steers, heard, likes);
   // The moment: the part of the day, what you are doing, the weather, the fading mood sliders.
   const { moment, atMoments } = useMomentOf(tasteData);
 
@@ -414,15 +422,16 @@ export function useSelectionFeed() {
       sounds,
       moment,
       momentTaste: atMoments,
+      alike,
+      sessionAlike,
+      twins,
     });
-  }, [likes, played, pools, learned, sounds, moment, atMoments]);
+  }, [likes, played, pools, learned, sounds, moment, atMoments, alike, sessionAlike, twins]);
 
   // What would play now: rebuilt when the library, the diary, the mood or a setting changes.
   const base = useSelectionSession((s) => s.base);
   const mood = useSelectionSession((s) => s.mood);
   const seed = useSelectionSession((s) => s.seed);
-  const steers = useSelectionSession((s) => s.steers);
-  const heard = useSelectionSession((s) => s.heard);
   const extra = useSelectionSession((s) => s.extra);
   const skips = useSelectionSession((s) => s.skips);
   const settings = useSelectionSettings((s) => s.settings);

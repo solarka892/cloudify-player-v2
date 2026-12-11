@@ -224,6 +224,7 @@ export const selection = area({
       artist: (name: string, finished: number, plays: number) =>
         `${name}: дослушиваешь ${ruOf(finished, plays)}`,
       stranger: "новый для тебя артист",
+      soundsLike: (title: string) => `звучит как «${title}» — его ты дослушиваешь`,
       sound: (bpm: number | null) =>
         bpm
           ? `звучит как то, что ты дослушиваешь (${Math.round(bpm)}${NB}BPM)`
@@ -324,6 +325,8 @@ export const selection = area({
       heardOutOf: (n: number, of: number) => `дослушиваешь ${n} из ${of}`,
       leftOf: (n: number, of: number) => `бросаешь ${n} из ${of}`,
       rejected: (n: number) => `«Не то» — ${common.ru.tracks(n)}: их подборка больше не предложит.`,
+      /** Shown only where the app can hear: how many tracks it has heard. */
+      hearing: (n: number) => `Слух включён: подборка услышала ${common.ru.tracks(n)}`,
     },
     /** «Сейчас» in «Настроить подборку»: the moment the selection leans on. */
     /** «Сбросить подборку» at the foot of «Настроить подборку». */
@@ -519,6 +522,7 @@ export const selection = area({
       artist: (name: string, finished: number, plays: number) =>
         `${name}: you play ${enOf(finished, plays)} to the end`,
       stranger: "an artist new to you",
+      soundsLike: (title: string) => `sounds like “${title}”, which you play to the end`,
       sound: (bpm: number | null) =>
         bpm
           ? `sounds like what you play to the end (${Math.round(bpm)}${NB}BPM)`
@@ -613,6 +617,7 @@ export const selection = area({
       leftOf: (n: number, of: number) => `${n} of ${of} dropped`,
       rejected: (n: number) =>
         `“Not this” — ${common.en.tracks(n)}: the mix won't offer them again.`,
+      hearing: (n: number) => `Hearing is on: ${common.en.tracks(n)} heard`,
     },
     /** «Сбросить подборку» at the foot of «Настроить подборку». */
     startOver: {

@@ -88,6 +88,8 @@ function whatYouDid(fact: Fact, now: number): string | null {
       return words.artist(fact.name, fact.finished, fact.plays);
     case "stranger":
       return words.stranger;
+    case "soundsLike":
+      return words.soundsLike(fact.track.title);
     case "sound":
       return words.sound(fact.bpm);
     case "rules":
@@ -103,6 +105,7 @@ const DID_ORDER: readonly Fact["kind"][] = [
   "again",
   "finished",
   "artist",
+  "soundsLike",
   "sound",
   "stranger",
   "rules",

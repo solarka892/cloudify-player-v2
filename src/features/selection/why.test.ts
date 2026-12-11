@@ -108,6 +108,45 @@ describe("the «почему» line", () => {
   });
 });
 
+describe("what the prints say", () => {
+  afterEach(() => useLang.setState({ lang: "ru" }));
+
+  const station: Fact = {
+    kind: "station",
+    seed: { track: titled("Положение"), reason: "played", at: null },
+  };
+  const soundsLike: Fact = { kind: "soundsLike", track: titled("Кинолента") };
+
+  it("names the track a pick sounds like, before the plainer facts about sound", () => {
+    expect(
+      whyLine([station, { kind: "stranger" }, { kind: "sound", bpm: 120 }, soundsLike], NOW),
+    ).toBe(
+      "Со станции по «Положение» — его ты включал последним · звучит как «Кинолента» — его ты дослушиваешь",
+    );
+  });
+
+  it("gives way to what you did with the track itself or its artist", () => {
+    expect(whyLine([station, soundsLike, { kind: "finished", times: 2, of: 3 }], NOW)).toBe(
+      nb("Со станции по «Положение» — его ты включал последним · дослушал 2~из~3"),
+    );
+    expect(
+      whyLine(
+        [station, soundsLike, { kind: "artist", name: "pyrokinesis", finished: 5, plays: 6 }],
+        NOW,
+      ),
+    ).toBe(
+      nb("Со станции по «Положение» — его ты включал последним · pyrokinesis: дослушиваешь 5~из~6"),
+    );
+  });
+
+  it("says it in English too", () => {
+    useLang.setState({ lang: "en" });
+    expect(whyLine([{ kind: "liked" }, soundsLike], NOW)).toBe(
+      "From your likes · sounds like “Кинолента”, which you play to the end",
+    );
+  });
+});
+
 describe("the «почему» line in English", () => {
   afterEach(() => useLang.setState({ lang: "ru" }));
 

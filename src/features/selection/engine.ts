@@ -1,3 +1,4 @@
+import type { SoundAlike } from "@/api/sound";
 import type { Track } from "@/api/types";
 import { shuffled } from "@/features/library/shuffle";
 import { proxyReady } from "@/features/proxy/store";
@@ -12,6 +13,11 @@ import {
 import { isCalm, isUpbeat, type MoodId } from "@/features/selection/moods";
 import { placeOf, random } from "@/features/selection/random";
 import {
+  type Alike,
+  type AlikeRequest,
+  alikeOf,
+  alikeRequestOf,
+  SOUND_PLAYS,
   type Sounds,
   soundLean,
   soundsCalm,
@@ -184,6 +190,8 @@ export type Fact =
   | { kind: "stranger" }
   /** Sounds like what you hear to the end (measured from the audio); its tempo when known. */
   | { kind: "sound"; bpm: number | null }
+  /** Sounds, by its print, most like this track you hear to the end. */
+  | { kind: "soundsLike"; track: Track }
   /** Nothing learned yet: the rules the selection starts with. */
   | { kind: "rules" };
 
@@ -242,6 +250,16 @@ export interface SelectionInput {
   describedBy?: ((track: Track) => number) | undefined;
   /** An outside «не сегодня» for whole kinds of music («только фонк»): true leaves the track out. */
   keepOut?: ((track: Track) => boolean) | undefined;
+  /**
+   * How alike the candidates sound, by their prints, to what the diary says you
+   * keep and leave (the request: {@link alikeRequest}). Only where the app can
+   * hear; without it the three measured numbers lean alone.
+   */
+  alike?: SoundAlike | null | undefined;
+  /** The same for this session's kept and left tracks (the request: {@link sessionAlikeRequest}). */
+  sessionAlike?: SoundAlike | null | undefined;
+  /** Track id → twin group: one recording uploaded more than once is one song. */
+  twins?: ReadonlyMap<number, number> | undefined;
 }
 
 export interface SourceCount {
@@ -394,6 +412,24 @@ export function sessionFade(at: number, now: number, half = SESSION_HALF_MS): nu
   return 0.5 ** (Math.max(0, now - at) / half);
 }
 
+/**
+ * What this session kept and left, as a request about prints: each press and
+ * play with how much is left of it after fading, times how much it pulls by
+ * sound — the same numbers the session's own sound lean is learned from.
+ */
+export function sessionAlikeRequest(
+  steers: readonly Steer[],
+  session: readonly SessionPlay[],
+  now: number,
+  likedIds: ReadonlySet<number>,
+): AlikeRequest {
+  const weights = new Map<number, number>();
+  for (const signal of signalsOf(steers, session, now, likedIds)) {
+    weights.set(signal.id, (weights.get(signal.id) ?? 0) + signal.weight * signal.pull.sound);
+  }
+  return alikeRequestOf(weights);
+}
+
 function signalsOf(
   steers: readonly Steer[],
   session: readonly SessionPlay[],
@@ -473,6 +509,10 @@ export function select(input: SelectionInput): Selection {
   const cold = learned === 0 && steers.length === 0 && session.length === 0 && !describedBy;
   const sounds = input.sounds ?? NO_SOUNDS;
   const heard = soundTaste(taste, sounds);
+  // Where a track has a print, it leans by it instead of by the three numbers.
+  const alike = alikeOf(input.alike, SOUND_PLAYS);
+  const sessionAlike = alikeOf(input.sessionAlike, SESSION_SOUND_TRACKS);
+  const songKeys = songKeysOf(input.twins);
   const moment = input.moment;
   const exclude = input.exclude ?? NONE;
   const on = (source: SourceId) => settings.sources[source].on;
@@ -505,7 +545,7 @@ export function select(input: SelectionInput): Selection {
 
   const likedIds = new Set(input.likes.map((track) => track.id));
   // A re-upload of a song you liked, or just played, is not new to you, whoever uploaded it.
-  const heardSongs = new Set([...input.likes, ...input.history.slice(0, RECENT)].map(songOf));
+  const heardSongs = new Set([...input.likes, ...input.history.slice(0, RECENT)].flatMap(songKeys));
   const recent = new Set(input.history.slice(0, RECENT).map((track) => track.id));
   if (taste) {
     for (const [id, e] of taste.tracks) if (now - e.lastAt < RECENT_MS) recent.add(id);
@@ -587,7 +627,7 @@ export function select(input: SelectionInput): Selection {
       usable(track) &&
       (longWelcome || !long(track)) &&
       !likedIds.has(track.id) &&
-      !heardSongs.has(songOf(track)) &&
+      !songKeys(track).some((key) => heardSongs.has(key)) &&
       !recent.has(track.id) &&
       !familiar.has(track.id) &&
       !known(evidence(track.id)),
@@ -626,7 +666,7 @@ export function select(input: SelectionInput): Selection {
     }
     const artist = artistEvidence(track);
     if (artist) score += ARTIST_SHARE * affinity(artist, ARTIST_PRIOR);
-    score += SOUND_SHARE * soundLean(sounds.get(track.id), heard);
+    score += SOUND_SHARE * (alike?.lean.get(track.id) ?? soundLean(sounds.get(track.id), heard));
     if (moment?.lean) score += MOMENT_SHARE * momentLean(track.id, input.momentTaste ?? null);
     return learned * score;
   };
@@ -663,7 +703,9 @@ export function select(input: SelectionInput): Selection {
       if (genre !== "" && genre === signal.genre) genreLean += signal.weight * pull.genre;
     }
     score += Math.max(-SESSION_GENRE_MOST, Math.min(SESSION_GENRE_MOST, genreLean));
-    score += SESSION_SOUND_SHARE * soundLean(sounds.get(track.id), sessionSound);
+    score +=
+      SESSION_SOUND_SHARE *
+      (sessionAlike?.lean.get(track.id) ?? soundLean(sounds.get(track.id), sessionSound));
     // Agreeing signals add up, but softly: the session tilts the queue, it never takes it over.
     return SESSION_MOST * Math.tanh(score / SESSION_MOST) + meant;
   };
@@ -757,9 +799,11 @@ export function select(input: SelectionInput): Selection {
   const only = novelty === 0 ? "familiar" : novelty === NOVELTY_STEPS ? "new" : null;
   const gap = cold ? 0 : SPREAD;
   const used = new Set<number>();
-  // One song plays once, whoever uploaded it: «… (slowed)» or «artist - …» is the same song.
-  const songs = new Set((input.before ?? []).map(songOf));
-  const taken = (c: Candidate) => used.has(c.track.id) || songs.has(songOf(c.track));
+  // One song plays once, whoever uploaded it: «… (slowed)» or «artist - …» is the same song,
+  // and so is the same recording uploaded twice, where the app heard both.
+  const songs = new Set((input.before ?? []).flatMap(songKeys));
+  const taken = (c: Candidate) =>
+    used.has(c.track.id) || songKeys(c.track).some((key) => songs.has(key));
   const cursor = new Map<SourceId, number>();
   const credit = new Map<SourceId, number>();
   /** What played last, newest last: its artist, genre and the track its list grew from. */
@@ -912,7 +956,7 @@ export function select(input: SelectionInput): Selection {
     if (!c && only === null) c = takeFrom(want === "familiar" ? "new" : "familiar");
     if (!c) break;
     used.add(c.track.id);
-    songs.add(songOf(c.track));
+    for (const key of songKeys(c.track)) songs.add(key);
     chosen.push(c);
     if (SIDE[c.source] === "familiar") familiarCount += 1;
     lastMarks.push(markOf(c.track, c.seed));
@@ -946,6 +990,10 @@ export interface Explaining {
   now?: number | undefined;
   sounds?: Sounds | undefined;
   session?: readonly SessionPlay[] | undefined;
+  /** The long memory's answer about prints, as for a build. */
+  alike?: SoundAlike | null | undefined;
+  /** Track id → twin group, as for a build. */
+  twins?: ReadonlyMap<number, number> | undefined;
 }
 
 /** A like this session still says why its artist comes sooner while it has this much left. */
@@ -962,6 +1010,23 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
   const likedArtists = new Set(context.likes.map(artistOf).filter((a) => a !== null));
   const sounds = context.sounds ?? NO_SOUNDS;
   const heard = soundTaste(taste, sounds);
+  const alike: Alike | null = taste ? alikeOf(context.alike, SOUND_PLAYS) : null;
+  const songKeys = songKeysOf(context.twins);
+  const sameSong = (a: Track, b: Track) => {
+    const keys = songKeys(b);
+    return songKeys(a).some((key) => keys.includes(key));
+  };
+  // The tracks a print can name: whatever the explainer was handed.
+  const named = new Map<number, Track>();
+  if (alike) {
+    const add = (track: Track) => {
+      if (!named.has(track.id)) named.set(track.id, track);
+    };
+    context.likes.forEach(add);
+    for (const pool of context.pools) pool.tracks.forEach(add);
+    for (const play of context.session ?? []) add(play.track);
+    for (const steer of steers) add(steer.track);
+  }
   // Last winter's and a year ago's counts, for tracks picked from another source too.
   const heardThen = new Map<number, Fact>();
   for (const pool of context.pools) {
@@ -1036,11 +1101,32 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
       facts.push({ kind: "stranger" });
     }
     const sound = sounds.get(track.id);
-    if (!own && soundLean(sound, heard) >= SOUND_SAYS) {
+    // The same lean the build used: by the print where there is one, else by the three numbers.
+    const printLean = alike?.lean.get(track.id);
+    const soundSays = (printLean ?? soundLean(sound, heard)) >= SOUND_SAYS;
+    if (printLean !== undefined && printLean >= SOUND_SAYS) {
+      const likeId = alike?.like.get(track.id);
+      const like = likeId === undefined || likeId === track.id ? undefined : named.get(likeId);
+      // Another upload of this very song does not "sound like" it: it is the song.
+      if (like && !sameSong(like, track)) facts.push({ kind: "soundsLike", track: like });
+    }
+    if (!own && soundSays) {
       facts.push({ kind: "sound", bpm: sound?.bpm ?? null });
     }
     if (!taste) facts.push({ kind: "rules" });
     return facts;
+  };
+}
+
+/**
+ * The keys a track is one song by: its {@link songOf}, and its twin group where
+ * the app heard it is the same recording as another upload.
+ */
+function songKeysOf(twins: ReadonlyMap<number, number> | undefined): (track: Track) => string[] {
+  if (!twins || twins.size === 0) return (track) => [songOf(track)];
+  return (track) => {
+    const twin = twins.get(track.id);
+    return twin === undefined ? [songOf(track)] : [songOf(track), `twin:${twin}`];
   };
 }
 

@@ -83,6 +83,13 @@ export async function answerSound(
     }
     case "lyrics_forget":
       return 0;
+    // Hearing (prints) is only in a desktop build made with it: a browser tab has none.
+    case "ear_status":
+      return { built: false, ready: false, model: null, prints: 0, waiting: 0, problem: null };
+    case "sound_alike":
+      return { kept: 0, left: 0, tracks: [] };
+    case "sound_twins":
+      return [];
     case "sound_forget": {
       const count = known.size;
       known.clear();

@@ -1,11 +1,15 @@
-import type { SoundProfile } from "@/api/sound";
-import type { Taste } from "@/features/selection/taste";
+import type { SoundAlike, SoundProfile, SoundTwin, Weighed } from "@/api/sound";
+import type { Evidence, Taste } from "@/features/selection/taste";
 
 // What the selection hears in a track: its energy, how bright it is and its
 // tempo, as the app measured them from the audio. Two uses: «Бодрее» and
 // «Спокойнее» judge by the sound when it is known (tags and genres only
 // where it is not), and a learned selection leans towards tracks that sound
 // like what you hear to the end, and away from what you leave early.
+//
+// Where the app can hear (a desktop build with its small neural network), a
+// track also has a print: 512 numbers, alike for tracks that sound alike. The
+// network only describes the sound; the rules below decide how much that leans.
 
 export type Sounds = ReadonlyMap<number, SoundProfile>;
 
@@ -39,6 +43,17 @@ export interface SoundTaste {
 }
 
 /**
+ * How much a track counts as kept (above 0) or left (below 0), from what the
+ * diary says you did with it. One formula for the three numbers and for the
+ * prints, so the two can never learn different things from the same diary.
+ */
+export function keptWeight(evidence: Evidence): number {
+  const good = evidence.finished + 1.5 * evidence.again + evidence.liked + evidence.more;
+  const bad = evidence.early + 2 * evidence.rejected;
+  return good - bad;
+}
+
+/**
  * The sound of what you hear to the end (heard out, started over, liked and
  * «больше такого» weigh in) against what you leave early or send away.
  * `null` until enough heard-out tracks have a known sound.
@@ -49,9 +64,7 @@ export function soundTaste(taste: Taste | null, sounds: Sounds): SoundTaste | nu
   for (const [id, evidence] of taste.tracks) {
     const sound = sounds.get(id);
     if (!sound) continue;
-    const good = evidence.finished + 1.5 * evidence.again + evidence.liked + evidence.more;
-    const bad = evidence.early + 2 * evidence.rejected;
-    heard.push({ sound, weight: good - bad });
+    heard.push({ sound, weight: keptWeight(evidence) });
   }
   return soundTasteOf(heard, SOUND_PLAYS);
 }
@@ -109,4 +122,100 @@ export function soundLean(sound: SoundProfile | undefined, taste: SoundTaste | n
   const toKept = closeness(point, taste.kept) - 0.75;
   const toLeft = taste.left ? closeness(point, taste.left) - 0.75 : 0;
   return Math.max(-0.5, Math.min(0.5, 2 * toKept - 1.2 * toLeft));
+}
+
+// ── Prints ──────────────────────────────────────────────────────────────────
+
+/** What to compare candidates with: the kept tracks and the left ones, each with its weight (above 0). */
+export interface AlikeRequest {
+  kept: Weighed[];
+  left: Weighed[];
+}
+
+/** Tracks weighed for (above 0) or against (below 0), split into the two sets. */
+export function alikeRequestOf(weights: Iterable<readonly [number, number]>): AlikeRequest {
+  const kept: Weighed[] = [];
+  const left: Weighed[] = [];
+  for (const [trackId, weight] of weights) {
+    if (weight > 0) kept.push({ trackId, weight });
+    else if (weight < 0) left.push({ trackId, weight: -weight });
+  }
+  return { kept, left };
+}
+
+/** The diary's long memory as a request: every track it weighs for or against. */
+export function alikeRequest(taste: Taste | null): AlikeRequest {
+  if (!taste) return { kept: [], left: [] };
+  return alikeRequestOf(
+    [...taste.tracks].map(([id, evidence]) => [id, keptWeight(evidence)] as const),
+  );
+}
+
+/**
+ * How much being like the left tracks counts against being like the kept ones:
+ * the same proportion {@link soundLean} uses (2 to 1.2). A first setting, to be
+ * tuned from a measurement on a real diary.
+ */
+export const LEFT_SHARE = 0.6;
+/**
+ * A candidate one standard deviation more alike to the kept tracks than the
+ * usual candidate leans this much. A first setting, to be tuned from a
+ * measurement on a real diary.
+ */
+export const ALIKE_STEP = 0.2;
+/**
+ * Fewer candidates with a print than this, and the spread among them says
+ * nothing yet: no lean at all. A first setting, to be tuned from a
+ * measurement on a real diary.
+ */
+export const ALIKE_SCORED = 8;
+/** The same range {@link soundLean} has, so the engine's shares keep their meaning. */
+const ALIKE_MOST = 0.5;
+
+/** One candidate's raw likeness: like the kept, less like the left. `null` when it cannot be scored. */
+export function alikeRaw(track: SoundAlike["tracks"][number]): number | null {
+  if (track.kept === null) return null;
+  return track.kept - LEFT_SHARE * (track.left ?? 0);
+}
+
+/** An answer about prints, ready for the engine: each scored candidate's lean, and what it sounds most like. */
+export interface Alike {
+  /** −0.5 … +0.5 per candidate that has a print and was scored. */
+  lean: ReadonlyMap<number, number>;
+  /** The kept track each candidate sounds most like. */
+  like: ReadonlyMap<number, number>;
+}
+
+/**
+ * Leans from an answer about prints. The model's numbers mean nothing on their
+ * own, so each candidate is measured only against the other candidates of the
+ * same answer: how far above or below the usual one it sits. `null` (no lean
+ * at all) when fewer than `least` kept tracks have a print, when too few
+ * candidates were scored, or when they all sound equally alike.
+ */
+export function alikeOf(answer: SoundAlike | null | undefined, least: number): Alike | null {
+  if (!answer || answer.kept < least || answer.kept === 0) return null;
+  const scored: { id: number; raw: number }[] = [];
+  for (const track of answer.tracks) {
+    const raw = alikeRaw(track);
+    if (raw !== null && Number.isFinite(raw)) scored.push({ id: track.trackId, raw });
+  }
+  if (scored.length < ALIKE_SCORED) return null;
+  const mean = scored.reduce((sum, one) => sum + one.raw, 0) / scored.length;
+  const sd = Math.sqrt(scored.reduce((sum, one) => sum + (one.raw - mean) ** 2, 0) / scored.length);
+  if (!(sd > 1e-9)) return null;
+  const lean = new Map<number, number>();
+  for (const { id, raw } of scored) {
+    lean.set(id, Math.max(-ALIKE_MOST, Math.min(ALIKE_MOST, (ALIKE_STEP * (raw - mean)) / sd)));
+  }
+  const like = new Map<number, number>();
+  for (const track of answer.tracks) if (track.like !== null) like.set(track.trackId, track.like);
+  return { lean, like };
+}
+
+/** Track id → its twin group: one recording uploaded more than once. */
+export type Twins = ReadonlyMap<number, number>;
+
+export function twinsOf(list: readonly SoundTwin[]): Twins {
+  return new Map(list.map((one) => [one.trackId, one.twin]));
 }
