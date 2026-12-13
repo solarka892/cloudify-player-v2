@@ -164,6 +164,7 @@ export const player: Words["player"] = {
     undo: "Повернути",
     ended: "Черга дограла",
     endedIntoSelection: "Черга дограла — далі добірка за тим, що ти слухав",
+    outputGone: "Навушники відключено — пауза",
     removed: (title: string) => `Прибрав «${title}»`,
     clearedMix: (n: number) => `Прибрав ${tracksUk(n)} — добірка підбере нові`,
     cleared: (n: number) => `Чергу очищено: прибрав ${tracksUk(n)}`,

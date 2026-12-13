@@ -165,6 +165,7 @@ export const player: Words["player"] = {
     undo: "Deshacer",
     ended: "La cola ha terminado",
     endedIntoSelection: "La cola ha terminado: la mezcla continúa a partir de lo que oíste",
+    outputGone: "Auriculares desconectados: en pausa",
     removed: (title: string) => `«${title}» quitada`,
     clearedMix: (n: number) => `${tracksEs(n)} quitadas: la mezcla elegirá otras nuevas`,
     cleared: (n: number) => `Cola vaciada: ${tracksEs(n)} quitadas`,

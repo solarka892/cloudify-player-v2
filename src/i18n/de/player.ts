@@ -167,6 +167,7 @@ export const player: Words["player"] = {
     ended: "Die Warteschlange ist zu Ende",
     endedIntoSelection:
       "Die Warteschlange ist zu Ende – der Mix macht mit dem weiter, was du gehört hast",
+    outputGone: "Kopfhörer getrennt – pausiert",
     removed: (title: string) => `„${title}“ entfernt`,
     clearedMix: (n: number) => `${tracksDe(n)} entfernt: Der Mix sucht neue aus`,
     cleared: (n: number) => `Warteschlange geleert: ${tracksDe(n)} entfernt`,

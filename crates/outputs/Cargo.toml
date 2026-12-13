@@ -1,0 +1,13 @@
+[package]
+name = "outputs"
+description = "Noticing headphones pulled out (or a Bluetooth or USB output gone) on a computer, so the music pauses instead of going to the speakers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# The Core Audio endpoints (MMDevice API): which output plays, and whether an old one is still plugged in.
+windows = { version = "0.62", features = ["Win32_Media_Audio", "Win32_System_Com"] }

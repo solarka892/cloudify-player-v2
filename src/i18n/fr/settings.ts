@@ -72,6 +72,9 @@ export const settings: Words["settings"] = {
     intoSelection: "Quand une file se termine — le mix",
     intoSelectionHint:
       "Tes J’aime, une playlist ou un album arrivés au bout — le mix continue à partir de ce que tu viens d’entendre. Désactive-le et la musique s’arrête simplement.",
+    pauseOnUnplug: "Pause quand le casque est débranché",
+    pauseOnUnplugHint:
+      "Casque débranché, Bluetooth ou USB perdu — la musique se met en pause au lieu de sortir des haut-parleurs. Pas encore sous Linux.",
     selection: "« Mix »",
     selectionHint: "La part de familier et de nouveau, et d’où viennent les titres.",
     openSelection: "Régler le mix",

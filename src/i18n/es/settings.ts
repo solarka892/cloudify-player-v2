@@ -73,6 +73,9 @@ export const settings: Words["settings"] = {
     intoSelection: "Cuando termina una cola: la mezcla",
     intoSelectionHint:
       "Si terminan tus me gusta, una lista o un álbum, la mezcla continúa a partir de lo que acabas de oír. Desactívalo y la música simplemente se detiene.",
+    pauseOnUnplug: "Pausa al desconectar los auriculares",
+    pauseOnUnplugHint:
+      "Si quitas los auriculares o se pierde la salida Bluetooth o USB, la música se pausa en vez de sonar por los altavoces. Aún no en Linux.",
     selection: "«Mezcla»",
     selectionHint: "Cuánto hay de conocido y de nuevo, y de dónde salen las pistas.",
     openSelection: "Ajustar la mezcla",

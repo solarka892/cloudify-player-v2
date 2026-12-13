@@ -65,6 +65,8 @@ tauri-plugin-global-shortcut = "2"
 discord-rich-presence = "1"
 # Which SoundCloud session the sign-in window last handed over, kept only as a hash.
 sha2 = "0.10"
+# Headphones pulled out: the music pauses (Core Audio on a Mac, MMDevice on Windows).
+outputs.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The shared folder, mirrored to and from Google Drive (a phone has no cloud folder on disk).

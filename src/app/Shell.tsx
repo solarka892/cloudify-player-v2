@@ -40,6 +40,7 @@ import { startAudioEngine } from "@/features/player/engine";
 import { useHotkeys } from "@/features/player/hotkeys";
 import { KeysHelp } from "@/features/player/KeysHelp";
 import { startLockScreen } from "@/features/player/lockScreen";
+import { startOutputWatch } from "@/features/player/outputWatch";
 import { PlayerBar } from "@/features/player/PlayerBar";
 import { PlayerNotice } from "@/features/player/PlayerNotice";
 import { usePanelsCloseOnBack } from "@/features/player/panels";
@@ -143,6 +144,8 @@ export function Shell({
   useEffect(() => startAudioEngine(), []);
   // Android's lock screen and notification (nothing happens elsewhere).
   useEffect(() => startLockScreen(), []);
+  // Headphones pulled out on a computer: the music pauses.
+  useEffect(() => startOutputWatch(), []);
   // Saved tracks and the download queue: the picture once, then every change.
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.

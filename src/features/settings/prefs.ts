@@ -45,6 +45,8 @@ export interface Prefs {
   haptics: boolean;
   /** On a phone: covers or rows (`CoverWall`). */
   trackView: TrackView;
+  /** On a computer: headphones pulled out pause the music (`outputWatch.ts`). */
+  pauseOnUnplug: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -56,14 +58,16 @@ export const DEFAULT_PREFS: Prefs = {
   globalKeys: true,
   haptics: true,
   trackView: "covers",
+  pauseOnUnplug: true,
 };
 
 /** Whatever was stored, made safe to use. */
 export function sanePrefs(value: unknown): Prefs {
   if (typeof value !== "object" || value === null) return DEFAULT_PREFS;
   const kept = value as Partial<Record<keyof Prefs, unknown>>;
-  const flag = (key: "intoSelection" | "miniOnMinimize" | "globalKeys" | "haptics") =>
-    typeof kept[key] === "boolean" ? (kept[key] as boolean) : DEFAULT_PREFS[key];
+  const flag = (
+    key: "intoSelection" | "miniOnMinimize" | "globalKeys" | "haptics" | "pauseOnUnplug",
+  ) => (typeof kept[key] === "boolean" ? (kept[key] as boolean) : DEFAULT_PREFS[key]);
   return {
     motion: MOTIONS.find((one) => one === kept.motion) ?? DEFAULT_PREFS.motion,
     drawing: DRAWINGS.find((one) => one === kept.drawing) ?? DEFAULT_PREFS.drawing,
@@ -73,6 +77,7 @@ export function sanePrefs(value: unknown): Prefs {
     globalKeys: flag("globalKeys"),
     haptics: flag("haptics"),
     trackView: TRACK_VIEWS.find((one) => one === kept.trackView) ?? DEFAULT_PREFS.trackView,
+    pauseOnUnplug: flag("pauseOnUnplug"),
   };
 }
 
@@ -100,6 +105,7 @@ export const usePrefs = create<PrefsStore>()((set, get) => {
       globalKeys,
       haptics,
       trackView,
+      pauseOnUnplug,
     } = get();
     try {
       localStorage.setItem(
@@ -113,6 +119,7 @@ export const usePrefs = create<PrefsStore>()((set, get) => {
           globalKeys,
           haptics,
           trackView,
+          pauseOnUnplug,
         }),
       );
     } catch {

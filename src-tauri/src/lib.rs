@@ -78,6 +78,16 @@ pub fn run() {
                 app.handle().plugin(global_keys::plugin())?;
                 global_keys::register(app.handle());
             }
+            // Headphones pulled out: the window pauses before the speakers play aloud.
+            // (A phone hears this from its own system, through the plugin.)
+            #[cfg(desktop)]
+            {
+                use tauri::Emitter;
+                let handle = app.handle().clone();
+                outputs::watch(move || {
+                    let _ = handle.emit("output-gone", ());
+                });
+            }
             // Likes, follows and the rest from a hidden soundcloud.com window, past DataDome.
             #[cfg(desktop)]
             app.state::<AppState>()

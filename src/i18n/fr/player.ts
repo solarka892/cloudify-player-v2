@@ -167,6 +167,7 @@ export const player: Words["player"] = {
     ended: "La file d’attente est terminée",
     endedIntoSelection:
       "La file d’attente est terminée — le mix continue à partir de ce que tu as entendu",
+    outputGone: "Casque débranché — en pause",
     removed: (title: string) => `« ${title} » retiré`,
     clearedMix: (n: number) =>
       `${tracksFr(n)} ${frPlural(n, ["retiré", "retirés"])} : le mix en choisira de nouveaux`,

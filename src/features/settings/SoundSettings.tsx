@@ -36,6 +36,7 @@ export function SoundSettings() {
   const sleep = useSleep((s) => s.sleep);
   const hasTrack = usePlayer((s) => currentTrack(s) !== null);
   const intoSelection = usePrefs((s) => s.intoSelection);
+  const pauseOnUnplug = usePrefs((s) => s.pauseOnUnplug);
   const now = useMinuteTick(sleep?.kind === "minutes");
   const left = minutesLeft(sleep, now);
   const sleepValue: SleepChoice =
@@ -106,6 +107,16 @@ export function SoundSettings() {
             onChange={(on) => usePrefs.getState().set("intoSelection", on)}
           />
         </SettingRow>
+        {/* A phone always pauses: its system asks for it. */}
+        {!isMobileApp() && (
+          <SettingRow name={words.pauseOnUnplug} hint={words.pauseOnUnplugHint}>
+            <Switch
+              on={pauseOnUnplug}
+              label={words.pauseOnUnplug}
+              onChange={(on) => usePrefs.getState().set("pauseOnUnplug", on)}
+            />
+          </SettingRow>
+        )}
         <SettingRow name={words.selection} hint={words.selectionHint}>
           <button
             type="button"

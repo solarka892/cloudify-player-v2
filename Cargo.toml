@@ -21,6 +21,7 @@ lastfm = { path = "crates/lastfm" }
 ai = { path = "crates/ai" }
 cloudsync = { path = "crates/cloudsync" }
 drive = { path = "crates/drive" }
+outputs = { path = "crates/outputs" }
 tauri-plugin-cloudify-mobile = { path = "plugins/mobile" }
 
 reqwest = { version = "0.13", default-features = false, features = [

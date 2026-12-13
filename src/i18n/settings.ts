@@ -79,6 +79,9 @@ export const settings = area({
       intoSelection: "Когда очередь кончилась — подборка",
       intoSelectionHint:
         "Лайки, плейлист или альбом доиграли — дальше сама включится подборка из того, что ты только что слушал. Выключи — и музыка просто остановится.",
+      pauseOnUnplug: "Пауза, когда отключил наушники",
+      pauseOnUnplugHint:
+        "Выдернул наушники, отключил Bluetooth или USB — музыка встаёт на паузу, а не играет из колонок. На Linux пока не работает.",
       selection: "«Подборка»",
       selectionHint: "Сколько знакомого и нового и откуда брать треки.",
       openSelection: "Настроить подборку",
@@ -217,6 +220,9 @@ export const settings = area({
       intoSelection: "When a queue ends — the mix",
       intoSelectionHint:
         "Likes, a playlist or an album played out — the mix carries on from what you just heard. Turn it off and the music simply stops.",
+      pauseOnUnplug: "Pause when headphones are unplugged",
+      pauseOnUnplugHint:
+        "Pull out headphones or lose a Bluetooth or USB output — the music pauses instead of playing from the speakers. Not on Linux yet.",
       selection: "“Mix”",
       selectionHint: "How much familiar and new, and where the tracks come from.",
       openSelection: "Tune the mix",

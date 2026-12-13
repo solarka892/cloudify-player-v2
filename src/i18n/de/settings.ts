@@ -73,6 +73,9 @@ export const settings: Words["settings"] = {
     intoSelection: "Wenn eine Warteschlange endet – der Mix",
     intoSelectionHint:
       "Likes, eine Playlist oder ein Album sind durchgelaufen – der Mix macht mit dem weiter, was du gerade gehört hast. Schalte es aus, dann hört die Musik einfach auf.",
+    pauseOnUnplug: "Pause, wenn Kopfhörer getrennt werden",
+    pauseOnUnplugHint:
+      "Kopfhörer abgezogen, Bluetooth oder USB weg – die Musik pausiert, statt aus den Lautsprechern zu spielen. Unter Linux noch nicht.",
     selection: "„Mix“",
     selectionHint: "Wie viel Bekanntes und Neues, und woher die Titel kommen.",
     openSelection: "Mix abstimmen",
