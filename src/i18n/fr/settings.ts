@@ -51,7 +51,7 @@ export const settings: Words["settings"] = {
     trackViewHint:
       "L’aspect des listes de titres : un mur de pochettes ou des lignes, comme dans l’app SoundCloud.",
     trackViews: { covers: "Pochettes", list: "Liste" },
-    motions: { system: "Système", reduce: "Toujours moins" },
+    motions: { system: "Système", reduce: "Toujours moins", full: "Toujours complet" },
     drawing: "Affichage",
     drawingHint:
       "Léger : sans lumière animée, sans flou sous les panneaux ni grain, pour les ordinateurs où la fenêtre s’affiche lentement. « Automatique » l’active quand la fenêtre rame visiblement.",

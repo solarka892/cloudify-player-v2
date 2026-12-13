@@ -51,7 +51,7 @@ export const settings: Words["settings"] = {
     trackViewHint:
       "Wie Titellisten aussehen: eine Wand aus Covern oder Zeilen wie in der SoundCloud-App.",
     trackViews: { covers: "Cover", list: "Liste" },
-    motions: { system: "System", reduce: "Immer weniger" },
+    motions: { system: "System", reduce: "Immer weniger", full: "Immer voll" },
     drawing: "Darstellung",
     drawingHint:
       "Leicht: kein bewegtes Licht, keine Unschärfe unter Leisten, kein Korn — für Computer, auf denen das Fenster langsam zeichnet. „Automatisch“ schaltet sie ein, wenn das Fenster sichtbar ruckelt.",

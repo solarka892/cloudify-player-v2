@@ -10,8 +10,8 @@ import { foundSlow, watchDrawing } from "@/ui/drawing";
 
 const KEY = "cloudify.prefs";
 
-/** «Как в системе», or less motion in this app whatever the system says. */
-export type Motion = "system" | "reduce";
+/** «Как в системе», or less or full motion in this app whatever the system says. */
+export type Motion = "system" | "reduce" | "full";
 /**
  * How the window draws: «Сама решает» (full, until the window is caught drawing
  * too slowly — see `ui/drawing.ts`), always full, or always light.
@@ -23,7 +23,7 @@ export type PageLight = "soft" | "medium" | "full";
 /** How a phone shows a list of tracks: a wall of covers, or rows as in SoundCloud's app. */
 export type TrackView = "covers" | "list";
 
-export const MOTIONS: readonly Motion[] = ["system", "reduce"];
+export const MOTIONS: readonly Motion[] = ["system", "reduce", "full"];
 export const DRAWINGS: readonly Drawing[] = ["auto", "full", "light"];
 export const TRACK_VIEWS: readonly TrackView[] = ["covers", "list"];
 export const PAGE_LIGHTS: readonly PageLight[] = ["soft", "medium", "full"];
@@ -148,7 +148,7 @@ export function applyLook(
   prefs: Pick<Prefs, "motion" | "drawing" | "pageLight"> = usePrefs.getState(),
 ) {
   const html = document.documentElement;
-  if (prefs.motion === "reduce") html.dataset.motion = "reduce";
+  if (prefs.motion !== "system") html.dataset.motion = prefs.motion;
   else delete html.dataset.motion;
   const light = prefs.drawing === "light" || (prefs.drawing === "auto" && foundSlow());
   if (light) html.dataset.lite = "1";

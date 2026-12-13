@@ -17,6 +17,9 @@ export function stillMotion(): boolean {
     const { motion, lite } = document.documentElement.dataset;
     // Light drawing keeps the moving light and the covers' flights still too.
     if (motion === "reduce" || lite === "1") return true;
+    // «Всегда полное»: moves even when the system asks for less (Windows with its
+    // animation effects off asks every page to stand still).
+    if (motion === "full") return false;
   }
   return systemStill();
 }

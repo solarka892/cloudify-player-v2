@@ -50,15 +50,16 @@ export const settings = area({
       motionAndNames: "Движение и названия",
       motion: "Уменьшить движение",
       motionHint:
-        "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера.",
-      motionSystemOn: "Сейчас компьютер сам просит меньше движения.",
+        "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера, «Всегда полное» — нет.",
+      motionSystemOn:
+        "Сейчас компьютер сам просит меньше движения (в Windows — выключены «Эффекты анимации»), поэтому всё стоит. «Всегда полное» вернёт движение.",
       haptics: "Вибрация",
       hapticsHint: "Лёгкий отклик под пальцем: кнопки, свайпы, лайк.",
       trackView: "Треки",
       trackViewHint:
         "Как показывать списки треков: стеной обложек или строками, как в приложении SoundCloud.",
       trackViews: { covers: "Обложками", list: "Списком" },
-      motions: { system: "Как в системе", reduce: "Всегда меньше" },
+      motions: { system: "Как в системе", reduce: "Всегда меньше", full: "Всегда полное" },
       drawing: "Отрисовка",
       drawingHint:
         "Лёгкая — без живого света, размытия под панелями и зерна: для компьютеров, где окно рисует медленно. «Сама решает» включает её, если окно заметно тормозит.",
@@ -224,15 +225,16 @@ export const settings = area({
       motionAndNames: "Motion and names",
       motion: "Reduce motion",
       motionHint:
-        "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting.",
-      motionSystemOn: "The computer itself asks for less motion right now.",
+        "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting; “Always full” does not.",
+      motionSystemOn:
+        "The computer itself asks for less motion right now (on Windows, animation effects are off), so things stand still. “Always full” brings motion back.",
       haptics: "Haptics",
       hapticsHint: "A light tap under your finger: buttons, swipes, likes.",
       trackView: "Tracks",
       trackViewHint:
         "How lists of tracks look: a wall of covers, or rows as in the SoundCloud app.",
       trackViews: { covers: "Covers", list: "List" },
-      motions: { system: "System", reduce: "Always less" },
+      motions: { system: "System", reduce: "Always less", full: "Always full" },
       drawing: "Drawing",
       drawingHint:
         "Light: no moving light, no blur under panels, no grain — for computers where the window draws slowly. “Auto” turns it on when the window visibly lags.",

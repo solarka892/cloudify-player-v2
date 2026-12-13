@@ -51,7 +51,7 @@ export const settings: Words["settings"] = {
     trackViewHint:
       "Cómo se ven las listas de pistas: un muro de portadas o filas, como en la app de SoundCloud.",
     trackViews: { covers: "Portadas", list: "Lista" },
-    motions: { system: "Del sistema", reduce: "Siempre menos" },
+    motions: { system: "Del sistema", reduce: "Siempre menos", full: "Siempre completo" },
     drawing: "Dibujo",
     drawingHint:
       "Ligero: sin luz en movimiento, sin desenfoque bajo los paneles ni grano, para equipos donde la ventana dibuja despacio. «Automático» lo activa si la ventana va a tirones.",

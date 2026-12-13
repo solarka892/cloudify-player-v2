@@ -22,7 +22,11 @@
  */
 @custom-variant motion-reduce {
   @media (prefers-reduced-motion: reduce) {
-    @slot;
+    :root:not([data-motion="full"]) {
+      &:where(:root:not([data-motion="full"]) *) {
+        @slot;
+      }
+    }
   }
   &:where([data-motion="reduce"], [data-motion="reduce"] *) {
     @slot;
@@ -33,6 +37,9 @@
     &:where(:root:not([data-motion="reduce"]) *) {
       @slot;
     }
+  }
+  &:where(:root[data-motion="full"] *) {
+    @slot;
   }
 }
 
@@ -290,7 +297,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root {
+    :root:not([data-motion="full"]) {
       transition: none;
     }
   }
@@ -327,9 +334,11 @@
       --glow-3 0.6s ease;
   }
   @media (prefers-reduced-motion: reduce) {
-    .relight,
-    .relight-quick {
-      transition: none;
+    :root:not([data-motion="full"]) {
+      .relight,
+      .relight-quick {
+        transition: none;
+      }
     }
   }
 
@@ -410,13 +419,15 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ribbon-fade {
-      transition: none;
-    }
-    .status-in,
-    .status-ping,
-    .drop-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .ribbon-fade {
+        transition: none;
+      }
+      .status-in,
+      .status-ping,
+      .drop-in {
+        animation: none;
+      }
     }
   }
 
@@ -448,9 +459,11 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .full-in,
-    .cover-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .full-in,
+      .cover-in {
+        animation: none;
+      }
     }
   }
 
@@ -481,9 +494,11 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sheet-rise,
-    .sheet-up {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .sheet-rise,
+      .sheet-up {
+        animation: none;
+      }
     }
   }
 
@@ -506,9 +521,11 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .command-scrim,
-    .command-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .command-scrim,
+      .command-in {
+        animation: none;
+      }
     }
   }
 
@@ -535,8 +552,10 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+        animation: none;
+      }
     }
   }
 
@@ -589,10 +608,12 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-tab-bar] [aria-current="page"] > span:first-child,
-    .swipe-in-left,
-    .swipe-in-right {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      [data-tab-bar] [aria-current="page"] > span:first-child,
+      .swipe-in-left,
+      .swipe-in-right {
+        animation: none;
+      }
     }
   }
 
@@ -612,10 +633,12 @@
   }
   /* Under reduced motion nothing fades, and nothing waits to leave (presence.tsx). */
   @media (prefers-reduced-motion: reduce) {
-    .fade-in,
-    .art-in,
-    .text-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .fade-in,
+      .art-in,
+      .text-in {
+        animation: none;
+      }
     }
   }
 
@@ -657,6 +680,16 @@
     }
     [data-presence="leaving"] > .full-in {
       animation: full-fall 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    }
+  }
+  @media (width < 60rem) {
+    :root[data-motion="full"] {
+      .full-in {
+        animation: full-rise 380ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-presence="leaving"] > .full-in {
+        animation: full-fall 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+      }
     }
   }
   @keyframes full-rise {
