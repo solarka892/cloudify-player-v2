@@ -38,6 +38,7 @@ export function LaterView({ me }: { me: Me }) {
           run: () => playShuffled(shown, source),
           disabled: shown.length === 0,
         }}
+        download={{ tracks: shown, what: t.library.playlist.from(words.title), ready: true }}
         query={query}
         onQuery={onQuery}
         placeholder={words.find}
