@@ -4,7 +4,7 @@
   "identifier": "io.github.solarka892.cloudify-probe",
   "version": "0.1.0",
   "build": {
-    "frontendDist": "dist"
+    "frontendDist": "page"
   },
   "app": {
     "windows": [

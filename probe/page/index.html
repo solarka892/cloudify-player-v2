@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Cloudify — проверка</title>
+<style>
+  body { font: 15px system-ui, sans-serif; background: #111; color: #eee; margin: 24px; }
+  .row { display: flex; gap: 24px; align-items: center; }
+  .ring { width: 64px; height: 64px; border: 6px solid #333; border-top-color: #ff6a00;
+          border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { width: 100%; height: 10px; background: #333; margin: 20px 0; overflow: hidden; }
+  .bar i { display: block; width: 30%; height: 100%; background: #ff6a00; }
+  b { font-variant-numeric: tabular-nums; }
+  small { color: #999; word-break: break-all; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div class="ring"></div>
+    <div>
+      Часы: <b id="clock">—</b><br>
+      Кадров в секунду: <b id="fps">—</b><br>
+      Сообщений от Rust: <b id="ticks">0</b>
+    </div>
+  </div>
+  <div class="bar"><i id="slide"></i></div>
+  <label><input type="checkbox" id="flood"> Засыпать окно сообщениями (200 в секунду)</label>
+  <p><small id="ua"></small></p>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const { listen } = window.__TAURI__.event;
+  document.getElementById("ua").textContent = navigator.userAgent;
+  setInterval(() => {
+    document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+  }, 100);
+  let frames = 0, x = 0;
+  const slide = document.getElementById("slide");
+  (function tick() {
+    frames++;
+    x = (x + 2) % 100;
+    slide.style.transform = `translateX(${x * 3.4}%)`;
+    requestAnimationFrame(tick);
+  })();
+  setInterval(() => { document.getElementById("fps").textContent = frames; frames = 0; }, 1000);
+  let ticks = 0;
+  listen("tick", () => { ticks++; });
+  setInterval(() => { document.getElementById("ticks").textContent = ticks; }, 250);
+  document.getElementById("flood").addEventListener("change", (e) => invoke("flood", { on: e.target.checked }));
+</script>
+</body>
+</html>
