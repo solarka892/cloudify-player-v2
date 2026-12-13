@@ -53,8 +53,6 @@ pub enum ProjectPage {
     Tiktok,
     /// The project's site.
     Site,
-    /// The developer's own site.
-    Developer,
 }
 
 /// Where a project page is: the repository the app was built from, or one of
@@ -68,7 +66,6 @@ fn project_url(page: ProjectPage) -> String {
         ProjectPage::Telegram => "https://t.me/cloudify_player".to_owned(),
         ProjectPage::Tiktok => "https://www.tiktok.com/@cloudify_player".to_owned(),
         ProjectPage::Site => "https://cloudify-player-v2.vercel.app".to_owned(),
-        ProjectPage::Developer => "https://s01ar.dev".to_owned(),
     }
 }
 
@@ -97,7 +94,6 @@ mod tests {
             ProjectPage::Telegram,
             ProjectPage::Tiktok,
             ProjectPage::Site,
-            ProjectPage::Developer,
         ] {
             let url = project_url(page);
             assert!(url.starts_with("https://"), "{url}");

@@ -48,14 +48,7 @@ export function setDockIcon(icon: DockIcon): Promise<void> {
 }
 
 /** The project's own pages. Mirrors `commands::app::ProjectPage`. */
-export type ProjectPage =
-  | "home"
-  | "issues"
-  | "license"
-  | "telegram"
-  | "tiktok"
-  | "site"
-  | "developer";
+export type ProjectPage = "home" | "issues" | "license" | "telegram" | "tiktok" | "site";
 
 /** Opens one of the project's pages in the default browser (a plain tab while developing). */
 export function openProjectPage(page: ProjectPage): Promise<void> {
@@ -68,7 +61,6 @@ export function openProjectPage(page: ProjectPage): Promise<void> {
       telegram: "https://t.me/cloudify_player",
       tiktok: "https://www.tiktok.com/@cloudify_player",
       site: "https://cloudify-player-v2.vercel.app",
-      developer: "https://s01ar.dev",
     };
     window.open(urls[page], "_blank", "noopener");
     return Promise.resolve();

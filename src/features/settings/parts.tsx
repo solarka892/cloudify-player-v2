@@ -18,7 +18,9 @@ export function SettingsGroup({
   className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-[22px] bg-panel px-5 pt-4 pb-2 phone:px-4 ${className}`}>
+    <section
+      className={`min-w-0 rounded-[22px] bg-panel px-5 pb-2 phone:px-4 ${title ? "pt-4" : "pt-2"} ${className}`}
+    >
       {title && (
         <h2 className="mb-1 font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
           {title}

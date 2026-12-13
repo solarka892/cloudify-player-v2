@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Scale,
   Send,
-  UserRound,
 } from "lucide-react";
 import { appInfo, isMobileApp, isTauri, openProjectPage, type ProjectPage } from "@/api/app";
 import { usePlayer } from "@/features/player/store";
@@ -30,14 +29,13 @@ const PAGES: readonly { id: "issues" | "license"; icon: typeof Bug }[] = [
 /** Where Cloudify is online, in «Cloudify в сети». GitHub is the project's home page. */
 const LINKS: readonly {
   id: Exclude<ProjectPage, "issues" | "license">;
-  word: "telegram" | "tiktok" | "site" | "github" | "developer";
+  word: "telegram" | "tiktok" | "site" | "github";
   icon: typeof Bug;
 }[] = [
   { id: "telegram", word: "telegram", icon: Send },
   { id: "tiktok", word: "tiktok", icon: Clapperboard },
   { id: "site", word: "site", icon: Globe },
   { id: "home", word: "github", icon: Code },
-  { id: "developer", word: "developer", icon: UserRound },
 ];
 
 export function AboutSettings() {
@@ -78,6 +76,13 @@ export function AboutSettings() {
             </button>
           ))}
         </SettingRow>
+        {/* Who made it: a name to see, not a link to follow. */}
+        <p className="flex flex-wrap items-baseline gap-x-2 py-3.5 font-extrabold text-[14.5px]">
+          <span className="text-fg-muted">{words.links.developer}</span>
+          <b className="font-display font-extrabold text-[18px] text-glow-1 tracking-[-0.02em]">
+            solarka892
+          </b>
+        </p>
       </SettingsGroup>
       <SettingsGroup>
         <SettingRow name={words.openSource} hint={words.openSourceText} below>
