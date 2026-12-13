@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { isMobileApp } from "@/api/app";
+import { isMobileApp, setWindowOutput, WINDOW_OUTPUTS, windowOutput } from "@/api/app";
 import { type FullLight, useFull } from "@/features/fullscreen/settings";
 import { useNames } from "@/features/names/store";
 import { LangMenu } from "@/features/settings/LangMenu";
@@ -37,6 +38,8 @@ export function LookSettings() {
   const phone = usePhone();
   const prefs = usePrefs.getState();
   const strength = full.strength[full.light];
+  // Windows only: how WebView2 hands its frames to the screen (a restart applies it).
+  const output = useQuery({ queryKey: ["app", "window-output"], queryFn: windowOutput });
 
   return (
     <>
@@ -186,6 +189,18 @@ export function LookSettings() {
                 // «Сама решает» picked again looks afresh.
                 if (id === "auto") forgetSlow();
                 prefs.set("drawing", id);
+              }}
+            />
+          </SettingRow>
+        )}
+        {output.data && (
+          <SettingRow name={words.output} hint={words.outputHint}>
+            <Choice
+              label={words.output}
+              value={output.data}
+              options={WINDOW_OUTPUTS.map((id) => ({ id, name: words.outputs[id] }))}
+              onChange={(id) => {
+                if (id !== output.data) void setWindowOutput(id);
               }}
             />
           </SettingRow>

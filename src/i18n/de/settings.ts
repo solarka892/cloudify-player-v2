@@ -58,6 +58,10 @@ export const settings: Words["settings"] = {
     drawingFound:
       "Das Fenster hat zu langsam gezeichnet, darum ist die leichte Darstellung jetzt an.",
     drawings: { auto: "Automatisch", full: "Voll", light: "Leicht" },
+    output: "Bildausgabe",
+    outputHint:
+      "Nur Windows. Wenn Animationen stehen und das Bild sich erst nach einem Klick ändert, probiere einen anderen Weg. Die App startet neu.",
+    outputs: { usual: "Normal", plain: "Einfach", processor: "Prozessor" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {

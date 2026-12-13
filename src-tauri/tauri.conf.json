@@ -23,7 +23,6 @@
         "center": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding",
         "trafficLightPosition": {
           "x": 22,
           "y": 27

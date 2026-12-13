@@ -94,7 +94,7 @@ impl BrowserRelay {
         }
         let page = Url::parse(PAGE).map_err(|error| RelayFailed(error.to_string()))?;
         let window = WebviewWindowBuilder::new(&self.app, LABEL, WebviewUrl::External(page))
-            .additional_browser_args(crate::WEBVIEW_ARGS)
+            .additional_browser_args(crate::window_output::args())
             .title("SoundCloud")
             .inner_size(480.0, 680.0)
             .center()

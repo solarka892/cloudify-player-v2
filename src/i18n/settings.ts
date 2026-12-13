@@ -64,6 +64,10 @@ export const settings = area({
         "Лёгкая — без живого света, размытия под панелями и зерна: для компьютеров, где окно рисует медленно. «Сама решает» включает её, если окно заметно тормозит.",
       drawingFound: "Окно рисовало слишком медленно — сейчас включена лёгкая.",
       drawings: { auto: "Сама решает", full: "Полная", light: "Лёгкая" },
+      output: "Вывод картинки",
+      outputHint:
+        "Только Windows. Если анимации стоят, а после нажатия картинка обновляется — попробуй другой способ. Приложение перезапустится.",
+      outputs: { usual: "Обычный", plain: "Простой", processor: "Процессором" },
       percent: (value: number) => `${Math.round(value * 100)} %`,
     },
     sound: {
@@ -234,6 +238,10 @@ export const settings = area({
         "Light: no moving light, no blur under panels, no grain — for computers where the window draws slowly. “Auto” turns it on when the window visibly lags.",
       drawingFound: "The window drew too slowly, so light drawing is on now.",
       drawings: { auto: "Auto", full: "Full", light: "Light" },
+      output: "Picture output",
+      outputHint:
+        "Windows only. If animations freeze and the picture updates only after a click, try another way. The app restarts.",
+      outputs: { usual: "Usual", plain: "Plain", processor: "Processor" },
       percent: (value: number) => `${Math.round(value * 100)}%`,
     },
     sound: {

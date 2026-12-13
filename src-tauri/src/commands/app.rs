@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::dock_icon::{self, DockIcon};
-use crate::error::CommandResult;
+use crate::error::{CommandError, CommandResult};
+use crate::window_output;
 
 /// Mirrored by `AppInfo` in `src/api/app.ts`.
 #[derive(Debug, Serialize)]
@@ -23,6 +24,19 @@ pub fn app_info(app: tauri::AppHandle) -> AppInfo {
 #[tauri::command]
 pub fn set_dock_icon(app: tauri::AppHandle, icon: DockIcon) -> CommandResult<()> {
     dock_icon::set(&app, icon)
+}
+
+/// How WebView2 shows its picture, this run (Windows only; `None` elsewhere).
+#[tauri::command]
+pub fn window_output() -> Option<window_output::Mode> {
+    cfg!(windows).then(window_output::current)
+}
+
+/// Keeps a new way for WebView2 to show its picture and starts the app again with it.
+#[tauri::command]
+pub fn set_window_output(app: tauri::AppHandle, mode: window_output::Mode) -> CommandResult<()> {
+    window_output::save(&app, mode).map_err(CommandError::App)?;
+    app.restart()
 }
 
 /// The project's own pages «О приложении» links to. Mirrored by `ProjectPage`

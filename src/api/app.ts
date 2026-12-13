@@ -75,3 +75,18 @@ export function openProjectPage(page: ProjectPage): Promise<void> {
   }
   return invoke<void>("open_project_page", { page });
 }
+
+/** How WebView2 puts its picture on the screen (Windows). Mirrors `window_output::Mode`. */
+export type WindowOutput = "usual" | "plain" | "processor";
+export const WINDOW_OUTPUTS: readonly WindowOutput[] = ["usual", "plain", "processor"];
+
+/** The way this run shows its picture; `null` off Windows (nothing to choose there). */
+export function windowOutput(): Promise<WindowOutput | null> {
+  if (!isTauri()) return Promise.resolve(null);
+  return invoke<WindowOutput | null>("window_output");
+}
+
+/** Keeps another way and starts the app again with it. */
+export function setWindowOutput(mode: WindowOutput): Promise<void> {
+  return invoke<void>("set_window_output", { mode });
+}

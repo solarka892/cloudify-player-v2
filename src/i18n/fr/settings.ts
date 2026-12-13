@@ -57,6 +57,10 @@ export const settings: Words["settings"] = {
       "Léger : sans lumière animée, sans flou sous les panneaux ni grain, pour les ordinateurs où la fenêtre s’affiche lentement. « Automatique » l’active quand la fenêtre rame visiblement.",
     drawingFound: "La fenêtre s’affichait trop lentement : l’affichage léger est activé.",
     drawings: { auto: "Automatique", full: "Complet", light: "Léger" },
+    output: "Sortie de l'image",
+    outputHint:
+      "Windows uniquement. Si les animations se figent et l'image ne change qu'après un clic, essaie un autre mode. L'app redémarre.",
+    outputs: { usual: "Normale", plain: "Simple", processor: "Processeur" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {

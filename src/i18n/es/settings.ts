@@ -58,6 +58,10 @@ export const settings: Words["settings"] = {
     drawingFound:
       "La ventana dibujaba demasiado despacio, así que ahora el dibujo ligero está activado.",
     drawings: { auto: "Automático", full: "Completo", light: "Ligero" },
+    output: "Salida de imagen",
+    outputHint:
+      "Solo Windows. Si las animaciones se congelan y la imagen cambia solo al hacer clic, prueba otro modo. La app se reiniciará.",
+    outputs: { usual: "Normal", plain: "Simple", processor: "Procesador" },
     percent: (value: number) => `${Math.round(value * 100)}%`,
   },
   sound: {
