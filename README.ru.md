@@ -67,10 +67,10 @@
 
 | Система | Файл |
 |---|---|
-| **macOS** (Apple silicon и Intel) | `Cloudify_1.0.0_universal.dmg` |
-| **Windows** | `Cloudify_1.0.0_x64-setup.exe` (или `.msi`) |
+| **macOS** (Apple silicon и Intel) | `Cloudify_1.1.0_universal.dmg` |
+| **Windows** | `Cloudify_1.1.0_x64-setup.exe` (или `.msi`) |
 | **Linux** | `.AppImage` (сделай исполняемым и запусти), `.deb` или `.rpm` |
-| **Android** 8+ (когда он есть в релизе) | `Cloudify_1.0.0_android.apk` |
+| **Android** 8+ (когда он есть в релизе) | `Cloudify_1.1.0_android.apk` |
 
 Приложение не подписано сертификатом Apple или Microsoft, поэтому при первом
 запуске нужен один лишний шаг:

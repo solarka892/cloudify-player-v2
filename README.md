@@ -64,10 +64,10 @@ Download the file for your system from
 
 | System | File |
 |---|---|
-| **macOS** (Apple silicon and Intel) | `Cloudify_1.0.0_universal.dmg` |
-| **Windows** | `Cloudify_1.0.0_x64-setup.exe` (or the `.msi`) |
+| **macOS** (Apple silicon and Intel) | `Cloudify_1.1.0_universal.dmg` |
+| **Windows** | `Cloudify_1.1.0_x64-setup.exe` (or the `.msi`) |
 | **Linux** | `.AppImage` (make it executable and run it), `.deb` or `.rpm` |
-| **Android** 8+ (when a release has it) | `Cloudify_1.0.0_android.apk` |
+| **Android** 8+ (when a release has it) | `Cloudify_1.1.0_android.apk` |
 
 The app isn't signed with an Apple or Microsoft certificate, so the first launch
 needs one extra step:
