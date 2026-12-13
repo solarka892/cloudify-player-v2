@@ -116,8 +116,6 @@ jobs:
 
   android:
     name: Android
-    # Releases are desktop-only for now: Android builds only when started by hand.
-    if: github.event_name == 'workflow_dispatch'
     # After the desktop builds, so the draft release exists to attach to.
     needs: desktop
     runs-on: ubuntu-latest
