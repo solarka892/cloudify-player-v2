@@ -25,6 +25,30 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(hearing)");
     if hears() {
         println!("cargo::rustc-cfg=hearing");
+        if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+            link_clang_runtime();
+        }
     }
     tauri_build::build()
+}
+
+/// ONNX Runtime's CoreML part asks which macOS it runs on with `@available`,
+/// which compiles to `__isPlatformVersionAtLeast` from clang's own runtime.
+/// Rust links without clang's runtime, so a release build (where nothing
+/// else happens to bring it in) fails to link; this adds it.
+fn link_clang_runtime() {
+    let Ok(out) = std::process::Command::new("clang")
+        .arg("--print-runtime-dir")
+        .output()
+    else {
+        return;
+    };
+    let folder = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    if std::path::Path::new(&folder)
+        .join("libclang_rt.osx.a")
+        .exists()
+    {
+        println!("cargo::rustc-link-search=native={folder}");
+        println!("cargo::rustc-link-lib=static=clang_rt.osx");
+    }
 }
