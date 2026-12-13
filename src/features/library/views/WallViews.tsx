@@ -47,6 +47,11 @@ export function LikesWallView({ me }: { me: Me }) {
           run: () => shuffleLikes(tracks, query, likes.complete),
           disabled: shown.length === 0,
         }}
+        download={{
+          tracks: shown,
+          what: words.playlist.from(words.sections.likes),
+          ready: likes.complete,
+        }}
         query={query}
         onQuery={onQuery}
         placeholder={words.likes.find}
@@ -122,6 +127,11 @@ export function HistoryView({ me }: { me: Me }) {
           run: () => playShuffled(shown, source),
           disabled: shown.length === 0,
         }}
+        download={{
+          tracks: shown,
+          what: words.playlist.from(words.history.title),
+          ready: !plays.pending,
+        }}
         query={query}
         onQuery={onQuery}
         placeholder={words.history.find}
@@ -190,6 +200,11 @@ export function RepostsView({ me }: { me: Me }) {
           label: filtering ? words.shuffle.found : words.reposts.shuffle,
           run: () => playShuffled(tracks, source),
           disabled: tracks.length === 0,
+        }}
+        download={{
+          tracks,
+          what: words.playlist.from(words.sections.reposts),
+          ready: !reposts.pending,
         }}
         query={query}
         onQuery={onQuery}
