@@ -9,6 +9,7 @@
 //! (names, descriptions) take turns, one request at a time, so a local model
 //! is never flooded and the person's own question never waits behind many.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -59,8 +60,9 @@ pub struct AiState {
     config: Mutex<Config>,
     ledger: Mutex<Ledger>,
     cache: Result<Mutex<Cache>, String>,
-    /// `None` until read from the keychain; then whether there is a key.
-    key: tokio::sync::Mutex<Option<Option<String>>>,
+    /// Each provider's key as read from the keychain, by slot; a slot not
+    /// yet asked about is missing.
+    keys: tokio::sync::Mutex<HashMap<&'static str, Option<String>>>,
     background: Semaphore,
 }
 
@@ -106,7 +108,7 @@ impl AiState {
             config: Mutex::new(config),
             ledger: Mutex::new(ledger),
             cache,
-            key: tokio::sync::Mutex::new(None),
+            keys: tokio::sync::Mutex::new(HashMap::new()),
             background: Semaphore::new(1),
         }
     }
@@ -157,26 +159,33 @@ impl AiState {
         }
     }
 
+    /// The key of the provider as set up now (each provider has its own).
     pub async fn key(&self) -> CommandResult<Option<String>> {
-        let mut kept = self.key.lock().await;
-        if let Some(key) = kept.as_ref() {
+        let Some(slot) = self.config().key_slot() else {
+            return Ok(None);
+        };
+        let mut kept = self.keys.lock().await;
+        if let Some(key) = kept.get(slot) {
             return Ok(key.clone());
         }
-        let key = keychain::load_ai_key().await?;
-        *kept = Some(key.clone());
+        let key = keychain::load_ai_key(slot).await?;
+        kept.insert(slot, key.clone());
         Ok(key)
     }
 
-    /// Stores the key in the keychain (an empty one deletes it).
+    /// Stores the current provider's key in the keychain (an empty one deletes it).
     pub async fn set_key(&self, key: &str) -> CommandResult<()> {
+        let Some(slot) = self.config().key_slot() else {
+            return Ok(());
+        };
         let key = key.trim();
-        let mut kept = self.key.lock().await;
+        let mut kept = self.keys.lock().await;
         if key.is_empty() {
-            keychain::forget_ai_key().await?;
-            *kept = Some(None);
+            keychain::forget_ai_key(slot).await?;
+            kept.insert(slot, None);
         } else {
-            keychain::save_ai_key(key.to_owned()).await?;
-            *kept = Some(Some(key.to_owned()));
+            keychain::save_ai_key(slot, key.to_owned()).await?;
+            kept.insert(slot, Some(key.to_owned()));
         }
         Ok(())
     }
@@ -202,18 +211,22 @@ impl AiState {
             if !config.consent.allows(task) {
                 return Err(Fallback::new("consent"));
             }
-            if task == Task::Transcribe && !kind.transcribes() {
+            if task == Task::Transcribe && !config.transcribes() {
                 return Err(Fallback::new("unsupported"));
             }
+        }
+        if config.missing_folder() {
+            return Err(Fallback::new("folder"));
         }
         let key = self.key().await.map_err(|error| Fallback {
             reason: "keychain",
             detail: error.to_string(),
         })?;
-        if key.is_none() && kind.needs_key() {
+        if key.is_none() && config.needs_key() {
             return Err(Fallback::new("no-key"));
         }
-        let client = Client::new(kind, &config.base_url, key, &config.model)?;
+        let client = Client::new(kind, &config.base_url, key, &config.wire_model())?
+            .with_headers(config.headers());
         Ok((client, config))
     }
 

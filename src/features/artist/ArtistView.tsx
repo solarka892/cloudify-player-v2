@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Link, Play, Radio, UserPlus } from "lucide-react";
+import { Check, Play, Radio, UserPlus } from "lucide-react";
 import { type ReactNode, useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   artistAlbums,
@@ -33,6 +33,7 @@ import { useWholeList } from "@/features/library/useWholeList";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
 import { useArtistRadio } from "@/features/library/views/PeopleViews";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import type { QueueSource } from "@/features/player/store";
 import { usePlayer } from "@/features/player/store";
@@ -372,10 +373,10 @@ export function ArtistView({
 
   const copyLink = () => {
     if (!user.permalinkUrl) return;
-    navigator.clipboard.writeText(user.permalinkUrl).then(
-      () => say(t.artist.linkCopied),
-      () => say(t.artist.linkFailed),
-    );
+    copyOrShareLink(user.permalinkUrl, {
+      copied: () => say(t.artist.linkCopied),
+      failed: () => say(t.artist.linkFailed),
+    });
   };
 
   return (
@@ -419,7 +420,7 @@ export function ArtistView({
             onClick={follow.toggle}
             disabled={follow.busy}
             aria-pressed={follow.following}
-            className={`flex h-[54px] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 ${follow.following ? "bg-[var(--color-smoke)] text-tint/90 hover:bg-[var(--color-smoke-hover)]" : "bg-[var(--color-smoke)] text-fg hover:bg-[var(--color-smoke-hover)]"}`}
+            className={`flex h-[var(--round)] shrink-0 items-center gap-2 rounded-full px-5 font-extrabold text-[15px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 ${follow.following ? "bg-[var(--color-smoke)] text-tint/90 hover:bg-[var(--color-smoke-hover)]" : "bg-[var(--color-smoke)] text-fg hover:bg-[var(--color-smoke-hover)]"}`}
           >
             {follow.following ? (
               <Check className="size-[18px] text-glow-1" aria-hidden="true" />
@@ -433,11 +434,11 @@ export function ArtistView({
           type="button"
           onClick={copyLink}
           disabled={!user.permalinkUrl}
-          aria-label={t.artist.copyLink}
-          title={t.artist.copyLink}
+          aria-label={linkWord(t.artist.copyLink)}
+          title={linkWord(t.artist.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={user.permalinkUrl} className={roundButton} />
         <FilterField

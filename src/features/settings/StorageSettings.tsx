@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/features/catalog/store";
 import { KEEP } from "@/features/diary/Menus";
 import { useDiarySettings, useEraseDiary, useKeepDays } from "@/features/diary/queries";
-import { useLinkTrap } from "@/features/links/linkTrap";
+import { hasLinkTrap, useLinkTrap } from "@/features/links/linkTrap";
 import { actionPill, Choice, SettingRow, SettingsGroup, yesPill } from "@/features/settings/parts";
 import { StorageList } from "@/features/storage/StoragePanel";
 import { useT } from "@/i18n";
@@ -25,13 +25,15 @@ export function StorageSettings() {
       </SettingsGroup>
       <DiaryGroup />
       <SettingsGroup title={words.privacy}>
-        <SettingRow name={t.shell.linkTrap.label} hint={t.shell.linkTrap.hint}>
-          <Switch
-            on={linkTrap}
-            label={t.shell.linkTrap.label}
-            onChange={(on) => useLinkTrap.getState().setOn(on)}
-          />
-        </SettingRow>
+        {hasLinkTrap && (
+          <SettingRow name={t.shell.linkTrap.label} hint={t.shell.linkTrap.hint}>
+            <Switch
+              on={linkTrap}
+              label={t.shell.linkTrap.label}
+              onChange={(on) => useLinkTrap.getState().setOn(on)}
+            />
+          </SettingRow>
+        )}
         <SettingRow name={words.catalog} hint={words.catalogHint}>
           <Switch
             on={catalog}

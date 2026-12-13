@@ -1,11 +1,14 @@
-import { Globe, KeyRound, LoaderCircle, LogIn } from "lucide-react";
+import { Globe, KeyRound, LoaderCircle, LogIn, UserRoundX } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { isAndroidApp, isMobileApp } from "@/api/app";
 import { ApiError } from "@/api/invoke";
-import { isAndroidApp } from "@/api/media";
 import { roomForTrafficLights } from "@/app/chrome";
+import { useAndroidBack } from "@/app/history";
 import { BrowserSignIn } from "@/features/session/BrowserSignIn";
+import { useGuest } from "@/features/session/guest";
 import { useSignInWithToken, useSignInWithWindow } from "@/features/session/useSession";
 import { tr, useT } from "@/i18n";
+import { dragRegion } from "@/ui/dragRegion";
 import { describeError } from "@/ui/errors";
 import { Logo } from "@/ui/Mark";
 import { Ribbon } from "@/ui/Ribbon";
@@ -16,11 +19,15 @@ import { Ribbon } from "@/ui/Ribbon";
  */
 export function Stage({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
   const t = useT();
+  useAndroidBack({ pages: false });
   return (
-    <div data-light={dark ? "out" : undefined} className="flex h-full flex-col">
+    <div
+      data-light={dark ? "out" : undefined}
+      className="flex h-full flex-col pt-[var(--safe-top)]"
+    >
       <header
-        data-tauri-drag-region
-        className={`flex h-[68px] shrink-0 items-center pr-7 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
+        {...dragRegion}
+        className={`flex h-[68px] shrink-0 items-center pr-7 ${roomForTrafficLights ? "pl-[94px]" : "pl-7 phone:pl-14"}`}
       >
         <Logo />
       </header>
@@ -35,7 +42,7 @@ export function Stage({ children, dark = false }: { children: ReactNode; dark?: 
         {/* Scrolls instead of clipping when a small window meets the open key form. */}
         <div className="relative z-10 flex h-full flex-col overflow-y-auto px-14">
           <div className="@container my-auto w-full max-w-[1100px] py-10">{children}</div>
-          <p className="shrink-0 pb-6 font-bold text-[12.5px] text-fg-faint">
+          <p className="shrink-0 pb-[calc(1.5rem+var(--safe-bottom))] font-bold text-[12.5px] text-fg-faint">
             {t.session.disclaimer}
           </p>
         </div>
@@ -98,7 +105,7 @@ const windowMeetsCaptcha =
   /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 
 const secondary =
-  "flex h-[54px] items-center gap-2 rounded-full bg-[var(--color-smoke)] px-5 font-bold text-[15px] text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg aria-expanded:bg-[var(--color-smoke-hover)] aria-expanded:text-fg";
+  "flex h-[var(--round)] items-center gap-2 rounded-full bg-[var(--color-smoke)] px-5 font-bold text-[15px] text-tint/90 shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg aria-expanded:bg-[var(--color-smoke-hover)] aria-expanded:text-fg";
 
 export function SignIn({ expired }: { expired: boolean }) {
   const t = useT();
@@ -129,7 +136,7 @@ export function SignIn({ expired }: { expired: boolean }) {
           type="button"
           onClick={() => viaWindow.mutate()}
           disabled={waiting}
-          className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
+          className="flex h-[var(--round)] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-default disabled:hover:scale-100"
         >
           {waiting ? (
             <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden="true" />
@@ -139,7 +146,7 @@ export function SignIn({ expired }: { expired: boolean }) {
           {waiting ? words.window.waiting : words.signIn}
         </button>
         {/* A phone has no other browser whose cookies the app could read. */}
-        {!isAndroidApp() && (
+        {!isMobileApp() && (
           <button
             type="button"
             onClick={() => toggle("browser")}
@@ -159,6 +166,18 @@ export function SignIn({ expired }: { expired: boolean }) {
           <KeyRound className="size-[18px]" aria-hidden="true" />
           {words.viaToken}
         </button>
+        {/* For those who listen to their own files and what they saved (not on Android yet). */}
+        {!isAndroidApp() && (
+          <button
+            type="button"
+            onClick={() => useGuest.getState().set(true)}
+            title={words.guest.hint}
+            className={secondary}
+          >
+            <UserRoundX className="size-[18px]" aria-hidden="true" />
+            {words.guest.go}
+          </button>
+        )}
       </div>
       <p role="status" className="mt-4 min-h-5 max-w-[60ch] font-bold text-[13.5px] text-fg-muted">
         {waiting
@@ -179,7 +198,12 @@ export function SignIn({ expired }: { expired: boolean }) {
       {other === "token" && (
         <TokenForm className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />
       )}
-      <p className="mt-6 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
+      {!isAndroidApp() && (
+        <p className="mt-2 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
+          {words.guest.go}: {words.guest.hint}
+        </p>
+      )}
+      <p className="mt-4 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
         {words.privacy}
       </p>
     </Stage>

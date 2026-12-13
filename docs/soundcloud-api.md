@@ -737,12 +737,27 @@ handshake**, and a Rust HTTP client does not look like a browser there.
 Report it to the user as "SoundCloud's bot protection refused this", never as
 a bad key or an expired login — that sends them fixing what is not broken.
 
-Ways out, none tried yet:
+What the app does (way 1 below): on a computer, every write goes through a
+hidden window on `https://soundcloud.com/` (`src-tauri/src/write_relay.rs`,
+plugged into the client as a `WriteRelay`). A script in that page `fetch`es
+the API route with `credentials: "include"`, the token in `Authorization` and
+the `datadome` cookie's value in `X-Datadome-ClientId`. The preflight allows
+all of it (checked 2026-12-09: `access-control-allow-origin:
+https://soundcloud.com`, `allow-credentials: true`, `X-Datadome-ClientId` among
+the allowed headers). `x-datadome` is not an exposed header, so the page reads
+a refusal from a `403` whose body names `captcha-delivery`/`datadome`. On such
+a refusal the window is shown with DataDome's check; once the `datadome`
+cookie changes the write is tried once more. When the window cannot carry a
+write before sending it (no window, the page did not load), the client sends
+it itself as before. Phones still send writes from Rust. Not yet measured
+against the live site: whether the hidden window really passes.
+
+Ways out that were weighed:
 
 1. Make the write from a webview on soundcloud.com's own origin (a real
    browser engine, real handshake; a person solves the captcha once). It cannot
    be a `fetch` from the app's own page: CORS only allows
-   `https://soundcloud.com`.
+   `https://soundcloud.com`. **This is the one in use.**
 2. Impersonate a browser's TLS fingerprint — a heavy dependency and an arms
    race.
 3. Open the page in the user's browser and let them click.

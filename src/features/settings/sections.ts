@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { isIosApp, isMobileApp } from "@/api/app";
 import { AiSettings } from "@/features/ai/AiSettings";
 import { ConnectSettings } from "@/features/connect/ConnectSettings";
 import { AboutSettings } from "@/features/settings/AboutSettings";
@@ -36,9 +37,11 @@ export interface SettingsSection {
   Component: ComponentType;
   /** More words for the command line, in any language. */
   aliases?: readonly string[];
+  /** Nothing in it means anything in the Android app: no chip there. */
+  desktopOnly?: true;
 }
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
+const ALL_SECTIONS: readonly SettingsSection[] = [
   {
     id: "look",
     title: (t) => t.settings.sections.look,
@@ -79,7 +82,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   },
   {
     id: "app",
-    title: (t) => t.settings.sections.app,
+    // On a phone the window and its keys are gone; only the reset is left.
+    title: (t) => (isMobileApp() ? t.settings.sections.appAndroid : t.settings.sections.app),
     icon: Keyboard,
     Component: AppSettings,
     aliases: ["клавиши", "мини-плеер", "сброс", "keys", "mini player", "reset"],
@@ -115,6 +119,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     aliases: ["версия", "лицензия", "version", "license", "about"],
   },
 ];
+
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = isMobileApp()
+  ? ALL_SECTIONS.filter(
+      // The phone's sync goes through Google Drive, which only the Android app has so far.
+      (section) => !section.desktopOnly && !(isIosApp() && section.id === "sync"),
+    )
+  : ALL_SECTIONS;
 
 /** A section by its id; an id nobody has (any more) is the first one. */
 export function sectionById(id: string): SettingsSection {

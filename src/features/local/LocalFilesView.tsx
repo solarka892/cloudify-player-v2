@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { FilePlus2, FolderPlus, Shuffle } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { isTauri } from "@/api/app";
-import { addLocalFiles } from "@/api/localFiles";
+import { isMobileApp, isTauri } from "@/api/app";
+import { addLocalFiles, pickFiles } from "@/api/localFiles";
 import type { Me, Track } from "@/api/types";
 import { CoverWall, WallSkeleton } from "@/features/library/CoverWall";
 import { playInOrder, playShuffled } from "@/features/library/play";
@@ -71,6 +71,8 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
     [matched, layout, likedIds],
   );
   const [dropping, setDropping] = useState(false);
+  // On Android files come only through the system's picker: no folders, no dragging, always copied in.
+  const android = isMobileApp();
   const copy = useLocalPrefs((s) => s.copy);
   const source = { kind: "files" } as const;
   const groups = useMemo(
@@ -83,7 +85,9 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
     if (paths.length === 0) return;
     const say = usePlayer.getState().say;
     try {
-      const result = await addLocalFiles(paths, useLocalPrefs.getState().copy);
+      // On Android the picked files are passing copies in the cache: the app must keep its own.
+      const copyIn = android || useLocalPrefs.getState().copy;
+      const result = await addLocalFiles(paths, copyIn);
       await client.invalidateQueries({ queryKey: LOCAL_KEY });
       say(
         tr().local.added(
@@ -99,6 +103,14 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
   };
 
   const pick = async (directory: boolean) => {
+    if (android) {
+      try {
+        await take(await pickFiles("audio", true));
+      } catch {
+        usePlayer.getState().say(tr().local.failed);
+      }
+      return;
+    }
     const { open } = await import("@tauri-apps/plugin-dialog");
     const chosen = await open({
       multiple: true,
@@ -161,7 +173,7 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
             type="button"
             disabled={shuffle.disabled}
             onClick={shuffle.run}
-            className={`${primaryButton} phone:w-[54px] phone:justify-center phone:p-0`}
+            className={`${primaryButton} phone:w-[var(--round)] phone:justify-center phone:p-0`}
           >
             <Shuffle className="size-5" aria-hidden="true" />
             <span className="phone:sr-only">{shuffle.label}</span>
@@ -181,28 +193,32 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
           <FilePlus2 className="size-4" aria-hidden="true" />
           {words.addFiles}
         </button>
-        <button
-          type="button"
-          onClick={() => void pick(true)}
-          className={smokeChip}
-          disabled={!isTauri()}
-        >
-          <FolderPlus className="size-4" aria-hidden="true" />
-          {words.addFolder}
-        </button>
-        <span className="font-bold text-[13px] text-fg-faint">{words.hint}</span>
+        {!android && (
+          <button
+            type="button"
+            onClick={() => void pick(true)}
+            className={smokeChip}
+            disabled={!isTauri()}
+          >
+            <FolderPlus className="size-4" aria-hidden="true" />
+            {words.addFolder}
+          </button>
+        )}
+        {!android && <span className="font-bold text-[13px] text-fg-faint">{words.hint}</span>}
       </div>
-      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Switch
-          on={copy}
-          label={words.copy.label}
-          onChange={(on) => useLocalPrefs.getState().setCopy(on)}
-        />
-        <span className="font-extrabold text-[14px]">{words.copy.label}</span>
-        <span className="basis-full pl-[50px] font-bold text-[12.5px] text-fg-faint leading-snug phone:pl-0">
-          {copy ? words.copy.on : words.copy.off}
-        </span>
-      </div>
+      {!android && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Switch
+            on={copy}
+            label={words.copy.label}
+            onChange={(on) => useLocalPrefs.getState().setCopy(on)}
+          />
+          <span className="font-extrabold text-[14px]">{words.copy.label}</span>
+          <span className="basis-full pl-[50px] font-bold text-[12.5px] text-fg-faint leading-snug phone:pl-0">
+            {copy ? words.copy.on : words.copy.off}
+          </span>
+        </div>
+      )}
       {dropping && (
         <div className="mb-6 grid h-28 place-content-center rounded-[22px] border-2 border-glow-1/70 border-dashed bg-glow-1/10 font-extrabold text-[15px]">
           {words.drop}
@@ -210,17 +226,20 @@ export function LocalFilesView({ me, place }: { me: Me; place: "tab" | "library"
       )}
       <section aria-labelledby="files-wall">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <SectionTitle
-            id="files-wall"
-            title={words.title}
-            count={
-              filtering
-                ? t.library.wall.found(shown.length)
-                : tracks.length > 0
-                  ? formatCount(tracks.length)
-                  : null
-            }
-          />
+          {/* On its own tab the page's word already says it: a phone keeps it for screen readers only. */}
+          <div className={place === "tab" ? "phone:sr-only" : "contents"}>
+            <SectionTitle
+              id="files-wall"
+              title={words.title}
+              count={
+                filtering
+                  ? t.library.wall.found(shown.length)
+                  : tracks.length > 0
+                    ? formatCount(tracks.length)
+                    : null
+              }
+            />
+          </div>
           {tracks.length > 0 && (
             // biome-ignore lint/a11y/useSemanticElements: a row of pressed chips, not a form's fieldset
             <div role="group" aria-label={words.view.label} className="mb-[18px] flex gap-2">

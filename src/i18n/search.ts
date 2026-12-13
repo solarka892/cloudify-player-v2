@@ -26,6 +26,18 @@ export const search = area({
       playlists: "Плейлисты",
       albums: "Альбомы",
     },
+    /** The top bar's field and the list under it. */
+    field: {
+      label: "Поиск",
+      placeholder: "Трек, артист, плейлист",
+      clear: "Стереть",
+      recent: "Недавние",
+      forget: "Забыть",
+      suggestions: "Подсказки",
+      recentSearches: "Недавние поиски",
+      go: (query: string) => `Искать «${query}»`,
+      openLink: "Открыть ссылку",
+    },
     show: "Что показать",
     searching: "Ищу на SoundCloud…",
     /** SoundCloud's own estimates: «На SoundCloud 2 265 треков, 44 человека и 1 206 плейлистов.» */
@@ -116,6 +128,18 @@ export const search = area({
       users: "People",
       playlists: "Playlists",
       albums: "Albums",
+    },
+    /** The top bar's field and the list under it. */
+    field: {
+      label: "Search",
+      placeholder: "Track, artist, playlist",
+      clear: "Clear",
+      recent: "Recent",
+      forget: "Forget",
+      suggestions: "Suggestions",
+      recentSearches: "Recent searches",
+      go: (query: string) => `Search for “${query}”`,
+      openLink: "Open the link",
     },
     show: "What to show",
     searching: "Searching SoundCloud…",

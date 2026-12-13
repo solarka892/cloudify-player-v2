@@ -4,7 +4,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -17,6 +21,7 @@ import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import java.net.URL
@@ -35,6 +40,21 @@ class PlaybackService : Service() {
     private var coverUrl: String? = null
     private var cover: Bitmap? = null
     private var foreground = false
+
+    // Sound focus (a call, another player) is the window's own: its media
+    // element asks for it and pauses itself. A second request from here would
+    // take the sound away from the window, and the window's from here, by turns.
+
+    /** Headphones pulled out or Bluetooth gone: pause before the speaker starts playing aloud. */
+    private val noisy =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && state?.playing == true) {
+                    MobilePlugin.emit("pause")
+                }
+            }
+        }
+    private var listeningForNoisy = false
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +91,7 @@ class PlaybackService : Service() {
             stopSelf()
             return
         }
+        followPlaying(current.playing)
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
@@ -181,7 +202,32 @@ class PlaybackService : Service() {
         }
     }
 
+    /** While music plays, listen for unplugged headphones; on pause, stop listening. */
+    private fun followPlaying(playing: Boolean) {
+        if (playing) {
+            if (!listeningForNoisy) {
+                ContextCompat.registerReceiver(
+                    this,
+                    noisy,
+                    IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+                listeningForNoisy = true
+            }
+        } else {
+            stopNoisy()
+        }
+    }
+
+    private fun stopNoisy() {
+        if (listeningForNoisy) {
+            unregisterReceiver(noisy)
+            listeningForNoisy = false
+        }
+    }
+
     override fun onDestroy() {
+        stopNoisy()
         instance = null
         session.isActive = false
         session.release()

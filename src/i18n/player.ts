@@ -102,6 +102,7 @@ export const player = area({
     /** Under the playing title in the bar: «из лайков», «радио · …». */
     from: {
       selection: "из подборки",
+      selectionFrom: (title: string) => `подборка по «${title}»`,
       likes: "из лайков",
       playlist: (title: string) => `из «${title}»`,
       reposts: "из репостов",
@@ -118,6 +119,7 @@ export const player = area({
     /** The queue sheet's line about the whole queue: «Из лайков», «Подборка», «Радио · …». */
     fromTitle: {
       selection: "Подборка",
+      selectionFrom: (title: string) => `Подборка по «${title}»`,
       likes: "Из лайков",
       playlist: (title: string) => `Из «${title}»`,
       reposts: "Из репостов",
@@ -135,6 +137,7 @@ export const player = area({
     /** The name over the list's own tracks in the queue: «Дальше из лайков». */
     nextFrom: {
       selection: "Дальше в подборке",
+      selectionFrom: (title: string) => `Дальше в подборке по «${title}»`,
       likes: "Дальше из лайков",
       playlist: (title: string) => `Дальше из «${title}»`,
       reposts: "Дальше из репостов",
@@ -178,6 +181,7 @@ export const player = area({
       undo: "Вернуть",
       ended: "Очередь доиграла",
       endedIntoSelection: "Очередь доиграла — дальше подборка по тому, что ты слушал",
+      outputGone: "Наушники отключены — пауза",
       removed: (title: string) => `Убрал «${title}»`,
       clearedMix: (n: number) => `Убрал ${tracksRu(n)} — подборка подберёт новые`,
       cleared: (n: number) => `Очередь очищена: убрал ${tracksRu(n)}`,
@@ -259,7 +263,7 @@ export const player = area({
         pick: "В очереди: включить трек",
         drop: "В очереди: убрать трек",
         move: "В очереди: передвинуть трек",
-        command: "Командная строка и поиск",
+        command: "Поиск",
         find: "Найти у себя в библиотеке",
         edges: "В начало или в конец длинного списка",
         history: "Назад и вперёд по страницам",
@@ -365,6 +369,7 @@ export const player = area({
     },
     from: {
       selection: "from the mix",
+      selectionFrom: (title: string) => `mix from “${title}”`,
       likes: "from your likes",
       playlist: (title: string) => `from “${title}”`,
       reposts: "from your reposts",
@@ -380,6 +385,7 @@ export const player = area({
     },
     fromTitle: {
       selection: "Mix",
+      selectionFrom: (title: string) => `Mix from “${title}”`,
       likes: "From your likes",
       playlist: (title: string) => `From “${title}”`,
       reposts: "From your reposts",
@@ -396,6 +402,7 @@ export const player = area({
     },
     nextFrom: {
       selection: "Next in the mix",
+      selectionFrom: (title: string) => `Next in the mix from “${title}”`,
       likes: "Next from your likes",
       playlist: (title: string) => `Next from “${title}”`,
       reposts: "Next from your reposts",
@@ -437,6 +444,7 @@ export const player = area({
       undo: "Undo",
       ended: "The queue has finished",
       endedIntoSelection: "The queue has finished — the mix goes on from what you heard",
+      outputGone: "Headphones unplugged — paused",
       removed: (title: string) => `Removed “${title}”`,
       clearedMix: (n: number) => `Removed ${tracksEn(n)}: the mix will pick new ones`,
       cleared: (n: number) => `Queue cleared: removed ${tracksEn(n)}`,
@@ -513,7 +521,7 @@ export const player = area({
         pick: "In the queue: play the track",
         drop: "In the queue: remove the track",
         move: "In the queue: move the track",
-        command: "Command line and search",
+        command: "Search",
         find: "Find in your library",
         edges: "To the top or bottom of a long list",
         history: "Back and forward between pages",

@@ -22,8 +22,10 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { isMobileApp } from "@/api/app";
 import { hasMini } from "@/api/mini";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { beat } from "@/features/library/motion";
 import { useOpener } from "@/features/library/nav";
 import { openMini, useMini } from "@/features/mini/link";
 import { ArtistName } from "@/features/names/ArtistName";
@@ -31,7 +33,7 @@ import { useNameOf } from "@/features/names/store";
 import { MINI_KEYS, onMac } from "@/features/player/hotkeys";
 import { usePanels } from "@/features/player/panels";
 import { useResume } from "@/features/player/resumeKeeper";
-import { SpeedSleep } from "@/features/player/SpeedSleep";
+import { CompactSpeedSleep } from "@/features/player/SpeedSleep";
 import { useSleep } from "@/features/player/sleep";
 import { from } from "@/features/player/source";
 import { useSpeed } from "@/features/player/speed";
@@ -43,6 +45,7 @@ import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatSeconds } from "@/ui/format";
+import { haptic } from "@/ui/haptics";
 import { Panel, panelOption } from "@/ui/Panel";
 
 const iconButton =
@@ -94,11 +97,41 @@ export function PlayerBar() {
     : `${shuffled ? words.unshuffle : words.shuffle} (S)`;
   const repeatName = words.repeats[repeat];
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
+  // How far a finger has pulled the mini player's track sideways, and whether it is gliding
+  // (let go: on its way back, or out to the side for the next track).
+  const [drag, setDrag] = useState(0);
+  const [glide, setGlide] = useState(false);
+  // Which way the last swipe went: the next track comes in from the other side.
+  const came = useRef<"left" | "right" | null>(null);
+  const swipe = {
+    move: (dx: number) => {
+      setGlide(false);
+      setDrag(dx);
+    },
+    back: () => {
+      setGlide(true);
+      setDrag(0);
+    },
+    away: (side: "left" | "right", then: () => void) => {
+      setGlide(true);
+      setDrag(side === "left" ? -window.innerWidth : window.innerWidth);
+      window.setTimeout(() => {
+        came.current = side;
+        setGlide(false);
+        setDrag(0);
+        then();
+        // A «back» that only went to the start of the same track brings no new one: forget it.
+        window.setTimeout(() => {
+          came.current = null;
+        }, 400);
+      }, 170);
+    },
+  };
 
   return (
-    // On a phone it is a mini player: the cover, the title and the artist, play and next, and
-    // a thin line of how far it has played. A press anywhere on the track opens «Сейчас
-    // играет», which holds the rest of the controls.
+    // On a phone it is a mini player: the cover, the title and the artist, the like and play, and a
+    // thin line of how far it has played. The track itself is a pad (`SwipePad`); a swipe up
+    // opens «Сейчас играет», which holds the rest of the controls.
     <footer
       data-player-bar
       className="relative z-30 grid h-[84px] shrink-0 grid-cols-[clamp(180px,24vw,320px)_minmax(0,1fr)_auto] items-center gap-[clamp(16px,2.2vw,30px)] border-line border-t bg-dock pr-7 pl-[18px] max-[1100px]:grid-cols-[180px_minmax(0,1fr)_auto] phone:h-[var(--phone-player)] phone:grid-cols-[minmax(0,1fr)_auto] phone:gap-2 phone:pr-2 phone:pl-3"
@@ -114,83 +147,103 @@ export function PlayerBar() {
           />
         </span>
       )}
-      <div className="flex min-w-0 items-center gap-3.5 phone:relative phone:gap-3">
-        <button
-          type="button"
-          disabled={!track}
-          onClick={() => usePanels.getState().showFull(true)}
-          aria-label={t.player.bar.fullScreen}
-          title={`${t.player.bar.fullScreen} (F)`}
-          className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default phone:size-11 phone:rounded-[10px]"
+      <div className="relative min-w-0 phone:overflow-hidden">
+        {/* A new track comes in softly; on a phone, after a swipe, from the side it was swiped from. */}
+        <div
+          key={track?.id ?? "none"}
+          className={`flex min-w-0 items-center gap-3.5 phone:gap-3 ${came.current ? `swipe-in-${came.current}` : ""} ${glide ? "transition-transform duration-[170ms] ease-out" : ""}`}
+          style={drag === 0 ? undefined : { transform: `translateX(${drag}px)` }}
+          onAnimationEnd={() => {
+            came.current = null;
+          }}
         >
-          <Artwork
-            url={track?.artworkUrl ?? null}
-            size={100}
-            className="size-14 rounded-xl phone:size-11 phone:rounded-[10px]"
-          />
-          {track && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 grid place-content-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
-            >
-              <Maximize2 className="size-5" />
-            </span>
-          )}
-        </button>
-        {/* A new track's words come in softly, with its cover. */}
-        <div key={track?.id ?? "none"} className="text-in min-w-0">
-          {track ? (
-            // The title is the way to the track's own page.
-            <button
-              type="button"
-              onClick={() => open.track(track)}
-              title={t.player.bar.open(name?.title ?? track.title)}
-              className="block max-w-full truncate rounded text-left font-extrabold text-[15px] underline-offset-2 hover:underline"
-            >
-              {name?.title ?? track.title}
-            </button>
-          ) : (
-            <b className="block truncate font-extrabold text-[15px]">{words.nothing}</b>
-          )}
-          {/* Notices float over the page (`PlayerNotice`): this line is always the artist. */}
-          <span className="flex min-w-0 font-bold text-[13px] text-fg-muted">
-            {track ? (
-              <>
-                {track.user && name && (
-                  <ArtistName
-                    track={track}
-                    name={name}
-                    className="max-w-full shrink-0 truncate rounded text-left transition-colors duration-150 hover:text-fg"
-                  />
-                )}
-                {/* The artist keeps its room; where the queue came from gives way first. */}
-                {fromLabel && (
-                  <span className="min-w-0 truncate whitespace-pre">
-                    {track.user ? " · " : ""}
-                    {fromLabel}
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="truncate">{t.player.bar.empty}</span>
-            )}
-          </span>
-        </div>
-        {/* On a phone the whole track is the way to «Сейчас играет» (the cover is that way for
-            the keyboard). */}
-        {track && (
           <button
             type="button"
-            tabIndex={-1}
-            aria-hidden="true"
+            disabled={!track}
             onClick={() => usePanels.getState().showFull(true)}
-            className="absolute inset-0 hidden phone:block"
-          />
-        )}
+            aria-label={t.player.bar.fullScreen}
+            title={`${t.player.bar.fullScreen} (F)`}
+            className="group relative size-14 shrink-0 overflow-hidden rounded-xl disabled:cursor-default phone:size-11 phone:rounded-[10px]"
+          >
+            <Artwork
+              url={track?.artworkUrl ?? null}
+              size={100}
+              className="size-14 rounded-xl phone:size-11 phone:rounded-[10px]"
+            />
+            {track && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 grid place-content-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              >
+                <Maximize2 className="size-5" />
+              </span>
+            )}
+          </button>
+          <div className={`min-w-0 ${came.current ? "" : "text-in"}`}>
+            {track ? (
+              // The title is the way to the track's own page.
+              <button
+                type="button"
+                onClick={() => open.track(track)}
+                title={t.player.bar.open(name?.title ?? track.title)}
+                className="block max-w-full truncate rounded text-left font-extrabold text-[15px] underline-offset-2 hover:underline"
+              >
+                {name?.title ?? track.title}
+              </button>
+            ) : (
+              <b className="block truncate font-extrabold text-[15px]">{words.nothing}</b>
+            )}
+            {/* Notices float over the page (`PlayerNotice`): this line is always the artist. */}
+            <span className="flex min-w-0 font-bold text-[13px] text-fg-muted">
+              {track ? (
+                <>
+                  {track.user && name && (
+                    <ArtistName
+                      track={track}
+                      name={name}
+                      className="max-w-full shrink-0 truncate rounded text-left transition-colors duration-150 hover:text-fg"
+                    />
+                  )}
+                  {/* The artist keeps its room; where the queue came from gives way first. */}
+                  {fromLabel && (
+                    <span className="min-w-0 truncate whitespace-pre">
+                      {track.user ? " · " : ""}
+                      {fromLabel}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="truncate">{t.player.bar.empty}</span>
+              )}
+            </span>
+          </div>
+        </div>
+        {/* On a phone the whole track is a pad: a tap or a swipe up opens «Сейчас играет», a
+            swipe sideways goes to the next or the last track (the cover is that way for the
+            keyboard). */}
+        {track && <SwipePad swipe={swipe} />}
       </div>
 
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[22px] phone:flex">
         <div className="flex items-center gap-1.5 phone:gap-0">
+          {/* On a phone the mini player keeps only the like and play. */}
+          <button
+            type="button"
+            disabled={!track}
+            onClick={(event) => {
+              if (!track) return;
+              beat(event.currentTarget.querySelector("svg"), !liked);
+              toggleLike(track, liked);
+            }}
+            aria-pressed={liked}
+            aria-label={liked ? words.unlike : words.like}
+            className={`${iconButton} hidden phone:grid phone:size-11 phone:text-fg`}
+          >
+            <Heart
+              className={`size-[22px] ${liked ? "fill-glow-1 text-glow-1" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
           <button
             type="button"
             onClick={toggleShuffle}
@@ -237,7 +290,7 @@ export function PlayerBar() {
             disabled={!track || !canNext}
             aria-label={words.next}
             title={`${words.next} (Shift+→)`}
-            className={`${iconButton} phone:size-11 phone:text-fg`}
+            className={`${iconButton} phone:hidden`}
           >
             <SkipForward className="size-5" aria-hidden="true" />
           </button>
@@ -302,7 +355,11 @@ export function PlayerBar() {
         <button
           type="button"
           disabled={!track}
-          onClick={() => track && toggleLike(track, liked)}
+          onClick={(event) => {
+            if (!track) return;
+            beat(event.currentTarget.querySelector("svg"), !liked);
+            toggleLike(track, liked);
+          }}
           aria-pressed={liked}
           aria-label={liked ? words.unlike : words.like}
           title={liked ? words.unlike : words.like}
@@ -316,6 +373,82 @@ export function PlayerBar() {
         <MoreMenu hasTrack={track !== null} />
       </div>
     </footer>
+  );
+}
+
+/** How far a finger must travel for a swipe, in pixels. */
+const SWIPE = 48;
+/** Up to this far it is still a tap. */
+const TAP = 10;
+
+/**
+ * The phone's mini player as one pad: a tap or a swipe up opens «Сейчас
+ * играет», a swipe left goes to the next track, right to the last one.
+ * While a finger moves sideways the track follows it (`swipe.move`).
+ * The tap is the pad's own click, not its lifted finger: opened on the finger,
+ * «Сейчас играет» would be under it when the click lands and take it as a
+ * press on its own play button.
+ */
+function SwipePad({
+  swipe,
+}: {
+  swipe: {
+    move: (dx: number) => void;
+    back: () => void;
+    away: (side: "left" | "right", then: () => void) => void;
+  };
+}) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swiped = useRef(false);
+  const finish = (dx: number, dy: number) => {
+    const player = usePlayer.getState();
+    const sideways = Math.abs(dx) > Math.abs(dy);
+    swiped.current = Math.abs(dx) >= TAP || Math.abs(dy) >= TAP;
+    if (sideways && dx <= -SWIPE && hasNext(player)) {
+      haptic("tap");
+      swipe.away("left", () => player.next("skip"));
+    } else if (sideways && dx >= SWIPE) {
+      haptic("tap");
+      swipe.away("right", () => player.previous());
+    } else {
+      swipe.back();
+      if (!sideways && dy <= -SWIPE) usePanels.getState().showFull(true);
+    }
+  };
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 hidden touch-none phone:block"
+      onClick={() => {
+        if (swiped.current) swiped.current = false;
+        else usePanels.getState().showFull(true);
+      }}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        swiped.current = false;
+        start.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      }}
+      onPointerMove={(event) => {
+        const from = start.current;
+        if (!from || from.id !== event.pointerId) return;
+        const dx = event.clientX - from.x;
+        const dy = event.clientY - from.y;
+        // Past the swipe the track gives less and less, like a rubber band.
+        const pull =
+          Math.sign(dx) * Math.min(Math.abs(dx), 60 + Math.max(0, Math.abs(dx) - 60) * 0.35);
+        swipe.move(Math.abs(dx) > Math.abs(dy) ? pull : 0);
+      }}
+      onPointerUp={(event) => {
+        const from = start.current;
+        start.current = null;
+        if (!from || from.id !== event.pointerId) return;
+        finish(event.clientX - from.x, event.clientY - from.y);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        swipe.back();
+      }}
+    />
   );
 }
 
@@ -427,13 +560,13 @@ function MoreMenu({ hasTrack }: { hasTrack: boolean }) {
               >
                 <row.icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className="flex-1 truncate">{row.label}</span>
-                {row.key && (
+                {row.key && !isMobileApp() && (
                   <kbd className="font-bold font-sans text-[12px] text-fg-faint">{row.key}</kbd>
                 )}
               </button>
             ))}
             <span aria-hidden="true" className="mx-3 my-1.5 h-px bg-tint/[0.08]" />
-            <SpeedSleep />
+            <CompactSpeedSleep />
             <span aria-hidden="true" className="mx-3 mt-2.5 mb-1.5 h-px bg-tint/[0.08]" />
             <div className="flex h-10 items-center gap-2.5 px-1.5">
               <button

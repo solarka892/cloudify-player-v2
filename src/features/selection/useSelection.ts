@@ -5,7 +5,7 @@ import { diaryTaste } from "@/api/diary";
 import { isLocal } from "@/api/localFiles";
 import { relatedTracks, trackStation } from "@/api/player";
 import { soundProfilesKnown } from "@/api/sound";
-import type { DiaryTaste, Track } from "@/api/types";
+import type { DiaryTaste, LikedTrack, Track } from "@/api/types";
 import { weatherNow } from "@/api/weather";
 import { useDiarySettings } from "@/features/diary/queries";
 import { onDiaryWritten } from "@/features/diary/record";
@@ -28,6 +28,8 @@ import {
   type SourceId,
   tracksOf,
 } from "@/features/selection/engine";
+import { sinceReset, useFresh } from "@/features/selection/fresh";
+import { useHidden } from "@/features/selection/hidden";
 import type { MoodId } from "@/features/selection/moods";
 import {
   build,
@@ -48,12 +50,25 @@ import { tr } from "@/i18n";
 // the same answer: what would play now, and how much it has learned.
 
 const NO_TRACKS: readonly Track[] = [];
+const NO_LIKED: readonly LikedTrack[] = [];
 const NO_PICKS: readonly Pick[] = [];
 const NO_POOLS: readonly Pool[] = [];
-/** Radios and related lists grow from this many tracks heard to the end lately… */
-const SEEDS = 2;
-/** …and one long-time favourite (heard out more than once), so the wave drifts but stays yours. */
-const ANCHOR_FROM = 30;
+/** Radios and related lists grow from the track heard to the end last… */
+const SEEDS = 1;
+/**
+ * …and three favourites of the last months, by other artists and other genres
+ * where it can, so the wave follows what you hear now without folding into
+ * it: when the radios all grew from the last few tracks, each one heard out
+ * pulled the next radio closer still.
+ */
+const ANCHORS = 3;
+/** What counts as a favourite now: liked or heard out more than once in this long. */
+const TASTE_SPAN_MS = 90 * 86_400_000;
+/** Fewer than this many likes in that span: the latest likes stand in, this many. */
+const ANCHOR_LEAST = 20;
+const ANCHOR_FALLBACK = 150;
+/** The favourites the radios grow from change this often. */
+const ANCHOR_SLOT_MS = 3 * 3_600_000;
 /** The diary is read again at most this often while music plays. */
 const TASTE_EVERY_MS = 20_000;
 
@@ -196,44 +211,79 @@ const answersOf = (results: UseQueryResult<Track[]>[]) => ({
   pending: results.length > 0 && results.every((result) => result.isPending),
 });
 
+/** A number from 0 to 1 that stays the same for the same id and slot. */
+function spread(id: number, slot: number): number {
+  let h = (id ^ Math.imul(slot, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296;
+}
+
+const genreOfTrack = (track: Track) => (track.genre ?? "").trim().toLowerCase();
+
 /**
- * Where the radios and related lists grow from: the two tracks you heard to the
- * end last, and one long-time favourite by another artist (a different one each
- * day); else what played last.
+ * The favourites of the last months, in an order that changes every few
+ * hours: the tracks heard out more than once, and the likes of the last three
+ * months (the latest likes when there are few).
  */
-function seedsOf(
+export function favouritesOf(
+  kept: readonly Track[],
+  liked: readonly LikedTrack[],
+  now: number,
+): Track[] {
+  const from = now - TASTE_SPAN_MS;
+  let recent = liked.filter((item) => item.likedAt && Date.parse(item.likedAt) >= from);
+  if (recent.length < ANCHOR_LEAST) recent = liked.slice(0, ANCHOR_FALLBACK);
+  const seen = new Set<number>();
+  const all: Track[] = [];
+  for (const track of [...kept, ...recent.map((item) => item.track)]) {
+    if (seen.has(track.id) || !canPlayHere(track) || isLocal(track)) continue;
+    seen.add(track.id);
+    all.push(track);
+  }
+  const slot = Math.floor(now / ANCHOR_SLOT_MS);
+  return all
+    .map((track) => ({ track, at: spread(track.id, slot) }))
+    .sort((a, b) => a.at - b.at)
+    .map((one) => one.track);
+}
+
+/**
+ * Where the radios and related lists grow from: the track you heard to the end
+ * last (or, before that, the one that played last), and three favourites of
+ * the last months by other artists, in other genres where it can.
+ */
+export function seedsOf(
   taste: DiaryTaste | undefined,
   history: readonly Track[],
-  likes: readonly Track[],
+  liked: readonly LikedTrack[],
   now = Date.now(),
 ): { stations: Seed[]; related: Seed[] } {
-  const finished = (taste?.finished ?? [])
-    .filter((f) => canPlayHere(f.track) && !isLocal(f.track))
-    .slice(0, SEEDS)
-    .map((f): Seed => ({ track: f.track, reason: "finished", at: f.at }));
-  if (finished.length > 0) {
-    const taken = new Set(finished.map((seed) => seed.track.id));
-    const artists = new Set(finished.map((seed) => seed.track.user?.id));
-    const anchors = (taste?.kept ?? [])
-      .slice(0, ANCHOR_FROM)
-      .filter(
-        (track) =>
-          canPlayHere(track) &&
-          !isLocal(track) &&
-          !taken.has(track.id) &&
-          !artists.has(track.user?.id),
-      );
-    const anchor = anchors[Math.floor(now / 86_400_000) % Math.max(1, anchors.length)];
-    const seeds = anchor
-      ? [...finished, { track: anchor, reason: "finished" as const, at: null }]
-      : finished;
-    return { stations: seeds, related: seeds };
-  }
-  // Nothing heard out yet: the radio grows from what played last, as it always did.
+  const last = (taste?.finished ?? []).find((f) => canPlayHere(f.track) && !isLocal(f.track));
   const played = history.find((track) => canPlayHere(track) && !isLocal(track));
-  if (played) return { stations: [{ track: played, reason: "played", at: null }], related: [] };
-  const liked = likes.find(canPlayHere);
-  return { stations: liked ? [{ track: liked, reason: "liked", at: null }] : [], related: [] };
+  const seeds: Seed[] = last
+    ? [{ track: last.track, reason: "finished", at: last.at }]
+    : played
+      ? [{ track: played, reason: "played", at: null }]
+      : [];
+  const taken = new Set(seeds.map((seed) => seed.track.id));
+  const artists = new Set(seeds.map((seed) => seed.track.user?.id));
+  const genres = new Set(seeds.map((seed) => genreOfTrack(seed.track)).filter(Boolean));
+  const favourites = favouritesOf(taste?.kept ?? [], liked, now);
+  // Twice through: first only other genres, then any genre by another artist.
+  for (const strict of [true, false]) {
+    for (const track of favourites) {
+      if (seeds.length >= SEEDS + ANCHORS) break;
+      if (taken.has(track.id) || artists.has(track.user?.id)) continue;
+      const genre = genreOfTrack(track);
+      if (strict && (!genre || genres.has(genre))) continue;
+      taken.add(track.id);
+      artists.add(track.user?.id);
+      if (genre) genres.add(genre);
+      seeds.push({ track, reason: "finished", at: null });
+    }
+  }
+  return { stations: seeds, related: seeds };
 }
 
 /**
@@ -262,6 +312,12 @@ export function useSelectionFeed() {
     staleTime: TASTE_EVERY_MS,
     retry: false,
   });
+  // After «Сбросить подборку» only the plays since then teach it; the diary keeps the rest.
+  const learnFrom = useFresh((s) => s.learnFrom);
+  const tasteData = useMemo(
+    () => (taste.data ? sinceReset(taste.data, learnFrom) : undefined),
+    [taste.data, learnFrom],
+  );
 
   // What the player writes to the diary reaches the selection, a little later.
   useEffect(() => {
@@ -280,13 +336,14 @@ export function useSelectionFeed() {
   }, [client]);
 
   // All your likes once they are in; the latest two hundred until then.
-  const likes = useMemo(() => {
-    if (allLikes.complete) return allLikes.items.map((item) => item.track);
-    return firstLikes.data?.items.map((item) => item.track) ?? NO_TRACKS;
+  const liked = useMemo(() => {
+    if (allLikes.complete) return allLikes.items;
+    return firstLikes.data?.items ?? NO_LIKED;
   }, [allLikes.complete, allLikes.items, firstLikes.data]);
+  const likes = useMemo(() => liked.map((item) => item.track), [liked]);
   const played = useMemo(() => history.items.map((item) => item.track), [history.items]);
 
-  const seeds = useMemo(() => seedsOf(taste.data, played, likes), [taste.data, played, likes]);
+  const seeds = useMemo(() => seedsOf(tasteData, played, liked), [tasteData, played, liked]);
   const stations = useQueries({
     queries: seeds.stations.map((seed) => ({
       queryKey: ["station", seed.track.id],
@@ -314,7 +371,7 @@ export function useSelectionFeed() {
       const tracks = related.lists[i];
       if (tracks) out.push({ source: "related", seed, tracks });
     });
-    const diary = taste.data;
+    const diary = tasteData;
     out.push({
       source: "history",
       tracks: diary ? [...played, ...diary.kept] : played,
@@ -332,21 +389,21 @@ export function useSelectionFeed() {
       });
     }
     return out.length > 0 ? out : NO_POOLS;
-  }, [seeds, played, taste.data, stations.lists, related.lists]);
+  }, [seeds, played, tasteData, stations.lists, related.lists]);
 
   const learned = useMemo(
-    () => (taste.data ? learn(taste.data.plays, Date.now()) : null),
-    [taste.data],
+    () => (tasteData ? learn(tasteData.plays, Date.now()) : null),
+    [tasteData],
   );
   const names = useMemo(
-    () => (taste.data ? new Map(taste.data.artists.map((a) => [a.id, a.name])) : NO_NAMES),
-    [taste.data],
+    () => (tasteData ? new Map(tasteData.artists.map((a) => [a.id, a.name])) : NO_NAMES),
+    [tasteData],
   );
 
   // How the tracks it could pick and the ones it learned from sound, where that was measured.
   const sounds = useKnownSounds(likes, pools, learned);
   // The moment: the part of the day, what you are doing, the weather, the fading mood sliders.
-  const { moment, atMoments } = useMomentOf(taste.data);
+  const { moment, atMoments } = useMomentOf(tasteData);
 
   useEffect(() => {
     provide({
@@ -369,10 +426,11 @@ export function useSelectionFeed() {
   const extra = useSelectionSession((s) => s.extra);
   const skips = useSelectionSession((s) => s.skips);
   const settings = useSelectionSettings((s) => s.settings);
+  const hidden = useHidden((s) => s.items);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each of these changes what would play
   const preview = useMemo(
     () => (base ? build({}) : null),
-    [base, mood, seed, steers, heard, extra, skips, settings],
+    [base, mood, seed, steers, heard, extra, skips, settings, hidden],
   );
 
   const pending = firstLikes.isPending || history.pending || taste.isPending;
@@ -391,7 +449,7 @@ export function useSelectionFeed() {
       : plays < LEARNING_PLAYS
         ? "learning"
         : "learned";
-  const diary = taste.data;
+  const diary = tasteData;
   // «Повторить» asks the lists that failed again; the store keeps one function that reads the latest.
   const again = useRef(() => {});
   again.current = () => {

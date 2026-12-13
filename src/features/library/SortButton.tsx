@@ -29,7 +29,7 @@ export function SortButton<S extends AnySort>({
         aria-haspopup="dialog"
         aria-label={`${words.label}: ${words.options[sort]}`}
         title={`${words.label}: ${words.options[sort]}`}
-        className={`flex h-[54px] shrink-0 items-center gap-2 rounded-full px-[18px] font-bold text-[14px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg aria-expanded:bg-[var(--color-smoke-hover)] phone:w-[54px] phone:justify-center phone:p-0 ${changed ? "bg-[var(--color-smoke-hover)] text-fg" : "bg-[var(--color-smoke)] text-tint/90"}`}
+        className={`flex h-[var(--round)] shrink-0 items-center gap-2 rounded-full px-[18px] font-bold text-[14px] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors hover:bg-[var(--color-smoke-hover)] hover:text-fg aria-expanded:bg-[var(--color-smoke-hover)] phone:w-[var(--round)] phone:justify-center phone:p-0 ${changed ? "bg-[var(--color-smoke-hover)] text-fg" : "bg-[var(--color-smoke)] text-tint/90"}`}
       >
         <ArrowDownUp className="size-[18px]" aria-hidden="true" />
         <span className="max-[1100px]:sr-only">{words.options[sort]}</span>

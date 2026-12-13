@@ -106,7 +106,7 @@ export function CommentField({ track, me }: { track: Track; me: Me }) {
             onClick={() => setTimed((on) => !on)}
             aria-pressed={timed}
             title={timed ? words.timedOn(at) : words.timedOff(at)}
-            className={`mb-1 h-7 shrink-0 rounded-md px-1.5 font-bold text-[12.5px] tabular-nums transition-colors ${timed ? "bg-tint/[0.08] text-glow-1 hover:bg-tint/[0.12]" : "text-fg-faint hover:text-fg"}`}
+            className={`mb-1 h-7 shrink-0 rounded-md px-1.5 font-bold text-[12.5px] tabular-nums transition-colors ${timed ? "bg-tint/[0.08] text-glow-text hover:bg-tint/[0.12]" : "text-fg-muted hover:text-fg"}`}
           >
             {t.track.at(at)}
           </button>

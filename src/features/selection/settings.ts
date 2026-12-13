@@ -56,6 +56,8 @@ interface SettingsStore {
   setNovelty: (novelty: number) => void;
   setSource: (id: SourceId, patch: Partial<SourceSetting>) => void;
   reset: () => void;
+  /** Puts settings back as they were («Вернуть»). */
+  put: (settings: SelectionSettings) => void;
 }
 
 export const useSelectionSettings = create<SettingsStore>()((set, get) => {
@@ -76,5 +78,6 @@ export const useSelectionSettings = create<SettingsStore>()((set, get) => {
       );
     },
     reset: () => apply(DEFAULT_SETTINGS),
+    put: (settings) => apply(sane(settings)),
   };
 });

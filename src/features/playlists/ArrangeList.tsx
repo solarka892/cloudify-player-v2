@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { isMobileApp } from "@/api/app";
 import type { Playlist, Track } from "@/api/types";
 import { useScrollRoot } from "@/app/scrollRoot";
 import { keysOf } from "@/features/library/motion";
@@ -253,7 +254,10 @@ export function ArrangeList({
 
   return (
     <div className="max-w-[860px]">
-      <p className="mb-3 font-bold text-[13px] text-fg-faint leading-normal">{words.hint}</p>
+      {/* It speaks of Alt + ↑ / ↓: the Android app has no keyboard, and the handle says the rest. */}
+      {!isMobileApp() && (
+        <p className="mb-3 font-bold text-[13px] text-fg-faint leading-normal">{words.hint}</p>
+      )}
       <ul
         ref={list}
         aria-label={words.list(playlist.title)}

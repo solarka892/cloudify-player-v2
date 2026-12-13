@@ -43,7 +43,7 @@ class SignInActivity : Activity() {
         web.settings.userAgentString = web.settings.userAgentString.replace("; wv", "")
         web.webViewClient = WebViewClient()
         cookies.setAcceptThirdPartyCookies(web, true)
-        setContentView(web)
+        setContentClearOfBars(web)
         web.loadUrl(SIGN_IN_PAGE)
         ticks.postDelayed(look, POLL_MS)
     }

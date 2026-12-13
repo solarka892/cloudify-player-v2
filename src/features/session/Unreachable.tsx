@@ -20,7 +20,7 @@ export function Unreachable({ error, onRetry }: { error: unknown; onRetry: () =>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-[26px] h-[54px] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+          className="mt-[26px] h-[var(--round)] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
         >
           {words.retry}
         </button>

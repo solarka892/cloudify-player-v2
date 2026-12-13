@@ -168,11 +168,13 @@ export function affinity(e: Evidence, prior: number): number {
 
 /**
  * The diary has said "never": a «не то», or two early skips without ever being
- * heard to the end.
+ * heard to the end. A track you like is only sent away by «не то»: skipping it
+ * says «не сейчас».
  */
-export function refused(e: Evidence | undefined): boolean {
+export function refused(e: Evidence | undefined, liked = false): boolean {
   if (!e) return false;
-  return e.rejected > 0 || (e.early >= 2 && e.finished + e.again + e.late === 0);
+  if (e.rejected > 0) return true;
+  return !liked && e.early >= 2 && e.finished + e.again + e.late === 0;
 }
 
 /** Heard enough of it to know it: it is not new any more. */

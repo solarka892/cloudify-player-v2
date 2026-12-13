@@ -4,6 +4,7 @@ export const settings: Words["settings"] = {
   title: "Réglages",
   lead: "L’apparence de Cloudify, son son et ce qu’il garde. Tout change tout de suite et est mémorisé sur cet ordinateur.",
   sectionsLabel: "Sections des réglages",
+  whatIs: (name: string) => `Qu’est-ce que c’est: ${name}`,
   openSettings: "Réglages",
   placeLine: "Section des réglages",
   inSettings: (section: string) => `Réglages · ${section}`,
@@ -13,6 +14,7 @@ export const settings: Words["settings"] = {
     sound: "Son et lecture",
     storage: "Stockage et confidentialité",
     app: "Fenêtre et touches",
+    appAndroid: "Réinitialisation",
     about: "À propos",
   },
   look: {
@@ -43,14 +45,29 @@ export const settings: Words["settings"] = {
     motionHint:
       "Les panneaux apparaissent sans glisser, les pochettes ne défilent pas, la lumière reste immobile. « Système » suit le réglage de l’ordinateur.",
     motionSystemOn: "L’ordinateur lui-même demande moins d’animations en ce moment.",
-    motions: { system: "Système", reduce: "Toujours moins" },
+    haptics: "Vibrations",
+    hapticsHint: "Un léger retour sous le doigt : boutons, balayages, j’aime.",
+    trackView: "Titres",
+    trackViewHint:
+      "L’aspect des listes de titres : un mur de pochettes ou des lignes, comme dans l’app SoundCloud.",
+    trackViews: { covers: "Pochettes", list: "Liste" },
+    motions: { system: "Système", reduce: "Toujours moins", full: "Toujours complet" },
+    drawing: "Affichage",
+    drawingHint:
+      "Léger : sans lumière animée, sans flou sous les panneaux ni grain, pour les ordinateurs où la fenêtre s’affiche lentement. « Automatique » l’active quand la fenêtre rame visiblement.",
+    drawingFound: "La fenêtre s’affichait trop lentement : l’affichage léger est activé.",
+    drawings: { auto: "Automatique", full: "Complet", light: "Léger" },
+    output: "Sortie de l'image",
+    outputHint:
+      "Windows uniquement. Si les animations se figent et l'image ne change qu'après un clic, essaie un autre mode. L'app redémarre.",
+    outputs: { usual: "Normale", plain: "Simple", processor: "Processeur" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {
     playback: "Lecture",
     speed: "Vitesse",
     speedHint:
-      "Les voix ne deviennent pas plus aiguës. La vitesse est mémorisée jusqu’au prochain démarrage.",
+      "Plus vite, c’est aussi plus aigu, comme un disque. La vitesse est mémorisée jusqu’au prochain démarrage.",
     sleep: "Minuteur de sommeil",
     sleepHint:
       "La musique se met en pause toute seule — après un moment ou à la fin du titre. Le minuteur ne survit pas à un redémarrage.",
@@ -59,6 +76,9 @@ export const settings: Words["settings"] = {
     intoSelection: "Quand une file se termine — le mix",
     intoSelectionHint:
       "Tes J’aime, une playlist ou un album arrivés au bout — le mix continue à partir de ce que tu viens d’entendre. Désactive-le et la musique s’arrête simplement.",
+    pauseOnUnplug: "Pause quand le casque est débranché",
+    pauseOnUnplugHint:
+      "Casque débranché, Bluetooth ou USB perdu — la musique se met en pause au lieu de sortir des haut-parleurs. Pas encore sous Linux.",
     selection: "« Mix »",
     selectionHint: "La part de familier et de nouveau, et d’où viennent les titres.",
     openSelection: "Régler le mix",
@@ -102,6 +122,16 @@ export const settings: Words["settings"] = {
     resetDone: "Les réglages sont comme au premier démarrage",
   },
   about: {
+    drawTitle: "Comment la fenêtre s’affiche",
+    drawText:
+      "Si la lumière ou la fenêtre rame, envoie ces lignes : elles montrent où est le problème.",
+    gpu: "Carte graphique",
+    fps: "Images par seconde",
+    fpsHidden: "La fenêtre est cachée : non compté",
+    unknown: "ne le dit pas",
+    measuring: "Je compte…",
+    measureAgain: "Mesurer à nouveau",
+    liteOn: "L’affichage léger est activé",
     version: (version: string) => `Version ${version}`,
     versionUnknown: "Version inconnue",
     openSource: "Open source",
@@ -110,6 +140,35 @@ export const settings: Words["settings"] = {
     home: "Page du projet",
     issues: "Signaler un problème",
     license: "Licence",
+    update: {
+      title: "Mises à jour",
+      lead: "Toutes les quelques heures, Cloudify demande à GitHub s’il y a une nouvelle version. Seuls le numéro de version et ton système sont envoyés.",
+      check: "Vérifier",
+      checking: "Vérification…",
+      newestHint: "Tu as la dernière version.",
+      found: (v: string) => `La version ${v} est sortie`,
+      short: (v: string) => `Mettre à jour vers ${v}`,
+      available: (v: string, c: string) =>
+        `La version ${v} est sortie (tu as la ${c}). Cloudify la télécharge, l’installe et redémarre — la musique s’arrête une minute.`,
+      install: "Mettre à jour",
+      downloading: "Téléchargement…",
+      downloadingPercent: (p: number) => `Téléchargement… ${p} %`,
+      installing: "Installation…",
+      restartHint: "Télécharge, installe et redémarre Cloudify",
+      newest: "C’est la dernière version",
+      failed: "La mise à jour a échoué — réessaie",
+      failedHint: (m: string) => `Ça n’a pas marché : ${m}`,
+      notes: "Nouveautés",
+    },
+    links: {
+      title: "Cloudify en ligne",
+      hint: "Actus, vidéos, le site et le code. Et qui fait tout ça.",
+      telegram: "Telegram",
+      tiktok: "TikTok",
+      site: "Site",
+      github: "GitHub",
+      developer: "Développeur",
+    },
     openFailed: "Le navigateur ne s’est pas ouvert",
     thanks: "Remerciements",
     thanksText:

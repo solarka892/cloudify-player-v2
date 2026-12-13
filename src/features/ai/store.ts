@@ -39,7 +39,7 @@ export function ensureAi(): Promise<AiView | null> {
 export function aiReady(view: AiView | null, task: AiTask): boolean {
   if (!view?.config.kind) return false;
   if (!view.config.consent[task]) return false;
-  if (view.config.kind === "anthropic" && !view.hasKey) return false;
+  if (view.needsKey && !view.hasKey) return false;
   if (task === "transcribe" && !view.transcribes) return false;
   return true;
 }

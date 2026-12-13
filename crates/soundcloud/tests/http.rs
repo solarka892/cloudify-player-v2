@@ -1512,3 +1512,113 @@ async fn reconnecting_keeps_the_session_and_the_key() {
     // Every clone shares the new connections.
     clone.track(1).await.unwrap();
 }
+
+/// A relay that answers every write with `reply` (or fails) and keeps what it was asked.
+struct FakeRelay {
+    reply: Result<soundcloud::RelayReply, soundcloud::RelayFailed>,
+    seen: std::sync::Mutex<Vec<(String, Url, String, String)>>,
+}
+
+impl soundcloud::WriteRelay for FakeRelay {
+    fn send(&self, request: soundcloud::RelayRequest) -> soundcloud::RelayFuture<'_> {
+        self.seen.lock().unwrap().push((
+            request.method,
+            request.url,
+            request.authorization,
+            request.body,
+        ));
+        let reply = self.reply.clone();
+        Box::pin(async move { reply })
+    }
+}
+
+fn relay(
+    reply: Result<soundcloud::RelayReply, soundcloud::RelayFailed>,
+) -> std::sync::Arc<FakeRelay> {
+    std::sync::Arc::new(FakeRelay {
+        reply,
+        seen: std::sync::Mutex::new(Vec::new()),
+    })
+}
+
+#[tokio::test]
+async fn writes_go_through_the_relay_when_there_is_one() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    // Nothing may reach the API directly.
+    Mock::given(method("PUT"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&world.api)
+        .await;
+    let fake = relay(Ok(soundcloud::RelayReply {
+        status: 200,
+        datadome: false,
+        body: b"{}".to_vec(),
+    }));
+    let client = world.signed_in_client();
+    client.set_write_relay(fake.clone());
+
+    client.like_track(7).await.unwrap();
+
+    let seen = fake.seen.lock().unwrap();
+    assert_eq!(seen.len(), 1);
+    let (verb, url, authorization, body) = &seen[0];
+    assert_eq!(verb, "PUT");
+    assert_eq!(url.path(), "/users/42/track_likes/7");
+    assert!(url.as_str().starts_with(&world.api.uri()));
+    assert!(
+        url.query_pairs()
+            .any(|(k, v)| k == "client_id" && v == KEY_A)
+    );
+    assert_eq!(authorization, &format!("OAuth {TOKEN}"));
+    assert_eq!(body, "{}");
+}
+
+#[tokio::test]
+async fn a_datadome_refusal_through_the_relay_is_still_bot_filtered() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    let client = world.signed_in_client();
+    client.set_write_relay(relay(Ok(soundcloud::RelayReply {
+        status: 403,
+        datadome: true,
+        body: br#"{"url":"https://geo.captcha-delivery.com/captcha/"}"#.to_vec(),
+    })));
+
+    let error = client.like_track(7).await.unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::BotFiltered);
+}
+
+#[tokio::test]
+async fn a_relay_that_cannot_send_leaves_the_write_to_the_client() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    Mock::given(method("PUT"))
+        .and(path("/users/42/track_likes/7"))
+        .and(header("authorization", format!("OAuth {TOKEN}").as_str()))
+        .respond_with(ResponseTemplate::new(200).set_body_string("{}"))
+        .expect(1)
+        .mount(&world.api)
+        .await;
+    let client = world.signed_in_client();
+    client.set_write_relay(relay(Err(soundcloud::RelayFailed("no window".into()))));
+
+    client.like_track(7).await.unwrap();
+}
+
+#[tokio::test]
+async fn reads_never_go_through_the_relay() {
+    let world = World::new().await;
+    world.serve_key(KEY_A).await;
+    serve_me(&world).await;
+    let fake = relay(Err(soundcloud::RelayFailed("unused".into())));
+    let client = world.signed_in_client();
+    client.set_write_relay(fake.clone());
+
+    client.me().await.unwrap();
+    assert!(fake.seen.lock().unwrap().is_empty());
+}

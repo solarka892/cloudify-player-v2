@@ -1,4 +1,4 @@
-import { ArrowDownUp, Heart, Link, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
+import { ArrowDownUp, Heart, Pencil, Play, Repeat2, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { isSystemPlaylist } from "@/api/home";
 import type { Me, Playlist } from "@/api/types";
@@ -19,6 +19,7 @@ import {
   StageNote,
 } from "@/features/library/Stage";
 import { useListFilter } from "@/features/library/useListFilter";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { usePlayer } from "@/features/player/store";
 import { ArrangeList } from "@/features/playlists/ArrangeList";
@@ -80,10 +81,10 @@ export function PlaylistView({
     setPanel((open) => (open?.kind === kind ? null : { kind, anchor }));
   const copyLink = () => {
     if (!playlist.permalinkUrl) return;
-    navigator.clipboard.writeText(playlist.permalinkUrl).then(
-      () => say(playlist.isAlbum ? words.albumLinkCopied : words.playlistLinkCopied),
-      () => say(t.library.copyFailed),
-    );
+    copyOrShareLink(playlist.permalinkUrl, {
+      copied: () => say(playlist.isAlbum ? words.albumLinkCopied : words.playlistLinkCopied),
+      failed: () => say(t.library.copyFailed),
+    });
   };
   // Someone else's playlist names its author, who opens; your own needs no name.
   const author = playlist.user && playlist.user.id !== me.user.id ? playlist.user : null;
@@ -189,11 +190,11 @@ export function PlaylistView({
           type="button"
           onClick={copyLink}
           disabled={!playlist.permalinkUrl}
-          aria-label={t.library.copyLink}
-          title={t.library.copyLink}
+          aria-label={linkWord(t.library.copyLink)}
+          title={linkWord(t.library.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={playlist.permalinkUrl} className={roundButton} />
         {editable && (

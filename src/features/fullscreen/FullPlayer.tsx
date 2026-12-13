@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   AudioLines,
+  Check,
   ChevronDown,
   Ellipsis,
   Heart,
@@ -18,31 +20,46 @@ import {
   SquareUserRound,
   ThumbsDown,
   ThumbsUp,
+  Waves,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
+import { aiTranscript } from "@/api/ai";
+import { isIosApp } from "@/api/app";
+import { isLocal } from "@/api/localFiles";
+import type { Track } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
+import { ByEar } from "@/features/ai/ByEar";
 import { DownloadButton } from "@/features/downloads/DownloadButton";
 import { type FullLight, type FullSide, useFull } from "@/features/fullscreen/settings";
 import { Visualizer } from "@/features/fullscreen/Visualizer";
 import { useLikedIds, useToggleLike } from "@/features/library/likes";
+import { beat } from "@/features/library/motion";
 import { useOpener } from "@/features/library/nav";
 import { FitBar, Body as LyricsBody, Source, Synced } from "@/features/lyrics/LyricsSheet";
 import { useLyrics } from "@/features/lyrics/useLyrics";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNameOf } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
-import { SpeedSleep } from "@/features/player/SpeedSleep";
+import { CompactSpeedSleep } from "@/features/player/SpeedSleep";
 import { from } from "@/features/player/source";
 import { currentTrack, hasNext, usePlayer } from "@/features/player/store";
 import { useLoudness } from "@/features/player/useLoudness";
 import { WaveformSeek } from "@/features/player/WaveformSeek";
-import { moreLikeThis, notThis, useSelectionSession } from "@/features/selection/session";
+import {
+  moreLikeThis,
+  notThis,
+  playMixFrom,
+  useSelectionSession,
+} from "@/features/selection/session";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { artworkUrl } from "@/ui/artworkUrl";
+import { useCloseOnBack } from "@/ui/backStack";
+import { dragRegion } from "@/ui/dragRegion";
 import { formatSeconds } from "@/ui/format";
+import { usePhone } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 import { Ribbon } from "@/ui/Ribbon";
 
@@ -54,7 +71,8 @@ import { Ribbon } from "@/ui/Ribbon";
 export function FullPlayer() {
   const open = usePanels((s) => s.full);
   return (
-    <Presence show={open}>
+    // On a phone it falls back down a little longer than other panels take to leave.
+    <Presence show={open} ms={300}>
       <Full />
     </Presence>
   );
@@ -100,13 +118,10 @@ function Full() {
   // A phone has no room beside the cover: its words take the cover's place, behind a round.
   const [lyricsHere, setLyricsHere] = useState(false);
   const wordsShown = lyricsHere && track !== null;
-  const lyrics = useLyrics(side === "lyrics" || lyricsHere ? track : null);
+  // Read for the playing track in either view: the menu greys «Текст» when there are no words.
+  const lyrics = useLyrics(track);
+  const noWords = useNoWords(track, lyrics);
   const [menu, setMenu] = useState(false);
-  // The selection's own two presses, which the phone's mini player has no room for.
-  const fromSelection = source?.kind === "selection";
-  const asked = useSelectionSession((s) =>
-    track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
-  );
   const close = () => usePanels.getState().showFull(false);
 
   // It takes the focus, so the window's keys keep working, and gives it back.
@@ -116,6 +131,7 @@ function Full() {
     return () => before?.focus({ preventScroll: true });
   }, []);
 
+  const pull = usePullDown(close);
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const cover = track?.artworkUrl ? artworkUrl(track.artworkUrl, 500) : null;
   const where = from(t, source);
@@ -127,6 +143,8 @@ function Full() {
       aria-modal="true"
       aria-label={t.fullscreen.title}
       tabIndex={-1}
+      {...pull.handlers}
+      style={pull.style}
       className="dark-room full-in fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ground outline-none"
     >
       {/* The light: the cover's glow, or the cover itself, blurred. */}
@@ -148,7 +166,7 @@ function Full() {
               key={cover}
               src={cover}
               alt=""
-              className="cover-in absolute inset-0 size-full scale-125 object-cover blur-[80px] saturate-150"
+              className="heavy-blur cover-in absolute inset-0 size-full scale-125 object-cover blur-[80px] saturate-150"
               style={{ opacity: strength }}
             />
           )
@@ -158,12 +176,13 @@ function Full() {
 
       {/* Above the stage below it: the «…» menu hangs down over it and must take the clicks. */}
       <header
-        data-tauri-drag-region
+        {...dragRegion}
         className={`relative z-20 flex h-[68px] shrink-0 items-center gap-3 pr-7 phone:h-[var(--phone-top)] phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${roomForTrafficLights ? "pl-[94px]" : "pl-7"}`}
       >
         <button
           type="button"
           onClick={close}
+          data-no-haptic
           aria-label={t.fullscreen.collapse}
           title={t.fullscreen.collapseHint}
           className={round}
@@ -175,6 +194,7 @@ function Full() {
           <button
             type="button"
             onClick={() => setMenu((value) => !value)}
+            data-menu-toggle
             aria-haspopup="menu"
             aria-expanded={menu}
             aria-label={t.fullscreen.more}
@@ -184,14 +204,22 @@ function Full() {
             <Ellipsis className="size-5" aria-hidden="true" />
           </button>
           <Presence show={menu}>
-            <FullMenu onClose={() => setMenu(false)} />
+            <FullMenu
+              onClose={() => setMenu(false)}
+              words={{ shown: wordsShown, toggle: () => setLyricsHere((on) => !on) }}
+              noWords={noWords}
+            />
           </Presence>
         </div>
       </header>
 
       {/* On a phone everything stacks: the cover (or its words), the name with the heart beside
-          it, then the seek and the transport at the thumb. */}
-      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1 phone:flex phone:flex-col phone:items-stretch phone:gap-0 phone:px-6">
+          it, then the seek and the transport. With the cover, the whole stack keeps together in
+          the middle (a spacer above and below), not the cover alone with a gap under the name. */}
+      {!wordsShown && <div aria-hidden="true" className="hidden phone:block phone:flex-1" />}
+      <div
+        className={`relative z-10 grid min-h-0 flex-1 ${wordsShown ? "" : "phone:flex-none"} grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[clamp(28px,5vw,72px)] max-[1000px]:grid-cols-1 phone:flex phone:flex-col phone:items-stretch phone:gap-0 phone:px-6`}
+      >
         <div className="flex min-w-0 flex-col phone:min-h-0 phone:flex-1 phone:justify-center">
           <Artwork
             url={track?.artworkUrl ?? null}
@@ -201,8 +229,16 @@ function Full() {
           />
           {wordsShown && (
             // The lines' own inset sits them flush with the name under them.
-            <div className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
-              <LyricsBody view={lyrics} big />
+            <div data-no-pull className="hidden min-h-0 flex-1 flex-col phone:-mx-5 phone:flex">
+              {track && lyrics.kind === "none" ? (
+                <ByEar
+                  key={track.id}
+                  track={track}
+                  none={{ title: t.lyrics.none, text: t.lyrics.noneHint(lyrics.asked) }}
+                />
+              ) : (
+                <LyricsBody view={lyrics} big />
+              )}
             </div>
           )}
           <div
@@ -222,7 +258,13 @@ function Full() {
                   name={name}
                   className="min-w-0 truncate rounded text-left underline-offset-4 hover:text-fg hover:underline"
                 />
-                {where && <span className="ml-1 min-w-0 truncate text-tint/45"> · {where}</span>}
+                {/* On a phone where it plays from is in the menu (⋯): the line keeps the artist. */}
+                {where && (
+                  <span className="ml-1 min-w-0 truncate text-tint/45 phone:hidden">
+                    {" "}
+                    · {where}
+                  </span>
+                )}
               </p>
             )}
             {/* A phone keeps the heart by the name, where a thumb finds it. */}
@@ -230,7 +272,11 @@ function Full() {
               <button
                 type="button"
                 disabled={!track}
-                onClick={() => track && toggleLike(track, liked)}
+                onClick={(event) => {
+                  if (!track) return;
+                  beat(event.currentTarget.querySelector("svg"), !liked);
+                  toggleLike(track, liked);
+                }}
                 aria-pressed={liked}
                 aria-label={liked ? words.unlike : words.like}
                 className={bare}
@@ -246,7 +292,7 @@ function Full() {
         </div>
         <div className="h-full min-h-0 py-4 max-[1000px]:hidden">
           {side === "lyrics" ? (
-            <FullLyrics view={lyrics} playing={playing && track !== null} />
+            <FullLyrics view={lyrics} track={track} playing={playing && track !== null} />
           ) : (
             <Visualizer playing={playing && track !== null} />
           )}
@@ -334,7 +380,11 @@ function Full() {
             <button
               type="button"
               disabled={!track}
-              onClick={() => track && toggleLike(track, liked)}
+              onClick={(event) => {
+                if (!track) return;
+                beat(event.currentTarget.querySelector("svg"), !liked);
+                toggleLike(track, liked);
+              }}
               aria-pressed={liked}
               aria-label={liked ? words.unlike : words.like}
               title={liked ? words.unlike : words.like}
@@ -348,58 +398,89 @@ function Full() {
             {track && <DownloadButton track={track} look="tile" />}
           </div>
         </div>
-        {/* What the phone's mini player has no room for: the words, the selection's two
-            presses, the queue. */}
-        <div className="mt-3 hidden items-center justify-between phone:flex">
-          <button
-            type="button"
-            disabled={!track}
-            onClick={() => setLyricsHere((on) => !on)}
-            aria-pressed={wordsShown}
-            aria-label={t.player.bar.lyrics}
-            className={`${bare} ${wordsShown ? "bg-tint/10 text-fg" : ""}`}
-          >
-            <MicVocal className="size-[22px]" aria-hidden="true" />
-          </button>
-          {fromSelection && track && (
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={notThis}
-                aria-label={t.player.bar.notThis}
-                className={bare}
-              >
-                <ThumbsDown className="size-[22px]" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={moreLikeThis}
-                aria-pressed={asked}
-                aria-label={t.player.bar.more}
-                className={`${bare} ${asked ? modeOn : ""}`}
-              >
-                <ThumbsUp className="size-[22px]" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              usePanels.getState().showFull(false);
-              usePanels.getState().showQueue(true);
-            }}
-            aria-label={t.player.bar.queue}
-            className={bare}
-          >
-            <ListMusic className="size-[22px]" aria-hidden="true" />
-          </button>
-        </div>
       </footer>
+      {!wordsShown && <div aria-hidden="true" className="hidden phone:block phone:flex-1" />}
     </section>
   );
 }
 
-function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; playing: boolean }) {
+/** How far a finger must pull «Сейчас играет» down to close it, in pixels. */
+const PULL_CLOSE = 110;
+
+/**
+ * On a phone, «Сейчас играет» follows a finger pulled down and closes past
+ * {@link PULL_CLOSE}; short of it, it springs back. Not from the waveform, a
+ * slider, a menu or the scrolling words: those keep their own way with a finger.
+ * Touch events, not pointer ones: the browser takes a pointer away as soon as it
+ * thinks of panning.
+ */
+function usePullDown(close: () => void) {
+  const phone = usePhone();
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [pulled, setPulled] = useState(0);
+  const handlers = phone
+    ? {
+        onTouchStart: (event: TouchEvent) => {
+          const target = event.target as Element;
+          const touch = event.touches[0];
+          start.current =
+            event.touches.length === 1 &&
+            touch &&
+            !target.closest('[role="slider"], [role="menu"], input, [data-no-pull]')
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
+        },
+        onTouchMove: (event: TouchEvent) => {
+          const from = start.current;
+          const touch = event.touches[0];
+          if (!from || !touch) return;
+          const dy = touch.clientY - from.y;
+          const dx = touch.clientX - from.x;
+          // Sideways first: not a pull.
+          if (pulled === 0 && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+            start.current = null;
+            return;
+          }
+          const now = Math.max(0, dy);
+          setPulled(now);
+        },
+        onTouchEnd: () => {
+          const far = pulled;
+          start.current = null;
+          // Far enough: it goes on down from where the finger let go (the exit, `full-out`).
+          if (far >= PULL_CLOSE) {
+            close();
+            return;
+          }
+          setPulled(0);
+        },
+        onTouchCancel: () => {
+          start.current = null;
+          setPulled(0);
+        },
+      }
+    : {};
+  const style =
+    pulled > 0
+      ? {
+          transform: `translateY(${pulled}px)`,
+          borderRadius: Math.min(28, pulled / 4),
+          ["--pulled" as string]: `${pulled}px`,
+        }
+      : { transition: "transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1)" };
+  return { handlers, style };
+}
+
+function FullLyrics({
+  view,
+  track,
+  playing,
+}: {
+  view: ReturnType<typeof useLyrics>;
+  track: Track | null;
+  playing: boolean;
+}) {
+  const t = useT();
   switch (view.kind) {
     case "synced":
       return (
@@ -426,13 +507,35 @@ function FullLyrics({ view, playing }: { view: ReturnType<typeof useLyrics>; pla
       );
     case "loading":
       return null;
+    case "none":
+      // LRCLIB has nothing: the words by ear (an AI, on a press), as in the lyrics sheet —
+      // not the visualizer, which is the other side's.
+      return track ? (
+        <div className="flex h-full min-h-0 flex-col">
+          <ByEar
+            key={track.id}
+            track={track}
+            none={{ title: t.lyrics.none, text: t.lyrics.noneHint(view.asked) }}
+          />
+        </div>
+      ) : null;
     default:
-      // No words here: the sound itself takes the place.
+      // An instrumental, or no answer: the sound itself takes the place.
       return <Visualizer playing={playing} />;
   }
 }
 
-function FullMenu({ onClose }: { onClose: () => void }) {
+function FullMenu({
+  onClose,
+  words: lyricsHere,
+  noWords,
+}: {
+  onClose: () => void;
+  /** No words for this track anywhere: «Текст» is greyed. */
+  noWords: boolean;
+  /** On a phone: whether the words stand in the cover's place, and the way to switch them. */
+  words: { shown: boolean; toggle: () => void };
+}) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const track = usePlayer(currentTrack);
@@ -441,10 +544,23 @@ function FullMenu({ onClose }: { onClose: () => void }) {
   const light = useFull((s) => s.light);
   const strength = useFull((s) => s.strength[s.light]);
   const { setSide, setLight, setStrength } = useFull.getState();
+  // A phone has no side beside the cover: the words take the cover's place instead.
+  const phone = usePhone();
+  // The selection's two presses: on a phone they live here, not under the transport.
+  const source = usePlayer((s) => s.source);
+  const fromSelection = source?.kind === "selection";
+  const where = from(t, source);
+  const asked = useSelectionSession((s) =>
+    track ? s.steers.some((press) => press.kind === "more" && press.track.id === track.id) : false,
+  );
+  useCloseOnBack(true, onClose);
 
   useEffect(() => {
+    // A press outside closes the menu; a press on «…» itself is left to the round, which
+    // closes it (closed here first, the round's own click would open it again).
     const onPointer = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) onClose();
+      const target = event.target as Element;
+      if (!box.current?.contains(target) && !target.closest?.("[data-menu-toggle]")) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -477,21 +593,93 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       aria-label={words.more}
       className="drop-in absolute top-12 right-0 z-10 w-[280px] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)]"
     >
-      <Choice
-        label={words.show}
-        options={SIDES.map((id) => ({ id, name: words.sides[id], icon: SIDE_ICONS[id] }))}
-        value={side}
-        onChange={setSide}
-      />
+      {phone && where && (
+        <p className="truncate px-3 pt-2 pb-1.5 font-bold text-[12.5px] text-fg-faint first-letter:uppercase">
+          {where}
+        </p>
+      )}
+      {phone ? (
+        <button
+          type="button"
+          role="menuitemcheckbox"
+          aria-checked={lyricsHere.shown}
+          disabled={!track}
+          onClick={() => {
+            lyricsHere.toggle();
+            onClose();
+          }}
+          className={`${item} ${lyricsHere.shown ? "text-glow-1 hover:text-glow-1" : noWords ? "opacity-45" : ""}`}
+        >
+          <MicVocal className="size-[18px] shrink-0" aria-hidden="true" />
+          <span className="flex-1">{t.player.bar.lyrics}</span>
+          {lyricsHere.shown && <Check className="size-[18px] shrink-0" aria-hidden="true" />}
+        </button>
+      ) : null}
+      {phone && fromSelection && track ? (
+        <>
+          <MenuItem
+            className={item}
+            icon={ThumbsDown}
+            onClick={() => {
+              onClose();
+              notThis();
+            }}
+          >
+            {t.player.bar.notThis}
+          </MenuItem>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={asked}
+            onClick={() => {
+              onClose();
+              moreLikeThis();
+            }}
+            className={`${item} ${asked ? "text-glow-1 hover:text-glow-1" : ""}`}
+          >
+            <ThumbsUp className="size-[18px] shrink-0" aria-hidden="true" />
+            <span className="flex-1">{t.player.bar.more}</span>
+            {asked && <Check className="size-[18px] shrink-0" aria-hidden="true" />}
+          </button>
+        </>
+      ) : null}
+      {!phone && (
+        <Choice
+          label={words.show}
+          options={SIDES.map((id) => ({
+            id,
+            name: words.sides[id],
+            icon: SIDE_ICONS[id],
+            dim: id === "lyrics" && noWords,
+          }))}
+          value={side}
+          onChange={setSide}
+        />
+      )}
       <div className="my-1 h-px bg-line" />
-      <Choice
-        label={words.light}
-        options={LIGHTS.map((id) => ({ id, name: words.lights[id] }))}
-        value={light}
-        onChange={setLight}
-      />
-      <label className="flex items-center gap-3 px-3 py-2.5 font-bold text-[13px] text-fg-muted">
-        {words.strength}
+      <CompactSpeedSleep />
+      <div className="my-1 h-px bg-line" />
+      {/* The light and its strength on one line: two small rounds and a slider. */}
+      <div className="flex h-11 items-center gap-2.5 px-3">
+        {/* biome-ignore lint/a11y/useSemanticElements: options of one menu, not a form */}
+        <div
+          role="group"
+          aria-label={words.light}
+          className="flex shrink-0 gap-0.5 rounded-full bg-tint/[0.06] p-0.5"
+        >
+          {LIGHTS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={light === id}
+              onClick={() => setLight(id)}
+              className={`h-7 rounded-full px-2.5 font-bold text-[12.5px] transition-colors ${light === id ? "bg-pill text-ink" : "text-fg-muted"}`}
+            >
+              {words.lights[id]}
+            </button>
+          ))}
+        </div>
         <input
           type="range"
           min={20}
@@ -500,12 +688,10 @@ function FullMenu({ onClose }: { onClose: () => void }) {
           value={Math.round(strength * 100)}
           onChange={(event) => setStrength(Number(event.currentTarget.value) / 100)}
           aria-label={words.strengthLabel}
-          className="flex-1 accent-[var(--glow-1)]"
+          className="min-w-0 flex-1 accent-[var(--glow-1)]"
         />
-      </label>
+      </div>
       <div className="my-1 h-px bg-line" />
-      <SpeedSleep />
-      <div className="mt-2.5 mb-1 h-px bg-line" />
       <MenuItem
         className={item}
         icon={ListMusic}
@@ -513,16 +699,31 @@ function FullMenu({ onClose }: { onClose: () => void }) {
       >
         {t.player.bar.queue}
       </MenuItem>
-      <MenuItem
-        className={item}
-        icon={SlidersVertical}
-        onClick={leave(() => usePanels.getState().showSound(true))}
-      >
-        {t.player.bar.sound}
-      </MenuItem>
+      {/* On an iPhone the sound desk is a page of its own, not a «…» row. */}
+      {!isIosApp() && (
+        <MenuItem
+          className={item}
+          icon={SlidersVertical}
+          onClick={leave(() => usePanels.getState().showSound(true))}
+        >
+          {t.player.bar.sound}
+        </MenuItem>
+      )}
       {track && (
         <MenuItem className={item} icon={Sparkles} onClick={leave(() => open.track(track))}>
           {words.openTrack}
+        </MenuItem>
+      )}
+      {track && !isLocal(track) && (
+        <MenuItem
+          className={item}
+          icon={Waves}
+          onClick={() => {
+            onClose();
+            playMixFrom(track);
+          }}
+        >
+          {t.library.menu.fromTrack}
         </MenuItem>
       )}
       {track?.user && (
@@ -546,7 +747,8 @@ function Choice<Id extends string>({
   onChange,
 }: {
   label: string;
-  options: { id: Id; name: string; icon?: typeof Heart }[];
+  /** `dim`: there is nothing behind it now (no words for this track): greyed, still pressable. */
+  options: { id: Id; name: string; icon?: typeof Heart; dim?: boolean }[];
   value: Id;
   onChange: (id: Id) => void;
 }) {
@@ -559,14 +761,14 @@ function Choice<Id extends string>({
         aria-label={label}
         className="mx-1.5 grid grid-cols-2 gap-1 rounded-xl bg-tint/[0.04] p-1"
       >
-        {options.map(({ id, name, icon: Icon }) => (
+        {options.map(({ id, name, icon: Icon, dim }) => (
           <button
             key={id}
             type="button"
             role="menuitemradio"
             aria-checked={value === id}
             onClick={() => onChange(id)}
-            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg font-bold text-[13px] transition-colors ${value === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"}`}
+            className={`flex h-8 items-center justify-center gap-1.5 rounded-lg font-bold text-[13px] transition-colors ${value === id ? "bg-pill text-ink" : "text-fg-muted hover:text-fg"} ${dim ? "opacity-45" : ""}`}
           >
             {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
             {name}
@@ -594,4 +796,23 @@ function MenuItem({
       {children}
     </button>
   );
+}
+
+/**
+ * No words for this track anywhere: LRCLIB has none (or it is an instrumental)
+ * and no AI has written any down by ear. While the lookup runs it counts as
+ * words, so nothing flickers grey.
+ */
+function useNoWords(track: Track | null, view: ReturnType<typeof useLyrics>): boolean {
+  const kept = useQuery({
+    queryKey: ["ai-transcript", track?.id],
+    queryFn: () => aiTranscript(track?.id ?? 0),
+    enabled: track !== null && view.kind === "none",
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  if (!track) return true;
+  if (view.kind === "instrumental") return true;
+  if (view.kind !== "none") return false;
+  return !kept.isPending && !kept.data?.text.trim();
 }

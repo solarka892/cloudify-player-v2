@@ -1,16 +1,7 @@
-import { aiWords, type WordsIntent } from "@/api/ai";
+import { aiWords, PLAYING, type WordsIntent } from "@/api/ai";
 import { aiReady, ensureAi } from "@/features/ai/store";
-import { usePlayer } from "@/features/player/store";
-import { type Activity, useMoment } from "@/features/selection/context";
+import type { Activity } from "@/features/selection/context";
 import { NOVELTY_STEPS } from "@/features/selection/engine";
-import {
-  build,
-  chooseMood,
-  momentChanged,
-  setBalance,
-  start,
-  useSelectionSession,
-} from "@/features/selection/session";
 import type { Words } from "@/i18n";
 
 // «Подборка по словам»: «что-то грустное под дождь» becomes the selection's
@@ -125,6 +116,54 @@ const STEMS: readonly {
     ],
     dark: -0.6,
   },
+  // «Вруби что-нибудь»: no mood, but plainly music — the selection plays as it is.
+  { stems: ["вруб", "включ", "постав", "сыграй", "музык", "play", "music"] },
+  // Situations, not moods: what a friend would hear in them.
+  {
+    // A breakup: sad and quiet.
+    stems: [
+      "расста",
+      "разош",
+      "бросил",
+      "бросила",
+      "разбит",
+      "разлук",
+      "бывш",
+      "скучаю",
+      "тошно",
+      "плохо",
+      "breakup",
+      "broke",
+      "heartbr",
+      "dumped",
+      "miss",
+    ],
+    dark: 0.8,
+    hard: -0.3,
+  },
+  {
+    // Angry: loud and dark.
+    stems: ["зл", "бесит", "бешен", "ярост", "angry", "mad", "rage", "furious"],
+    hard: 0.7,
+    dark: 0.4,
+  },
+  {
+    // Tired, late at night: calm.
+    stems: ["устал", "ночь", "ночн", "засып", "tired", "night", "late"],
+    hard: -0.5,
+    dark: 0.2,
+  },
+  {
+    // In love: warm and light.
+    stems: ["влюб", "свидан", "романт", "love", "date", "romant", "crush"],
+    hard: -0.2,
+    dark: -0.4,
+  },
+  {
+    // A workout: hard.
+    stems: ["трениров", "спортзал", "зал", "качат", "workout", "gym", "train"],
+    hard: 0.8,
+  },
   {
     stems: ["нов", "незнаком", "свеж", "открыт", "new", "discover", "fresh", "unfamiliar"],
     newness: 0.7,
@@ -213,16 +252,45 @@ function words(text: string): string[] {
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, Math.round(value * 10) / 10));
 
+/** «Похожее на X», «в духе X», «like X»: the name after it, as written. */
+const LIKE = /(?:похож\p{L}*\s+на|в духе|similar to|like)\s+(.+)$/iu;
+/** «Похожее на это» is the playing track. */
+const THIS = /^(?:это\p{L}*|this(?: one| track| song)?|что играет|what'?s playing)$/iu;
+/** Plain presses, said in a few words. */
+const PRESSES: readonly { re: RegExp; set: Partial<WordsIntent> }[] = [
+  { re: /больше такого|ещё такого|еще такого|more like this|more of this/iu, set: { more: true } },
+  {
+    re: /(?:^|[\s,.!])(?:не то|не моё|не мое|not this|not my thing)(?:$|[\s,.!])/iu,
+    set: { less: true },
+  },
+  {
+    re: /без этого (?:артиста|исполнителя)|(?:without|no more of|not) this artist/iu,
+    set: { hideArtist: PLAYING },
+  },
+  { re: /без этого жанра|(?:without|no more of|not) this genre/iu, set: { hideGenre: PLAYING } },
+  { re: /сбрось|сбросить|начн\p{L}* заново|reset|start over/iu, set: { reset: true } },
+];
+
 /** What the rules read in the words: the same shape a model answers with. */
 export function ruleIntent(text: string): WordsIntent {
-  const said = words(text);
+  const steer: Partial<WordsIntent> = {};
+  let rest = text;
+  const like = text.match(LIKE);
+  if (like?.[1]) {
+    const name = like[1].trim().replace(/[.!?]+$/u, "");
+    steer.like = THIS.test(name) ? PLAYING : name;
+    // The name is not a mood: «похожее на Sunny» is not a sunny request.
+    rest = text.slice(0, like.index);
+  }
+  for (const press of PRESSES) if (press.re.test(text)) Object.assign(steer, press.set);
+  const said = words(rest);
   const has = (stems: readonly string[]) =>
     said.some((word) => stems.some((stem) => word.startsWith(stem.trim())));
   const boost = said.some((word) => STRONGER.includes(word)) ? 1.5 : 1;
   let hard = 0;
   let dark = 0;
   let newness: number | null = null;
-  let understood = false;
+  let understood = Object.keys(steer).length > 0;
   for (const rule of STEMS) {
     if (!has(rule.stems)) continue;
     understood = true;
@@ -237,6 +305,7 @@ export function ruleIntent(text: string): WordsIntent {
     dark: clamp(dark),
     activity,
     newness: newness === null ? null : clamp(newness),
+    ...steer,
     understood,
   };
 }
@@ -285,28 +354,6 @@ export async function interpret(text: string): Promise<Reading> {
 /** The balance stop for a newness of −1 … +1. */
 export function balanceFor(newness: number): number {
   return Math.round(((newness + 1) / 2) * NOVELTY_STEPS);
-}
-
-/**
- * Sets the selection's controls to `intent` and plays it: a playing
- * selection changes what follows; otherwise it starts. `false` when the
- * selection is still gathering (the controls are set all the same).
- */
-export function applyIntent(intent: WordsIntent): boolean {
-  const moment = useMoment.getState();
-  moment.setHard(intent.hard);
-  moment.setDark(intent.dark);
-  moment.setActivity(intent.activity);
-  const { mood } = useSelectionSession.getState();
-  // «Бодрее» and «Спокойнее» would pull against the sliders; the words win.
-  if (mood === "up" || mood === "calm") chooseMood("usual");
-  if (intent.newness !== null) setBalance(balanceFor(intent.newness));
-  momentChanged();
-  if (usePlayer.getState().source?.kind === "selection") return true;
-  const fresh = build({});
-  if (!fresh) return false;
-  start(fresh);
-  return true;
 }
 
 /** How a reading is said: «темнее · спокойнее · чтение · больше нового». */

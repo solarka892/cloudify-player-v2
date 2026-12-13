@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
+import { isMobileApp } from "@/api/app";
 import { usePanels } from "@/features/player/panels";
 import { minutesLeft, SLEEP_MINUTES, useSleep } from "@/features/player/sleep";
 import { SPEEDS, type Speed, speedLabel, useSpeed } from "@/features/player/speed";
@@ -35,6 +36,7 @@ export function SoundSettings() {
   const sleep = useSleep((s) => s.sleep);
   const hasTrack = usePlayer((s) => currentTrack(s) !== null);
   const intoSelection = usePrefs((s) => s.intoSelection);
+  const pauseOnUnplug = usePrefs((s) => s.pauseOnUnplug);
   const now = useMinuteTick(sleep?.kind === "minutes");
   const left = minutesLeft(sleep, now);
   const sleepValue: SleepChoice =
@@ -60,7 +62,10 @@ export function SoundSettings() {
           <Loudness />
           <Transitions />
         </div>
-        <p className="py-3 font-bold text-[13px] text-fg-faint">{words.soundKey}</p>
+        {/* It speaks of the E key: the Android app has no keyboard. */}
+        {!isMobileApp() && (
+          <p className="py-3 font-bold text-[13px] text-fg-faint">{words.soundKey}</p>
+        )}
       </SettingsGroup>
       <SettingsGroup title={words.playback}>
         <SettingRow name={words.speed} hint={words.speedHint}>
@@ -102,6 +107,16 @@ export function SoundSettings() {
             onChange={(on) => usePrefs.getState().set("intoSelection", on)}
           />
         </SettingRow>
+        {/* A phone always pauses: its system asks for it. */}
+        {!isMobileApp() && (
+          <SettingRow name={words.pauseOnUnplug} hint={words.pauseOnUnplugHint}>
+            <Switch
+              on={pauseOnUnplug}
+              label={words.pauseOnUnplug}
+              onChange={(on) => usePrefs.getState().set("pauseOnUnplug", on)}
+            />
+          </SettingRow>
+        )}
         <SettingRow name={words.selection} hint={words.selectionHint}>
           <button
             type="button"

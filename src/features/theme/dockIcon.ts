@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type DockIcon, isTauri, setDockIcon } from "@/api/app";
+import { type DockIcon, isMobileApp, isTauri, setDockIcon } from "@/api/app";
 
 // «Иконка»: which of the app's two pictures the Dock shows — «Ночь» (the
 // bundle's own, the default) or «День». A Mac thing: elsewhere there is no
@@ -9,7 +9,8 @@ import { type DockIcon, isTauri, setDockIcon } from "@/api/app";
 const KEY = "cloudify.dockIcon";
 
 /** Only the Mac app has a Dock to dress. */
-export const hasDock = isTauri() && /Mac/.test(navigator.userAgent);
+// An iPhone's WebKit also says «like Mac OS X»: it has no Dock.
+export const hasDock = isTauri() && !isMobileApp() && /Mac/.test(navigator.userAgent);
 
 /** In the menu's order; their names are `t.shell.icons`. */
 export const DOCK_ICONS: readonly DockIcon[] = ["night", "day"];

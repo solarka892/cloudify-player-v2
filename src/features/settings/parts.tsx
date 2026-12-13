@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { useT } from "@/i18n";
 
 // The settings page's pieces: a group is a flat panel with its title, a
 // setting is one row in it — its name, one plain line of what it does, and
@@ -16,7 +18,9 @@ export function SettingsGroup({
   className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-[22px] bg-panel px-5 pt-4 pb-2 phone:px-4 ${className}`}>
+    <section
+      className={`min-w-0 rounded-[22px] bg-panel px-5 pb-2 phone:px-4 ${title ? "pt-4" : "pt-2"} ${className}`}
+    >
       {title && (
         <h2 className="mb-1 font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
           {title}
@@ -43,14 +47,36 @@ export function SettingRow({
   children?: ReactNode;
   below?: boolean;
 }) {
+  const t = useT();
+  // The page stays quiet: the line of what it does waits behind a small «i».
+  const [told, setTold] = useState(false);
+  const hintId = useId();
+  const showHint = hint && told;
   return (
     <div
-      className={`flex gap-x-6 gap-y-3 py-3.5 ${below ? "flex-col" : "items-center phone:flex-col phone:items-stretch"}`}
+      className={`flex gap-x-6 gap-y-3 py-3.5 ${below ? "flex-col" : "items-center phone:flex-col phone:items-stretch phone:gap-y-2.5"}`}
     >
       <div className="min-w-0 flex-1">
-        <b className="block font-extrabold text-[14.5px] leading-snug">{name}</b>
-        {hint && (
-          <span className="mt-1 block max-w-[62ch] text-pretty font-bold text-[13px] text-fg-faint leading-snug">
+        <b className="flex items-center gap-1.5 font-extrabold text-[14.5px] leading-snug">
+          {name}
+          {hint && (
+            <button
+              type="button"
+              onClick={() => setTold((now) => !now)}
+              aria-expanded={told}
+              aria-controls={hintId}
+              aria-label={t.settings.whatIs(name)}
+              className={`-my-2 grid size-8 place-content-center rounded-full transition-colors hover:text-fg ${told ? "text-fg" : "text-fg-faint"}`}
+            >
+              <Info className="size-[15px]" aria-hidden="true" />
+            </button>
+          )}
+        </b>
+        {showHint && (
+          <span
+            id={hintId}
+            className="mt-1 block max-w-[62ch] text-pretty font-bold text-[13px] text-fg-faint leading-snug"
+          >
             {hint}
           </span>
         )}

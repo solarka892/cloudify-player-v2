@@ -6,6 +6,20 @@ export const sync: Words["sync"] = {
   where: "Über welche Cloud",
   whereLead:
     "Cloudify meldet sich nie bei einer Cloud an und fragt nie nach Passwörtern: Es legt seine Dateien in einen Ordner, den die App der Cloud ohnehin synchronisiert, und diese App bringt sie auf deine anderen Computer.",
+  phoneLead:
+    "Das Handy meldet sich bei deinem Google Drive an und hält den Ordner „Cloudify“ in „Meine Ablage“ abgeglichen. Wähle am Computer unter Sync Google Drive – dann sieht das Handy dasselbe.",
+  phoneFolder: "der Ordner „Cloudify“ in „Meine Ablage“",
+  directName: "Google Drive ohne App",
+  directHint:
+    "Cloudify geht selbst in dein Google Drive, wie das Handy – die Google-Drive-App ist nicht nötig. Dafür brauchst du einen eigenen Google-Schlüssel: Schalte auf console.cloud.google.com die Google Drive API ein, lege einen OAuth-Client vom Typ „Desktop-App“ an und trage dich als Testnutzer ein. Füge hier seine ID und sein Secret ein – sie landen im Schlüsselbund des Systems.",
+  directReady:
+    "Der Schlüssel ist gespeichert. „Verbinden“ öffnet Google im Browser – erlaube den Zugriff, dann wird der Ordner „Cloudify“ in „Meine Ablage“ synchronisiert.",
+  clientId: "Client-ID",
+  clientSecret: "Client-Secret",
+  saveClient: "Speichern",
+  forgetClient: "Schlüssel vergessen",
+  waitingBrowser: "Warte auf den Browser …",
+  directFolder: "der Ordner „Cloudify“ in „Meine Ablage“",
   connect: "Verbinden",
   connecting: "Verbinde …",
   notInstalled: (name: string) =>

@@ -15,6 +15,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod assistant;
 mod cache;
 mod ledger;
 mod provider;
@@ -24,9 +25,9 @@ pub mod tasks;
 
 pub use cache::Cache;
 pub use ledger::{Ledger, anthropic_price, cost, month_now};
-pub use provider::{Client, Prompt, Tokens, parse_answer, stays_here};
+pub use provider::{Client, Model, Prompt, PullStep, Tokens, parse_answer, stays_here};
 pub use schema::validate;
-pub use settings::{Config, Consent, Kind, Prices, Task};
+pub use settings::{Config, Consent, Kind, Prices, Service, Task};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

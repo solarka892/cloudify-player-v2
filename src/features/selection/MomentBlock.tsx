@@ -11,7 +11,7 @@ import {
   strictActivity,
   useMoment,
 } from "@/features/selection/context";
-import { momentChanged } from "@/features/selection/session";
+import { beforeHand, momentChanged } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
 import { useT, type Words } from "@/i18n";
 import { StepSlider } from "@/ui/StepSlider";
@@ -101,6 +101,7 @@ export function MomentBlock() {
   const hardWords = sliderWords(words, hardNow, "calmer", "harder");
   const darkWords = sliderWords(words, darkNow, "lighter", "darker");
   const pick = (id: Activity) => {
+    beforeHand();
     setActivity(activity === id ? null : id);
     momentChanged();
   };
@@ -119,6 +120,7 @@ export function MomentBlock() {
           left={words.calmer}
           right={words.harder}
           onChange={(value) => {
+            beforeHand();
             setHard(value);
             later();
           }}
@@ -133,6 +135,7 @@ export function MomentBlock() {
           left={words.lighter}
           right={words.darker}
           onChange={(value) => {
+            beforeHand();
             setDark(value);
             later();
           }}

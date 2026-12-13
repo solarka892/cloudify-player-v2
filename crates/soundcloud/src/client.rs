@@ -9,6 +9,7 @@ use url::Url;
 use crate::auth::Token;
 use crate::client_id::ClientIdCache;
 use crate::error::{Error, Result};
+use crate::relay::WriteRelay;
 
 const API_BASE: &str = "https://api-v2.soundcloud.com";
 const WEB_BASE: &str = "https://soundcloud.com";
@@ -37,6 +38,8 @@ pub(crate) struct Inner {
     pub(crate) web_base: Url,
     pub(crate) client_id: ClientIdCache,
     session: RwLock<Session>,
+    /// Who carries writes instead of reqwest, when the app has set one.
+    relay: RwLock<Option<Arc<dyn WriteRelay>>>,
 }
 
 /// The two HTTP clients, made together and replaced together; each keeps its
@@ -165,6 +168,24 @@ impl Client {
             .http
             .read()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Sends every write (like, follow, repost, comment, playlist edit)
+    /// through `relay` from now on; see [`WriteRelay`].
+    pub fn set_write_relay(&self, relay: Arc<dyn WriteRelay>) {
+        *self
+            .inner
+            .relay
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(relay);
+    }
+
+    pub(crate) fn write_relay(&self) -> Option<Arc<dyn WriteRelay>> {
+        self.inner
+            .relay
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// The session's token, for a second client that must act as the same person.
@@ -327,6 +348,7 @@ impl ClientBuilder {
                 web_base,
                 client_id: ClientIdCache::default(),
                 session: RwLock::new(session),
+                relay: RwLock::new(None),
             }),
         })
     }

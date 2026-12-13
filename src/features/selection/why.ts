@@ -53,6 +53,8 @@ function whereFrom(fact: Fact, now: number): string | null {
   switch (fact.kind) {
     case "more":
       return words.more(fact.track.title);
+    case "from":
+      return words.from(fact.track.title);
     case "likedNow":
       return words.likedNow(fact.track.title);
     case "station":

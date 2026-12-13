@@ -105,6 +105,8 @@ export const selection: Words["selection"] = {
             : `Similaire à « ${title} » — tu l’as écouté jusqu’au bout ${when}`;
         case "more":
           return `Similaire à « ${title} » — tu as demandé plus de titres comme lui`;
+        case "from":
+          return `Proche de « ${title} » — ton mix est parti de ce titre`;
         case "played":
           return related
             ? `Similaire à « ${title} » — le dernier que tu as écouté`
@@ -116,6 +118,7 @@ export const selection: Words["selection"] = {
       }
     },
     more: (title: string) => `Tu as demandé plus de titres comme « ${title} »`,
+    from: (title: string) => `Proche de « ${title} », le titre d’où part ton mix`,
     likedNow: (title: string) => `Tu viens d’aimer « ${title} » — même artiste`,
     winter: (times: number) =>
       times > 1
@@ -187,6 +190,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Vide : tu n’as rien écouté jusqu’au bout ici cette semaine il y a un an",
   },
   desk: {
+    empty: "Vide pour l’instant",
     title: "Régler le mix",
     closeHint: "Fermer (Esc)",
     balance: "Connu et nouveau",
@@ -200,16 +204,18 @@ export const selection: Words["selection"] = {
     moreLike: (title: string) => `Plus comme « ${title} »`,
     lessLike: (title: string) => `Moins comme « ${title} »`,
     takeBackMore: (title: string) => `Retirer : plus comme « ${title} »`,
+    fromLike: (title: string) => `Mix à partir de « ${title} »`,
+    takeBackFrom: (title: string) => `Retirer : mix à partir de « ${title} »`,
     takeBackLess: (title: string) => `Retirer : moins comme « ${title} »`,
     sources: "Composé à partir de",
     howOften: (source: string) => `Fréquence : ${source}`,
     weights: { 0.5: "moins", 1: "comme d’habitude", 2: "plus" },
     known: "Ce que le mix sait de toi",
     unreadable:
-      "Le journal est illisible pour l’instant, donc le mix suit les règles : deux J’aime, puis un titre d’une radio.",
+      "Le journal est illisible pour l’instant, donc le mix suit les règles : un J’aime, puis deux titres de radios.",
     rules: {
       before: "Rien pour l’instant : le journal est vide. Le mix suit les règles — ",
-      strong: "deux J’aime, puis un titre d’une radio",
+      strong: "un J’aime, puis deux titres de radios",
       after: ".",
     },
     rulesNext: (plays: number) =>
@@ -230,6 +236,22 @@ export const selection: Words["selection"] = {
     leftOf: (n: number, of: number) => `${n} sur ${of} abandonnés`,
     rejected: (n: number) =>
       `« Pas celui-ci » — ${common.tracks(n)} : le mix ne ${frPlural(n, ["le proposera", "les proposera"])} plus.`,
+  },
+  /** «Сбросить подборку» at the foot of «Настроить подборку». */
+  startOver: {
+    button: "Réinitialiser le mix",
+    hint: "Oublier ce qu’il a appris et réapprendre",
+    /** When it began to learn again. */
+    since: (at: number) =>
+      `Réapprend depuis le ${new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`,
+    ask: "Le mix oubliera tout ce qu’il a appris : ce que tu as écouté jusqu’au bout et passé jusqu’ici, tes clics, les curseurs et les réglages de ce panneau. Le journal reste entier — le mix recommence simplement à apprendre de lui, à partir de maintenant. Pour confirmer, tape cloudify.",
+    typeLabel: (word: string) => `Tape ${word}`,
+    yes: "Réinitialiser",
+    no: "Annuler",
+    done: "Mix réinitialisé : il réapprend à partir de maintenant",
+    undo: "Annuler",
+    bringBack: "Récupérer ce qu’il a appris",
+    broughtBack: "Le mix se souvient de nouveau de tout le journal",
   },
   moment: {
     mood: "Ambiance du moment",
@@ -306,7 +328,7 @@ export const selection: Words["selection"] = {
     learningHint: (of: number) =>
       `Le mix apprend de ton journal : après ${of} écoutes, ce qu’il a appris pèse plus que les règles`,
     rulesHint:
-      "Le mix n’a encore rien appris sur toi et suit les règles : deux J’aime, puis un titre d’une radio",
+      "Le mix n’a encore rien appris sur toi et suit les règles : un J’aime, puis deux titres de radios",
   },
   slider: { familiar: "Connu", new: "Nouveau", name: "Connu ou nouveau" },
   said: {
@@ -314,6 +336,8 @@ export const selection: Words["selection"] = {
       `« ${title} » — je ne le proposerai plus, et moins de titres comme lui`,
     notThisShort: "Pas celui-ci — retiré",
     undo: "Annuler",
+    anew: "La vague repart avec les nouveaux réglages",
+    anewShort: "Vague relancée",
     alreadyMore: (title: string) => `Je cherche déjà plus de titres comme « ${title} »`,
     more: (title: string) => `Ensuite : plus comme « ${title} »`,
     moreShort: "Plus comme ça",

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
-import { type Tab, useNavigationHistory, useTab } from "@/app/history";
+import { type Tab, useAndroidBack, useNavigationHistory, useTab } from "@/app/history";
 import { queryClient } from "@/app/queryClient";
+import { SwipeHint } from "@/app/SwipeHint";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
 import { TopBar } from "@/app/TopBar";
 import { useDescribeInBackground } from "@/features/ai/describe";
-import { CommandLine } from "@/features/command/CommandLine";
-import type { Nav } from "@/features/command/rows";
+import { AssistantPanel } from "@/features/assistant/AssistantPanel";
 import { startConnectWatcher } from "@/features/connect/watch";
 import { DiaryPage } from "@/features/diary/DiaryPage";
 import { startDiaryRecorder } from "@/features/diary/record";
@@ -28,6 +28,7 @@ import {
   useLibraryNav,
 } from "@/features/library/nav";
 import { useLikesInBackground } from "@/features/library/play";
+import { useIncomingLinks } from "@/features/links/incoming";
 import { useLinkTrapWatch } from "@/features/links/linkTrap";
 import { LocalEditor } from "@/features/local/LocalEditor";
 import { MyFilesPage } from "@/features/local/MyFilesPage";
@@ -39,8 +40,10 @@ import { startAudioEngine } from "@/features/player/engine";
 import { useHotkeys } from "@/features/player/hotkeys";
 import { KeysHelp } from "@/features/player/KeysHelp";
 import { startLockScreen } from "@/features/player/lockScreen";
+import { startOutputWatch } from "@/features/player/outputWatch";
 import { PlayerBar } from "@/features/player/PlayerBar";
 import { PlayerNotice } from "@/features/player/PlayerNotice";
+import { usePanelsCloseOnBack } from "@/features/player/panels";
 import { QueueSheet } from "@/features/player/QueueSheet";
 import { startResume } from "@/features/player/resumeKeeper";
 import { currentTrack, usePlayer } from "@/features/player/store";
@@ -58,7 +61,9 @@ import { sessionKey } from "@/features/session/useSession";
 import { useMiniOnMinimize } from "@/features/settings/miniOnMinimize";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SoundDesk } from "@/features/sound/SoundDesk";
+import { startUpdateChecks } from "@/features/update/store";
 import { useT } from "@/i18n";
+import { stillMotion } from "@/ui/motion";
 import { crossFade } from "@/ui/transition";
 
 /**
@@ -82,21 +87,35 @@ const FORMS = {
 /** A page's shape while it cannot show itself: where the light and the covers would be. */
 function PageFrames() {
   return (
-    <div className="px-14 pt-[164px] pb-14 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)]">
+    <div className="px-14 pt-[164px] pb-14 phone:px-4 phone:pt-[calc(var(--phone-top)+14px)]">
       <WallSkeleton count={12} />
     </div>
   );
 }
 
 /** The signed-in window: the page under the floating top bar, the player at the bottom. */
-export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
+export function Shell({
+  me,
+  offline,
+  guest = false,
+}: {
+  me: Me;
+  offline?: unknown;
+  guest?: boolean;
+}) {
   const t = useT();
   const part = (id: keyof typeof FORMS): Named => ({ name: t.shell.parts[id], form: FORMS[id] });
   // Opened without SoundCloud: straight to what plays without it.
   const tab = useTab((s) => s.tab);
   // Only the way the window opened decides this: a later change of `offline` opens nothing.
   const openedOffline = useRef(Boolean(offline));
+  const openedAsGuest = useRef(guest);
   useLayoutEffect(() => {
+    // Without an account: one's own files, which need none.
+    if (openedAsGuest.current) {
+      useTab.setState({ tab: "files" });
+      return;
+    }
     useTab.setState({ tab: openedOffline.current ? "library" : "home" });
     if (openedOffline.current) {
       useLibraryNav.getState().open({ kind: "section", section: "downloads" });
@@ -117,11 +136,19 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
 
   // A SoundCloud link copied elsewhere is offered when the window comes back.
   useLinkTrapWatch();
+  // On Android, links come from «Share → Cloudify» and opened soundcloud.com links.
+  useIncomingLinks();
   // «Назад» и «Вперёд»: Alt + ← / →, the mouse's side buttons, the arrows in the top bar.
   useNavigationHistory(scroller);
+  useAndroidBack();
+  usePanelsCloseOnBack();
   useEffect(() => startAudioEngine(), []);
   // Android's lock screen and notification (nothing happens elsewhere).
   useEffect(() => startLockScreen(), []);
+  // Headphones pulled out on a computer: the music pauses.
+  useEffect(() => startOutputWatch(), []);
+  // A newer Cloudify on GitHub: the top bar offers it.
+  useEffect(() => startUpdateChecks(), []);
   // Saved tracks and the download queue: the picture once, then every change.
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.
@@ -175,9 +202,33 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
   );
 
   const open = useCallback((next: Tab) => {
+    const search = useSearch.getState();
+    const library = useLibraryNav.getState();
+    const again = search.query === null && useTab.getState().tab === next;
+    // The current tab pressed again goes back to its start, a step at a time: first up to the
+    // top of the page, then (in the library) out of what was opened in it, then to its first
+    // section, as a phone's tab bar does.
+    if (again) {
+      const scroller = page.current;
+      if (scroller && scroller.scrollTop > 8) {
+        scroller.scrollTo({ top: 0, behavior: stillMotion() ? "auto" : "smooth" });
+        return;
+      }
+      const { view } = library;
+      if (next !== "library" || (view.kind === "section" && view.section === "all")) return;
+      crossFade(() => {
+        library.open(
+          view.kind !== "section"
+            ? { kind: "section", section: sectionOf(view) }
+            : { kind: "section", section: "all" },
+        );
+        page.current?.scrollTo({ top: 0 });
+      });
+      return;
+    }
     crossFade(() => {
       // A tab leaves the search; the field's recent searches bring it back.
-      useSearch.getState().close();
+      search.close();
       useTab.setState({ tab: next });
       // A section always opens at its top.
       page.current?.scrollTo({ top: 0 });
@@ -201,8 +252,6 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  // Where the command line can go.
-  const nav = useMemo<Nav>(() => ({ tab: open, section: openLibrary }), [open, openLibrary]);
 
   /**
    * An artist's or a playlist's page, from anywhere — a name in the player, on
@@ -261,7 +310,9 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           <main
             ref={page}
             onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 8)}
-            className="h-full overflow-y-auto overscroll-contain"
+            // A phone's rubber band would pull the page off its light and show the bare
+            // ground above it: the page stops at its top instead.
+            className="h-full overflow-y-auto overscroll-contain phone:overscroll-none"
           >
             <ScrollRoot value={scroller}>
               <PageOverlay value={overlay}>
@@ -288,17 +339,22 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
           <div ref={layer} className="pointer-events-none absolute inset-0 z-[21]" />
           {/* What the player says, just above it, over the page. */}
           <PlayerNotice />
+          {/* The arrow at the edge while a touchpad swipe goes back or forward. */}
+          <SwipeHint />
         </div>
-        <Part
-          name={part("player")}
-          frames={
-            <div className="h-[84px] shrink-0 border-line border-t bg-dock phone:h-[var(--phone-player)]" />
-          }
-        >
-          <PlayerBar />
-        </Part>
-        {/* A phone's sections, under the mini player, where the thumb is. */}
-        <TabBar tab={searching ? null : tab} onTab={open} />
+        {/* The iPhone's keyboard up: the mini player and the sections step away, the page keeps the room. */}
+        <div data-dock="" className="contents">
+          <Part
+            name={part("player")}
+            frames={
+              <div className="h-[84px] shrink-0 border-line border-t bg-dock phone:h-[var(--phone-player)]" />
+            }
+          >
+            <PlayerBar />
+          </Part>
+          {/* A phone's sections, under the mini player, where the thumb is. */}
+          <TabBar tab={searching ? null : tab} onTab={open} />
+        </div>
         <Part name={part("queue")} frames={null}>
           <QueueSheet />
         </Part>
@@ -314,14 +370,14 @@ export function Shell({ me, offline }: { me: Me; offline?: unknown }) {
         <Part name={part("sound")} frames={null}>
           <SoundDesk />
         </Part>
+        <Part name={part("desk")} frames={null}>
+          <AssistantPanel />
+        </Part>
         <Part name={part("full")} frames={null}>
           <FullPlayer />
         </Part>
         <Part name={part("editor")} frames={null}>
           <LocalEditor />
-        </Part>
-        <Part name={part("command")} frames={null}>
-          <CommandLine nav={nav} />
         </Part>
       </div>
     </OpenerContext>

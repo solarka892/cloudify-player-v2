@@ -73,6 +73,8 @@ export const downloads: Words["downloads"] = {
     all: "Tout est téléchargé : se lit sans internet. Appuie pour supprimer les copies",
     some: (have: number, of: number) =>
       `${countIn("fr", have)} téléchargés sur ${countIn("fr", of)} : télécharge le reste`,
+    cancel: (left: number) =>
+      `Annuler le téléchargement : ${countIn("fr", left)} pas encore là. Ce qui est téléchargé reste`,
   },
   view: {
     running: (percent: number) => `Téléchargement · ${percent} %`,

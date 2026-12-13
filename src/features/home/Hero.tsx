@@ -1,4 +1,4 @@
-import { Pause, Play, SkipForward, SlidersHorizontal, ThumbsDown } from "lucide-react";
+import { Pause, Play, Radio, SkipForward, SlidersHorizontal, ThumbsDown, X } from "lucide-react";
 import { ApiError } from "@/api/invoke";
 import type { Me } from "@/api/types";
 import { WordsField } from "@/features/ai/WordsField";
@@ -9,6 +9,7 @@ import { useMoment } from "@/features/selection/context";
 import { LEARNING_PLAYS } from "@/features/selection/engine";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MOODS, moodById } from "@/features/selection/moods";
+import { letGoFrom, useStartedFrom } from "@/features/selection/session";
 import { type Learning, useSelection } from "@/features/selection/useSelection";
 import { liveLevels } from "@/features/sound/live";
 import { useSound } from "@/features/sound/settings";
@@ -18,7 +19,7 @@ import { Ribbon } from "@/ui/Ribbon";
 type HeroWords = Words["home"]["hero"];
 
 const roundButton =
-  "grid size-[54px] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
+  "grid size-[var(--round)] shrink-0 place-content-center rounded-full bg-[var(--color-smoke)] shadow-[inset_0_0_0_1px_var(--color-rim)] transition-colors duration-150 hover:bg-[var(--color-smoke-hover)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--color-smoke)]";
 
 /** Why there is nothing to play yet; what exactly broke is in «Что не так». */
 function selectionProblem(words: HeroWords, error: unknown): string {
@@ -111,31 +112,29 @@ export function Hero({ me }: { me: Me }) {
         pace={mood.light.pace}
         loudness={loudness}
         live={dancing ? liveLevels : null}
-        className="page-light absolute inset-x-0 top-10 h-[440px] w-full"
+        className="page-light absolute inset-x-0 top-10 h-[440px] w-full phone:h-[calc(100%-80px)]"
       />
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-ground"
       />
-      {/* On a phone it stacks: the word, its line, the actions (the pill across the width, the
-          rounds under it), then the moods in one row that scrolls sideways. */}
-      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+24px)] phone:pb-8">
+      {/* On a phone it stacks: the word, the actions (the pill taking what the rounds leave),
+          then the moods in one row that scrolls sideways. */}
+      <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 px-14 pt-[clamp(88px,13vh,112px)] pb-[42px] phone:grid-cols-1 phone:px-4 phone:pt-[calc(var(--phone-top)+14px)] phone:pb-6">
         <div className="@container min-w-0">
           <h1
             id="selection-title"
-            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:text-[length:min(56px,15cqi)]"
+            className="whitespace-nowrap font-display font-extrabold text-[length:min(132px,15cqi)] leading-[0.92] tracking-[-0.055em] [text-shadow:0_10px_50px_var(--color-haze)] phone:text-[40px]"
           >
             {words.title}
           </h1>
-          <p className="mt-[18px] min-h-[2.9em] max-w-[42ch] text-[17px] text-tint/80 leading-[1.45] [text-shadow:0_2px_16px_var(--color-haze)] phone:mt-3 phone:text-[15px]">
-            {selection.status === "loading" ? words.gathering : line}
-          </p>
-          <div className="mt-[26px] flex items-center gap-3 phone:mt-5 phone:flex-wrap">
+          <p className="sr-only">{selection.status === "loading" ? words.gathering : line}</p>
+          <div className="mt-[26px] flex items-center gap-3 phone:mt-4 phone:gap-2">
             <button
               type="button"
               onClick={onListen}
               disabled={!active && !ready}
-              className="flex h-[54px] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 phone:w-full phone:justify-center"
+              className="flex h-[var(--round)] items-center gap-2.5 rounded-full bg-pill pr-[26px] pl-5 font-extrabold text-[16px] text-ink transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 phone:min-w-0 phone:flex-1 phone:justify-center phone:pr-5"
             >
               {active && playing ? (
                 <Pause className="size-5 fill-current stroke-none" aria-hidden="true" />
@@ -206,9 +205,40 @@ export function Hero({ me }: { me: Me }) {
             </button>
             <LearnBadge learning={selection.learning} plays={selection.plays} onLight />
           </fieldset>
+          <StartedFrom />
           <WordsField />
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * «Подборка по „…“» while it stands, as «Моя волна» shows the track it was
+ * started from: a quiet pill with a cross that lets it go. It fades by itself
+ * like any press, and does not come back after a restart.
+ */
+function StartedFrom() {
+  const t = useT();
+  const track = useStartedFrom();
+  const playingMix = usePlayer((s) => s.source?.kind === "selection");
+  if (!track || !playingMix) return null;
+  const words = t.selection.desk;
+  return (
+    <div className="mt-3 flex w-fit max-w-full items-center gap-1 rounded-full bg-[var(--color-smoke)] py-1 pr-1 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-rim)] backdrop-blur-[6px]">
+      <Radio className="size-4 shrink-0 text-glow-1" aria-hidden="true" />
+      <span className="min-w-0 truncate pl-1 font-bold text-[13.5px] text-fg">
+        {words.fromLike(track.title)}
+      </span>
+      <button
+        type="button"
+        onClick={letGoFrom}
+        aria-label={words.takeBackFrom(track.title)}
+        title={words.takeBackFrom(track.title)}
+        className="grid size-7 shrink-0 place-content-center rounded-full text-tint/70 transition-colors hover:bg-tint/[0.1] hover:text-fg"
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
+    </div>
   );
 }

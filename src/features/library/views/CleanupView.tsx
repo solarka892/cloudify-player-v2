@@ -336,7 +336,7 @@ export function CleanupView({
                 type="button"
                 onClick={() => send("remove")}
                 title={words.removeTitle}
-                className="flex h-[54px] items-center gap-2.5 rounded-full bg-[var(--color-smoke)] pr-[26px] pl-5 font-extrabold text-[16px] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] transition-[background-color,transform] duration-150 hover:scale-[1.03] hover:bg-[var(--color-smoke-hover)] active:scale-[0.97] phone:pr-5 phone:pl-4"
+                className="flex h-[var(--round)] items-center gap-2.5 rounded-full bg-[var(--color-smoke)] pr-[26px] pl-5 font-extrabold text-[16px] text-fg shadow-[inset_0_0_0_1px_var(--color-rim)] transition-[background-color,transform] duration-150 hover:scale-[1.03] hover:bg-[var(--color-smoke-hover)] active:scale-[0.97] phone:pr-5 phone:pl-4"
               >
                 <HeartOff className="size-5" aria-hidden="true" />
                 {words.remove}
@@ -348,7 +348,7 @@ export function CleanupView({
                 onClick={() => send("skip")}
                 title={words.skipTitle}
                 aria-label={words.skip}
-                className="grid size-[54px] place-content-center rounded-full text-fg-muted transition-[background-color,color] duration-150 hover:bg-tint/10 hover:text-fg"
+                className="grid size-[var(--round)] place-content-center rounded-full text-fg-muted transition-[background-color,color] duration-150 hover:bg-tint/10 hover:text-fg"
               >
                 <ChevronDown className="size-6" aria-hidden="true" />
               </button>

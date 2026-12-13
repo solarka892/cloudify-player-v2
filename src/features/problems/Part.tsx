@@ -112,7 +112,7 @@ export class WholeApp extends Component<{ children: ReactNode }, { error: string
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="h-[54px] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
+          className="h-[var(--round)] w-fit rounded-full bg-pill px-[26px] font-extrabold text-[16px] text-ink transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
         >
           {words.restart}
         </button>

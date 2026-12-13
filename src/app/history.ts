@@ -1,15 +1,20 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { isMobileApp } from "@/api/app";
 import type { TrackFilters } from "@/api/types";
+import { swipeBack, watchSwipes } from "@/app/swipeBack";
 import { useCommand } from "@/features/command/store";
 import { genreKey } from "@/features/genres/catalog";
 import { type LibraryView, useLibraryNav } from "@/features/library/nav";
 import { type Category, type Opened, useSearch } from "@/features/search/store";
 import { useSettingsNav } from "@/features/settings/nav";
+import { closeTopmost } from "@/ui/backStack";
 import { crossFade } from "@/ui/transition";
 
-// «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons
-// and the two arrows in the top bar. A place is everything that decides what
+// «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons,
+// a two-finger swipe on a touchpad (`swipeBack.ts`) and the two arrows in the top bar. A place is everything that decides what
 // the page shows — the tab, what the library has open, the settings' section,
 // the search and what is opened from its results — and each change of it is
 // a step.
@@ -210,11 +215,61 @@ export function useNavigationHistory(page: HTMLElement | null) {
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onMouse);
     window.addEventListener("mouseup", onMouse);
+    // A phone has its own «back» (`useAndroidBack`) and no touchpad.
+    const stopSwipes = isMobileApp()
+      ? () => {}
+      : watchSwipes(window, {
+          canBack: () => useHistory.getState().past.length > 0,
+          canForward: () => useHistory.getState().future.length > 0,
+          back: () => swipeBack(() => useHistory.getState().back()),
+          forward: () => useHistory.getState().forward(),
+        });
     return () => {
+      stopSwipes();
       for (const stop of stops) stop();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onMouse);
       window.removeEventListener("mouseup", onMouse);
     };
   }, []);
+}
+
+/**
+ * The phone's «back» — Android's gesture or button, the iPhone's swipe from
+ * the left edge: closes what is open on top, else steps back a page; with
+ * nothing to go back to, Android steps aside to the home screen and the music
+ * plays on (closing it would stop the music); an iPhone stays where it is. Mounted once by the shell, and
+ * by the sign-in screens with `pages: false`.
+ */
+export function useAndroidBack({ pages = true }: { pages?: boolean } = {}) {
+  useEffect(() => {
+    if (!isMobileApp()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void listen("android-back", () => {
+      if (closeTopmost()) return;
+      // A screen with no pages behind it (signing in): back steps aside at once.
+      if (!pages) {
+        void invoke("app_leave");
+        return;
+      }
+      if (useHistory.getState().past.length > 0) {
+        useHistory.getState().back();
+        return;
+      }
+      // A section other than home is a page of its own: back goes home first.
+      if (useTab.getState().tab !== "home") {
+        useTab.getState().setTab("home");
+        return;
+      }
+      void invoke("app_leave");
+    }).then((unlisten) => {
+      if (gone) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [pages]);
 }

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { aiTranscribe, aiTranscript, type Transcript } from "@/api/ai";
 import type { Track } from "@/api/types";
 import { openAiSettings } from "@/features/ai/open";
+import { providerOf } from "@/features/ai/providers";
 import { aiReady, ensureAi, useAi } from "@/features/ai/store";
 import { plainLines } from "@/features/lyrics/lrc";
 import { useT } from "@/i18n";
@@ -96,7 +97,7 @@ export function ByEar({ track, none }: { track: Track; none: { title: string; te
     note = words.howOn;
     action = "settings";
   } else if (!view?.transcribes) {
-    note = t.ai.settings.cantHear(kind);
+    note = t.ai.settings.cantHear(t.ai.settings.providers[view ? providerOf(view.config) : kind]);
   } else {
     note = words.allow;
     action = "settings";

@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { isMobileApp } from "@/api/app";
 import { ArtistName } from "@/features/names/ArtistName";
 import { uploaderName, useNameOf, useShownName } from "@/features/names/store";
 import { usePanels } from "@/features/player/panels";
@@ -21,6 +22,7 @@ import { type Repeat, usePlayer } from "@/features/player/store";
 import { useT, type Words } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { formatCount, formatDuration, formatLength } from "@/ui/format";
+import { isPhone } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
 import { stateBadge } from "@/ui/trackState";
 
@@ -111,11 +113,13 @@ function Sheet() {
       out.push({ kind: "head", key: "mine", label: t.player.queue.addedHead }, ...rows(parts.mine));
     if (parts.rest.length > 0)
       out.push({ kind: "head", key: "rest", label: aheadFrom(t, source) }, ...rows(parts.rest));
-    out.push({
-      kind: "end",
-      key: "end",
-      text: endNote(t, repeat, endless, parts.ahead.length > 0),
-    });
+    // The note on how the queue ends speaks of keys: a phone has none.
+    if (!isPhone() && !isMobileApp())
+      out.push({
+        kind: "end",
+        key: "end",
+        text: endNote(t, repeat, endless, parts.ahead.length > 0),
+      });
     return out;
   }, [parts, shown, source, repeat, endless, t]);
 
@@ -371,7 +375,8 @@ function Sheet() {
             />
           )}
           {track && (
-            <p className="mt-1.5 font-bold text-[12.5px] text-fg-faint leading-snug">
+            // On a phone this line is noise: shuffle is in «Сейчас играет», the source on the bar.
+            <p className="mt-1.5 font-bold text-[12.5px] text-fg-faint leading-snug phone:hidden">
               {source?.kind === "selection" ? (
                 words.mixLine
               ) : (
@@ -680,7 +685,7 @@ function RowBody({
         </span>
       </span>
       <span className="flex items-center gap-0.5">
-        <span className="min-w-10 text-right font-bold text-[12.5px] text-fg-faint tabular-nums">
+        <span className="min-w-10 text-right font-bold text-[12.5px] text-fg-faint tabular-nums phone:hidden">
           {formatDuration(track.durationMs)}
         </span>
         {onRemove ? (
@@ -690,7 +695,7 @@ function RowBody({
             onClick={onRemove}
             aria-label={t.player.queue.remove(track.title)}
             title={t.player.queue.removeHint}
-            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100"
+            className="pointer-events-auto grid size-8 place-content-center rounded-full text-fg-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-tint/[0.08] hover:text-fg group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100 phone:text-fg-faint"
           >
             <X className="size-[17px]" aria-hidden="true" />
           </button>

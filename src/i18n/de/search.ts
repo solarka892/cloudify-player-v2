@@ -16,6 +16,18 @@ export const search: Words["search"] = {
     playlists: "Playlists",
     albums: "Alben",
   },
+  /** The top bar's field and the list under it. */
+  field: {
+    label: "Suche",
+    placeholder: "Titel, Künstler, Playlist",
+    clear: "Löschen",
+    recent: "Zuletzt",
+    forget: "Vergessen",
+    suggestions: "Vorschläge",
+    recentSearches: "Letzte Suchen",
+    go: (query: string) => `„${query}“ suchen`,
+    openLink: "Link öffnen",
+  },
   show: "Was angezeigt wird",
   searching: "Suche auf SoundCloud …",
   found: (tracks: number | null, users: number | null, sets: number | null) => {

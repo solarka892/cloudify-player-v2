@@ -4,8 +4,25 @@ import { call } from "@/api/invoke";
 
 // Twins of src-tauri/src/commands/sync.rs (and the shapes in src-tauri/src/cloud_sync/mod.rs).
 
-/** A cloud Cloudify knows the folder of. Mirrors `cloudsync::CloudKind`. */
-export type CloudKind = "icloud" | "google-drive" | "dropbox" | "onedrive" | "box" | "yandex-disk";
+/**
+ * A cloud Cloudify knows the folder of. Mirrors `cloudsync::CloudKind`, plus
+ * `google-drive-api`: Google Drive without its app, on a computer, by
+ * Cloudify's own mirror (on a phone that one is plain `google-drive`).
+ */
+export type CloudKind =
+  | "icloud"
+  | "google-drive"
+  | "google-drive-api"
+  | "dropbox"
+  | "onedrive"
+  | "box"
+  | "yandex-disk";
+
+/** Google Drive without its app: the person's own OAuth client, and their yes. */
+export interface DriveAccount {
+  hasClient: boolean;
+  signedIn: boolean;
+}
 
 /** One cloud's folder on this computer; `path` is `null` when its app is not here. */
 export interface CloudPlace {
@@ -90,6 +107,20 @@ export function syncDisconnect(): Promise<SyncStatus> {
 
 export function syncRun(input: SyncInput): Promise<SyncResult> {
   return call<SyncResult>("sync_run", { input });
+}
+
+export function driveAccount(): Promise<DriveAccount> {
+  return call<DriveAccount>("drive_account");
+}
+
+/** Keeps the person's own OAuth client (ID and secret) in the system's keychain. */
+export function driveSetClient(id: string, secret: string): Promise<DriveAccount> {
+  return call<DriveAccount>("drive_set_client", { id, secret });
+}
+
+/** Forgets the client and the yes; syncing through Drive without its app stops. */
+export function driveForget(): Promise<SyncStatus> {
+  return call<SyncStatus>("drive_forget");
 }
 
 export function syncRevealFolder(): Promise<void> {

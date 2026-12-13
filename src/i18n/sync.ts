@@ -11,6 +11,21 @@ export const sync = area({
     where: "Через какое облако",
     whereLead:
       "Cloudify сам в облако не входит и паролей не спрашивает: он кладёт свои файлы в папку, которую приложение облака уже синхронизирует, а оно переносит их на другие компьютеры.",
+    /** On Android: Google Drive instead of a cloud's folder. */
+    phoneLead:
+      "Телефон входит в твой Google Диск и сверяет папку «Cloudify» в «Моём диске». На компьютере выбери в синхронизации Google Drive — и телефон увидит то же самое.",
+    phoneFolder: "папка «Cloudify» в «Моём диске»",
+    directName: "Google Drive без программы",
+    directHint:
+      "Cloudify сам ходит в твой Google Диск, как телефон, — программа Google Drive не нужна. Нужен свой ключ Google: на console.cloud.google.com включи Google Drive API, создай OAuth-клиент «Приложение для компьютера» и добавь себя в тестовые пользователи. Вставь сюда его ID и секрет — они лягут в связку ключей системы.",
+    directReady:
+      "Ключ сохранён. «Подключить» откроет Google в браузере — разреши доступ, и папка «Cloudify» в «Моём диске» начнёт синхронизироваться.",
+    clientId: "ID клиента",
+    clientSecret: "Секрет клиента",
+    saveClient: "Сохранить",
+    forgetClient: "Забыть ключ",
+    waitingBrowser: "Жду ответа в браузере…",
+    directFolder: "папка «Cloudify» в «Моём диске»",
     connect: "Подключить",
     connecting: "Подключаю…",
     notInstalled: (name: string) =>
@@ -79,6 +94,20 @@ export const sync = area({
     where: "Through which cloud",
     whereLead:
       "Cloudify never signs in to a cloud or asks for passwords: it puts its files into a folder the cloud's app already syncs, and that app carries them to your other computers.",
+    phoneLead:
+      "The phone signs in to your Google Drive and keeps the «Cloudify» folder in My Drive in step. On a computer, pick Google Drive in Sync, and the phone sees the same.",
+    phoneFolder: "the «Cloudify» folder in My Drive",
+    directName: "Google Drive without its app",
+    directHint:
+      "Cloudify goes to your Google Drive itself, like the phone does — no Google Drive app needed. It takes a Google key of your own: at console.cloud.google.com turn on the Google Drive API, create an OAuth client of type “Desktop app” and add yourself as a test user. Paste its ID and secret here — they go to the system's keychain.",
+    directReady:
+      "The key is saved. “Connect” opens Google in your browser — allow access, and the «Cloudify» folder in My Drive starts syncing.",
+    clientId: "Client ID",
+    clientSecret: "Client secret",
+    saveClient: "Save",
+    forgetClient: "Forget the key",
+    waitingBrowser: "Waiting for the browser…",
+    directFolder: "the «Cloudify» folder in My Drive",
     connect: "Connect",
     connecting: "Connecting…",
     notInstalled: (name: string) =>

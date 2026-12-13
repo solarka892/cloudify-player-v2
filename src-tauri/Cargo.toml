@@ -33,6 +33,14 @@ lastfm.workspace = true
 ai.workspace = true
 # Sync through a folder a cloud's own app keeps in sync (iCloud, Google Drive, Dropbox…).
 cloudsync.workspace = true
+# The shared folder, mirrored to and from Google Drive, where no Drive app keeps it on disk
+# (a phone, or a computer that chose Drive without its app).
+drive.workspace = true
+# Google Drive's sign-in on a computer: the PKCE secret and the answer's check.
+getrandom = "0.3"
+# Which SoundCloud session the sign-in window last handed over, kept only as a hash;
+# and Google's PKCE challenge.
+sha2 = "0.10"
 # This computer's name, for the other computers' list in «Синхронизация».
 gethostname = "1"
 url.workspace = true
@@ -49,7 +57,8 @@ tauri-plugin-cloudify-mobile.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+# `net`: the loopback address Google answers on (`google_drive.rs`).
+tokio = { workspace = true, features = ["net"] }
 # Reading a Firefox-family `cookies.sqlite` for sign-in through the browser.
 rusqlite.workspace = true
 
@@ -61,8 +70,12 @@ keyring = "4"
 arboard = { version = "3", default-features = false }
 # Play, pause, next, previous and the mini player from anywhere, while the app is behind.
 tauri-plugin-global-shortcut = "2"
+# «Обновить»: a newer release from GitHub, checked against the key in tauri.conf.json, installed in place.
+tauri-plugin-updater = "2"
 # «Играет в Discord»: the status, over Discord's own local socket (only if the person turns it on).
 discord-rich-presence = "1"
+# Headphones pulled out: the music pauses (Core Audio on a Mac, MMDevice on Windows).
+outputs.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The Dock's icon («Иконка» in the account menu): AppKit, as tao and wry already use it.

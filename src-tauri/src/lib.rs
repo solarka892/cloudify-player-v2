@@ -15,6 +15,7 @@ mod dock_icon;
 mod downloads;
 mod error;
 mod global_keys;
+mod google_drive;
 mod keychain;
 mod local_files;
 mod lyrics_cache;
@@ -29,6 +30,11 @@ mod stash_file;
 mod state;
 mod stream_files;
 mod weather;
+mod window_output;
+#[cfg(desktop)]
+mod write_relay;
+#[cfg(target_os = "android")]
+mod write_relay_android;
 
 use tauri::{Manager, WindowEvent};
 
@@ -68,12 +74,45 @@ pub fn run() {
             });
         })
         .setup(|app| {
+            // How WebView2 shows its picture (Windows), read before any window opens;
+            // there the main window is made here, with it (see tauri.windows.conf.json).
+            window_output::load(app.handle());
+            #[cfg(windows)]
+            if let Some(config) = app.config().app.windows.first() {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), config)?
+                    .additional_browser_args(window_output::args())
+                    .build()?;
+            }
             // Play, pause, next, previous and the mini player from anywhere (not on a phone).
             #[cfg(desktop)]
             {
                 app.handle().plugin(global_keys::plugin())?;
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
                 global_keys::register(app.handle());
             }
+            // Headphones pulled out: the window pauses before the speakers play aloud.
+            // (A phone hears this from its own system, through the plugin.)
+            #[cfg(desktop)]
+            {
+                use tauri::Emitter;
+                let handle = app.handle().clone();
+                outputs::watch(move || {
+                    let _ = handle.emit("output-gone", ());
+                });
+            }
+            // Likes, follows and the rest from a hidden soundcloud.com window, past DataDome.
+            #[cfg(desktop)]
+            app.state::<AppState>()
+                .client_unsigned()
+                .set_write_relay(std::sync::Arc::new(write_relay::BrowserRelay::new(
+                    app.handle().clone(),
+                )));
+            // On a phone, the same from a hidden WebView on the Android side.
+            #[cfg(target_os = "android")]
+            app.state::<AppState>()
+                .client_unsigned()
+                .set_write_relay(std::sync::Arc::new(write_relay_android::AndroidRelay));
             let data = app
                 .path()
                 .app_data_dir()
@@ -109,6 +148,8 @@ pub fn run() {
             app.manage(LocalFilesState::new(stash.clone(), data.as_deref().ok()));
             // «Синхронизация»: this computer's side of it in `data/sync/`; the window drives it.
             app.manage(cloud_sync::SyncState::open(data.as_deref().ok()));
+            app.manage(google_drive::GoogleDriveState::default());
+            app.manage(commands::update::UpdateState::default());
             app.manage(commands::storage::StorageState(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
@@ -117,12 +158,24 @@ pub fn run() {
             };
             app.manage(resume);
             // Presses on the lock screen and the notification reach the window as events.
-            #[cfg(target_os = "android")]
+            #[cfg(mobile)]
             {
                 use tauri::Emitter;
                 let handle = app.handle().clone();
                 if let Err(error) = tauri_plugin_cloudify_mobile::on_media_action(move |action| {
-                    let _ = handle.emit("media-action", action);
+                    // A link shared to Cloudify is not a press: it goes where pasted links go.
+                    match action.url {
+                        Some(url) if action.action == "link" => {
+                            let _ = handle.emit("incoming-link", url);
+                        }
+                        // The system's «back»: the window decides what it closes.
+                        _ if action.action == "back" => {
+                            let _ = handle.emit("android-back", ());
+                        }
+                        _ => {
+                            let _ = handle.emit("media-action", action);
+                        }
+                    }
                 }) {
                     eprintln!("cloudify: the lock screen's buttons are not connected: {error}");
                 }
@@ -162,8 +215,12 @@ pub fn run() {
             commands::app::app_info,
             commands::app::set_dock_icon,
             commands::app::open_project_page,
+            commands::app::window_output,
+            commands::app::set_window_output,
             commands::media::media_update,
             commands::media::media_stop,
+            commands::media::app_leave,
+            commands::media::haptic,
             commands::mini::mini_open,
             commands::mini::mini_toggle,
             commands::mini::mini_close,
@@ -171,6 +228,7 @@ pub fn run() {
             commands::mini::global_keys,
             commands::session::session,
             commands::session::sign_in_with_window,
+            commands::session::sign_in_silently,
             commands::session::sign_in_with_token,
             commands::session::sign_in_ways,
             commands::session::sign_in_with_browser,
@@ -194,6 +252,7 @@ pub fn run() {
             commands::my_playlists::delete_playlist,
             commands::links::open_link,
             commands::links::open_in_browser,
+            commands::links::share_link,
             commands::clipboard::clipboard_soundcloud_link,
             commands::people::artist,
             commands::people::artist_top_tracks,
@@ -288,7 +347,9 @@ pub fn run() {
             commands::ai::ai_save_settings,
             commands::ai::ai_set_key,
             commands::ai::ai_check,
+            commands::ai::ai_pull,
             commands::ai::ai_words,
+            commands::ai::ai_assistant,
             commands::ai::ai_names,
             commands::ai::ai_describe,
             commands::ai::ai_descriptions,
@@ -301,6 +362,7 @@ pub fn run() {
             commands::mirror::mirror_forget,
             commands::local_files::local_files,
             commands::local_files::add_local_files,
+            commands::local_files::pick_files,
             commands::local_files::remove_local_files,
             commands::local_files::local_files_summary,
             commands::local_files::local_file_info,
@@ -317,6 +379,11 @@ pub fn run() {
             commands::sync::sync_disconnect,
             commands::sync::sync_run,
             commands::sync::sync_reveal_folder,
+            commands::sync::drive_account,
+            commands::sync::drive_set_client,
+            commands::sync::drive_forget,
+            commands::update::update_check,
+            commands::update::update_install,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

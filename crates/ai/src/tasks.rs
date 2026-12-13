@@ -49,10 +49,45 @@ pub mod words {
 
     /// Activities the selection knows; anything else is not one.
     pub const ACTIVITIES: [&str; 5] = ["work", "reading", "running", "road", "sleep"];
+    /// The selection's sources, as its panel names them.
+    pub const SOURCES: [&str; 6] = [
+        "likes", "history", "winter", "yearAgo", "stations", "related",
+    ];
+    /// What can be done to one source: off, less often, as usual, more often.
+    pub const AMOUNTS: [&str; 4] = ["off", "less", "usual", "more"];
+    /// «Этот» — the track playing now, its artist or its genre.
+    pub const PLAYING: &str = "playing";
     const TEXT_CHARS: usize = 300;
+    const NAME_CHARS: usize = 100;
+
+    /// What to do to each source; `None`: not said.
+    #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase", default)]
+    pub struct Sources {
+        pub likes: Option<String>,
+        pub history: Option<String>,
+        pub winter: Option<String>,
+        pub year_ago: Option<String>,
+        pub stations: Option<String>,
+        pub related: Option<String>,
+    }
+
+    impl Sources {
+        fn all(&self) -> [&Option<String>; 6] {
+            [
+                &self.likes,
+                &self.history,
+                &self.winter,
+                &self.year_ago,
+                &self.stations,
+                &self.related,
+            ]
+        }
+    }
 
     /// What the person asked for, as the selection's own controls. Mirrored by
-    /// `WordsIntent` in `src/api/ai.ts`.
+    /// `WordsIntent` in `src/api/ai.ts`. The model only turns these knobs; the
+    /// selection's own code still picks every track.
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     #[serde(rename_all = "camelCase")]
     pub struct Intent {
@@ -63,24 +98,68 @@ pub mod words {
         pub activity: Option<String>,
         /// −1 only familiar … +1 only new; `None`: not said.
         pub newness: Option<f64>,
+        /// Start the selection from this track or artist, by name, or `playing`.
+        #[serde(default)]
+        pub like: Option<String>,
+        /// «Больше такого» on the playing track.
+        #[serde(default)]
+        pub more: bool,
+        /// «Не то»: skip the playing track and less of what is like it.
+        #[serde(default)]
+        pub less: bool,
+        /// An artist to leave out for today, by name, or `playing`.
+        #[serde(default)]
+        pub hide_artist: Option<String>,
+        /// A genre to leave out for today, by name, or `playing`.
+        #[serde(default)]
+        pub hide_genre: Option<String>,
+        #[serde(default)]
+        pub sources: Sources,
+        /// Forget this session's presses and settings and start over (the app asks first).
+        #[serde(default)]
+        pub reset: bool,
         /// The words were about music at all.
         pub understood: bool,
     }
 
     pub fn prompt(text: &str) -> Prompt {
+        let amount = json!({ "anyOf": [
+            { "type": "string", "enum": AMOUNTS },
+            { "type": "null" }
+        ] });
+        let name = json!({ "anyOf": [{ "type": "string" }, { "type": "null" }] });
+        let sources: serde_json::Map<String, Value> = SOURCES
+            .iter()
+            .map(|source| ((*source).to_owned(), amount.clone()))
+            .collect();
         Prompt {
             name: "selection_controls",
             system: "You set the controls of a music player's endless personal selection from a \
-                listener's short request, written in any language. Controls: \
+                listener's short request, written in any language, as they would say it to a friend. \
+                You never pick tracks yourself: you only move these controls. \
                 hard, from -1 (calmer, softer, slower) to 1 (harder, more energetic, louder), 0 when not said; \
                 dark, from -1 (lighter, happier, sunnier) to 1 (darker, sadder, gloomier), 0 when not said; \
                 activity, one of work, reading, running, road, sleep, only when the request names \
                 that activity, else null — never guess one; \
                 newness, from -1 (only music they already love) to 1 (only music new to them), \
                 null when not said; \
+                like, the track or artist name to build the selection from when they ask for music \
+                like something (\"like Radiohead\", \"similar to Creep\"), \"playing\" for \
+                \"like this one\", else null — keep the name as written; \
+                more, true when they want more like the playing track; \
+                less, true when they dislike the playing track (\"not this\", \"skip, not my thing\"); \
+                hideArtist, an artist to leave out for today, by name, \"playing\" for \"this artist\", else null; \
+                hideGenre, a genre to leave out for today, by name in lowercase English, \
+                \"playing\" for \"this genre\", else null; \
+                sources, for each source of the selection (likes: their liked tracks; history: \
+                what they played lately; winter: what they played last winter; yearAgo: what they \
+                played this week a year ago; stations: radio stations grown from their tracks; \
+                related: tracks related to theirs) one of off, less, usual, more, or null when not said; \
+                reset, true when they ask to reset or start the selection over; \
                 understood, false when the request is not about what music to play. \
                 Weather, places and feelings set the mood: rain and autumn lean dark and calm, \
-                a party leans hard and light. Use moderate values (about 0.5) unless the request is strong."
+                a party leans hard and light. Use moderate values (about 0.5) unless the request is strong. \
+                Leave every control they did not mention at 0, null or false."
                 .into(),
             user: clip(text, TEXT_CHARS),
             schema: json!({
@@ -93,17 +172,38 @@ pub mod words {
                         { "type": "null" }
                     ] },
                     "newness": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+                    "like": name.clone(),
+                    "more": { "type": "boolean" },
+                    "less": { "type": "boolean" },
+                    "hideArtist": name.clone(),
+                    "hideGenre": name,
+                    "sources": {
+                        "type": "object",
+                        "properties": sources,
+                        "required": SOURCES,
+                        "additionalProperties": false
+                    },
+                    "reset": { "type": "boolean" },
                     "understood": { "type": "boolean" }
                 },
-                "required": ["hard", "dark", "activity", "newness", "understood"],
+                "required": [
+                    "hard", "dark", "activity", "newness", "like", "more", "less",
+                    "hideArtist", "hideGenre", "sources", "reset", "understood"
+                ],
                 "additionalProperties": false
             }),
             max_tokens: 1024,
         }
     }
 
+    /// A name from the answer, trimmed and short; an empty one is no name.
+    fn named(name: Option<String>) -> Option<String> {
+        name.map(|name| clip(&name, NAME_CHARS))
+            .filter(|name| !name.is_empty())
+    }
+
     pub fn read(value: Value) -> Result<Intent> {
-        let intent: Intent =
+        let mut intent: Intent =
             serde_json::from_value(value).map_err(|error| Error::Answer(error.to_string()))?;
         unit(intent.hard, -1.0)?;
         unit(intent.dark, -1.0)?;
@@ -115,6 +215,21 @@ pub mod words {
         {
             return Err(bad("an unknown activity"));
         }
+        if intent
+            .sources
+            .all()
+            .into_iter()
+            .flatten()
+            .any(|amount| !AMOUNTS.contains(&amount.as_str()))
+        {
+            return Err(bad("an unknown amount for a source"));
+        }
+        if intent.more && intent.less {
+            return Err(bad("both more and less of the same track"));
+        }
+        intent.like = named(intent.like);
+        intent.hide_artist = named(intent.hide_artist);
+        intent.hide_genre = named(intent.hide_genre).map(|genre| genre.to_lowercase());
         Ok(intent)
     }
 }
@@ -421,7 +536,7 @@ mod tests {
         let prompt = words::prompt("что-то грустное под дождь");
         assert_eq!(prompt.user, "что-то грустное под дождь");
         let value = parse_answer(
-            r#"{"hard":-0.4,"dark":0.7,"activity":null,"newness":null,"understood":true}"#,
+            r#"{"hard":-0.4,"dark":0.7,"activity":null,"newness":null,"like":null,"more":false,"less":false,"hideArtist":null,"hideGenre":null,"sources":{"likes":null,"history":null,"winter":null,"yearAgo":null,"stations":null,"related":null},"reset":false,"understood":true}"#,
             &prompt.schema,
         )
         .unwrap();
@@ -437,6 +552,36 @@ mod tests {
                 &prompt.schema
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn reads_the_steering_knobs_and_refuses_ones_that_do_not_fit() {
+        let prompt = words::prompt("без этого артиста на сегодня, и поменьше лайков");
+        let value = parse_answer(
+            r#"{"hard":0,"dark":0,"activity":null,"newness":null,"like":"  Radiohead ","more":false,"less":false,"hideArtist":"playing","hideGenre":"Drum & Bass","sources":{"likes":"less","history":null,"winter":null,"yearAgo":"off","stations":null,"related":null},"reset":false,"understood":true}"#,
+            &prompt.schema,
+        )
+        .unwrap();
+        let intent = words::read(value).unwrap();
+        assert_eq!(intent.like.as_deref(), Some("Radiohead"));
+        assert_eq!(intent.hide_artist.as_deref(), Some(words::PLAYING));
+        assert_eq!(intent.hide_genre.as_deref(), Some("drum & bass"));
+        assert_eq!(intent.sources.likes.as_deref(), Some("less"));
+        assert_eq!(intent.sources.year_ago.as_deref(), Some("off"));
+        // A source amount it does not know, and «more» with «less» together, are not answers.
+        let odd = json!({"hard": 0, "dark": 0, "activity": null, "newness": null,
+            "sources": {"likes": "lots"}, "understood": true});
+        assert!(words::read(odd).is_err());
+        let both = json!({"hard": 0, "dark": 0, "activity": null, "newness": null,
+            "more": true, "less": true, "understood": true});
+        assert!(words::read(both).is_err());
+        // An answer kept from before the knobs were there still reads, with none of them turned.
+        let old =
+            json!({"hard": 0.2, "dark": 0, "activity": null, "newness": null, "understood": true});
+        let intent = words::read(old).unwrap();
+        assert!(
+            !intent.reset && intent.like.is_none() && intent.sources == words::Sources::default()
         );
     }
 

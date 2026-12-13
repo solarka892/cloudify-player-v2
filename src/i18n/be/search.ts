@@ -18,6 +18,18 @@ export const search: Words["search"] = {
     playlists: "Плэйлісты",
     albums: "Альбомы",
   },
+  /** The top bar's field and the list under it. */
+  field: {
+    label: "Пошук",
+    placeholder: "Трэк, артыст, плэйліст",
+    clear: "Сцерці",
+    recent: "Нядаўнія",
+    forget: "Забыць",
+    suggestions: "Падказкі",
+    recentSearches: "Нядаўнія пошукі",
+    go: (query: string) => `Шукаць «${query}»`,
+    openLink: "Адкрыць спасылку",
+  },
   show: "Што паказаць",
   searching: "Шукаю на SoundCloud…",
   found: (tracks: number | null, users: number | null, sets: number | null) => {

@@ -14,3 +14,8 @@ export function openLink(link: string): Promise<Resource> {
 export function openInBrowser(url: string): Promise<void> {
   return call<void>("open_in_browser", { url });
 }
+
+/** Android's share sheet for a soundcloud.com page; anything else is refused. Only on Android. */
+export function shareLink(url: string): Promise<void> {
+  return call<void>("share_link", { url });
+}

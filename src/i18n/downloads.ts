@@ -82,6 +82,8 @@ export const downloads = area({
       all: "Всё скачано — играет без интернета. Нажми, чтобы удалить копии",
       some: (have: number, of: number) =>
         `Скачано ${countIn("ru", have)} из ${countIn("ru", of)} — скачать остальное`,
+      cancel: (left: number) =>
+        `Отменить загрузку: ещё не скачано ${countIn("ru", left)}. Скачанное останется`,
     },
     /** The «Загрузки» page. */
     view: {
@@ -171,6 +173,8 @@ export const downloads = area({
       all: "All downloaded: plays without internet. Press to delete the copies",
       some: (have: number, of: number) =>
         `Downloaded ${countIn("en", have)} of ${countIn("en", of)}: download the rest`,
+      cancel: (left: number) =>
+        `Cancel download: ${countIn("en", left)} not downloaded yet. What's downloaded stays`,
     },
     view: {
       running: (percent: number) => `Downloading · ${percent}%`,

@@ -19,6 +19,8 @@ export const shell = area({
     backKeys: "Alt + ←",
     forwardKeys: "Alt + →",
     openOnSoundCloud: "Открыть на SoundCloud",
+    /** On Android, «Скопировать ссылку» opens the system's share sheet instead. */
+    share: "Поделиться",
     openFailed: "Браузер не открылся",
     account: (name: string) => `Аккаунт ${name}`,
     freePlan: "Бесплатный аккаунт",
@@ -67,6 +69,7 @@ export const shell = area({
     backKeys: "Alt + ←",
     forwardKeys: "Alt + →",
     openOnSoundCloud: "Open on SoundCloud",
+    share: "Share",
     openFailed: "The browser did not open",
     account: (name: string) => `Account ${name}`,
     freePlan: "Free account",

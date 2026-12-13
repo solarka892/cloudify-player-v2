@@ -4,6 +4,7 @@ export const settings: Words["settings"] = {
   title: "Einstellungen",
   lead: "Wie Cloudify aussieht, klingt und was es behält. Alles ändert sich sofort und wird auf diesem Computer gespeichert.",
   sectionsLabel: "Bereiche der Einstellungen",
+  whatIs: (name: string) => `Was ist das: ${name}`,
   openSettings: "Einstellungen",
   placeLine: "Bereich der Einstellungen",
   inSettings: (section: string) => `Einstellungen · ${section}`,
@@ -13,6 +14,7 @@ export const settings: Words["settings"] = {
     sound: "Klang und Wiedergabe",
     storage: "Speicher und Datenschutz",
     app: "Fenster und Tasten",
+    appAndroid: "Zurücksetzen",
     about: "Über",
   },
   look: {
@@ -43,13 +45,30 @@ export const settings: Words["settings"] = {
     motionHint:
       "Fenster erscheinen, ohne hereinzufliegen, Cover gleiten nicht, das Licht steht still. „System“ folgt der eigenen Einstellung des Computers.",
     motionSystemOn: "Der Computer selbst bittet gerade um weniger Bewegung.",
-    motions: { system: "System", reduce: "Immer weniger" },
+    haptics: "Vibration",
+    hapticsHint: "Ein leichtes Antippen unter dem Finger: Tasten, Wischen, Likes.",
+    trackView: "Titel",
+    trackViewHint:
+      "Wie Titellisten aussehen: eine Wand aus Covern oder Zeilen wie in der SoundCloud-App.",
+    trackViews: { covers: "Cover", list: "Liste" },
+    motions: { system: "System", reduce: "Immer weniger", full: "Immer voll" },
+    drawing: "Darstellung",
+    drawingHint:
+      "Leicht: kein bewegtes Licht, keine Unschärfe unter Leisten, kein Korn — für Computer, auf denen das Fenster langsam zeichnet. „Automatisch“ schaltet sie ein, wenn das Fenster sichtbar ruckelt.",
+    drawingFound:
+      "Das Fenster hat zu langsam gezeichnet, darum ist die leichte Darstellung jetzt an.",
+    drawings: { auto: "Automatisch", full: "Voll", light: "Leicht" },
+    output: "Bildausgabe",
+    outputHint:
+      "Nur Windows. Wenn Animationen stehen und das Bild sich erst nach einem Klick ändert, probiere einen anderen Weg. Die App startet neu.",
+    outputs: { usual: "Normal", plain: "Einfach", processor: "Prozessor" },
     percent: (value: number) => `${Math.round(value * 100)} %`,
   },
   sound: {
     playback: "Wiedergabe",
     speed: "Tempo",
-    speedHint: "Stimmen werden nicht höher. Das Tempo bleibt bis zum nächsten Start gespeichert.",
+    speedHint:
+      "Schneller klingt auch höher, wie eine Schallplatte. Das Tempo bleibt bis zum nächsten Start gespeichert.",
     sleep: "Schlaftimer",
     sleepHint:
       "Die Musik pausiert von selbst – nach einer Weile oder am Ende des Titels. Der Timer übersteht keinen Neustart.",
@@ -58,6 +77,9 @@ export const settings: Words["settings"] = {
     intoSelection: "Wenn eine Warteschlange endet – der Mix",
     intoSelectionHint:
       "Likes, eine Playlist oder ein Album sind durchgelaufen – der Mix macht mit dem weiter, was du gerade gehört hast. Schalte es aus, dann hört die Musik einfach auf.",
+    pauseOnUnplug: "Pause, wenn Kopfhörer getrennt werden",
+    pauseOnUnplugHint:
+      "Kopfhörer abgezogen, Bluetooth oder USB weg – die Musik pausiert, statt aus den Lautsprechern zu spielen. Unter Linux noch nicht.",
     selection: "„Mix“",
     selectionHint: "Wie viel Bekanntes und Neues, und woher die Titel kommen.",
     openSelection: "Mix abstimmen",
@@ -103,6 +125,16 @@ export const settings: Words["settings"] = {
     resetDone: "Die Einstellungen sind wie beim ersten Start",
   },
   about: {
+    drawTitle: "Wie das Fenster zeichnet",
+    drawText:
+      "Wenn das Licht oder das Fenster ruckelt, schick diese Zeilen — sie zeigen, wo es hakt.",
+    gpu: "Grafikkarte",
+    fps: "Bilder pro Sekunde",
+    fpsHidden: "Das Fenster ist verdeckt — nicht gezählt",
+    unknown: "sagt nichts",
+    measuring: "Zähle…",
+    measureAgain: "Noch einmal messen",
+    liteOn: "Leichte Darstellung ist an",
     version: (version: string) => `Version ${version}`,
     versionUnknown: "Version unbekannt",
     openSource: "Open Source",
@@ -111,6 +143,35 @@ export const settings: Words["settings"] = {
     home: "Projektseite",
     issues: "Problem melden",
     license: "Lizenz",
+    update: {
+      title: "Updates",
+      lead: "Alle paar Stunden fragt Cloudify bei GitHub nach einer neuen Version. Dabei gehen nur die Versionsnummer und dein System raus.",
+      check: "Prüfen",
+      checking: "Prüfe …",
+      newestHint: "Du hast die neueste Version.",
+      found: (v: string) => `Version ${v} ist da`,
+      short: (v: string) => `Auf ${v} aktualisieren`,
+      available: (v: string, c: string) =>
+        `Version ${v} ist da (du hast ${c}). Cloudify lädt sie, installiert sie und startet neu – die Musik pausiert kurz.`,
+      install: "Aktualisieren",
+      downloading: "Lade …",
+      downloadingPercent: (p: number) => `Lade … ${p} %`,
+      installing: "Installiere …",
+      restartHint: "Lädt, installiert und startet Cloudify neu",
+      newest: "Das ist die neueste Version",
+      failed: "Das Update hat nicht geklappt – versuch es noch mal",
+      failedHint: (m: string) => `Hat nicht geklappt: ${m}`,
+      notes: "Neu",
+    },
+    links: {
+      title: "Cloudify im Netz",
+      hint: "Neuigkeiten, Videos, die Website und der Code. Und wer das alles macht.",
+      telegram: "Telegram",
+      tiktok: "TikTok",
+      site: "Website",
+      github: "GitHub",
+      developer: "Entwickler",
+    },
     openFailed: "Der Browser hat sich nicht geöffnet",
     thanks: "Danke",
     thanksText:

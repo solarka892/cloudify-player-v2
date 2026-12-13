@@ -13,7 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isAndroidApp } from "@/api/media";
+import { isMobileApp } from "@/api/app";
+import { usePlayer } from "@/features/player/store";
 import {
   type Group,
   grouped,
@@ -27,6 +28,7 @@ import { BrowserSignIn } from "@/features/session/BrowserSignIn";
 import { TokenForm } from "@/features/session/SignIn";
 import { useSignInWithWindow } from "@/features/session/useSession";
 import { locale, useT } from "@/i18n";
+import { useCloseOnBack } from "@/ui/backStack";
 import { describeError } from "@/ui/errors";
 import { phoneDrop } from "@/ui/phone";
 import { Presence } from "@/ui/presence";
@@ -359,7 +361,7 @@ function ExpiredSheet() {
       )}
       {more && problem && <Details problem={problem} />}
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        {!isAndroidApp() && (
+        {!isMobileApp() && (
           <button
             type="button"
             onClick={() => setOther((open) => (open === "browser" ? null : "browser"))}
@@ -412,6 +414,26 @@ export function StatusButton() {
     return () => clearTimeout(timer);
   }, [back, backAt]);
 
+  // A press that failed (a like, a track that would not play) is said over the player too,
+  // where the eyes are, with the way to the details: the round alone is easy to miss.
+  useEffect(() => {
+    if (pings === 0) return;
+    const latest = useProblems.getState().list.find((p) => p.kind === "action" && isActive(p));
+    if (!latest) return;
+    usePlayer
+      .getState()
+      .say(
+        latest.title,
+        { label: t.problems.status.details, run: () => show(latest.id) },
+        latest.short,
+      );
+  }, [pings, show, t]);
+
+  useCloseOnBack(open || asking, () => {
+    hide();
+    ask(false);
+  });
+
   // A click elsewhere or Escape closes the list and the sheet.
   useEffect(() => {
     if (!open && !asking) return;
@@ -453,9 +475,11 @@ export function StatusButton() {
     words = t.problems.status.back;
   } else if (now.length > 0) {
     const first = now[0];
-    sign = <TriangleAlert aria-hidden="true" className="size-[17px] shrink-0 text-glow-1" />;
+    sign = <TriangleAlert aria-hidden="true" className="size-[17px] shrink-0 text-warn" />;
     words = now.length === 1 && first ? first.lead.short : t.problems.status.count(now.length);
   }
+  // Something is wrong now (not the network, not the sign-in): the round takes the warning colour.
+  const failing = !expired && !offline && now.length > 0;
   const label: ReactNode = sign ? (
     <>
       {sign}
@@ -472,7 +496,12 @@ export function StatusButton() {
   };
 
   return (
-    <div ref={box} className="relative min-w-[38px] shrink">
+    // On a phone the round's room opens and closes smoothly, so the search beside it slides
+    // aside rather than jumping; with nothing to say it takes no room at all.
+    <div
+      ref={box}
+      className={`relative min-w-[38px] shrink phone:transition-[width,min-width,margin] phone:duration-300 phone:ease-[cubic-bezier(0.2,0.8,0.2,1)] ${label ? "phone:w-[38px]" : "phone:-ml-2 phone:w-0 phone:min-w-0"}`}
+    >
       {label && (
         <button
           key={pings}
@@ -484,7 +513,9 @@ export function StatusButton() {
           className={`flex h-[38px] max-w-full items-center gap-[9px] whitespace-nowrap rounded-full pr-[15px] pl-3 font-extrabold text-[13.5px] transition-colors duration-150 max-[1100px]:w-[38px] max-[1100px]:justify-center max-[1100px]:px-0 ${
             expired
               ? "bg-pill text-ink"
-              : "bg-tint/[0.08] text-fg hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
+              : failing
+                ? "bg-warn/15 text-warn hover:bg-warn/25 aria-expanded:bg-warn/25"
+                : "bg-tint/[0.08] text-fg hover:bg-tint/[0.13] aria-expanded:bg-tint/[0.16]"
           } ${pings > 0 ? "status-ping" : "status-in"}`}
         >
           {label}

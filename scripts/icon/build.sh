@@ -5,6 +5,7 @@
 #   - src-tauri/icons/icon.icns           older macOS
 #   - src-tauri/icons/dock/{night,day}.png the Dock pictures the «Иконка» switch picks between
 #   - everything else in src-tauri/icons  (Windows, Linux, Android) via `tauri icon`
+#   - the iOS icon set in src-tauri/gen/apple/Assets.xcassets
 # Needs macOS with Xcode 26 or newer. Run from the project's root:
 #   scripts/icon/build.sh
 set -euo pipefail
@@ -31,8 +32,12 @@ cp "$work/car/Assets.car" "$icons/macos/Assets.car"
 
 # Windows, Linux and Android from the square picture.
 (cd "$root" && pnpm tauri icon "$work/night-square.png" >/dev/null)
-# No iOS app (yet): its icons would only be clutter.
 rm -rf "$icons/ios"
+
+# iPhone and iPad: a full square with no transparency, cut into the Xcode project's sizes.
+swift "$root/scripts/icon/ios.swift" "$work/night-background.png" "$work/night-mark.png" "$work/ios.png"
+(cd "$root" && pnpm tauri icon "$work/ios.png" -o "$work/ios-set" >/dev/null)
+cp "$work/ios-set/ios/"*.png "$root/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/"
 
 # Older macOS: the finished night picture at every size (replaces tauri's).
 set_dir="$work/icon.iconset"

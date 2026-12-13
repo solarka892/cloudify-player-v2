@@ -85,7 +85,7 @@ function Row({
               type="button"
               onClick={() => onPlayFrom((comment.timestampMs ?? 0) / 1000)}
               title={t.track.playFrom(moment)}
-              className="rounded-md bg-tint/[0.07] px-1.5 py-0.5 font-bold text-[12.5px] text-glow-1 tabular-nums transition-colors hover:bg-tint/[0.12]"
+              className="rounded-md bg-tint/[0.07] px-1.5 py-0.5 font-bold text-[12.5px] text-glow-text tabular-nums transition-colors hover:bg-tint/[0.12]"
             >
               {t.track.at(moment)}
             </button>

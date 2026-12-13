@@ -7,7 +7,7 @@ import {
   ClockFading,
   ExternalLink,
   FileX2,
-  Link,
+  Heart,
   ListMinus,
   ListPlus,
   ListStart,
@@ -19,6 +19,7 @@ import {
   Undo2,
   UserRound,
   WandSparkles,
+  Waves,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +38,7 @@ import {
 import { useLater } from "@/features/later/store";
 import { useOpener } from "@/features/library/nav";
 import { playRadio } from "@/features/library/play";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { openOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { LOCAL_KEY } from "@/features/local/queries";
 import { useLocalEditor } from "@/features/local/store";
@@ -44,13 +46,15 @@ import { useNames, useShownName } from "@/features/names/store";
 import { type QueueSource, usePlayer } from "@/features/player/store";
 import { AddToPlaylistPanel } from "@/features/playlists/PlaylistPanels";
 import { removeTrack, useOwnPlaylist } from "@/features/playlists/trackEdits";
+import { playMixFrom } from "@/features/selection/session";
 import { useT } from "@/i18n";
+import { useCloseOnBack } from "@/ui/backStack";
 import { isPhone, phoneRoom, resizedFrom } from "@/ui/phone";
 import { useLeaving } from "@/ui/presence";
 
 const WIDTH = 240;
 /** The menu's height with its items, to decide whether it opens up or down. */
-const HEIGHT = 472;
+const HEIGHT = 512;
 
 function Item({
   icon: Icon,
@@ -79,19 +83,22 @@ function Item({
 
 /**
  * What can be done with one track, from its «…» button: its own page, play
- * it next, put it in a playlist, its radio, its artist, its link. Floats over the page and closes on Escape, a
+ * it next, put it in a playlist, our selection from it, its radio, its artist, its link. Floats over the page and closes on Escape, a
  * click elsewhere or any scroll.
  */
 export function TrackMenu({
   track,
   anchor,
   source,
+  like,
   onClose,
 }: {
   track: Track;
   /** The «…» button it opens from. */
   anchor: HTMLElement;
   source: QueueSource;
+  /** A row of the list has no heart of its own: then the like is the menu's first item. */
+  like?: { liked: boolean; toggle: () => void } | undefined;
   onClose: () => void;
 }) {
   const t = useT();
@@ -108,6 +115,7 @@ export function TrackMenu({
   // Opened inside a playlist of your own: it can be taken out of it.
   const inMine = useOwnPlaylist();
   const client = useQueryClient();
+  useCloseOnBack(true, () => (picking ? setPicking(false) : onClose()));
 
   useEffect(() => {
     if (picking) return;
@@ -153,7 +161,7 @@ export function TrackMenu({
   // room is between the top bar and the tab bar, and what does not fit there scrolls.
   const room = isPhone() ? phoneRoom() : null;
   // «Убрать из плейлиста» is one item more.
-  const height = HEIGHT + (inMine ? 40 : 0);
+  const height = HEIGHT + (inMine ? 40 : 0) + (like ? 40 : 0);
   const style = room
     ? rect.bottom + 8 + height <= room.bottom
       ? { left, top: rect.bottom + 8, maxHeight: room.bottom - rect.bottom - 8 }
@@ -178,6 +186,11 @@ export function TrackMenu({
       data-leaving={leaving || undefined}
       className="drop-in fixed z-50 rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_var(--color-shadow)] phone:overflow-y-auto phone:overscroll-contain"
     >
+      {like && (
+        <Item icon={Heart} onClick={done(like.toggle)}>
+          {like.liked ? t.library.tile.unlike : t.library.tile.like}
+        </Item>
+      )}
       {own ? (
         <>
           <Item icon={ListStart} onClick={done(() => usePlayer.getState().playNext(track, source))}>
@@ -268,6 +281,9 @@ export function TrackMenu({
               {name.fixed ? words.asUploaded : words.realName}
             </Item>
           )}
+          <Item icon={Waves} onClick={done(() => playMixFrom(track))}>
+            {words.fromTrack}
+          </Item>
           <Item icon={Radio} onClick={done(() => void playRadio(track))}>
             {words.radio}
           </Item>
@@ -281,17 +297,17 @@ export function TrackMenu({
             {words.toArtist}
           </Item>
           <Item
-            icon={Link}
+            icon={LinkIcon}
             disabled={!track.permalinkUrl}
             onClick={done(() => {
               if (!track.permalinkUrl) return;
-              navigator.clipboard.writeText(track.permalinkUrl).then(
-                () => say(words.copied),
-                () => say(t.library.copyFailed),
-              );
+              copyOrShareLink(track.permalinkUrl, {
+                copied: () => say(words.copied),
+                failed: () => say(t.library.copyFailed),
+              });
             })}
           >
-            {t.library.copyLink}
+            {linkWord(t.library.copyLink)}
           </Item>
           <Item
             icon={ExternalLink}

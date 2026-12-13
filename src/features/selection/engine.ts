@@ -86,8 +86,13 @@ export interface SelectionSettings {
 }
 
 export const NOVELTY_STEPS = 12;
-/** One new track in three: the first version's two likes and one from the radio. */
-export const DEFAULT_NOVELTY = 4;
+/**
+ * Two new tracks in three. «Моя волна» as it is by default plays almost no
+ * likes (they are its «Любимое» setting) — new tracks, mostly by artists you
+ * know and their neighbours (checked on the owner's account, 2026-12-11). Ours
+ * keeps a third familiar: SoundCloud's radios are a thinner source than Yandex's.
+ */
+export const DEFAULT_NOVELTY = 8;
 
 export const DEFAULT_SETTINGS: SelectionSettings = {
   novelty: DEFAULT_NOVELTY,
@@ -104,8 +109,8 @@ export const DEFAULT_SETTINGS: SelectionSettings = {
 /** What a radio or a related list grew from, and why that track. */
 export interface Seed {
   track: Track;
-  /** Heard to the end lately; played last; the latest like; «больше такого». */
-  reason: "finished" | "played" | "liked" | "more";
+  /** Heard to the end lately; played last; the latest like; «больше такого»; started from it. */
+  reason: "finished" | "played" | "liked" | "more" | "from";
   /** When that happened, if known. */
   at: number | null;
 }
@@ -119,9 +124,13 @@ export interface Pool {
   heard?: ReadonlyMap<number, number> | undefined;
 }
 
-/** A press in the player while the selection plays, or an early skip. Lasts the session. */
+/**
+ * A press in the player while the selection plays, or an early skip. Lasts the
+ * session. «from» is the track a selection was started from («подборка по
+ * треку»): it leans like «больше такого», a little harder, and fades the same way.
+ */
 export interface Steer {
-  kind: "more" | "less" | "skip";
+  kind: "more" | "less" | "skip" | "from";
   track: Track;
   /** The track the steered one's radio or related list grew from, if it came from one. */
   from: number | null;
@@ -145,6 +154,8 @@ export interface SessionPlay {
 export type Fact =
   /** Close to a track «больше такого» was pressed on. */
   | { kind: "more"; track: Track }
+  /** Close to the track the selection was started from. */
+  | { kind: "from"; track: Track }
   /** By the artist of a track liked a moment ago, in this session. */
   | { kind: "likedNow"; track: Track }
   | { kind: "liked" }
@@ -184,6 +195,18 @@ export interface SelectionInput {
   steers?: readonly Steer[] | undefined;
   /** «Не то» and early skips: never offered again. */
   skipped: ReadonlySet<number>;
+  /**
+   * Artists and genres left out for today («без этого артиста на сегодня»):
+   * an artist by account, and by name (see {@link nameKey}) for re-uploads
+   * that name them in the title.
+   */
+  hidden?:
+    | {
+        artists: ReadonlySet<number>;
+        names?: ReadonlySet<string> | undefined;
+        genres: ReadonlySet<string>;
+      }
+    | undefined;
   /** Already in the queue: not offered twice. */
   exclude?: ReadonlySet<number> | undefined;
   mood: MoodId;
@@ -208,6 +231,8 @@ export interface SelectionInput {
    * asked for in words. Leans from the first play, like the mood sliders.
    */
   describedBy?: ((track: Track) => number) | undefined;
+  /** An outside «не сегодня» for whole kinds of music («только фонк»): true leaves the track out. */
+  keepOut?: ((track: Track) => boolean) | undefined;
 }
 
 export interface SourceCount {
@@ -249,8 +274,25 @@ const SPREAD = 3;
 /** …and play one artist at most twice in any twelve tracks. */
 const ARTIST_WINDOW = 12;
 const ARTIST_MOST = 2;
-/** This session's presses and plays count half after this long. */
+/**
+ * In those twelve, one genre at most half, and one radio or related list (what
+ * grew from one track) at most a quarter: a like or «больше такого» brings more
+ * of it, and the rest of the music still comes between. The genre rule needs
+ * at least three genres on offer: with two, half of each is just the plain mix.
+ */
+const GENRE_MOST = 6;
+const GENRES_FOR_RULE = 3;
+const SEED_MOST = 3;
+/** This session's presses and plays count half after this long… */
 const SESSION_HALF_MS = 30 * 60_000;
+/** …but a skip is «не сейчас» more often than «не нравится»: it fades three times as fast. */
+const SKIP_HALF_MS = 10 * 60_000;
+/**
+ * However many presses and plays agree, the session moves a track at most this
+ * far (a track's own place spans 0…1). One press tilts what comes next; it
+ * takes several saying the same to turn it. «Не то» is apart: it is meant.
+ */
+const SESSION_MOST = 0.45;
 /** Ones faded below this say nothing any more. */
 const SESSION_QUIET = 0.05;
 /** A session's genre leans at most this much either way. */
@@ -262,9 +304,17 @@ const SESSION_SOUND_TRACKS = 2;
 const NEAR_SHARE = 0.6;
 /** …and a track more than one list offers, this much per extra list (two at most). */
 const AGREE_SHARE = 0.2;
-/** The newest like leans this much, halving every fifty likes back (scaled by what was learned). */
-const FRESH_LIKE = 0.3;
-const FRESH_LIKES = 50;
+/** The newest like leans this much, halving every hundred and fifty likes back (scaled by what was learned). */
+const FRESH_LIKE = 0.12;
+const FRESH_LIKES = 150;
+/**
+ * A like already says yes: hearing it out often is no reason to hear it again
+ * sooner, so its own record leans it forward at most this much…
+ */
+const LIKED_OWN_MOST = 0.15;
+/** …and a like that has rested comes forward this much: never heard here, all of it; heard two weeks ago, half. */
+const LIKE_REST = 0.35;
+const LIKE_REST_DAYS = 14;
 /** An outside lean (`describedBy`) counts this much against a track's own record (1). */
 const DESCRIBED_SHARE = 0.5;
 /** The opening track is one of the few strongest familiar ones: within this share of the best. */
@@ -297,11 +347,12 @@ interface Pull {
 }
 
 const PULL: Readonly<Record<Steer["kind"] | SessionPlay["how"], Pull>> = {
-  more: { artist: 0.8, child: 0.6, sibling: 0.2, genre: 0.3, sound: 1 },
-  liked: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.25, sound: 1 },
-  finished: { artist: 0.25, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
-  mid: { artist: -0.15, child: 0, sibling: -0.05, genre: -0.04, sound: -0.3 },
-  skip: { artist: -0.5, child: 0, sibling: -0.15, genre: -0.12, sound: -0.6 },
+  more: { artist: 0.5, child: 0.4, sibling: 0.15, genre: 0.12, sound: 0.6 },
+  from: { artist: 0.6, child: 0.5, sibling: 0.2, genre: 0.15, sound: 0.7 },
+  liked: { artist: 0.4, child: 0.3, sibling: 0.1, genre: 0.1, sound: 0.5 },
+  finished: { artist: 0.15, child: 0.2, sibling: 0.05, genre: 0.04, sound: 0.3 },
+  mid: { artist: -0.1, child: 0, sibling: -0.03, genre: -0.02, sound: -0.15 },
+  skip: { artist: -0.2, child: 0, sibling: -0.06, genre: -0.04, sound: -0.25 },
   less: { artist: -1.5, child: 0, sibling: -0.3, genre: -0.25, sound: -1 },
 };
 
@@ -319,19 +370,22 @@ interface Signal {
 
 const genreOf = (track: Track) => (track.genre ?? "").trim().toLowerCase();
 
-/** How much of a session press or play is left `now`: half after half an hour. */
-export function sessionFade(at: number, now: number): number {
-  return 0.5 ** (Math.max(0, now - at) / SESSION_HALF_MS);
+/** How much of a session press or play is left `now`: half after half an hour (a skip: ten minutes). */
+export function sessionFade(at: number, now: number, half = SESSION_HALF_MS): number {
+  return 0.5 ** (Math.max(0, now - at) / half);
 }
 
 function signalsOf(
   steers: readonly Steer[],
   session: readonly SessionPlay[],
   now: number,
+  likedIds: ReadonlySet<number>,
 ): Signal[] {
   const out: Signal[] = [];
   const add = (track: Track, kind: Signal["kind"], from: number | null, at: number) => {
-    const weight = sessionFade(at, now);
+    // Skipping a track you like is «не сейчас»: it moves that track, not its artist or genre.
+    if (kind === "skip" && likedIds.has(track.id)) return;
+    const weight = sessionFade(at, now, kind === "skip" ? SKIP_HALF_MS : SESSION_HALF_MS);
     if (weight < SESSION_QUIET) return;
     out.push({
       id: track.id,
@@ -410,13 +464,24 @@ export function select(input: SelectionInput): Selection {
   };
 
   const sentAway = new Set(steers.filter((s) => s.kind === "less").map((s) => s.track.id));
+  const hidden = input.hidden;
+  const leftOut = (track: Track) => {
+    if (!hidden) return false;
+    const artist = artistOf(track);
+    if (artist !== null && hidden.artists.has(artist)) return true;
+    if (hidden.genres.has(genreOf(track))) return true;
+    const names = hidden.names;
+    return names !== undefined && names.size > 0 && artistNames(track).some((n) => names.has(n));
+  };
   // A Go+ preview is half a minute of a song: fine when picked by hand, not in an endless mix.
   const usable = (track: Track) =>
     canPlayHere(track) &&
     !track.access.preview &&
     !input.skipped.has(track.id) &&
     !sentAway.has(track.id) &&
-    !refused(evidence(track.id)) &&
+    !leftOut(track) &&
+    !input.keepOut?.(track) &&
+    !refused(evidence(track.id), likedIds.has(track.id)) &&
     !exclude.has(track.id);
 
   const likedIds = new Set(input.likes.map((track) => track.id));
@@ -513,12 +578,24 @@ export function select(input: SelectionInput): Selection {
   }
 
   // What the diary taught, and what was pressed this session.
+  // How much the like rules below moved each like: the opening track is chosen without them.
+  const likeShift = new Map<number, number>();
   const lean = (track: Track): number => {
     if (!taste) return 0;
     let score = 0;
     const own = evidence(track.id);
+    const isLiked = likedIds.has(track.id);
+    // The whole like list takes turns, not only the ones heard most: the longer a like rested, the sooner.
+    if (isLiked) {
+      const rest =
+        LIKE_REST * (own ? 1 - 0.5 ** ((now - own.lastAt) / DAY_MS / LIKE_REST_DAYS) : 1);
+      const mine = own ? affinity(own, TRACK_PRIOR) : 0;
+      score += rest;
+      likeShift.set(track.id, learned * (rest + Math.min(LIKED_OWN_MOST, mine) - mine));
+    }
     if (own) {
-      score += affinity(own, TRACK_PRIOR);
+      const mine = affinity(own, TRACK_PRIOR);
+      score += isLiked ? Math.min(LIKED_OWN_MOST, mine) : mine;
       const days = (now - own.lastAt) / DAY_MS;
       if (own.finished + own.again >= 2 && days > MISSED_DAYS) score += MISSED_BONUS;
       // Heard in the last week: let it rest a while longer.
@@ -534,7 +611,7 @@ export function select(input: SelectionInput): Selection {
   const asked = (track: Track): number =>
     moment ? soundMoodLean(track, sounds.get(track.id), moment) : 0;
   // This session: presses and plays, each fading by itself.
-  const signals = signalsOf(steers, session, now);
+  const signals = signalsOf(steers, session, now, likedIds);
   const sessionSound = soundTasteOf(
     signals.flatMap((signal) => {
       const sound = sounds.get(signal.id);
@@ -545,6 +622,7 @@ export function select(input: SelectionInput): Selection {
   const steered = (track: Track, seed: Seed | null): number => {
     if (signals.length === 0) return 0;
     let score = 0;
+    let meant = 0;
     let genreLean = 0;
     const artist = artistOf(track);
     const genre = genreOf(track);
@@ -554,14 +632,17 @@ export function select(input: SelectionInput): Selection {
       const child = seed !== null && seed.track.id === signal.id;
       const sibling = seed !== null && signal.from !== null && seed.track.id === signal.from;
       const pull = signal.pull;
-      score +=
+      const lean =
         signal.weight *
         ((same ? pull.artist : 0) + (child ? pull.child : sibling ? pull.sibling : 0));
+      if (signal.kind === "less") meant += lean;
+      else score += lean;
       if (genre !== "" && genre === signal.genre) genreLean += signal.weight * pull.genre;
     }
     score += Math.max(-SESSION_GENRE_MOST, Math.min(SESSION_GENRE_MOST, genreLean));
     score += SESSION_SOUND_SHARE * soundLean(sounds.get(track.id), sessionSound);
-    return score;
+    // Agreeing signals add up, but softly: the session tilts the queue, it never takes it over.
+    return SESSION_MOST * Math.tanh(score / SESSION_MOST) + meant;
   };
   // Newer likes are nearer to your taste now than ones from years ago.
   const likeAge = new Map<number, number>();
@@ -658,19 +739,58 @@ export function select(input: SelectionInput): Selection {
   const taken = (c: Candidate) => used.has(c.track.id) || songs.has(songOf(c.track));
   const cursor = new Map<SourceId, number>();
   const credit = new Map<SourceId, number>();
-  const lastArtists: (number | null)[] = (input.before ?? []).slice(-ARTIST_WINDOW).map(artistOf);
-  /** Artists kept out of the next place: the last few, and any heard twice in the last twelve. */
-  const avoided = (): Set<number> => {
-    const avoid = new Set<number>();
-    for (const artist of lastArtists.slice(-gap)) if (artist !== null) avoid.add(artist);
-    const counts = new Map<number, number>();
-    for (const artist of lastArtists.slice(-ARTIST_WINDOW)) {
-      if (artist === null) continue;
-      const count = (counts.get(artist) ?? 0) + 1;
-      counts.set(artist, count);
-      if (count >= ARTIST_MOST) avoid.add(artist);
+  /** What played last, newest last: its artist, genre and the track its list grew from. */
+  interface Mark {
+    artist: number | null;
+    genre: string;
+    seed: number | null;
+  }
+  const markOf = (track: Track, seed: Seed | null): Mark => ({
+    artist: artistOf(track),
+    genre: genreOf(track),
+    seed: seed?.track.id ?? null,
+  });
+  const offeredGenres = new Set<string>();
+  for (const list of lists.values()) for (const c of list) offeredGenres.add(genreOf(c.track));
+  offeredGenres.delete("");
+  const genreRule = offeredGenres.size >= GENRES_FOR_RULE;
+  const lastMarks: Mark[] = (input.before ?? [])
+    .slice(-ARTIST_WINDOW)
+    .map((track) => markOf(track, origin.get(track.id)?.seed ?? null));
+  const tally = <K>(keys: (K | null)[], most: number, into: Set<K>) => {
+    const counts = new Map<K, number>();
+    for (const key of keys) {
+      if (key === null || key === "") continue;
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      if (count >= most) into.add(key);
     }
-    return avoid;
+  };
+  /** What is kept out of the next place: the last few artists, and whatever has had its share of the last twelve. */
+  const avoided = () => {
+    const window = lastMarks.slice(-ARTIST_WINDOW);
+    const artists = new Set<number>();
+    for (const mark of lastMarks.slice(-gap)) if (mark.artist !== null) artists.add(mark.artist);
+    tally(
+      window.map((m) => m.artist),
+      ARTIST_MOST,
+      artists,
+    );
+    const genres = new Set<string>();
+    if (genreRule) {
+      tally(
+        window.map((m) => m.genre),
+        GENRE_MOST,
+        genres,
+      );
+    }
+    const seeds = new Set<number>();
+    tally(
+      window.map((m) => m.seed),
+      SEED_MOST,
+      seeds,
+    );
+    return { artists, genres, seeds };
   };
 
   const firstFree = (source: SourceId): number => {
@@ -701,19 +821,29 @@ export function select(input: SelectionInput): Selection {
     credit.set(chosen, (credit.get(chosen) ?? 0) - total);
     const first = (lists.get(chosen) ?? [])[firstFree(chosen)] ?? null;
     if (gap === 0) return first;
-    // Keep the last artists apart: the chosen source's next ones first, then the side's others.
+    // Keep the last artists apart, and no genre or radio taking over: the chosen
+    // source's next ones first, then the side's others. If only the genre and radio
+    // rules cannot be kept (a library of one genre), the artists still are.
     const avoid = avoided();
     const others = sources
       .filter((source) => source !== chosen)
       .sort((a, b) => (credit.get(b) ?? 0) - (credit.get(a) ?? 0));
-    for (const source of [chosen, ...others]) {
-      const list = lists.get(source) ?? [];
-      const start = firstFree(source);
-      for (let at = start; at < Math.min(list.length, start + LOOK); at++) {
-        const c = list[at] as Candidate;
-        if (taken(c)) continue;
-        const artist = artistOf(c.track);
-        if (artist === null || !avoid.has(artist)) return c;
+    const fine = (c: Candidate) => {
+      const artist = artistOf(c.track);
+      return artist === null || !avoid.artists.has(artist);
+    };
+    const varied = (c: Candidate) =>
+      fine(c) &&
+      !avoid.genres.has(genreOf(c.track)) &&
+      !(c.seed !== null && avoid.seeds.has(c.seed.track.id));
+    for (const ok of [varied, fine]) {
+      for (const source of [chosen, ...others]) {
+        const list = lists.get(source) ?? [];
+        const start = firstFree(source);
+        for (let at = start; at < Math.min(list.length, start + LOOK); at++) {
+          const c = list[at] as Candidate;
+          if (!taken(c) && ok(c)) return c;
+        }
       }
     }
     return first;
@@ -726,7 +856,8 @@ export function select(input: SelectionInput): Selection {
     for (const source of SOURCES) {
       if (SIDE[source] !== "familiar") continue;
       for (const c of (lists.get(source) ?? []).slice(0, LOOK)) {
-        const strength = c.place - c.value;
+        // The favourites you really hear out: their own record, without the like list's turn-taking.
+        const strength = c.place - c.value - (likeShift.get(c.track.id) ?? 0);
         if (strength >= OPEN_LEAST) strong.push({ c, strength });
       }
     }
@@ -740,12 +871,18 @@ export function select(input: SelectionInput): Selection {
   };
 
   const chosen: Candidate[] = [];
-  let familiarCount = 0;
+  // The mix counts what just played too: a queue picked again after every track
+  // would otherwise start each time with the familiar side and never reach the new.
+  const lately = (input.before ?? []).slice(-NOVELTY_STEPS);
+  let familiarCount = lately.filter(
+    (track) => likedIds.has(track.id) || !origin.has(track.id),
+  ).length;
   while (chosen.length < MAX_QUEUE) {
     const wantFamiliar =
       only === "familiar" ||
       (only === null &&
-        familiarCount * NOVELTY_STEPS < (NOVELTY_STEPS - novelty) * (chosen.length + 1));
+        familiarCount * NOVELTY_STEPS <
+          (NOVELTY_STEPS - novelty) * (lately.length + chosen.length + 1));
     const want: Side = wantFamiliar ? "familiar" : "new";
     let c = chosen.length === 0 && opening && want === "familiar" ? opener() : null;
     c ??= takeFrom(want);
@@ -755,7 +892,7 @@ export function select(input: SelectionInput): Selection {
     songs.add(songOf(c.track));
     chosen.push(c);
     if (SIDE[c.source] === "familiar") familiarCount += 1;
-    lastArtists.push(artistOf(c.track));
+    lastMarks.push(markOf(c.track, c.seed));
     counts[c.source].picked += 1;
   }
   if ((input.mood === "up" || input.mood === "calm" || strict) && chosen.length < MIN_MOOD_TRACKS) {
@@ -814,14 +951,15 @@ export function explainer(context: Explaining): (pick: Omit<Pick, "facts">) => F
     const facts: Fact[] = [];
     const artist = artistOf(track);
     // Brought by a «больше такого» — on another track: the one pressed on is not «like itself».
+    // The track a selection was started from says it the same way.
     const asked = steers.find(
       (steer) =>
-        steer.kind === "more" &&
+        (steer.kind === "more" || steer.kind === "from") &&
         steer.track.id !== track.id &&
         ((artist !== null && artist === artistOf(steer.track)) ||
           (seed !== null && seed.track.id === steer.track.id)),
     );
-    if (asked) facts.push({ kind: "more", track: asked.track });
+    if (asked) facts.push({ kind: asked.kind === "from" ? "from" : "more", track: asked.track });
     else {
       // Liked a moment ago, by the same artist: that is why it comes now.
       const liked = (context.session ?? []).find(
@@ -951,3 +1089,20 @@ export function tracksOf(selection: Selection): Track[] {
 
 /** The evidence about a track, for the «почему» line of a track picked elsewhere. */
 export type { Evidence };
+
+/** An artist's name folded for comparing: case, spaces and signs do not count. */
+export function nameKey(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * Every artist a track names: the uploader, and the ones a «name - title»
+ * title puts before the dash («uglyhot, Boulevard Depo - …»), folded by {@link nameKey}.
+ */
+export function artistNames(track: Track): string[] {
+  const names = [track.user?.username ?? ""];
+  const dash = track.title.split(/\s+[-–—]\s+/);
+  if (dash.length >= 2)
+    names.push(...(dash[0] ?? "").split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/iu));
+  return names.map(nameKey).filter(Boolean);
+}

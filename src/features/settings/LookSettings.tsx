@@ -1,13 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { isMobileApp, setWindowOutput, WINDOW_OUTPUTS, windowOutput } from "@/api/app";
 import { type FullLight, useFull } from "@/features/fullscreen/settings";
 import { useNames } from "@/features/names/store";
 import { LangMenu } from "@/features/settings/LangMenu";
 import { Choice, SettingRow, SettingsGroup } from "@/features/settings/parts";
-import { MOTIONS, PAGE_LIGHTS, usePrefs } from "@/features/settings/prefs";
+import { DRAWINGS, MOTIONS, PAGE_LIGHTS, TRACK_VIEWS, usePrefs } from "@/features/settings/prefs";
 import { DOCK_ICONS, hasDock, useDockIcon } from "@/features/theme/dockIcon";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
 import { useT } from "@/i18n";
+import { forgetSlow, foundSlow } from "@/ui/drawing";
+import { haptic } from "@/ui/haptics";
 import { systemStill } from "@/ui/motion";
+import { usePhone } from "@/ui/phone";
 import { StepSlider } from "@/ui/StepSlider";
 import { Switch } from "@/ui/Switch";
 
@@ -24,10 +29,17 @@ export function LookSettings() {
   const icon = useDockIcon((s) => s.icon);
   const pageLight = usePrefs((s) => s.pageLight);
   const motion = usePrefs((s) => s.motion);
+  const drawing = usePrefs((s) => s.drawing);
+  const haptics = usePrefs((s) => s.haptics);
+  const trackView = usePrefs((s) => s.trackView);
   const full = useFull();
   const realNames = useNames((s) => s.on);
+  // A phone-narrow «Сейчас играет» has no side next to the cover: nothing to choose.
+  const phone = usePhone();
   const prefs = usePrefs.getState();
   const strength = full.strength[full.light];
+  // Windows only: how WebView2 hands its frames to the screen (a restart applies it).
+  const output = useQuery({ queryKey: ["app", "window-output"], queryFn: windowOutput });
 
   return (
     <>
@@ -54,6 +66,17 @@ export function LookSettings() {
         <SettingRow name={t.shell.language} hint={words.languageHint}>
           <LangMenu />
         </SettingRow>
+        {/* Only a phone-narrow window has the rows; the wide one keeps its wall. */}
+        {phone && (
+          <SettingRow name={words.trackView} hint={words.trackViewHint}>
+            <Choice
+              label={words.trackView}
+              value={trackView}
+              options={TRACK_VIEWS.map((id) => ({ id, name: words.trackViews[id] }))}
+              onChange={(id) => prefs.set("trackView", id)}
+            />
+          </SettingRow>
+        )}
         {hasDock && (
           <SettingRow name={words.icon} hint={t.shell.iconHint}>
             <Choice
@@ -116,17 +139,19 @@ export function LookSettings() {
             />
           </div>
         </SettingRow>
-        <SettingRow name={words.fullSide} hint={words.fullSideHint}>
-          <Choice
-            label={words.fullSide}
-            value={full.side}
-            options={(["lyrics", "visualizer"] as const).map((id) => ({
-              id,
-              name: words.fullSides[id],
-            }))}
-            onChange={(id) => useFull.getState().setSide(id)}
-          />
-        </SettingRow>
+        {!phone && (
+          <SettingRow name={words.fullSide} hint={words.fullSideHint}>
+            <Choice
+              label={words.fullSide}
+              value={full.side}
+              options={(["lyrics", "visualizer"] as const).map((id) => ({
+                id,
+                name: words.fullSides[id],
+              }))}
+              onChange={(id) => useFull.getState().setSide(id)}
+            />
+          </SettingRow>
+        )}
       </SettingsGroup>
 
       <SettingsGroup title={words.motionAndNames}>
@@ -146,6 +171,52 @@ export function LookSettings() {
             onChange={(id) => prefs.set("motion", id)}
           />
         </SettingRow>
+        {!isMobileApp() && (
+          <SettingRow
+            name={words.drawing}
+            hint={
+              <>
+                {words.drawingHint}
+                {drawing === "auto" && foundSlow() && ` ${words.drawingFound}`}
+              </>
+            }
+          >
+            <Choice
+              label={words.drawing}
+              value={drawing}
+              options={DRAWINGS.map((id) => ({ id, name: words.drawings[id] }))}
+              onChange={(id) => {
+                // «Сама решает» picked again looks afresh.
+                if (id === "auto") forgetSlow();
+                prefs.set("drawing", id);
+              }}
+            />
+          </SettingRow>
+        )}
+        {output.data && (
+          <SettingRow name={words.output} hint={words.outputHint}>
+            <Choice
+              label={words.output}
+              value={output.data}
+              options={WINDOW_OUTPUTS.map((id) => ({ id, name: words.outputs[id] }))}
+              onChange={(id) => {
+                if (id !== output.data) void setWindowOutput(id);
+              }}
+            />
+          </SettingRow>
+        )}
+        {isMobileApp() && (
+          <SettingRow name={words.haptics} hint={words.hapticsHint}>
+            <Switch
+              on={haptics}
+              label={words.haptics}
+              onChange={(on) => {
+                prefs.set("haptics", on);
+                if (on) haptic("tap");
+              }}
+            />
+          </SettingRow>
+        )}
         <SettingRow name={t.shell.realNames} hint={t.shell.realNamesHint}>
           <Switch
             on={realNames}

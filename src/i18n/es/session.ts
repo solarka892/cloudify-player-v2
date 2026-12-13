@@ -26,6 +26,12 @@ export const session: Words["session"] = {
   signIn: "Iniciar sesión con SoundCloud",
   viaBrowser: "Con un navegador",
   viaToken: "Pegar una clave a mano",
+  guest: {
+    go: "Entrar sin cuenta",
+    hint: "Tus archivos y descargas, sin SoundCloud. Puedes iniciar sesión luego desde el menú del avatar.",
+    name: "Invitado",
+    signIn: "Iniciar sesión en SoundCloud",
+  },
   privacy:
     "Escribes tu contraseña en el sitio web de SoundCloud: la app nunca la ve. Cloudify guarda solo la clave de sesión, en el llavero del sistema, y no la envía a ningún sitio salvo SoundCloud.",
   window: {

@@ -1,4 +1,4 @@
-import { FileDown, Heart, Link, LoaderCircle, Pause, Play, Radio, Repeat2 } from "lucide-react";
+import { FileDown, Heart, LoaderCircle, Pause, Play, Radio, Repeat2, Waves } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isLocal } from "@/api/localFiles";
 import type { Comment, Me, Track } from "@/api/types";
@@ -18,6 +18,7 @@ import {
 import { PersonTile, PlaylistTile } from "@/features/library/Tiles";
 import { SectionTitle } from "@/features/library/views/actions";
 import { tileLine, usePlayPlaylist } from "@/features/library/views/CollectionViews";
+import { copyOrShareLink, LinkIcon, linkWord } from "@/features/links/copyLink";
 import { OpenOnSoundCloud } from "@/features/links/OpenOnSoundCloud";
 import { ArtistName } from "@/features/names/ArtistName";
 import { useNames, useShownName } from "@/features/names/store";
@@ -26,6 +27,7 @@ import { currentTrack, type QueueSource, usePlayer } from "@/features/player/sto
 import { Held } from "@/features/problems/Held";
 import { Part } from "@/features/problems/Part";
 import { canPlay } from "@/features/selection/engine";
+import { playMixFrom } from "@/features/selection/session";
 import { useRepost } from "@/features/social/reposts";
 import { Comments } from "@/features/track/Comments";
 import { useShownComments } from "@/features/track/commentEdits";
@@ -150,10 +152,10 @@ export function TrackView({
   const original = useDownloadOriginal();
   const copyLink = () => {
     if (!track.permalinkUrl) return;
-    navigator.clipboard.writeText(track.permalinkUrl).then(
-      () => say(t.track.linkCopied),
-      () => say(t.track.linkFailed),
-    );
+    copyOrShareLink(track.permalinkUrl, {
+      copied: () => say(t.track.linkCopied),
+      failed: () => say(t.track.linkFailed),
+    });
   };
 
   const name = useShownName(track);
@@ -300,6 +302,15 @@ export function TrackView({
         </button>
         <button
           type="button"
+          onClick={() => playMixFrom(track)}
+          aria-label={t.library.menu.fromTrack}
+          title={t.library.menu.fromTrack}
+          className={roundButton}
+        >
+          <Waves className="size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={() => void playRadio(track)}
           aria-label={t.track.radio}
           title={t.track.radio}
@@ -312,11 +323,11 @@ export function TrackView({
           type="button"
           onClick={copyLink}
           disabled={!track.permalinkUrl}
-          aria-label={t.track.copyLink}
-          title={t.track.copyLink}
+          aria-label={linkWord(t.track.copyLink)}
+          title={linkWord(t.track.copyLink)}
           className={roundButton}
         >
-          <Link className="size-5" aria-hidden="true" />
+          <LinkIcon className="size-5" aria-hidden="true" />
         </button>
         <OpenOnSoundCloud url={track.permalinkUrl} className={roundButton} />
         {track.downloadable && !isLocal(track) && (

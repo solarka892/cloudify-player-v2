@@ -18,7 +18,14 @@ const CLOUDS: CloudPlace[] = [
   { kind: "onedrive", name: "OneDrive", path: null },
   { kind: "box", name: "Box", path: null },
   { kind: "yandex-disk", name: "Яндекс Диск", path: null },
+  {
+    kind: "google-drive-api",
+    name: "Google Drive",
+    path: "/Users/dev/Library/Application Support/cloudify/sync/drive",
+  },
 ];
+
+let drive = { hasClient: false, signedIn: false };
 
 let status: SyncStatus = {
   folder: null,
@@ -38,6 +45,7 @@ export function answerSync(command: string, args?: Record<string, unknown>): unk
       return status;
     case "sync_connect": {
       const folder = String(args?.folder ?? "");
+      if (args?.cloud === "google-drive-api") drive = { ...drive, signedIn: true };
       status = {
         ...status,
         folder,
@@ -47,6 +55,17 @@ export function answerSync(command: string, args?: Record<string, unknown>): unk
       };
       return status;
     }
+    case "drive_account":
+      return drive;
+    case "drive_set_client":
+      drive = { hasClient: true, signedIn: false };
+      return drive;
+    case "drive_forget":
+      drive = { hasClient: false, signedIn: false };
+      if (status.cloud === "google-drive-api") {
+        status = { ...status, folder: null, cloud: null, reachable: false, others: [] };
+      }
+      return status;
     case "sync_disconnect":
       status = { ...status, folder: null, cloud: null, reachable: false, others: [] };
       return status;

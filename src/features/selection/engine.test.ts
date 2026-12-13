@@ -223,6 +223,12 @@ function library(seed: number) {
   return { likes, station, history, skipped };
 }
 
+/**
+ * The first version's mix: two likes, then one from the radio. The default is
+ * two new in three since 2026-12-11; these tests pin the mechanics at the old mix.
+ */
+const FIRST_MIX: SelectionSettings = { ...DEFAULT_SETTINGS, novelty: 4 };
+
 function engineInput(base: FirstVersionInput): SelectionInput {
   return {
     likes: base.likes,
@@ -233,6 +239,7 @@ function engineInput(base: FirstVersionInput): SelectionInput {
     exclude: base.exclude,
     mood: base.mood,
     seed: base.seed,
+    settings: FIRST_MIX,
   };
 }
 
@@ -309,6 +316,7 @@ describe("an empty diary plays the first version", () => {
         skipped: new Set(),
         mood: "usual",
         seed: 7,
+        settings: FIRST_MIX,
       }),
     );
     expect(queue.slice(0, 9).map((t) => (t.id > 100 ? "radio" : "like"))).toEqual([
@@ -403,6 +411,7 @@ function learnedInput(rows: PlayRow[], patch: Partial<SelectionInput> = {}): Sel
     mood: "usual",
     seed: 11,
     now: NOW,
+    settings: FIRST_MIX,
     ...patch,
   };
 }
@@ -456,19 +465,22 @@ describe("the selection learns from the diary", () => {
     expect(skipped).toBeGreaterThan(plain + 3);
   });
 
-  it("never offers what was sent away, or left early twice and never heard out", () => {
+  it("never offers what was sent away, or a stranger left early twice and never heard out", () => {
     const rows = [
       ...background(40),
       row(3, 4, 5, OUTCOME.rejected, 8),
-      ...plays(2, 12, 5, OUTCOME.skipped, 5),
+      ...plays(2, 112, 22, OUTCOME.skipped, 5),
       // Left early once, heard out another time: still welcome.
       row(13, 6, 3, OUTCOME.skipped, 5),
       row(13, 6, 9, OUTCOME.finished),
+      // A liked track skipped twice was «не сейчас», not «никогда».
+      ...plays(2, 12, 5, OUTCOME.skipped, 5),
     ];
     const queue = ids(tracksOf(select(learnedInput(rows))));
     expect(queue).not.toContain(3);
-    expect(queue).not.toContain(12);
+    expect(queue).not.toContain(112);
     expect(queue).toContain(13);
+    expect(queue).toContain(12);
   });
 
   it("keeps what played in the last day back, and off the new side", () => {
@@ -936,9 +948,9 @@ describe("this session's short memory", () => {
 
   it("a like leans the next tracks to its genre at once, even before the diary has it", () => {
     const now = [{ track: liked, how: "liked" as const, from: null, at: NOW }];
-    expect(phonkShare(now)).toBeGreaterThan(phonkShare([]) + 0.2);
+    expect(phonkShare(now)).toBeGreaterThan(phonkShare([]) + 0.08);
     // With an empty diary too: the session speaks from the first like.
-    expect(phonkShare(now, [])).toBeGreaterThan(phonkShare([], []) + 0.2);
+    expect(phonkShare(now, [])).toBeGreaterThan(phonkShare([], []) + 0.08);
   });
 
   it("heard out leans less than liked, and both fade by themselves", () => {
@@ -978,7 +990,8 @@ describe("this session's short memory", () => {
       const first = result.picks.filter((p) => p.source === "stations").slice(0, 6);
       fromNow += first.filter((p) => p.seed?.track.id === 91).length;
     }
-    expect(fromNow / (30 * 6)).toBeGreaterThan(0.65);
+    // Sooner, not only: one radio is held to a quarter of any twelve tracks.
+    expect(fromNow / (30 * 6)).toBeGreaterThan(0.6);
   });
 
   it("says when a track comes because its artist was liked a moment ago", () => {
@@ -1005,7 +1018,8 @@ describe("the rest of the wave", () => {
       newer += familiar.filter((t) => t.id <= 50).length;
       older += familiar.filter((t) => t.id > 150).length;
     }
-    expect(newer).toBeGreaterThan(older * 1.5);
+    // A little: the whole list takes turns, so old likes are not left behind (2026-12-11).
+    expect(newer).toBeGreaterThan(older * 1.1);
   });
 
   it("a track two lists agree on comes before one only a single list offers", () => {

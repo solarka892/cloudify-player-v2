@@ -66,6 +66,8 @@ export const downloads: Words["downloads"] = {
     all: "Усё спампавана — грае без інтэрнэту. Націсні, каб выдаліць копіі",
     some: (have: number, of: number) =>
       `Спампавана ${countIn("be", have)} з ${countIn("be", of)} — спампаваць астатняе`,
+    cancel: (left: number) =>
+      `Скасаваць спампоўку: яшчэ не спампавана ${countIn("be", left)}. Спампаванае застанецца`,
   },
   view: {
     running: (percent: number) => `Спампоўваецца · ${percent} %`,

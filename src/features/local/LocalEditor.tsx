@@ -1,9 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crop, FileMusic, ImageOff, ImagePlus, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isTauri } from "@/api/app";
+import { isMobileApp, isTauri } from "@/api/app";
 import { ApiError } from "@/api/invoke";
-import { editLocalFile, localCoverBytes, localFileInfo, localPicture } from "@/api/localFiles";
+import {
+  editLocalFile,
+  localCoverBytes,
+  localFileInfo,
+  localPicture,
+  pickFiles,
+} from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import { CoverCropper, type Cropped } from "@/features/local/CoverCropper";
 import { type Draft, draftOf, isChanged, pictureName, yearOk } from "@/features/local/edit";
@@ -14,6 +20,7 @@ import { usePlayer } from "@/features/player/store";
 import { useCuts } from "@/features/sound/cuts";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { useCloseOnBack } from "@/ui/backStack";
 import { formatBytes } from "@/ui/format";
 import { Presence, useLast } from "@/ui/presence";
 import { Switch } from "@/ui/Switch";
@@ -65,6 +72,7 @@ function Sheet({ track }: { track: Track }) {
   const croppingNow = useRef(false);
   croppingNow.current = cropping !== null;
   const close = () => useLocalEditor.getState().close();
+  useCloseOnBack(true, () => (croppingNow.current ? setCropping(null) : close()));
 
   useEffect(() => {
     if (info.data && !draft) setDraft(draftOf(info.data));
@@ -86,6 +94,15 @@ function Sheet({ track }: { track: Track }) {
   const set = (patch: Partial<Draft>) => setDraft((old) => (old ? { ...old, ...patch } : old));
 
   const choosePicture = async () => {
+    if (isMobileApp()) {
+      try {
+        const [picked] = await pickFiles("picture", false);
+        if (picked) startCrop(await localPicture(picked));
+      } catch {
+        usePlayer.getState().say(words.badPicture);
+      }
+      return;
+    }
     const { open } = await import("@tauri-apps/plugin-dialog");
     const chosen = await open({
       multiple: false,

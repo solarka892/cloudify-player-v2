@@ -7,6 +7,7 @@ import { type PieceStatus, usePiece } from "@/features/library/piece";
 import { useShownName } from "@/features/names/store";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { stillMotion } from "@/ui/motion";
 
 // The card of «Чистка лайков»: the cover with its piece's round, the name, and
 // why it is offered. It follows a finger or the pointer sideways, tilting, and
@@ -18,7 +19,7 @@ export interface CardHandle {
   fling: (verdict: Verdict) => void;
 }
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = stillMotion;
 /** The way things leave (DESIGN.md, «Coming and Going»). */
 const EASE_OUT_OF_SIGHT = "cubic-bezier(0.4, 0, 1, 1)";
 /** A drag this far, or a quick flick, decides. */

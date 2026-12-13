@@ -133,6 +133,8 @@ export const selection: Words["selection"] = {
             : `Схожий на «${title}» — ти дослухав його ${when}`;
         case "more":
           return `Схожий на «${title}» — ти просив більше такого`;
+        case "from":
+          return `Схожий на «${title}» — з нього почалася добірка`;
         case "played":
           return related
             ? `Схожий на «${title}» — його ти вмикав останнім`
@@ -144,6 +146,7 @@ export const selection: Words["selection"] = {
       }
     },
     more: (title: string) => `Ти просив більше такого, як «${title}»`,
+    from: (title: string) => `Близько до «${title}» — з нього почалася добірка`,
     likedNow: (title: string) => `Ти щойно лайкнув «${title}» — його артист`,
     winter: (times: number) =>
       times > 1 ? `Минулої зими ти слухав його ${ukTimes(times)}` : "Минулої зими ти його слухав",
@@ -211,6 +214,7 @@ export const selection: Words["selection"] = {
     yearAgoEmpty: "Порожньо: цього тижня рік тому ти тут нічого не дослухав",
   },
   desk: {
+    empty: "Поки порожньо",
     title: "Налаштувати добірку",
     closeHint: "Закрити (Esc)",
     balance: "Знайоме й нове",
@@ -224,16 +228,18 @@ export const selection: Words["selection"] = {
     moreLike: (title: string) => `Більше такого, як «${title}»`,
     lessLike: (title: string) => `Менше такого, як «${title}»`,
     takeBackMore: (title: string) => `Прибрати: більше такого, як «${title}»`,
+    fromLike: (title: string) => `Добірка за «${title}»`,
+    takeBackFrom: (title: string) => `Прибрати: добірка за «${title}»`,
     takeBackLess: (title: string) => `Прибрати: менше такого, як «${title}»`,
     sources: "З чого",
     howOften: (source: string) => `Як часто: ${source}`,
     weights: { 0.5: "рідше", 1: "як зазвичай", 2: "частіше" },
     known: "Що добірка знає про тебе",
     unreadable:
-      "Щоденник зараз не читається, тому добірка грає за правилами: два лайки, потім трек зі станції.",
+      "Щоденник зараз не читається, тому добірка грає за правилами: лайк, потім два треки зі станцій.",
     rules: {
       before: "Поки нічого: щоденник порожній. Добірка грає за правилами — ",
-      strong: "два лайки, потім трек зі станції",
+      strong: "лайк, потім два треки зі станцій",
       after: ".",
     },
     rulesNext: (plays: number) =>
@@ -254,6 +260,22 @@ export const selection: Words["selection"] = {
     heardOutOf: (n: number, of: number) => `дослуховуєш ${n} із ${of}`,
     leftOf: (n: number, of: number) => `кидаєш ${n} із ${of}`,
     rejected: (n: number) => `«Не те» — ${common.tracks(n)}: їх добірка більше не запропонує.`,
+  },
+  /** «Сбросить подборку» at the foot of «Настроить подборку». */
+  startOver: {
+    button: "Скинути добірку",
+    hint: "Забути, чого вона навчилася, і вчитися наново",
+    /** When it began to learn again. */
+    since: (at: number) =>
+      `Вчиться наново з ${new Date(at).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}`,
+    ask: "Добірка забуде все, чого навчилася: дослухане й пропущене до цієї хвилини, натискання, повзунки й налаштування цієї панелі. Щоденник залишиться цілим — вона просто почне вчитися з нього наново, з цього моменту. Щоб підтвердити, напиши cloudify.",
+    typeLabel: (word: string) => `Напиши ${word}`,
+    yes: "Скинути",
+    no: "Скасувати",
+    done: "Добірку скинуто: вчиться наново з цієї хвилини",
+    undo: "Повернути",
+    bringBack: "Повернути вивчене",
+    broughtBack: "Добірка знову пам’ятає весь щоденник",
   },
   moment: {
     mood: "Настрій зараз",
@@ -322,13 +344,15 @@ export const selection: Words["selection"] = {
     learningHint: (of: number) =>
       `Добірка вчиться на щоденнику: після ${of} прослуховувань вивчене стане важливішим за правила`,
     rulesHint:
-      "Добірка ще нічого про тебе не вивчила і грає за правилами: два лайки, потім трек зі станції",
+      "Добірка ще нічого про тебе не вивчила і грає за правилами: лайк, потім два треки зі станцій",
   },
   slider: { familiar: "Знайоме", new: "Нове", name: "Знайоме чи нове" },
   said: {
     notThis: (title: string) => `«${title}» — більше не запропоную, і схожого менше`,
     notThisShort: "Не те — прибрав",
     undo: "Повернути",
+    anew: "Хвиля заново — за новими налаштуваннями",
+    anewShort: "Хвиля заново",
     alreadyMore: (title: string) => `Уже шукаю більше такого, як «${title}»`,
     more: (title: string) => `Далі — більше схожого на «${title}»`,
     moreShort: "Більше такого",

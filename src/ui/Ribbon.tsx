@@ -37,6 +37,14 @@ const BANDS = [
   { gradient: "a", width: 26, blur: 26, amp: 84, freq: 1.7, speed: 0.3, y: 268, opacity: 0.95 },
 ] as const;
 
+/**
+ * On Windows the light is painted by the processor, not the graphics card: a
+ * canvas this small costs it next to nothing, while WebView2 on some computers
+ * drew the GPU's blurred bands about once a minute. `willReadFrequently` is how
+ * a page asks Chromium for such a canvas.
+ */
+const paintOnProcessor = typeof navigator !== "undefined" && /Windows/.test(navigator.userAgent);
+
 /** WebKit before Safari 18 has no canvas filters; there one CSS blur softens the whole light. */
 const canvasCanBlur =
   typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
@@ -83,9 +91,9 @@ export function Ribbon({
 
   useEffect(() => {
     const node = canvas.current;
-    const ctx = node?.getContext("2d");
+    const ctx = node?.getContext("2d", { willReadFrequently: paintOnProcessor });
     if (!node || !ctx) return;
-    const still = stillMotion();
+    let still = stillMotion();
     let phase = 0;
     // Mood changes ease in rather than jump.
     let shownEnergy = live.current.energy;
@@ -174,7 +182,24 @@ export function Ribbon({
     draw();
     run();
     // Without motion the light still follows the cover's colours, at a walk.
-    const repaint = still ? setInterval(draw, 2000) : 0;
+    let repaint = still ? setInterval(draw, 2000) : 0;
+    // Less motion or light drawing switched on (by hand, or by the window when it draws
+    // too slowly) stills the light at once; switched off, it moves again.
+    const marks = new MutationObserver(() => {
+      const now = stillMotion();
+      if (now === still) return;
+      still = now;
+      clearInterval(repaint);
+      repaint = 0;
+      if (still) {
+        halt();
+        repaint = setInterval(draw, 2000);
+      } else run();
+    });
+    marks.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-motion", "data-lite"],
+    });
     const visibility = new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? true;
       if (onScreen) run();
@@ -186,6 +211,7 @@ export function Ribbon({
     return () => {
       halt();
       clearInterval(repaint);
+      marks.disconnect();
       visibility.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };

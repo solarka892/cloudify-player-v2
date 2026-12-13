@@ -9,6 +9,7 @@ export const settings = area({
     title: "Настройки",
     lead: "Как Cloudify выглядит, звучит и что хранит. Всё меняется сразу и запоминается на этом компьютере.",
     sectionsLabel: "Разделы настроек",
+    whatIs: (name: string) => `Что это: ${name}`,
     openSettings: "Настройки",
     /** The command line's line under a section's row. */
     placeLine: "Раздел настроек",
@@ -20,6 +21,8 @@ export const settings = area({
       sound: "Звук и воспроизведение",
       storage: "Хранилище и приватность",
       app: "Окно и клавиши",
+      /** The same section in the Android app, where only the reset is left in it. */
+      appAndroid: "Сброс",
       about: "О приложении",
     },
     look: {
@@ -47,15 +50,32 @@ export const settings = area({
       motionAndNames: "Движение и названия",
       motion: "Уменьшить движение",
       motionHint:
-        "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера.",
-      motionSystemOn: "Сейчас компьютер сам просит меньше движения.",
-      motions: { system: "Как в системе", reduce: "Всегда меньше" },
+        "Панели появляются без полёта, обложки не едут, свет стоит на месте. «Как в системе» слушается настройки компьютера, «Всегда полное» — нет.",
+      motionSystemOn:
+        "Сейчас компьютер сам просит меньше движения (в Windows — выключены «Эффекты анимации»), поэтому всё стоит. «Всегда полное» вернёт движение.",
+      haptics: "Вибрация",
+      hapticsHint: "Лёгкий отклик под пальцем: кнопки, свайпы, лайк.",
+      trackView: "Треки",
+      trackViewHint:
+        "Как показывать списки треков: стеной обложек или строками, как в приложении SoundCloud.",
+      trackViews: { covers: "Обложками", list: "Списком" },
+      motions: { system: "Как в системе", reduce: "Всегда меньше", full: "Всегда полное" },
+      drawing: "Отрисовка",
+      drawingHint:
+        "Лёгкая — без живого света, размытия под панелями и зерна: для компьютеров, где окно рисует медленно. «Сама решает» включает её, если окно заметно тормозит.",
+      drawingFound: "Окно рисовало слишком медленно — сейчас включена лёгкая.",
+      drawings: { auto: "Сама решает", full: "Полная", light: "Лёгкая" },
+      output: "Вывод картинки",
+      outputHint:
+        "Только Windows. Если анимации стоят, а после нажатия картинка обновляется — попробуй другой способ. Приложение перезапустится.",
+      outputs: { usual: "Обычный", plain: "Простой", processor: "Процессором" },
       percent: (value: number) => `${Math.round(value * 100)} %`,
     },
     sound: {
       playback: "Воспроизведение",
       speed: "Скорость",
-      speedHint: "Голос не становится выше. Скорость запоминается до следующего запуска.",
+      speedHint:
+        "Быстрее — значит и выше, как пластинка. Скорость запоминается до следующего запуска.",
       sleep: "Таймер сна",
       sleepHint:
         "Музыка сама встанет на паузу — через время или в конце трека. Таймер не переживает перезапуск.",
@@ -64,6 +84,9 @@ export const settings = area({
       intoSelection: "Когда очередь кончилась — подборка",
       intoSelectionHint:
         "Лайки, плейлист или альбом доиграли — дальше сама включится подборка из того, что ты только что слушал. Выключи — и музыка просто остановится.",
+      pauseOnUnplug: "Пауза, когда отключил наушники",
+      pauseOnUnplugHint:
+        "Выдернул наушники, отключил Bluetooth или USB — музыка встаёт на паузу, а не играет из колонок. На Linux пока не работает.",
       selection: "«Подборка»",
       selectionHint: "Сколько знакомого и нового и откуда брать треки.",
       openSelection: "Настроить подборку",
@@ -107,6 +130,15 @@ export const settings = area({
       resetDone: "Настройки — как при первом запуске",
     },
     about: {
+      drawTitle: "Как рисует окно",
+      drawText: "Если свет или окно тормозит, пришли эти строки — по ним видно, где беда.",
+      gpu: "Видеокарта",
+      fps: "Кадров в секунду",
+      fpsHidden: "Окно скрыто — не считается",
+      unknown: "не говорит",
+      measuring: "Считаю…",
+      measureAgain: "Измерить ещё раз",
+      liteOn: "Лёгкая отрисовка включена",
       version: (version: string) => `Версия ${version}`,
       versionUnknown: "Версия неизвестна",
       openSource: "Открытый код",
@@ -115,6 +147,35 @@ export const settings = area({
       home: "Страница проекта",
       issues: "Сообщить о проблеме",
       license: "Лицензия",
+      update: {
+        title: "Обновления",
+        lead: "Раз в несколько часов Cloudify спрашивает GitHub, нет ли новой версии. Уходит только номер версии и какая у тебя система.",
+        check: "Проверить",
+        checking: "Проверяю…",
+        newestHint: "У тебя последняя версия.",
+        found: (v: string) => `Вышла версия ${v}`,
+        short: (v: string) => `Обновить до ${v}`,
+        available: (v: string, c: string) =>
+          `Есть версия ${v} (у тебя ${c}). Cloudify скачает её, поставит и перезапустится — музыка остановится на минутку.`,
+        install: "Обновить",
+        downloading: "Скачиваю…",
+        downloadingPercent: (p: number) => `Скачиваю… ${p}%`,
+        installing: "Ставлю…",
+        restartHint: "Скачает, поставит и перезапустит Cloudify",
+        newest: "Это последняя версия",
+        failed: "Обновиться не вышло — попробуй ещё раз",
+        failedHint: (m: string) => `Не вышло: ${m}`,
+        notes: "Что нового",
+      },
+      links: {
+        title: "Cloudify в сети",
+        hint: "Новости, видео, сайт и код. А ещё — кто всё это делает.",
+        telegram: "Telegram",
+        tiktok: "TikTok",
+        site: "Сайт",
+        github: "GitHub",
+        developer: "Разработчик",
+      },
       openFailed: "Браузер не открылся",
       thanks: "Спасибо",
       thanksText:
@@ -125,6 +186,7 @@ export const settings = area({
     title: "Settings",
     lead: "How Cloudify looks, sounds and what it keeps. Everything changes at once and is remembered on this computer.",
     sectionsLabel: "Settings sections",
+    whatIs: (name: string) => `What this is: ${name}`,
     openSettings: "Settings",
     placeLine: "Settings section",
     inSettings: (section: string) => `Settings · ${section}`,
@@ -134,6 +196,7 @@ export const settings = area({
       sound: "Sound and playback",
       storage: "Storage and privacy",
       app: "Window and keys",
+      appAndroid: "Reset",
       about: "About",
     },
     look: {
@@ -162,15 +225,32 @@ export const settings = area({
       motionAndNames: "Motion and names",
       motion: "Reduce motion",
       motionHint:
-        "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting.",
-      motionSystemOn: "The computer itself asks for less motion right now.",
-      motions: { system: "System", reduce: "Always less" },
+        "Panels appear without flying in, covers don't slide, the light stands still. “System” follows the computer's own setting; “Always full” does not.",
+      motionSystemOn:
+        "The computer itself asks for less motion right now (on Windows, animation effects are off), so things stand still. “Always full” brings motion back.",
+      haptics: "Haptics",
+      hapticsHint: "A light tap under your finger: buttons, swipes, likes.",
+      trackView: "Tracks",
+      trackViewHint:
+        "How lists of tracks look: a wall of covers, or rows as in the SoundCloud app.",
+      trackViews: { covers: "Covers", list: "List" },
+      motions: { system: "System", reduce: "Always less", full: "Always full" },
+      drawing: "Drawing",
+      drawingHint:
+        "Light: no moving light, no blur under panels, no grain — for computers where the window draws slowly. “Auto” turns it on when the window visibly lags.",
+      drawingFound: "The window drew too slowly, so light drawing is on now.",
+      drawings: { auto: "Auto", full: "Full", light: "Light" },
+      output: "Picture output",
+      outputHint:
+        "Windows only. If animations freeze and the picture updates only after a click, try another way. The app restarts.",
+      outputs: { usual: "Usual", plain: "Plain", processor: "Processor" },
       percent: (value: number) => `${Math.round(value * 100)}%`,
     },
     sound: {
       playback: "Playback",
       speed: "Speed",
-      speedHint: "Voices don't get higher. The speed is remembered until the next start.",
+      speedHint:
+        "Faster also sounds higher, like a record. The speed is remembered until the next start.",
       sleep: "Sleep timer",
       sleepHint:
         "The music pauses by itself — after a while or at the end of the track. The timer does not survive a restart.",
@@ -179,6 +259,9 @@ export const settings = area({
       intoSelection: "When a queue ends — the mix",
       intoSelectionHint:
         "Likes, a playlist or an album played out — the mix carries on from what you just heard. Turn it off and the music simply stops.",
+      pauseOnUnplug: "Pause when headphones are unplugged",
+      pauseOnUnplugHint:
+        "Pull out headphones or lose a Bluetooth or USB output — the music pauses instead of playing from the speakers. Not on Linux yet.",
       selection: "“Mix”",
       selectionHint: "How much familiar and new, and where the tracks come from.",
       openSelection: "Tune the mix",
@@ -222,6 +305,16 @@ export const settings = area({
       resetDone: "Settings are as at the first start",
     },
     about: {
+      drawTitle: "How the window draws",
+      drawText:
+        "If the light or the window lags, send these lines — they show where the trouble is.",
+      gpu: "Graphics card",
+      fps: "Frames per second",
+      fpsHidden: "The window is hidden — not counted",
+      unknown: "won’t say",
+      measuring: "Counting…",
+      measureAgain: "Measure again",
+      liteOn: "Light drawing is on",
       version: (version: string) => `Version ${version}`,
       versionUnknown: "Version unknown",
       openSource: "Open source",
@@ -230,6 +323,35 @@ export const settings = area({
       home: "Project page",
       issues: "Report a problem",
       license: "Licence",
+      update: {
+        title: "Updates",
+        lead: "Every few hours Cloudify asks GitHub whether there is a new version. Only the version number and your system go out.",
+        check: "Check",
+        checking: "Checking…",
+        newestHint: "You have the latest version.",
+        found: (v: string) => `Version ${v} is out`,
+        short: (v: string) => `Update to ${v}`,
+        available: (v: string, c: string) =>
+          `Version ${v} is out (you have ${c}). Cloudify downloads it, installs it and restarts — the music stops for a minute.`,
+        install: "Update",
+        downloading: "Downloading…",
+        downloadingPercent: (p: number) => `Downloading… ${p}%`,
+        installing: "Installing…",
+        restartHint: "Downloads, installs and restarts Cloudify",
+        newest: "This is the latest version",
+        failed: "The update did not work — try again",
+        failedHint: (m: string) => `It did not work: ${m}`,
+        notes: "What's new",
+      },
+      links: {
+        title: "Cloudify online",
+        hint: "News, videos, the site and the code. And who makes it all.",
+        telegram: "Telegram",
+        tiktok: "TikTok",
+        site: "Website",
+        github: "GitHub",
+        developer: "Developer",
+      },
       openFailed: "The browser did not open",
       thanks: "Thanks",
       thanksText:

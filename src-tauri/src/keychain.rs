@@ -21,6 +21,8 @@ const ACCOUNT: &str = "soundcloud";
 const AI_ACCOUNT: &str = "ai-provider";
 /// The person's Last.fm API key, secret and session, as one JSON entry.
 const LASTFM_ACCOUNT: &str = "lastfm";
+/// Google Drive on a computer: the person's own OAuth client and its refresh token, as JSON.
+const GOOGLE_DRIVE_ACCOUNT: &str = "google-drive";
 /// The person's own proxy address (it may carry a user name and password).
 const PROXY_ACCOUNT: &str = "proxy";
 
@@ -40,18 +42,44 @@ pub async fn forget() -> CommandResult<()> {
     blocking(|| delete(ACCOUNT)).await
 }
 
-/// The AI provider's key, if one is stored.
-pub async fn load_ai_key() -> CommandResult<Option<String>> {
-    blocking(|| Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))).await
+/// Where one provider's key lives: `ai-provider:groq`. Before every service
+/// had its own, the one key lived at `ai-provider`; Anthropic and a
+/// hand-typed OpenAI-compatible service still find it there.
+fn ai_account(slot: &str) -> String {
+    format!("{AI_ACCOUNT}:{slot}")
 }
 
-pub async fn save_ai_key(key: String) -> CommandResult<()> {
-    blocking(move || write(AI_ACCOUNT, &key)).await
+fn inherits_old_key(slot: &str) -> bool {
+    matches!(slot, "anthropic" | "openai")
 }
 
-/// Deletes the AI provider's key; nothing stored is not an error.
-pub async fn forget_ai_key() -> CommandResult<()> {
-    blocking(|| delete(AI_ACCOUNT)).await
+/// The key of the provider at `slot`, if one is stored.
+pub async fn load_ai_key(slot: &'static str) -> CommandResult<Option<String>> {
+    blocking(move || {
+        let own = read(&ai_account(slot))?.filter(|key| !key.trim().is_empty());
+        if own.is_some() || !inherits_old_key(slot) {
+            return Ok(own);
+        }
+        Ok(read(AI_ACCOUNT)?.filter(|key| !key.trim().is_empty()))
+    })
+    .await
+}
+
+pub async fn save_ai_key(slot: &'static str, key: String) -> CommandResult<()> {
+    blocking(move || write(&ai_account(slot), &key)).await
+}
+
+/// Deletes the key at `slot` (and the old shared one, should it be what was
+/// read there); nothing stored is not an error.
+pub async fn forget_ai_key(slot: &'static str) -> CommandResult<()> {
+    blocking(move || {
+        delete(&ai_account(slot))?;
+        if inherits_old_key(slot) {
+            delete(AI_ACCOUNT)?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 /// The person's proxy address, if they gave one.
@@ -80,6 +108,20 @@ pub async fn save_lastfm(value: String) -> CommandResult<()> {
 /// Deletes the Last.fm entry; nothing stored is not an error.
 pub async fn forget_lastfm() -> CommandResult<()> {
     blocking(|| delete(LASTFM_ACCOUNT)).await
+}
+
+/// The Google Drive entry (client and refresh token, as JSON), if there is one.
+pub async fn load_google_drive() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(GOOGLE_DRIVE_ACCOUNT)?.filter(|value| !value.trim().is_empty()))).await
+}
+
+pub async fn save_google_drive(value: String) -> CommandResult<()> {
+    blocking(move || write(GOOGLE_DRIVE_ACCOUNT, &value)).await
+}
+
+/// Deletes the Google Drive entry; nothing stored is not an error.
+pub async fn forget_google_drive() -> CommandResult<()> {
+    blocking(|| delete(GOOGLE_DRIVE_ACCOUNT)).await
 }
 
 #[cfg(desktop)]
@@ -111,17 +153,17 @@ fn entry(account: &str) -> CommandResult<keyring::Entry> {
     keyring::Entry::new(SERVICE, account).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn read(account: &str) -> CommandResult<Option<String>> {
     tauri_plugin_cloudify_mobile::secret_get(account).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn write(account: &str, value: &str) -> CommandResult<()> {
     tauri_plugin_cloudify_mobile::secret_set(account, value).map_err(|error| refused(&error))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 fn delete(account: &str) -> CommandResult<()> {
     tauri_plugin_cloudify_mobile::secret_delete(account).map_err(|error| refused(&error))
 }

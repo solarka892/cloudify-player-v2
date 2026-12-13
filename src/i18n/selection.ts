@@ -189,6 +189,8 @@ export const selection = area({
               : `Похож на «${title}» — ты дослушал его ${when}`;
           case "more":
             return `Похож на «${title}» — ты просил больше такого`;
+          case "from":
+            return `Похож на «${title}» — с него началась подборка`;
           case "played":
             return related
               ? `Похож на «${title}» — его ты включал последним`
@@ -200,6 +202,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `Ты просил больше такого, как «${title}»`,
+      from: (title: string) => `Близко к «${title}» — с него началась подборка`,
       likedNow: (title: string) => `Ты только что лайкнул «${title}» — его артист`,
       winter: (times: number) =>
         times > 1 ? `Прошлой зимой ты слушал его ${ruTimes(times)}` : "Прошлой зимой ты его слушал",
@@ -273,6 +276,7 @@ export const selection = area({
     },
     /** «Настроить подборку». */
     desk: {
+      empty: "Пока пусто",
       title: "Настроить подборку",
       closeHint: "Закрыть (Esc)",
       balance: "Знакомое и новое",
@@ -286,6 +290,8 @@ export const selection = area({
       moreLike: (title: string) => `Больше такого, как «${title}»`,
       lessLike: (title: string) => `Меньше такого, как «${title}»`,
       takeBackMore: (title: string) => `Убрать: больше такого, как «${title}»`,
+      fromLike: (title: string) => `Подборка по «${title}»`,
+      takeBackFrom: (title: string) => `Убрать: подборка по «${title}»`,
       takeBackLess: (title: string) => `Убрать: меньше такого, как «${title}»`,
       sources: "Из чего",
       howOften: (source: string) => `Как часто: ${source}`,
@@ -293,11 +299,11 @@ export const selection = area({
       weights: { 0.5: "реже", 1: "как обычно", 2: "чаще" },
       known: "Что подборка знает о тебе",
       unreadable:
-        "Дневник сейчас не читается, поэтому подборка играет по правилам: два лайка, потом трек со станции.",
+        "Дневник сейчас не читается, поэтому подборка играет по правилам: лайк, потом два трека со станций.",
       /** A sentence with its middle in bold: before, the bold part, after. */
       rules: {
         before: "Пока ничего: дневник пустой. Подборка играет по правилам — ",
-        strong: "два лайка, потом трек со станции",
+        strong: "лайк, потом два трека со станций",
         after: ".",
       },
       rulesNext: (plays: number) =>
@@ -320,6 +326,22 @@ export const selection = area({
       rejected: (n: number) => `«Не то» — ${common.ru.tracks(n)}: их подборка больше не предложит.`,
     },
     /** «Сейчас» in «Настроить подборку»: the moment the selection leans on. */
+    /** «Сбросить подборку» at the foot of «Настроить подборку». */
+    startOver: {
+      button: "Сбросить подборку",
+      hint: "Забыть, чему она научилась, и учиться заново",
+      /** When it began to learn again. */
+      since: (at: number) =>
+        `Учится заново с ${new Date(at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}`,
+      ask: "Подборка забудет всё, чему научилась: дослушанное и пропущенное до этой минуты, нажатия, ползунки и настройки этой панели. Дневник останется целым — она просто начнёт учиться по нему заново, с этого момента. Чтобы подтвердить, напиши cloudify.",
+      typeLabel: (word: string) => `Напиши ${word}`,
+      yes: "Сбросить",
+      no: "Отмена",
+      done: "Подборка сброшена: учится заново с этой минуты",
+      undo: "Вернуть",
+      bringBack: "Вернуть выученное",
+      broughtBack: "Подборка снова помнит всё из дневника",
+    },
     moment: {
       mood: "Настроение сейчас",
       hardName: "Спокойнее или жёстче",
@@ -393,7 +415,7 @@ export const selection = area({
       learningHint: (of: number) =>
         `Подборка учится на дневнике: после ${of} прослушиваний выученное станет главнее правил`,
       rulesHint:
-        "Подборка ещё ничего о тебе не выучила и играет по правилам: два лайка, потом трек со станции",
+        "Подборка ещё ничего о тебе не выучила и играет по правилам: лайк, потом два трека со станций",
     },
     /** «Знакомое ↔ новое». */
     slider: { familiar: "Знакомое", new: "Новое", name: "Знакомое или новое" },
@@ -402,6 +424,8 @@ export const selection = area({
       notThis: (title: string) => `«${title}» — больше не предложу, и похожего меньше`,
       notThisShort: "Не то — убрал",
       undo: "Вернуть",
+      anew: "Волна заново — под новые настройки",
+      anewShort: "Волна заново",
       alreadyMore: (title: string) => `Уже ищу больше такого, как «${title}»`,
       more: (title: string) => `Дальше — больше похожего на «${title}»`,
       moreShort: "Больше такого",
@@ -460,6 +484,8 @@ export const selection = area({
               : `Similar to “${title}” — you played it to the end ${when}`;
           case "more":
             return `Similar to “${title}” — you asked for more like it`;
+          case "from":
+            return `Similar to “${title}” — your mix started from it`;
           case "played":
             return related
               ? `Similar to “${title}” — the last one you played`
@@ -471,6 +497,7 @@ export const selection = area({
         }
       },
       more: (title: string) => `You asked for more like “${title}”`,
+      from: (title: string) => `Close to “${title}”, the track this mix started from`,
       likedNow: (title: string) => `You just liked “${title}” — same artist`,
       winter: (times: number) =>
         times > 1 ? `Last winter you played it ${enTimes(times)}` : "You played it last winter",
@@ -540,6 +567,7 @@ export const selection = area({
       yearAgoEmpty: "Empty: you didn't play anything to the end here this week a year ago",
     },
     desk: {
+      empty: "Empty for now",
       title: "Tune the mix",
       closeHint: "Close (Esc)",
       balance: "Familiar and new",
@@ -553,16 +581,18 @@ export const selection = area({
       moreLike: (title: string) => `More like “${title}”`,
       lessLike: (title: string) => `Less like “${title}”`,
       takeBackMore: (title: string) => `Remove: more like “${title}”`,
+      fromLike: (title: string) => `Mix from “${title}”`,
+      takeBackFrom: (title: string) => `Remove: mix from “${title}”`,
       takeBackLess: (title: string) => `Remove: less like “${title}”`,
       sources: "Made from",
       howOften: (source: string) => `How often: ${source}`,
       weights: { 0.5: "less", 1: "as usual", 2: "more" },
       known: "What the mix knows about you",
       unreadable:
-        "The diary can't be read right now, so the mix plays by the rules: two likes, then a track from a station.",
+        "The diary can't be read right now, so the mix plays by the rules: a like, then two tracks from stations.",
       rules: {
         before: "Nothing yet: the diary is empty. The mix plays by the rules — ",
-        strong: "two likes, then a track from a station",
+        strong: "a like, then two tracks from stations",
         after: ".",
       },
       rulesNext: (plays: number) =>
@@ -583,6 +613,22 @@ export const selection = area({
       leftOf: (n: number, of: number) => `${n} of ${of} dropped`,
       rejected: (n: number) =>
         `“Not this” — ${common.en.tracks(n)}: the mix won't offer them again.`,
+    },
+    /** «Сбросить подборку» at the foot of «Настроить подборку». */
+    startOver: {
+      button: "Reset the mix",
+      hint: "Forget what it learned and learn again",
+      /** When it began to learn again. */
+      since: (at: number) =>
+        `Learning again since ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`,
+      ask: "The mix will forget everything it learned: what you heard out and skipped until now, your presses, the sliders and this panel's settings. The diary stays whole — the mix just starts learning from it again, from this moment. To confirm, type cloudify.",
+      typeLabel: (word: string) => `Type ${word}`,
+      yes: "Reset",
+      no: "Cancel",
+      done: "The mix is reset: it learns again from now",
+      undo: "Undo",
+      bringBack: "Bring back what it learned",
+      broughtBack: "The mix remembers the whole diary again",
     },
     moment: {
       mood: "Mood right now",
@@ -654,13 +700,15 @@ export const selection = area({
       learningHint: (of: number) =>
         `The mix learns from your diary: after ${of} plays, what it has learned outweighs the rules`,
       rulesHint:
-        "The mix hasn't learned anything about you yet and plays by the rules: two likes, then a track from a station",
+        "The mix hasn't learned anything about you yet and plays by the rules: a like, then two tracks from stations",
     },
     slider: { familiar: "Familiar", new: "New", name: "Familiar or new" },
     said: {
       notThis: (title: string) => `“${title}” — won't suggest it again, and less like it`,
       notThisShort: "Not this — removed",
       undo: "Undo",
+      anew: "The mix starts anew, with the new settings",
+      anewShort: "Mix started anew",
       alreadyMore: (title: string) => `Already looking for more like “${title}”`,
       more: (title: string) => `Next: more like “${title}”`,
       moreShort: "More like this",

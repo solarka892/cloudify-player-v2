@@ -40,3 +40,7 @@ CLAUDE.md
 .impeccable/mocks/
 .impeccable/review/
 .impeccable/questions/
+
+# Android build output of the mobile plugin
+/plugins/mobile/android/build/
+/plugins/mobile/android/.tauri/

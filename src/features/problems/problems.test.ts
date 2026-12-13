@@ -28,6 +28,9 @@ vi.mock("@/api/network", () => ({
   },
 }));
 
+// A refused key is first renewed out of sight; here SoundCloud's page has none to give.
+vi.mock("@/api/session", () => ({ signInSilently: () => Promise.resolve(null) }));
+
 const playlists = { name: "Плейлисты", form: "pl" } as const;
 const history = { name: "История", form: "f" } as const;
 const playlist = { name: "Плейлист", form: "m" } as const;
@@ -286,11 +289,11 @@ describe("queries that fail", () => {
     stop();
   });
 
-  it("with a refused sign-in, ask for it once instead of listing every part", async () => {
+  it("with a refused sign-in, renew it quietly, then ask for it once instead of listing every part", async () => {
     const stop = await watch(["library", "likes"], () =>
       Promise.reject(new ApiError("unauthorized", "refused", 401)),
     );
-    expect(useConnection.getState().expired).toBe(true);
+    await vi.waitFor(() => expect(useConnection.getState().expired).toBe(true));
     expect(useProblems.getState().list.map((p) => p.id)).toEqual(["session"]);
     stop();
   });

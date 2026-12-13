@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  LogIn,
   LogOut,
   Monitor,
   Moon,
@@ -14,15 +15,19 @@ import type { Me, Plan } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
 import { type Tab, useHistory } from "@/app/history";
 import { useStuckRow } from "@/app/scrollRoot";
-import { CommandWell } from "@/features/command/CommandWell";
+import { AssistantButton } from "@/features/assistant/AssistantPanel";
 import { InboxButtons } from "@/features/inbox/InboxButtons";
 import { SETTINGS_KEYS } from "@/features/player/hotkeys";
 import { Keys } from "@/features/player/KeysHelp";
 import { StatusButton } from "@/features/problems/StatusButton";
+import { SearchField } from "@/features/search/SearchField";
+import { isGuest, useGuest } from "@/features/session/guest";
 import { useSignOut } from "@/features/session/useSession";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
+import { UpdateButton } from "@/features/update/UpdateButton";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
+import { dragRegion } from "@/ui/dragRegion";
 import { Logo } from "@/ui/Mark";
 import { Presence } from "@/ui/presence";
 
@@ -117,6 +122,10 @@ function AccountMenu({
   }, [open]);
 
   const plan = PLANS[me.plan];
+  // Without an account the menu offers the way in instead of the profile and signing out.
+  const guest = isGuest(me);
+  const item =
+    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg";
   return (
     <div ref={box} className="relative">
       <button
@@ -136,22 +145,40 @@ function AccountMenu({
         >
           <div className="px-3 py-2.5">
             <b className="block truncate font-extrabold text-[14.5px]">{me.user.username}</b>
-            <span className="font-bold text-[12.5px] text-fg-faint">
-              {plan ?? t.shell.freePlan}
-            </span>
+            {!guest && (
+              <span className="font-bold text-[12.5px] text-fg-faint">
+                {plan ?? t.shell.freePlan}
+              </span>
+            )}
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onProfile();
-            }}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <UserRound className="size-[18px]" aria-hidden="true" />
-            <span className="flex-1 text-left">{t.shell.profile}</span>
-          </button>
+          {guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                useGuest.getState().set(false);
+              }}
+              className={`${item} text-fg`}
+            >
+              <LogIn className="size-[18px]" aria-hidden="true" />
+              <span className="flex-1 text-left">{t.session.guest.signIn}</span>
+            </button>
+          )}
+          {!guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onProfile();
+              }}
+              className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+            >
+              <UserRound className="size-[18px]" aria-hidden="true" />
+              <span className="flex-1 text-left">{t.shell.profile}</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -167,16 +194,18 @@ function AccountMenu({
             <Keys caps={SETTINGS_KEYS} small className="phone:hidden" />
           </button>
           <ThemeRow />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => signOut.mutate()}
-            disabled={signOut.isPending}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
-          >
-            <LogOut className="size-[18px]" aria-hidden="true" />
-            {t.shell.signOut}
-          </button>
+          {!guest && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => signOut.mutate()}
+              disabled={signOut.isPending}
+              className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 font-bold text-fg-muted transition-colors hover:bg-tint/[0.06] hover:text-fg"
+            >
+              <LogOut className="size-[18px]" aria-hidden="true" />
+              {t.shell.signOut}
+            </button>
+          )}
         </div>
       </Presence>
     </div>
@@ -241,7 +270,7 @@ export function TopBar({
     // phone the bar is compact and sits under the status bar: the mark, the search round and
     // the rounds at the right; the sections move to the tab bar at the bottom (`TabBar`).
     <header
-      data-tauri-drag-region
+      {...dragRegion}
       data-top-bar
       className={`absolute inset-x-0 top-0 z-20 flex h-[68px] items-center gap-[30px] pr-7 transition-[background-color,backdrop-filter] duration-200 max-[1100px]:gap-5 phone:h-[var(--phone-top)] phone:gap-2 phone:pt-[var(--safe-top)] phone:pr-4 phone:pl-4 ${
         roomForTrafficLights ? "pl-[94px]" : "pl-7"
@@ -265,10 +294,12 @@ export function TopBar({
           </button>
         ))}
       </nav>
-      <CommandWell />
+      <SearchField />
+      <UpdateButton />
       <StatusButton />
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">
+        <AssistantButton />
         <InboxButtons me={me} />
         <AccountMenu me={me} onSettings={() => onTab("settings")} onProfile={onProfile} />
       </div>

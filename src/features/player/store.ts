@@ -22,7 +22,7 @@ export type { QueueEntry } from "@/features/player/queue";
 
 /** Where the queue came from; the player bar names it under the title. */
 export type QueueSource =
-  | { kind: "selection" }
+  | { kind: "selection"; title?: string }
   | { kind: "likes" }
   | { kind: "playlist"; title: string; id?: number }
   | { kind: "history" }

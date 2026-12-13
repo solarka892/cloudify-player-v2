@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
 /*
- * A phone: the window is narrower than 640 px. The layout is designed for the
- * desktop window (960 px and wider); `phone:` classes give each part its
- * compact form, and everything wider stays exactly as it is.
+ * The compact layout: a phone, or a tablet held upright — the window is
+ * narrower than 960 px, the desktop window's least width. The layout is
+ * designed for the desktop window; `phone:` classes give each part its
+ * compact form (tabs at the bottom, panels across the width), and everything
+ * wider stays exactly as it is. A tablet lying down gets the desktop layout,
+ * with `touch:` showing what a mouse would find by hovering.
  */
-@custom-variant phone (@media (width < 40rem));
+@custom-variant phone (@media (width < 60rem));
 /*
  * A screen that is touched, not pointed at: there is no hover, so what shows
  * on hover (the play round on a playlist, a tile's heart and «…») is simply
@@ -19,7 +22,11 @@
  */
 @custom-variant motion-reduce {
   @media (prefers-reduced-motion: reduce) {
-    @slot;
+    :root:not([data-motion="full"]) {
+      &:where(:root:not([data-motion="full"]) *) {
+        @slot;
+      }
+    }
   }
   &:where([data-motion="reduce"], [data-motion="reduce"] *) {
     @slot;
@@ -30,6 +37,9 @@
     &:where(:root:not([data-motion="reduce"]) *) {
       @slot;
     }
+  }
+  &:where(:root[data-motion="full"] *) {
+    @slot;
   }
 }
 
@@ -78,6 +88,8 @@
   --color-haze: rgb(0 0 0 / 0.38);
   /* Text and marks on the glow colours: always dark, the glow is bright in both themes. */
   --color-on-glow: #0b0b0d;
+  /* Something went wrong: the one colour that is not the cover's, so it is seen. */
+  --color-warn: #ffb547;
 
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
@@ -103,6 +115,12 @@
   --color-glow-1: var(--glow-1);
   --color-glow-2: var(--glow-2);
   --color-glow-3: var(--glow-3);
+  /*
+   * The cover's colour as small text: a deep blue or red on the dark ground
+   * reads as a smear, so it is lifted toward the text colour (and darkened in
+   * the light theme, where --color-fg is near black).
+   */
+  --color-glow-text: color-mix(in oklab, var(--glow-1) 55%, var(--color-fg));
 }
 
 /*
@@ -136,6 +154,7 @@
     --color-rim: rgb(0 0 0 / 0.12);
     --color-shadow: rgb(0 0 0 / 0.22);
     --color-haze: rgb(255 255 255 / 0.55);
+    --color-warn: #b45f00;
   }
   :root[data-theme="light"] .dark-room {
     color-scheme: dark;
@@ -188,16 +207,34 @@
      * mini player, then the sections bar over the gesture bar.
      */
     --phone-top: calc(56px + var(--safe-top));
+    /* The big round buttons and pills (play, shuffle, sort…); lower on a phone. */
+    --round: 54px;
     --phone-player: 64px;
     --phone-tabs: calc(56px + var(--safe-bottom));
     /* All that stays at the bottom: what rises (sheets, panels) stops above it. */
-    --phone-dock: calc(var(--phone-player) + var(--phone-tabs));
+    --phone-dock: calc(var(--phone-player) + var(--phone-tabs) + var(--keyboard, 0px));
   }
 
   html,
   body,
   #root {
     height: 100%;
+  }
+  /* The iPhone's keyboard is up (src/ui/keyboard.ts): the app ends above it, as on Android. */
+  #root {
+    height: calc(100% - var(--keyboard, 0px));
+  }
+  @media (width < 60rem) {
+    :root {
+      --round: 46px;
+    }
+  }
+  /* While it is up, the mini player and the sections are hidden: only the page and the field. */
+  :root[data-keyboard] [data-dock] {
+    display: none;
+  }
+  :root[data-keyboard] {
+    --phone-dock: var(--keyboard, 0px);
   }
 
   body {
@@ -260,7 +297,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root {
+    :root:not([data-motion="full"]) {
       transition: none;
     }
   }
@@ -297,9 +334,11 @@
       --glow-3 0.6s ease;
   }
   @media (prefers-reduced-motion: reduce) {
-    .relight,
-    .relight-quick {
-      transition: none;
+    :root:not([data-motion="full"]) {
+      .relight,
+      .relight-quick {
+        transition: none;
+      }
     }
   }
 
@@ -316,7 +355,7 @@
    * A long wall's month handle stands in for the window's own scrollbar while
    * it is there. A phone has no handle, so it keeps its scrollbar.
    */
-  @media (width >= 40rem) {
+  @media (width >= 60rem) {
     main[data-handle] {
       scrollbar-width: none;
     }
@@ -345,7 +384,7 @@
 
   /* The status button arrives quietly; something that did not happen makes it catch the eye. */
   .status-in {
-    animation: status-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: status-in 340ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .status-ping {
     animation: status-ping 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -371,7 +410,7 @@
   }
   /* «Что не так» and «Вход устарел» drop from the top bar. */
   .drop-in {
-    animation: drop-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: drop-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes drop-in {
     from {
@@ -380,13 +419,15 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ribbon-fade {
-      transition: none;
-    }
-    .status-in,
-    .status-ping,
-    .drop-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .ribbon-fade {
+        transition: none;
+      }
+      .status-in,
+      .status-ping,
+      .drop-in {
+        animation: none;
+      }
     }
   }
 
@@ -401,7 +442,7 @@
 
   /* «Сейчас играет» grows out of the player; a new cover's blurred light fades in over the old. */
   .full-in {
-    animation: full-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: full-in 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes full-in {
     from {
@@ -418,19 +459,21 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .full-in,
-    .cover-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .full-in,
+      .cover-in {
+        animation: none;
+      }
     }
   }
 
   /* The queue rises out of its button in the player; the key help rises from the bar. */
   .sheet-rise {
     transform-origin: calc(100% - 172px) calc(100% + 54px);
-    animation: sheet-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-rise 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .sheet-up {
-    animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-up 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes sheet-rise {
     from {
@@ -445,15 +488,17 @@
     }
   }
   /* On a phone the queue and the lyrics are sheets across the width: they rise from its middle. */
-  @media (width < 40rem) {
+  @media (width < 60rem) {
     .sheet-rise {
       transform-origin: 50% 100%;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sheet-rise,
-    .sheet-up {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .sheet-rise,
+      .sheet-up {
+        animation: none;
+      }
     }
   }
 
@@ -462,7 +507,7 @@
     animation: command-scrim 160ms ease-out;
   }
   .command-in {
-    animation: command-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: command-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes command-scrim {
     from {
@@ -476,15 +521,17 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .command-scrim,
-    .command-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .command-scrim,
+      .command-in {
+        animation: none;
+      }
     }
   }
 
   /* Something that arrives where a placeholder stood: it fades in, it doesn't pop. */
   .fade-in {
-    animation: fade-in 220ms ease-out;
+    animation: fade-in 300ms ease-out;
   }
   @keyframes fade-in {
     from {
@@ -497,7 +544,7 @@
    * button already has; it lets go the moment the press does.
    */
   :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
-    animation: press 110ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    animation: press 140ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
   @keyframes press {
     to {
@@ -505,14 +552,74 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      :where(button.rounded-full:not(:disabled), [role="button"].rounded-full):active {
+        animation: none;
+      }
+    }
+  }
+
+  /*
+   * On a touch screen: no grey flash where a finger lands; what is pressed dims
+   * a little while held (rounds give a little too, above); the tab bar's pill comes in from its middle.
+   */
+  @media (hover: none) {
+    :root {
+      -webkit-tap-highlight-color: transparent;
+    }
+    :where(button:not(:disabled):not(.rounded-full), a[href], [role="button"]:not(.rounded-full)) {
+      transition-property: opacity, color, background-color, transform;
+      transition-duration: 160ms;
+    }
+    :where(
+        button:not(:disabled):not(.rounded-full),
+        a[href],
+        [role="button"]:not(.rounded-full)
+      ):active {
+      opacity: 0.7;
+    }
+  }
+  [data-tab-bar] [aria-current="page"] > span:first-child {
+    animation: tab-pill 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes tab-pill {
+    from {
+      background-color: transparent;
+      scale: 0.7;
+    }
+  }
+  /* The mini player's swipe: the next track comes in from the side it was sent to. */
+  .swipe-in-left {
+    animation: swipe-in-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .swipe-in-right {
+    animation: swipe-in-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes swipe-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(60%);
+    }
+  }
+  @keyframes swipe-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(-60%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) {
+      [data-tab-bar] [aria-current="page"] > span:first-child,
+      .swipe-in-left,
+      .swipe-in-right {
+        animation: none;
+      }
     }
   }
 
   /* A new track's title and artist rise in a little, as its cover fades in. */
   .text-in {
-    animation: text-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: text-in 400ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes text-in {
     from {
@@ -526,10 +633,12 @@
   }
   /* Under reduced motion nothing fades, and nothing waits to leave (presence.tsx). */
   @media (prefers-reduced-motion: reduce) {
-    .fade-in,
-    .art-in,
-    .text-in {
-      animation: none;
+    :root:not([data-motion="full"]) {
+      .fade-in,
+      .art-in,
+      .text-in {
+        animation: none;
+      }
     }
   }
 
@@ -544,25 +653,63 @@
   [data-presence="leaving"] > .drop-in,
   [data-presence="leaving"] > * > .drop-in,
   .drop-in[data-leaving] {
-    animation: drop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: drop-out 180ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .sheet-rise,
   [data-presence="leaving"] > * > .sheet-rise {
-    animation: sheet-fall 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheet-fall 190ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .sheet-up,
   [data-presence="leaving"] > * > .sheet-up {
-    animation: sheet-down 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: sheet-down 200ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .command-scrim,
   [data-presence="leaving"] .command-in {
-    animation: command-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: command-out 170ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
   }
   [data-presence="leaving"] > .full-in {
-    animation: full-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: full-out 200ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+  /*
+   * On a phone «Сейчас играет» is a sheet: it rises from the mini player and goes
+   * back down, from wherever a pulling finger let it go (`--pulled`).
+   */
+  @media (width < 60rem) and (prefers-reduced-motion: no-preference) {
+    .full-in {
+      animation: full-rise 380ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-presence="leaving"] > .full-in {
+      animation: full-fall 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+    }
+  }
+  @media (width < 60rem) {
+    :root[data-motion="full"] {
+      .full-in {
+        animation: full-rise 380ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-presence="leaving"] > .full-in {
+        animation: full-fall 280ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+      }
+    }
+  }
+  @keyframes full-rise {
+    from {
+      transform: translateY(100%);
+      border-radius: 28px;
+    }
+  }
+  @keyframes full-fall {
+    from {
+      transform: translateY(var(--pulled, 0px));
+      border-radius: 28px;
+    }
+    to {
+      transform: translateY(100%);
+      border-radius: 28px;
+    }
   }
   [data-presence="leaving"] > .fade-in {
-    animation: fade-out 140ms ease-in forwards;
+    animation: fade-out 180ms ease-in forwards;
   }
   @keyframes drop-out {
     to {
@@ -603,8 +750,8 @@
   /* Going somewhere else in the window is a short cross-fade (src/ui/transition.ts). */
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 200ms;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   /* Your music under the light: three columns, two rows in a narrow window. */
@@ -625,7 +772,7 @@
     }
   }
   /* On a phone: one column, in the wide window's order. */
-  @media (width < 40rem) {
+  @media (width < 60rem) {
     .home-grid {
       row-gap: 32px;
       grid-template-columns: minmax(0, 1fr);
@@ -657,6 +804,25 @@
 /* biome-ignore-end lint/complexity/noImportantStyles: — */
 :root[data-motion="reduce"] {
   transition: none;
+}
+
+/*
+ * Light drawing (`data-lite`, see ui/drawing.ts): what the GPU chokes on goes —
+ * blur behind glass (the glass colours are nearly solid anyway), the grain, the
+ * cover blurred across «Сейчас играет». The light itself stands still (in code).
+ */
+/* biome-ignore-start lint/complexity/noImportantStyles: it must outrank each part's own glass */
+:root[data-lite] *,
+:root[data-lite] *::before,
+:root[data-lite] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: auto !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: — */
+:root[data-lite] .grain::after,
+:root[data-lite] .heavy-blur {
+  display: none;
 }
 
 /* The light behind a page's big word, as strong as the settings say (`--page-light`). */
