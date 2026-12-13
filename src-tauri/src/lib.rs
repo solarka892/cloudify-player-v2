@@ -392,6 +392,9 @@ mod webview_args_test {
     fn the_main_window_starts_with_the_same_arguments() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        assert_eq!(conf["app"]["windows"][0]["additionalBrowserArgs"], super::WEBVIEW_ARGS);
+        assert_eq!(
+            conf["app"]["windows"][0]["additionalBrowserArgs"],
+            super::WEBVIEW_ARGS
+        );
     }
 }
