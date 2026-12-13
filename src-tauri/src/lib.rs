@@ -51,6 +51,15 @@ use crate::state::AppState;
 use crate::stream_files::StreamFilesState;
 use crate::weather::WeatherState;
 
+/// What every window's WebView2 is started with on Windows (elsewhere it is not read).
+/// Chromium there can decide a window is covered when it is not (two graphics cards,
+/// several screens) and put the page to sleep: timers once a minute, no animations,
+/// while presses still draw. These flags keep it awake. The first three are wry's own
+/// defaults, which giving any arguments replaces. All windows must start with the same
+/// arguments, or WebView2 refuses the later ones; the main window gets the same string
+/// from tauri.conf.json (checked by a test).
+pub(crate) const WEBVIEW_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let state = AppState::new().expect("Cloudify could not set up its connection to SoundCloud");
@@ -375,4 +384,14 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");
+}
+
+#[cfg(test)]
+mod webview_args_test {
+    #[test]
+    fn the_main_window_starts_with_the_same_arguments() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["app"]["windows"][0]["additionalBrowserArgs"], super::WEBVIEW_ARGS);
+    }
 }

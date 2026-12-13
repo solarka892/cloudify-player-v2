@@ -126,6 +126,7 @@ mod window {
             .map(|monitor| screen_of(&monitor));
         let place = place_on(kept, &screens, home);
         let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
+            .additional_browser_args(crate::WEBVIEW_ARGS)
             .title("Cloudify")
             .inner_size(place.width, HEIGHT)
             .min_inner_size(MIN_WIDTH, HEIGHT)

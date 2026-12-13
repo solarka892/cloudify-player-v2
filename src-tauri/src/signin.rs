@@ -66,6 +66,7 @@ pub fn open(app: &AppHandle, title: &str) -> CommandResult<()> {
     let page = Url::parse(SIGN_IN_PAGE).map_err(|error| CommandError::App(error.to_string()))?;
     let (width, height) = window_size(app);
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(page))
+        .additional_browser_args(crate::WEBVIEW_ARGS)
         .title(title)
         .inner_size(width, height)
         .min_inner_size(420.0, 560.0)
@@ -92,6 +93,7 @@ fn popup(app: &AppHandle, features: NewWindowFeatures) -> NewWindowResponse<taur
         return NewWindowResponse::Deny;
     };
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
+        .additional_browser_args(crate::WEBVIEW_ARGS)
         .title("SoundCloud")
         .inner_size(500.0, 640.0)
         .center()
@@ -262,6 +264,7 @@ pub async fn renew(app: &AppHandle, client: &Client) -> CommandResult<Option<Me>
     }
     let page = Url::parse(RENEW_PAGE).map_err(|error| CommandError::App(error.to_string()))?;
     let builder = WebviewWindowBuilder::new(app, QUIET_LABEL, WebviewUrl::External(page))
+        .additional_browser_args(crate::WEBVIEW_ARGS)
         .title("SoundCloud")
         .inner_size(480.0, 680.0)
         .visible(false)
