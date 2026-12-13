@@ -678,6 +678,6 @@ private final class SignInController: UIViewController, WKNavigationDelegate, WK
 }
 
 @_cdecl("init_plugin_cloudify_mobile")
-func initPlugin() -> Plugin {
+public func initPlugin() -> Plugin {
   return MobilePlugin()
 }
