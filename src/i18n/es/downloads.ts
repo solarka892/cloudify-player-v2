@@ -70,6 +70,8 @@ export const downloads: Words["downloads"] = {
     all: "Todo descargado: suena sin internet. Pulsa para eliminar las copias",
     some: (have: number, of: number) =>
       `Descargadas ${countIn("es", have)} de ${countIn("es", of)}: descargar el resto`,
+    cancel: (left: number) =>
+      `Cancelar la descarga: faltan ${countIn("es", left)}. Lo descargado se queda`,
   },
   view: {
     running: (percent: number) => `Descargando · ${percent}%`,
