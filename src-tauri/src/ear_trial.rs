@@ -15,7 +15,7 @@
 //! EAR_TRIAL_DIARY=…/diary.sqlite3 EAR_TRIAL_STASH=…/stash.sqlite3 EAR_TRIAL_OUT=…/out \
 //! EAR_TRIAL_MODELS=…/clap-htsat-unfused.q8.onnx[:…/other.onnx] [EAR_TRIAL_LIMIT=8] \
 //! [EAR_TRIAL_PAUSE_MS=1500] [EAR_TRIAL_RETRY=1] \
-//! cargo test -p cloudify --features hearing -- --ignored --nocapture ear_trial::trial
+//! cargo test -p cloudify -- --ignored --nocapture ear_trial::trial
 //! ```
 //!
 //! The arithmetic (labels, the three-number lean, AUC, the bootstrap,

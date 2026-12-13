@@ -8,10 +8,13 @@
 //! before the model arrived gets its audio fetched once more, the next time
 //! it plays, and only for the print.
 //!
-//! The network runs only in builds with the `hearing` feature (ONNX Runtime
-//! linked in) and only when a model file is in `<app data>/ear/` (or named by
-//! `CLOUDIFY_EAR_MODEL`). Without either, every question here answers
-//! "nothing known", and the rest of the app does not notice.
+//! The network runs only in builds for the targets with `cfg(hearing)` (ONNX
+//! Runtime linked in; see `build.rs`) and only when a model file is in
+//! `<app data>/ear/` (or named by `CLOUDIFY_EAR_MODEL`). The file is brought
+//! by a button in Settings (`ear_fetch.rs`) and dropped by another; either
+//! way hearing starts or stops at once, without a restart. Without a model,
+//! every question here answers "nothing known", and the rest of the app does
+//! not notice.
 //!
 //! All "how alike" questions are answered from a copy of the prints in
 //! memory, never by reading SQLite per question.
@@ -20,10 +23,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
+use std::time::{Duration, Instant};
 
 use ear::{Aggregate, Centre, Member, Print};
 use serde::{Deserialize, Serialize};
 use stash::Prints;
+
+use crate::ear_fetch::{self, Cancel, Fetched, Source, Throttle, check_file};
 
 /// How a candidate is held against the kept and the left sets: the mean of
 /// its ten strongest likenesses (near one corner of a varied taste is
@@ -46,12 +52,33 @@ pub const FILE: &str = "prints.sqlite3";
 const MODELS: &str = "ear";
 /// A model file named outright (for trying another model without moving files).
 const MODEL_ENV: &str = "CLOUDIFY_EAR_MODEL";
+/// What the window hears while the model downloads: an [`EarDownload`].
+pub const DOWNLOAD_EVENT: &str = "ear-download";
+/// Progress goes to the window at most this often (ten times a second).
+const PROGRESS_EVERY: Duration = Duration::from_millis(100);
+const NOT_BUILT: &str = "this build cannot hear";
+
+/// Where the model's download stands. Twin: `EarDownload` in `src/api/sound.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum EarDownload {
+    /// Not downloading (never asked, done, or stopped).
+    Idle,
+    Downloading {
+        received: u64,
+        total: u64,
+    },
+    /// The last download did not work; why, in plain words.
+    Failed {
+        reason: String,
+    },
+}
 
 /// What the hearing is doing, for the frontend. Twin: `EarStatus` in `src/api/sound.ts`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EarStatus {
-    /// This build can hear (the `hearing` feature).
+    /// This build can hear (`cfg(hearing)`: a desktop target ONNX Runtime has a library for).
     pub built: bool,
     /// A model file is there and has not failed to open.
     pub ready: bool,
@@ -63,6 +90,13 @@ pub struct EarStatus {
     pub waiting: u64,
     /// Why it is not ready, in plain words.
     pub problem: Option<String>,
+    /// The model file is there (it may still turn out damaged: see `problem`).
+    pub present: bool,
+    pub download: EarDownload,
+    /// The model the button downloads: its size, its licence, the host it comes from.
+    pub bytes: u64,
+    pub licence: &'static str,
+    pub source: String,
 }
 
 /// A track of a set, and how much it counts. Twin: `Weighed` in `src/api/sound.ts`.
@@ -343,40 +377,6 @@ pub(crate) fn regroup(prints: &mut Prints, by: &str) -> Result<u64, String> {
         .count() as u64)
 }
 
-/// Whether the model file is the one the table of known models describes:
-/// its size first (cheap), then its SHA-256. `Err` says why not, in plain words.
-#[cfg(any(test, feature = "hearing"))]
-fn check_model(path: &Path, bytes: u64, sha256: &str) -> Result<(), String> {
-    use sha2::{Digest, Sha256};
-    use std::io::Read;
-
-    const DAMAGED: &str = "the model file is damaged or is not the one expected";
-    let unreadable = |error: std::io::Error| format!("the model file could not be read: {error}");
-    let size = std::fs::metadata(path).map_err(unreadable)?.len();
-    if size != bytes {
-        return Err(format!("{DAMAGED} ({size} bytes, not {bytes})"));
-    }
-    let mut file = std::fs::File::open(path).map_err(unreadable)?;
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0u8; 1 << 20];
-    loop {
-        let read = file.read(&mut buffer).map_err(unreadable)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    let found: String = hasher
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    if !found.eq_ignore_ascii_case(sha256) {
-        return Err(format!("{DAMAGED} (its SHA-256 differs)"));
-    }
-    Ok(())
-}
-
 /// Owned members as the set `ear::likeness` reads.
 fn as_set(owned: &[(u64, Print, f32)]) -> Vec<Member<'_>> {
     owned
@@ -393,15 +393,31 @@ fn as_set(owned: &[(u64, Print, f32)]) -> Vec<Member<'_>> {
 #[derive(Clone)]
 pub struct EarsState(Arc<Inner>);
 
-struct Inner {
-    built: bool,
+/// What was found in the data folder: looked at once at the start, and again
+/// when a model arrives or is removed.
+#[derive(Debug, Default)]
+struct Setup {
     /// The model file and its id; `None` when there is none.
     model: Option<(PathBuf, String)>,
     /// What every print by this model is marked with (`ear::heard_by`).
     by: String,
     /// Why hearing cannot start at all (no model, the prints file would not open).
     problem: Option<String>,
-    /// Why the model would not open, once it was tried: not tried again this run.
+}
+
+/// The model's download, and its stop button while it runs.
+struct Fetching {
+    state: EarDownload,
+    cancel: Option<Arc<Cancel>>,
+}
+
+struct Inner {
+    built: bool,
+    /// The app's data folder.
+    data: Option<PathBuf>,
+    setup: Mutex<Setup>,
+    /// Why the model would not open, once it was tried: not tried again
+    /// until a model arrives or is removed.
     failed: Mutex<Option<String>>,
     prints: Mutex<Option<Prints>>,
     memory: RwLock<Memory>,
@@ -414,7 +430,10 @@ struct Inner {
     generation: AtomicU64,
     /// One track heard at a time, apart from the measurement's own turn.
     turn: tokio::sync::Mutex<()>,
-    #[cfg(feature = "hearing")]
+    fetching: Mutex<Fetching>,
+    // Lock order, where more than one is held: `ear`, `setup`, `prints`,
+    // `memory`, then the rest.
+    #[cfg(hearing)]
     ear: Mutex<Option<ear::Ear>>,
 }
 
@@ -422,51 +441,79 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Finds the model in `data` and reads its prints, opening the prints file
+/// unless one is at hand already. With no model, the file at hand is kept (so
+/// "forget" still reaches it) and nothing is read.
+fn find(data: &Path, at_hand: Option<Prints>) -> (Setup, Option<Prints>, Memory) {
+    let Some(path) = model_file(data) else {
+        let problem = match std::env::var_os(MODEL_ENV) {
+            Some(named) => format!("no model file at {}", Path::new(&named).display()),
+            None => format!("no model file in {}", data.join(MODELS).display()),
+        };
+        let setup = Setup {
+            problem: Some(problem),
+            ..Setup::default()
+        };
+        return (setup, at_hand, Memory::default());
+    };
+    let (id, _) = ear::identify(&path);
+    let by = ear::heard_by(&id);
+    let opened = match at_hand {
+        Some(prints) => Ok(prints),
+        None => Prints::open(&data.join(FILE)),
+    }
+    .and_then(|prints| {
+        let stored = prints.all_by(&by)?;
+        Ok((prints, Memory::from_stored(stored)))
+    })
+    .map_err(|error| {
+        eprintln!("cloudify: the prints did not open: {error}");
+        format!("the prints file did not open: {error}")
+    });
+    let (prints, memory, problem) = match opened {
+        Ok((prints, memory)) => (Some(prints), memory, None),
+        Err(problem) => (None, Memory::default(), Some(problem)),
+    };
+    let setup = Setup {
+        model: Some((path, id)),
+        by,
+        problem,
+    };
+    (setup, prints, memory)
+}
+
 impl EarsState {
     /// Finds the model and opens the prints, in the app's data folder.
     pub fn open(data: Option<&Path>) -> Self {
-        if !cfg!(feature = "hearing") {
-            return Self::new(false, None, None, Err("this build cannot hear".into()));
+        if !cfg!(hearing) {
+            let setup = Setup {
+                problem: Some(NOT_BUILT.into()),
+                ..Setup::default()
+            };
+            return Self::new(false, None, setup, None, Memory::default());
         }
         let Some(data) = data else {
-            return Self::new(true, None, None, Err("no folder for the app's data".into()));
-        };
-        let Some(path) = model_file(data) else {
-            let problem = match std::env::var_os(MODEL_ENV) {
-                Some(named) => format!("no model file at {}", Path::new(&named).display()),
-                None => format!("no model file in {}", data.join(MODELS).display()),
+            let setup = Setup {
+                problem: Some("no folder for the app's data".into()),
+                ..Setup::default()
             };
-            return Self::new(true, None, None, Err(problem));
+            return Self::new(true, None, setup, None, Memory::default());
         };
-        let (id, _) = ear::identify(&path);
-        let by = ear::heard_by(&id);
-        let opened = Prints::open(&data.join(FILE))
-            .and_then(|prints| {
-                let stored = prints.all_by(&by)?;
-                Ok((prints, Memory::from_stored(stored)))
-            })
-            .map_err(|error| {
-                eprintln!("cloudify: the prints did not open: {error}");
-                format!("the prints file did not open: {error}")
-            });
-        Self::new(true, Some((path, id)), Some(by), opened)
+        let (setup, prints, memory) = find(data, None);
+        Self::new(true, Some(data.to_owned()), setup, prints, memory)
     }
 
     fn new(
         built: bool,
-        model: Option<(PathBuf, String)>,
-        by: Option<String>,
-        opened: Result<(Prints, Memory), String>,
+        data: Option<PathBuf>,
+        setup: Setup,
+        prints: Option<Prints>,
+        memory: Memory,
     ) -> Self {
-        let (prints, memory, problem) = match opened {
-            Ok((prints, memory)) => (Some(prints), memory, None),
-            Err(problem) => (None, Memory::default(), Some(problem)),
-        };
         Self(Arc::new(Inner {
             built,
-            model,
-            by: by.unwrap_or_default(),
-            problem,
+            data,
+            setup: Mutex::new(setup),
             failed: Mutex::new(None),
             prints: Mutex::new(prints),
             memory: RwLock::new(memory),
@@ -474,9 +521,44 @@ impl EarsState {
             given_up: Mutex::new(HashSet::new()),
             generation: AtomicU64::new(0),
             turn: tokio::sync::Mutex::new(()),
-            #[cfg(feature = "hearing")]
+            fetching: Mutex::new(Fetching {
+                state: EarDownload::Idle,
+                cancel: None,
+            }),
+            #[cfg(hearing)]
             ear: Mutex::new(None),
         }))
+    }
+
+    /// Looks for the model again (it arrived, or was removed): the opened
+    /// network is dropped, a failure is forgotten, and the prints of the
+    /// model found now are read. A print being made from before is not kept.
+    /// Blocks while a track is being heard.
+    fn refresh(&self) {
+        if !self.0.built {
+            return;
+        }
+        let Some(data) = &self.0.data else { return };
+        #[cfg(hearing)]
+        let mut ear = lock(&self.0.ear);
+        let mut setup = lock(&self.0.setup);
+        let mut prints = lock(&self.0.prints);
+        let mut memory = self
+            .0
+            .memory
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        self.0.generation.fetch_add(1, Ordering::SeqCst);
+        let (found, file, heard) = find(data, prints.take());
+        *setup = found;
+        *prints = file;
+        *memory = heard;
+        *lock(&self.0.failed) = None;
+        lock(&self.0.given_up).clear();
+        #[cfg(hearing)]
+        {
+            *ear = None;
+        }
     }
 
     fn memory(&self) -> std::sync::RwLockReadGuard<'_, Memory> {
@@ -486,19 +568,158 @@ impl EarsState {
     /// Hearing can make prints now: built, a model and its prints file, and
     /// the model has not failed to open.
     pub fn ready(&self) -> bool {
-        self.0.built && self.0.problem.is_none() && lock(&self.0.failed).is_none()
+        self.0.built && lock(&self.0.setup).problem.is_none() && lock(&self.0.failed).is_none()
     }
 
     pub fn status(&self) -> EarStatus {
         let failed = lock(&self.0.failed).clone();
+        let (model, problem) = {
+            let setup = lock(&self.0.setup);
+            (
+                setup.model.as_ref().map(|(_, id)| id.clone()),
+                setup.problem.clone(),
+            )
+        };
+        let known = &ear::KNOWN_MODELS[0];
         EarStatus {
             built: self.0.built,
             ready: self.ready(),
-            model: self.0.model.as_ref().map(|(_, id)| id.clone()),
+            present: model.is_some(),
+            model,
             prints: self.memory().prints.len() as u64,
             waiting: lock(&self.0.waiting).len() as u64,
-            problem: self.0.problem.clone().or(failed),
+            problem: problem.or(failed),
+            download: lock(&self.0.fetching).state.clone(),
+            bytes: known.bytes,
+            licence: known.licence,
+            source: ear_fetch::host(known),
         }
+    }
+
+    /// Starts downloading the known model in the background and returns at
+    /// once; `emit` hears where it stands (at most ten times a second, and
+    /// at the end). Nothing new starts while one runs. A model already in
+    /// place and whole is not fetched again, only taken up.
+    pub fn download<E>(&self, source: Source, emit: E) -> Result<(), String>
+    where
+        E: Fn(&EarDownload) + Send + Sync + 'static,
+    {
+        if !self.0.built {
+            return Err(NOT_BUILT.into());
+        }
+        let Some(data) = self.0.data.clone() else {
+            return Err("no folder for the app's data".into());
+        };
+        let cancel = {
+            let mut fetching = lock(&self.0.fetching);
+            if matches!(fetching.state, EarDownload::Downloading { .. }) {
+                return Ok(());
+            }
+            let cancel = Arc::new(Cancel::default());
+            fetching.state = EarDownload::Downloading {
+                received: 0,
+                total: source.bytes,
+            };
+            fetching.cancel = Some(cancel.clone());
+            emit(&fetching.state);
+            cancel
+        };
+        let state = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let folder = data.join(MODELS);
+            let end = match state.fetch(&source, &folder, &cancel, &emit).await {
+                Ok(()) | Err(Fetched::Cancelled) => EarDownload::Idle,
+                Err(Fetched::Failed(reason)) => {
+                    eprintln!("cloudify: the model did not download: {reason}");
+                    EarDownload::Failed { reason }
+                }
+            };
+            let mut fetching = lock(&state.0.fetching);
+            fetching.state = end;
+            fetching.cancel = None;
+            emit(&fetching.state);
+        });
+        Ok(())
+    }
+
+    /// The download itself, then hearing taken up with the new file.
+    async fn fetch<E>(
+        &self,
+        source: &Source,
+        folder: &Path,
+        cancel: &Cancel,
+        emit: &E,
+    ) -> Result<(), Fetched>
+    where
+        E: Fn(&EarDownload) + Send + Sync + 'static,
+    {
+        let blocking = |error: tauri::Error| Fetched::Failed(error.to_string());
+        let target = folder.join(&source.file);
+        let (bytes, sha256) = (source.bytes, source.sha256.clone());
+        let whole =
+            tauri::async_runtime::spawn_blocking(move || check_file(&target, bytes, &sha256))
+                .await
+                .map_err(blocking)?
+                .is_ok();
+        if !whole {
+            let http = ear_fetch::client().map_err(Fetched::Failed)?;
+            let mut throttle = Throttle::new(PROGRESS_EVERY);
+            ear_fetch::fetch(&http, source, folder, cancel, |received| {
+                let mut fetching = lock(&self.0.fetching);
+                fetching.state = EarDownload::Downloading {
+                    received,
+                    total: source.bytes,
+                };
+                if throttle.due(Instant::now()) {
+                    emit(&fetching.state);
+                }
+            })
+            .await?;
+        }
+        if cancel.is_cancelled() {
+            return Err(Fetched::Cancelled);
+        }
+        // Before the window hears "done", so its next question finds the model.
+        let state = self.clone();
+        tauri::async_runtime::spawn_blocking(move || state.refresh())
+            .await
+            .map_err(blocking)
+    }
+
+    /// Stops the download, if one runs; it ends as `Idle`.
+    pub fn cancel_download(&self) {
+        if let Some(cancel) = &lock(&self.0.fetching).cancel {
+            cancel.cancel();
+        }
+    }
+
+    /// Deletes the downloaded model (and any part of one) and stops hearing
+    /// at once. The prints stay: the same model brought back finds them.
+    /// Blocks while a track is being heard.
+    pub fn remove(&self) -> Result<(), String> {
+        self.cancel_download();
+        let Some(data) = &self.0.data else {
+            return Ok(());
+        };
+        // Closed before its file goes: Windows does not delete an open file.
+        #[cfg(hearing)]
+        {
+            *lock(&self.0.ear) = None;
+        }
+        let folder = data.join(MODELS);
+        for model in ear::KNOWN_MODELS {
+            for name in [model.file.to_owned(), format!("{}.part", model.file)] {
+                match std::fs::remove_file(folder.join(name)) {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => {
+                        return Err(format!("the model file could not be deleted: {error}"));
+                    }
+                }
+            }
+        }
+        self.refresh();
+        Ok(())
     }
 
     /// Hearing is ready and this track has no print by the current model
@@ -578,18 +799,19 @@ impl EarsState {
 
     /// The network's print of these samples, opening the model the first
     /// time (once: a failure is kept and reported, not tried again).
-    #[cfg(feature = "hearing")]
+    #[cfg(hearing)]
     fn print_of(&self, samples: &[f32], rate: u32) -> Result<Option<Print>, String> {
         let mut ear = lock(&self.0.ear);
         if ear.is_none() {
-            let Some((path, _)) = &self.0.model else {
+            let model = lock(&self.0.setup).model.clone();
+            let Some((path, _)) = &model else {
                 return Ok(None);
             };
             // A model the table knows is checked before it is opened (once:
             // a mismatch is kept in `failed`); one named outright that the
             // table does not know is opened as it is.
             if let (_, Some(known)) = ear::identify(path)
-                && let Err(reason) = check_model(path, known.bytes, known.sha256)
+                && let Err(reason) = check_file(path, known.bytes, known.sha256)
             {
                 eprintln!("cloudify: {reason}");
                 *lock(&self.0.failed) = Some(reason.clone());
@@ -610,7 +832,7 @@ impl EarsState {
         }
     }
 
-    #[cfg(not(feature = "hearing"))]
+    #[cfg(not(hearing))]
     fn print_of(&self, _: &[f32], _: u32) -> Result<Option<Print>, String> {
         Ok(None)
     }
@@ -624,6 +846,8 @@ impl EarsState {
         whole: bool,
         generation: u64,
     ) -> Result<(), String> {
+        // Read before the prints are locked (the lock order: `setup` first).
+        let by = lock(&self.0.setup).by.clone();
         let mut prints = lock(&self.0.prints);
         let Some(file) = prints.as_mut() else {
             return Ok(());
@@ -644,7 +868,7 @@ impl EarsState {
         }
         file.save(&stash::StoredPrint {
             track_id,
-            by: self.0.by.clone(),
+            by,
             vector: print.to_bytes(),
             seconds,
             whole,
@@ -742,11 +966,17 @@ mod tests {
 
     /// A state that is built and ready, with these prints in memory (no file).
     fn ready(prints: Vec<(u64, Heard)>) -> EarsState {
+        let setup = Setup {
+            model: Some((PathBuf::from("/x/ear/model.onnx"), "model".into())),
+            by: "model/1".into(),
+            problem: None,
+        };
         let state = EarsState::new(
             true,
-            Some((PathBuf::from("/x/ear/model.onnx"), "model".into())),
-            Some("model/1".into()),
-            Ok((Prints::in_memory().unwrap(), memory(prints))),
+            None,
+            setup,
+            Some(Prints::in_memory().unwrap()),
+            memory(prints),
         );
         assert!(state.ready());
         state
@@ -875,20 +1105,125 @@ mod tests {
 
     #[test]
     fn a_known_model_is_checked_before_it_opens() {
-        let folder = std::env::temp_dir().join(format!("ears-model-{}", std::process::id()));
+        let folder = ear_fetch::tests::folder("check");
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("model.onnx");
         std::fs::write(&path, b"abc").unwrap();
-        // SHA-256 of "abc".
-        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert_eq!(check_model(&path, 3, abc), Ok(()));
-        assert_eq!(check_model(&path, 3, &abc.to_uppercase()), Ok(()));
-        let short = check_model(&path, 4, abc).unwrap_err();
+        let abc = ear_fetch::tests::ABC;
+        assert_eq!(check_file(&path, 3, abc), Ok(()));
+        assert_eq!(check_file(&path, 3, &abc.to_uppercase()), Ok(()));
+        let short = check_file(&path, 4, abc).unwrap_err();
         assert!(short.starts_with("the model file is damaged or is not the one expected"));
-        let other = check_model(&path, 3, &"0".repeat(64)).unwrap_err();
+        let other = check_file(&path, 3, &"0".repeat(64)).unwrap_err();
         assert!(other.starts_with("the model file is damaged or is not the one expected"));
-        assert!(check_model(&folder.join("none.onnx"), 3, abc).is_err());
+        assert!(check_file(&folder.join("none.onnx"), 3, abc).is_err());
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A built state over a data folder of its own, as `open` makes it on a
+    /// target that hears (whatever this one is).
+    fn built_over(folder: &Path) -> EarsState {
+        let (setup, prints, memory) = find(folder, None);
+        EarsState::new(true, Some(folder.to_owned()), setup, prints, memory)
+    }
+
+    /// Runs a download to its end; every state the window heard.
+    fn download_all(state: &EarsState, source: Source) -> Vec<EarDownload> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        state
+            .download(source, move |now| {
+                let _ = tx.send(now.clone());
+            })
+            .unwrap();
+        let mut heard = Vec::new();
+        while let Ok(now) = rx.recv_timeout(Duration::from_secs(20)) {
+            let end = !matches!(now, EarDownload::Downloading { .. });
+            heard.push(now);
+            if end {
+                break;
+            }
+        }
+        heard
+    }
+
+    #[test]
+    fn a_downloaded_model_is_taken_up_and_a_removed_one_dropped() {
+        if std::env::var_os(MODEL_ENV).is_some() {
+            return;
+        }
+        let folder = ear_fetch::tests::folder("state");
+        let state = built_over(&folder);
+        let before = state.status();
+        assert!(!before.present && !before.ready);
+        assert_eq!(before.download, EarDownload::Idle);
+        assert_eq!(before.source, "huggingface.co");
+        assert_eq!(before.bytes, ear::KNOWN_MODELS[0].bytes);
+        let file = ear::KNOWN_MODELS[0].file;
+
+        // A file that is not the one expected: a plain error, nothing left.
+        let base = ear_fetch::tests::serve(200, b"abd");
+        let mut source = ear_fetch::tests::source(base, 3, ear_fetch::tests::ABC);
+        source.file = file.into();
+        let heard = download_all(&state, source.clone());
+        assert_eq!(
+            heard[0],
+            EarDownload::Downloading {
+                received: 0,
+                total: 3
+            }
+        );
+        let Some(EarDownload::Failed { reason }) = heard.last() else {
+            panic!("{heard:?}");
+        };
+        assert!(reason.contains("SHA-256"));
+        assert_eq!(state.status().download, heard.last().unwrap().clone());
+        assert!(!state.status().present);
+        assert_eq!(std::fs::read_dir(folder.join(MODELS)).unwrap().count(), 0);
+
+        // The right one: hearing is ready at once, its failure forgotten.
+        *lock(&state.0.failed) = Some("the model did not open".into());
+        source.url = ear_fetch::tests::serve(200, b"abc");
+        let heard = download_all(&state, source.clone());
+        assert_eq!(heard.last(), Some(&EarDownload::Idle));
+        let after = state.status();
+        assert!(after.present && after.ready, "{after:?}");
+        assert_eq!(after.model.as_deref(), Some(ear::KNOWN_MODELS[0].id));
+        assert!(folder.join(FILE).exists());
+        state
+            .keep(
+                5,
+                print(0, 1, 0.0),
+                None,
+                false,
+                state.0.generation.load(Ordering::SeqCst),
+            )
+            .unwrap();
+        assert_eq!(state.status().prints, 1);
+
+        // Asked again with the file whole: nothing is fetched (no server).
+        source.url = "http://127.0.0.1:9/nowhere".into();
+        let heard = download_all(&state, source);
+        assert_eq!(heard.last(), Some(&EarDownload::Idle));
+        assert!(state.status().ready);
+
+        // Removed: not ready, not present, the prints kept in the file.
+        state.remove().unwrap();
+        let removed = state.status();
+        assert!(!removed.present && !removed.ready && removed.prints == 0);
+        assert!(!folder.join(MODELS).join(file).exists());
+        assert_eq!(state.forget().unwrap(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_build_that_cannot_hear_downloads_nothing() {
+        let state = EarsState::open(None);
+        if !cfg!(hearing) {
+            let source = Source::known(&ear::KNOWN_MODELS[0]);
+            assert_eq!(state.download(source, |_| {}), Err(NOT_BUILT.into()));
+        }
+        assert!(state.remove().is_ok());
+        assert!(!state.status().present);
     }
 
     #[test]
@@ -994,7 +1329,11 @@ mod tests {
 
     #[test]
     fn without_hearing_nothing_is_known() {
-        let state = EarsState::new(false, None, None, Err("this build cannot hear".into()));
+        let setup = Setup {
+            problem: Some(NOT_BUILT.into()),
+            ..Setup::default()
+        };
+        let state = EarsState::new(false, None, setup, None, Memory::default());
         let status = state.status();
         assert!(!status.built && !status.ready);
         assert_eq!(status.prints, 0);
@@ -1014,7 +1353,7 @@ mod tests {
     fn a_build_without_hearing_creates_no_file() {
         let folder = std::env::temp_dir().join(format!("ears-test-{}", std::process::id()));
         let state = EarsState::open(Some(&folder));
-        if !cfg!(feature = "hearing") {
+        if !cfg!(hearing) {
             assert!(!state.status().built);
         }
         // No model in an empty folder either way, so no prints file.

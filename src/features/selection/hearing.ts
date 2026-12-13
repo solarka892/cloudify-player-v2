@@ -1,13 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { type EarStatus, earStatus, type SoundAlike, soundAlike, soundTwins } from "@/api/sound";
+import {
+  type EarStatus,
+  earStatus,
+  onEarDownload,
+  type SoundAlike,
+  soundAlike,
+  soundTwins,
+} from "@/api/sound";
 import type { Track } from "@/api/types";
 import { type SessionPlay, type Steer, sessionAlikeRequest } from "@/features/selection/engine";
 import { alikeRequest, type Twins, twinsOf } from "@/features/selection/sound";
 import type { Taste } from "@/features/selection/taste";
 
 // What the app hears in the tracks, for «Подборка»: where a desktop build can
-// hear (made with the `hearing` feature and with its model file), each heard
+// hear (built for a target that has it, with its model file), each heard
 // track has a print, and these hooks ask how alike the candidates sound to what
 // you keep and leave. Without hearing they ask one cheap question — is it
 // there? — and nothing else, and the selection is exactly what it was.
@@ -33,16 +40,24 @@ const NOT_HEARING: EarStatus = {
   prints: 0,
   waiting: 0,
   problem: null,
+  present: false,
+  download: { state: "idle" },
+  bytes: 0,
+  licence: "",
+  source: "",
 };
 const NO_TWINS: Twins = new Map();
 const NOTHING_ALIKE: SoundAlike = { kept: 0, left: 0, tracks: [] };
 /** The session's weights fade: asked again this often while it has signals. */
 const SESSION_EVERY_MS = 60_000;
 
-/** Whether the app can hear: asked once, and a refusal means no. */
+/** The status's query key: one for the selection and «Настройки» alike. */
+export const EAR_STATUS_KEY = ["ear", "status"] as const;
+
+/** Whether the app can hear: asked once (and again when the model comes or goes), a refusal means no. */
 export function useEarStatus(): EarStatus {
   const status = useQuery({
-    queryKey: ["ear", "status"],
+    queryKey: EAR_STATUS_KEY,
     queryFn: () => earStatus().catch(() => NOT_HEARING),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
@@ -66,6 +81,18 @@ export function useHeardCount(): number | null {
   });
   if (!ready) return null;
   return status.data?.prints ?? null;
+}
+
+/**
+ * Follows the model's download for the whole window: its progress goes into
+ * the status, and at its end everything about hearing is asked again — so
+ * «Подборка» starts hearing at once, wherever the window is.
+ */
+export function watchEarDownload(client: QueryClient): () => void {
+  return onEarDownload((download) => {
+    client.setQueryData<EarStatus>(EAR_STATUS_KEY, (old) => (old ? { ...old, download } : old));
+    if (download.state !== "downloading") void client.invalidateQueries({ queryKey: ["ear"] });
+  });
 }
 
 export interface Hearing {

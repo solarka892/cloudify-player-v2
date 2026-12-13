@@ -13,7 +13,8 @@ mod diary_file;
 mod discord;
 mod dock_icon;
 mod downloads;
-#[cfg(all(test, feature = "hearing"))]
+mod ear_fetch;
+#[cfg(all(test, hearing))]
 mod ear_trial;
 mod ears;
 mod error;
@@ -307,6 +308,9 @@ pub fn run() {
             commands::sound::sound_profiles_known,
             commands::sound::sound_forget,
             commands::sound::ear_status,
+            commands::sound::ear_download,
+            commands::sound::ear_download_cancel,
+            commands::sound::ear_remove,
             commands::sound::sound_alike,
             commands::sound::sound_twins,
             commands::lyrics::lyrics,

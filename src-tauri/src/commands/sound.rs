@@ -1,9 +1,10 @@
 //! How tracks sound. Twins: `src/api/sound.ts`.
 
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 use crate::downloads::DownloadsState;
-use crate::ears::{Alike, EarStatus, EarsState, Twin, Weighed};
+use crate::ear_fetch::Source;
+use crate::ears::{Alike, DOWNLOAD_EVENT, EarStatus, EarsState, Twin, Weighed};
 use crate::error::{CommandError, CommandResult};
 use crate::local_files::LocalFilesState;
 use crate::sounds::{KnownSound, SoundsState};
@@ -49,15 +50,54 @@ pub fn sound_forget(
 /// Whether the app can hear tracks (make prints of how they sound):
 ///
 /// `{ built: bool, ready: bool, model: string | null, prints: number,
-///    waiting: number, problem: string | null }`
+///    waiting: number, problem: string | null, present: bool,
+///    download: { state: "idle" } | { state: "downloading", received: number, total: number }
+///            | { state: "failed", reason: string },
+///    bytes: number, licence: string, source: string }`
 ///
-/// `built`: this build has hearing in it (the `hearing` feature); `ready`: a
-/// model file is there and has not failed to open; `model`: its id;
-/// `prints`: tracks with a print by this model; `waiting`: tracks queued or
-/// being heard; `problem`: why it is not ready, in plain words.
+/// `built`: this build has hearing in it (a desktop target ONNX Runtime has a
+/// library for: `cfg(hearing)`); `ready`: a model file is there and has not
+/// failed to open; `model`: its id; `prints`: tracks with a print by this
+/// model; `waiting`: tracks queued or being heard; `problem`: why it is not
+/// ready, in plain words; `present`: the model file is there; `download`:
+/// where its download stands; `bytes`, `licence`, `source`: the model the
+/// download brings (its size, licence and host).
 #[tauri::command]
 pub fn ear_status(ears: State<'_, EarsState>) -> EarStatus {
     ears.status()
+}
+
+/// Starts downloading the model and answers at once with the status. The
+/// window hears `ear-download` (the status's `download`) at most ten times a
+/// second and at the end; after a download that worked, hearing has already
+/// started. Nothing new starts while one runs; a model already in place and
+/// whole is only taken up. Errors only when this build cannot hear.
+#[tauri::command]
+pub fn ear_download(app: AppHandle, ears: State<'_, EarsState>) -> CommandResult<EarStatus> {
+    let source = Source::known(&ear::KNOWN_MODELS[0]);
+    ears.download(source, move |now| {
+        let _ = app.emit(DOWNLOAD_EVENT, now);
+    })
+    .map_err(CommandError::App)?;
+    Ok(ears.status())
+}
+
+/// Stops the model's download, if one runs (it ends as `idle`).
+#[tauri::command]
+pub fn ear_download_cancel(ears: State<'_, EarsState>) {
+    ears.cancel_download();
+}
+
+/// Deletes the model file and stops hearing at once; the prints stay.
+/// Answers with the status.
+#[tauri::command]
+pub async fn ear_remove(ears: State<'_, EarsState>) -> CommandResult<EarStatus> {
+    // It waits for a track being heard to finish: off the main thread.
+    let ears = ears.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || ears.remove().map(|()| ears.status()))
+        .await
+        .map_err(|error| CommandError::App(error.to_string()))?
+        .map_err(CommandError::App)
 }
 
 /// How alike each candidate sounds to the kept tracks and to the left ones,

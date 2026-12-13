@@ -1,3 +1,5 @@
+import { listen } from "@tauri-apps/api/event";
+import { isTauri } from "@/api/app";
 import { call } from "@/api/invoke";
 
 // Twins of src-tauri/src/commands/sound.rs.
@@ -42,9 +44,16 @@ export function forgetSounds(): Promise<number> {
   return call<number>("sound_forget");
 }
 
-/** Whether the app can hear tracks (the `hearing` build, with its model file). Mirrors `ear::EarStatus`. */
+/** Where the model's download stands. Mirrors `ears::EarDownload`. */
+export type EarDownload =
+  | { state: "idle" }
+  | { state: "downloading"; received: number; total: number }
+  /** `reason`: in the app's (English) words, for «Подробнее». */
+  | { state: "failed"; reason: string };
+
+/** Whether the app can hear tracks (a desktop build, with its model file). Mirrors `ears::EarStatus`. */
 export interface EarStatus {
-  /** This build was made with hearing in it. */
+  /** This build has hearing in it (not phones, not Intel Macs). */
   built: boolean;
   /** Built, and the model file was found and loaded: prints are being made. */
   ready: boolean;
@@ -56,6 +65,13 @@ export interface EarStatus {
   waiting: number;
   /** Why hearing is not ready, in the app's words, if it is not. */
   problem: string | null;
+  /** The model file is there (it may still turn out damaged: see `problem`). */
+  present: boolean;
+  download: EarDownload;
+  /** The model the download brings: its size in bytes, its licence, the host it comes from. */
+  bytes: number;
+  licence: string;
+  source: string;
 }
 
 /** A track in a set to compare with, and how much it counts. */
@@ -94,6 +110,43 @@ export interface SoundTwin {
 /** Whether hearing is built in and ready. Cheap: asked once. */
 export function earStatus(): Promise<EarStatus> {
   return call<EarStatus>("ear_status");
+}
+
+/** Starts downloading the model (nothing new while one runs); resolves at once with the status. */
+export function earDownload(): Promise<EarStatus> {
+  return call<EarStatus>("ear_download");
+}
+
+/** Stops the model's download, if one runs. */
+export function earDownloadCancel(): Promise<void> {
+  return call<void>("ear_download_cancel");
+}
+
+/** Deletes the model file and stops hearing at once (the prints stay); resolves with the status. */
+export function earRemove(): Promise<EarStatus> {
+  return call<EarStatus>("ear_remove");
+}
+
+/** `ear-download`: where the download stands, at most ten times a second and at its end. */
+const DOWNLOAD_EVENT = "ear-download";
+
+/** Hears the model's download; returns the way to stop hearing. */
+export function onEarDownload(then: (download: EarDownload) => void): () => void {
+  if (isTauri()) {
+    const stop = listen<EarDownload>(DOWNLOAD_EVENT, ({ payload }) => then(payload));
+    return () => void stop.then((unlisten) => unlisten());
+  }
+  if (!import.meta.env.DEV) return () => {};
+  // A browser tab: the development stand-in pretends to download.
+  let stop: (() => void) | null = null;
+  let gone = false;
+  void import("@/dev/sound").then(({ onDevEarDownload }) => {
+    if (!gone) stop = onDevEarDownload(then);
+  });
+  return () => {
+    gone = true;
+    stop?.();
+  };
 }
 
 /**

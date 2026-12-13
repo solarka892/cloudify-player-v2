@@ -10,8 +10,9 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# The network itself (ONNX Runtime). Off by default so the workspace's tests
-# and the phones' builds never compile or download it.
+# The network itself (ONNX Runtime). Off by default: the app turns it on only
+# for the targets ONNX Runtime has prebuilt libraries for (see
+# `src-tauri/Cargo.toml`), so phones and Intel Macs never compile or download it.
 model = ["dep:ort"]
 
 [dependencies]

@@ -52,6 +52,7 @@ import { requestFailed, watchConnection } from "@/features/problems/watch";
 import type { Part as Named } from "@/features/problems/words";
 import { SearchPage } from "@/features/search/SearchPage";
 import { type Opened, useSearch } from "@/features/search/store";
+import { watchEarDownload } from "@/features/selection/hearing";
 import { moodById } from "@/features/selection/moods";
 import { SelectionDesk } from "@/features/selection/SelectionDesk";
 import { useSelection, useSelectionFeed } from "@/features/selection/useSelection";
@@ -157,6 +158,8 @@ export function Shell({
   useEffect(() => startConnectWatcher(), []);
   // A lost network is watched for its return; what could not load then loads by itself.
   useEffect(() => watchConnection(queryClient), []);
+  // «Слух»: the model's download, heard wherever the window is.
+  useEffect(() => watchEarDownload(queryClient), []);
   // Opened offline: the window says so, and asks who is signed in again once SoundCloud answers.
   const startedOffline = useRef(offline);
   useEffect(() => {

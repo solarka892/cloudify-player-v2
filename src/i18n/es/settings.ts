@@ -15,7 +15,21 @@ export const settings: Words["settings"] = {
     storage: "Almacenamiento y privacidad",
     app: "Ventana y teclas",
     appAndroid: "Restablecer",
+    hearing: "Oído",
     about: "Acerca de",
+  },
+  hearing: {
+    lead: "Una pequeña red neuronal, aquí mismo en este ordenador, escucha las pistas que pones, para que la mezcla pueda traer pistas que suenan como las que escuchas enteras. Nada sale del ordenador. Es un experimento.",
+    download: (size: string) => `Descargar la red neuronal (${size})`,
+    downloading: "Descargando la red neuronal",
+    cancel: "Cancelar",
+    failed: "La descarga no funcionó.",
+    retry: "Intentar de nuevo",
+    damaged: "El archivo de la red neuronal está dañado: mejor descárgalo de nuevo.",
+    redownload: "Descargar de nuevo",
+    remove: "Borrar la red neuronal",
+    removeFailed: "No se pudo borrar.",
+    note: (host: string, licence: string) => `Se descarga de ${host}, licencia ${licence}.`,
   },
   look: {
     themeAndLanguage: "Tema e idioma",
@@ -85,7 +99,7 @@ export const settings: Words["settings"] = {
     privacy: "Privacidad",
     whereTo: "A dónde va Cloudify",
     whereToText:
-      "Solo a SoundCloud, a LRCLIB para las letras y, si tú mismo lo activas, a Open-Meteo para el clima y a iTunes, Deezer y MusicBrainz para los originales de las resubidas. La app no tiene servidor propio; al desarrollador no se envía nada. Con la sincronización activada, los ajustes, tus archivos y el diario también van a la carpeta de la nube que elegiste. Last.fm y Discord, solo si los conectaste tú. A través de tu proxy, solo para una pista cerrada por país y solo si lo indicaste y lo activaste.",
+      "Solo a SoundCloud, a LRCLIB para las letras y, si tú mismo lo activas, a Open-Meteo para el clima y a iTunes, Deezer y MusicBrainz para los originales de las resubidas. La app no tiene servidor propio; al desarrollador no se envía nada. Con la sincronización activada, los ajustes, tus archivos y el diario también van a la carpeta de la nube que elegiste. Last.fm y Discord, solo si los conectaste tú. A través de tu proxy, solo para una pista cerrada por país y solo si lo indicaste y lo activaste. La red neuronal de «Oído», una sola vez desde huggingface.co, y solo si tú pulsas «Descargar».",
     catalog: "Buscar el original de las resubidas",
     catalogHint:
       "Para una resubida, consulta los catálogos de iTunes (Apple), Deezer y MusicBrainz para obtener el nombre, el álbum y la portada reales. Solo salen el título, el artista y la duración: nada sobre ti ni tu cuenta. Desactivado hasta que lo actives.",
