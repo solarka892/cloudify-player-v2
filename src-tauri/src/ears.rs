@@ -1212,6 +1212,8 @@ mod tests {
         assert!(!removed.present && !removed.ready && removed.prints == 0);
         assert!(!folder.join(MODELS).join(file).exists());
         assert_eq!(state.forget().unwrap(), 1);
+        // Windows will not delete a folder while the prints file in it is open.
+        drop(state);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
