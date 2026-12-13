@@ -21,6 +21,8 @@ const ACCOUNT: &str = "soundcloud";
 const AI_ACCOUNT: &str = "ai-provider";
 /// The person's Last.fm API key, secret and session, as one JSON entry.
 const LASTFM_ACCOUNT: &str = "lastfm";
+/// Google Drive on a computer: the person's own OAuth client and its refresh token, as JSON.
+const GOOGLE_DRIVE_ACCOUNT: &str = "google-drive";
 /// The person's own proxy address (it may carry a user name and password).
 const PROXY_ACCOUNT: &str = "proxy";
 
@@ -106,6 +108,20 @@ pub async fn save_lastfm(value: String) -> CommandResult<()> {
 /// Deletes the Last.fm entry; nothing stored is not an error.
 pub async fn forget_lastfm() -> CommandResult<()> {
     blocking(|| delete(LASTFM_ACCOUNT)).await
+}
+
+/// The Google Drive entry (client and refresh token, as JSON), if there is one.
+pub async fn load_google_drive() -> CommandResult<Option<String>> {
+    blocking(|| Ok(read(GOOGLE_DRIVE_ACCOUNT)?.filter(|value| !value.trim().is_empty()))).await
+}
+
+pub async fn save_google_drive(value: String) -> CommandResult<()> {
+    blocking(move || write(GOOGLE_DRIVE_ACCOUNT, &value)).await
+}
+
+/// Deletes the Google Drive entry; nothing stored is not an error.
+pub async fn forget_google_drive() -> CommandResult<()> {
+    blocking(|| delete(GOOGLE_DRIVE_ACCOUNT)).await
 }
 
 #[cfg(desktop)]

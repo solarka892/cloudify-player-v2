@@ -9,6 +9,17 @@ export const sync: Words["sync"] = {
   phoneLead:
     "Телефон входить у твій Google Диск і звіряє папку «Cloudify» у «Моєму диску». На комп'ютері обери в синхронізації Google Drive — і телефон бачитиме те саме.",
   phoneFolder: "папка «Cloudify» у «Моєму диску»",
+  directName: "Google Drive без програми",
+  directHint:
+    "Cloudify сам ходить у твій Google Диск, як телефон, — програма Google Drive не потрібна. Потрібен свій ключ Google: на console.cloud.google.com увімкни Google Drive API, створи OAuth-клієнт «Застосунок для комп’ютера» і додай себе в тестові користувачі. Встав сюди його ID і секрет — вони ляжуть у сховище ключів системи.",
+  directReady:
+    "Ключ збережено. «Підключити» відкриє Google у браузері — дозволь доступ, і папка «Cloudify» у «Моєму диску» почне синхронізуватися.",
+  clientId: "ID клієнта",
+  clientSecret: "Секрет клієнта",
+  saveClient: "Зберегти",
+  forgetClient: "Забути ключ",
+  waitingBrowser: "Чекаю відповіді в браузері…",
+  directFolder: "папка «Cloudify» у «Моєму диску»",
   connect: "Підключити",
   connecting: "Підключаю…",
   notInstalled: (name: string) =>

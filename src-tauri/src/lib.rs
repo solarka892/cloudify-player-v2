@@ -15,6 +15,7 @@ mod dock_icon;
 mod downloads;
 mod error;
 mod global_keys;
+mod google_drive;
 mod keychain;
 mod local_files;
 mod lyrics_cache;
@@ -135,6 +136,7 @@ pub fn run() {
             app.manage(LocalFilesState::new(stash.clone(), data.as_deref().ok()));
             // «Синхронизация»: this computer's side of it in `data/sync/`; the window drives it.
             app.manage(cloud_sync::SyncState::open(data.as_deref().ok()));
+            app.manage(google_drive::GoogleDriveState::default());
             app.manage(commands::storage::StorageState(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
@@ -362,6 +364,9 @@ pub fn run() {
             commands::sync::sync_disconnect,
             commands::sync::sync_run,
             commands::sync::sync_reveal_folder,
+            commands::sync::drive_account,
+            commands::sync::drive_set_client,
+            commands::sync::drive_forget,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

@@ -9,6 +9,17 @@ export const sync: Words["sync"] = {
   phoneLead:
     "El teléfono entra en tu Google Drive y mantiene al día la carpeta «Cloudify» de Mi unidad. En el ordenador, elige Google Drive en la sincronización y el teléfono verá lo mismo.",
   phoneFolder: "la carpeta «Cloudify» de Mi unidad",
+  directName: "Google Drive sin su app",
+  directHint:
+    "Cloudify entra él mismo en tu Google Drive, como el teléfono: no hace falta la app de Google Drive. Necesitas tu propia clave de Google: en console.cloud.google.com activa la API de Google Drive, crea un cliente OAuth de tipo «App de escritorio» y añádete como usuario de prueba. Pega aquí su ID y su secreto: se guardan en el llavero del sistema.",
+  directReady:
+    "La clave está guardada. «Conectar» abre Google en tu navegador: permite el acceso y la carpeta «Cloudify» de Mi unidad empezará a sincronizarse.",
+  clientId: "ID de cliente",
+  clientSecret: "Secreto de cliente",
+  saveClient: "Guardar",
+  forgetClient: "Olvidar la clave",
+  waitingBrowser: "Esperando al navegador…",
+  directFolder: "la carpeta «Cloudify» de Mi unidad",
   connect: "Conectar",
   connecting: "Conectando…",
   notInstalled: (name: string) =>
