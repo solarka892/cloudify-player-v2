@@ -16,6 +16,9 @@
 //! Linux nothing is watched yet (PulseAudio and PipeWire differ), and
 //! [`watch`] does nothing.
 
+// On Linux the watching parts are kept for the day it is watched, and only the tests use them.
+#![cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+
 use std::time::Duration;
 
 #[cfg(target_os = "macos")]
