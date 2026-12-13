@@ -163,3 +163,4 @@ a.inline:hover { border-color: var(--ink); }
 .more-dl + .more-dl { margin-top: 10px; }
 .more-dl a { color: var(--soft); font-weight: 700; text-decoration: none; }
 .more-dl a:hover { color: var(--ink); }
+.more-dl.phones a { margin-left: 0.5em; }

@@ -81,6 +81,10 @@ const RU = {
   "dl.why": "Cloudify не подписан платным сертификатом Apple или Microsoft, поэтому система его пока не знает.",
   "dl.macsteps":
     "<b>macOS:</b> открой приложение один раз, потом зайди в Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть» рядом с Cloudify.",
+  "dl.phones": "На телефоне:",
+  "dl.ipa": "iPhone · .ipa (тест, через AltStore)",
+  "dl.iossteps":
+    "<b>iPhone (тест):</b> .ipa не подписан. Поставь его через AltStore или Sideloadly со своим Apple ID; с бесплатным Apple ID его нужно переставлять раз в 7 дней.",
   "dl.winsteps":
     "<b>Windows:</b> если SmartScreen предупреждает о неизвестном издателе, нажми «Подробнее» → «Выполнить в любом случае».",
   "foot.disc":
@@ -185,6 +189,11 @@ async function links() {
         deb: pick(/\.deb$/),
         rpm: pick(/\.rpm$/),
       };
+      // Phones only when the release has them: no fallback to the releases page.
+      for (const [key, re] of [["apk", /android\.apk$/], ["ipa", /\.ipa$/]]) {
+        const a = release.assets.find((x) => re.test(x.name));
+        if (a) files[key] = { href: a.browser_download_url, size: a.size };
+      }
     } catch {
       return; // Offline or rate-limited: the buttons keep pointing at the releases page.
     }
@@ -199,6 +208,8 @@ async function links() {
   for (const link of document.querySelectorAll("[data-file]")) {
     const file = files[link.dataset.file];
     if (file) {
+      link.hidden = false;
+      link.closest("[hidden]")?.removeAttribute("hidden");
       link.href = file.href;
       link.toggleAttribute("download", file.href.startsWith("/"));
     }

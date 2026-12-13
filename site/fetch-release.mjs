@@ -26,13 +26,16 @@ const want = {
   deb: /\.deb$/,
   rpm: /\.rpm$/,
 };
+// Files a release may lack: a phone build is taken when it is there.
+const optional = { apk: /android\.apk$/, ipa: /\.ipa$/ };
 
 mkdirSync(dir, { recursive: true });
 for (const old of readdirSync(dir)) rmSync(join(dir, old));
 
 const files = {};
-for (const [key, re] of Object.entries(want)) {
+for (const [key, re] of Object.entries({ ...want, ...optional })) {
   const asset = release.assets.find((a) => re.test(a.name));
+  if (!asset && key in optional) continue;
   if (!asset) throw new Error(`no ${key} file in ${release.tag_name}`);
   process.stdout.write(`${asset.name} (${Math.round(asset.size / 1048576)} MB)… `);
   const file = await fetch(asset.browser_download_url);
