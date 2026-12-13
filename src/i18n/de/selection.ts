@@ -166,6 +166,7 @@ export const selection: Words["selection"] = {
     artist: (name: string, finished: number, plays: number) =>
       `${name}: Du hörst ${deOf(finished, plays)} bis zum Ende`,
     stranger: "ein neuer Künstler für dich",
+    soundsLike: (title: string) => `klingt wie „${title}“, den du bis zum Ende hörst`,
     sound: (bpm: number | null) =>
       bpm
         ? `klingt wie das, was du bis zum Ende hörst (${Math.round(bpm)}${NB}BPM)`
@@ -260,6 +261,7 @@ export const selection: Words["selection"] = {
     leftOf: (n: number, of: number) => `${n} von ${of} abgebrochen`,
     rejected: (n: number) =>
       `„Nicht den“ – ${common.tracks(n)}: Der Mix schlägt sie nicht wieder vor.`,
+    hearing: (n: number) => `Hören ist an: Der Mix hat ${common.tracks(n)} gehört`,
   },
   /** «Сбросить подборку» at the foot of «Настроить подборку». */
   startOver: {

@@ -1,9 +1,73 @@
 // Development only: how tracks «sound», made up from their ids so every
 // track always gets the same answer, after a short wait as if measured.
 
-import type { KnownSound } from "@/api/sound";
+import type { EarDownload, EarStatus, KnownSound } from "@/api/sound";
 
 const known = new Map<number, KnownSound>();
+
+// «Слух» in a browser tab: a pretend download of the model, about four seconds
+// long. `?ear=off` is a build without hearing (a phone, an Intel Mac);
+// `?ear=fail` makes the download break off halfway.
+const EAR_BYTES = 34_301_667;
+const earParam = () => new URLSearchParams(location.search).get("ear");
+const ear: { present: boolean; download: EarDownload; timer: number | null } = {
+  present: false,
+  download: { state: "idle" },
+  timer: null,
+};
+const earListeners = new Set<(download: EarDownload) => void>();
+
+function earSay(download: EarDownload) {
+  ear.download = download;
+  for (const listener of earListeners) listener(download);
+}
+
+function earStatus(): EarStatus {
+  const built = earParam() !== "off";
+  return {
+    built,
+    ready: built && ear.present,
+    model: ear.present ? "clap-htsat-unfused.q8" : null,
+    prints: ear.present ? known.size : 0,
+    waiting: 0,
+    problem: built ? (ear.present ? null : "no model file") : "this build cannot hear",
+    present: ear.present,
+    download: ear.download,
+    bytes: EAR_BYTES,
+    licence: "Apache-2.0",
+    source: "huggingface.co",
+  };
+}
+
+function earStart() {
+  if (ear.download.state === "downloading" || ear.present) return;
+  let received = 0;
+  earSay({ state: "downloading", received, total: EAR_BYTES });
+  ear.timer = window.setInterval(() => {
+    received = Math.min(EAR_BYTES, received + EAR_BYTES / 40);
+    if (earParam() === "fail" && received > EAR_BYTES / 2) {
+      earStop();
+      earSay({ state: "failed", reason: "the download broke off: connection reset" });
+    } else if (received >= EAR_BYTES) {
+      earStop();
+      ear.present = true;
+      earSay({ state: "idle" });
+    } else {
+      earSay({ state: "downloading", received, total: EAR_BYTES });
+    }
+  }, 100);
+}
+
+function earStop() {
+  if (ear.timer !== null) window.clearInterval(ear.timer);
+  ear.timer = null;
+}
+
+/** The stand-in's `ear-download` event; returns the way to stop hearing it. */
+export function onDevEarDownload(then: (download: EarDownload) => void): () => void {
+  earListeners.add(then);
+  return () => earListeners.delete(then);
+}
 
 function madeUp(trackId: number): KnownSound {
   const seed = (n: number) =>
@@ -83,6 +147,28 @@ export async function answerSound(
     }
     case "lyrics_forget":
       return 0;
+    // Hearing: a pretend model (see above); nothing is ever alike or a twin.
+    case "ear_status":
+      return earStatus();
+    case "ear_download":
+      if (earParam() === "off") throw new Error("this build cannot hear");
+      earStart();
+      return earStatus();
+    case "ear_download_cancel":
+      if (ear.download.state === "downloading") {
+        earStop();
+        earSay({ state: "idle" });
+      }
+      return null;
+    case "ear_remove":
+      earStop();
+      ear.present = false;
+      if (ear.download.state !== "idle") earSay({ state: "idle" });
+      return earStatus();
+    case "sound_alike":
+      return { kept: 0, left: 0, tracks: [] };
+    case "sound_twins":
+      return [];
     case "sound_forget": {
       const count = known.size;
       known.clear();

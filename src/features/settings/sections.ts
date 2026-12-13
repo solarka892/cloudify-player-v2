@@ -1,5 +1,6 @@
 import {
   CloudUpload,
+  Ear,
   HardDrive,
   Info,
   Keyboard,
@@ -9,12 +10,14 @@ import {
   SlidersVertical,
   Sparkles,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import { type ComponentType, useMemo } from "react";
 import { isIosApp, isMobileApp } from "@/api/app";
 import { AiSettings } from "@/features/ai/AiSettings";
 import { ConnectSettings } from "@/features/connect/ConnectSettings";
+import { useEarStatus } from "@/features/selection/hearing";
 import { AboutSettings } from "@/features/settings/AboutSettings";
 import { AppSettings } from "@/features/settings/AppSettings";
+import { HearingSettings } from "@/features/settings/HearingSettings";
 import { LookSettings } from "@/features/settings/LookSettings";
 import { SoundSettings } from "@/features/settings/SoundSettings";
 import { StorageSettings } from "@/features/settings/StorageSettings";
@@ -39,6 +42,8 @@ export interface SettingsSection {
   aliases?: readonly string[];
   /** Nothing in it means anything in the Android app: no chip there. */
   desktopOnly?: true;
+  /** Shown only where the build can hear («Слух»: not phones, not Intel Macs). */
+  needsHearing?: true;
 }
 
 const ALL_SECTIONS: readonly SettingsSection[] = [
@@ -55,6 +60,14 @@ const ALL_SECTIONS: readonly SettingsSection[] = [
     icon: SlidersVertical,
     Component: SoundSettings,
     aliases: ["эквалайзер", "скорость", "таймер", "equaliser", "equalizer", "speed", "sleep"],
+  },
+  {
+    id: "hearing",
+    title: (t) => t.settings.sections.hearing,
+    icon: Ear,
+    Component: HearingSettings,
+    aliases: ["слух", "нейросеть", "услышать", "hearing", "neural network", "model"],
+    needsHearing: true,
   },
   {
     id: "storage",
@@ -127,10 +140,19 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = isMobileApp()
     )
   : ALL_SECTIONS;
 
-/** A section by its id; an id nobody has (any more) is the first one. */
-export function sectionById(id: string): SettingsSection {
-  return (
-    SETTINGS_SECTIONS.find((section) => section.id === id) ??
-    (SETTINGS_SECTIONS[0] as SettingsSection)
+/** The sections this build shows: «Слух» only where it can hear. */
+export function useSettingsSections(): readonly SettingsSection[] {
+  const built = useEarStatus().built;
+  return useMemo(
+    () => (built ? SETTINGS_SECTIONS : SETTINGS_SECTIONS.filter((one) => !one.needsHearing)),
+    [built],
   );
+}
+
+/** A section by its id; an id nobody has (any more) is the first one. */
+export function sectionById(
+  id: string,
+  sections: readonly SettingsSection[] = SETTINGS_SECTIONS,
+): SettingsSection {
+  return sections.find((section) => section.id === id) ?? (sections[0] as SettingsSection);
 }

@@ -15,7 +15,21 @@ export const settings: Words["settings"] = {
     storage: "Speicher und Datenschutz",
     app: "Fenster und Tasten",
     appAndroid: "Zurücksetzen",
+    hearing: "Hören",
     about: "Über",
+  },
+  hearing: {
+    lead: "Ein kleines neuronales Netz direkt auf diesem Computer hört die Titel, die du spielst – so kann der Mix Titel bringen, die so klingen wie das, was du zu Ende hörst. Nichts verlässt den Computer. Es ist ein Experiment.",
+    download: (size: string) => `Neuronales Netz herunterladen (${size})`,
+    downloading: "Lade das neuronale Netz herunter",
+    cancel: "Abbrechen",
+    failed: "Der Download hat nicht geklappt.",
+    retry: "Noch mal versuchen",
+    damaged: "Die Datei des neuronalen Netzes ist beschädigt – lade sie besser neu herunter.",
+    redownload: "Neu herunterladen",
+    remove: "Neuronales Netz löschen",
+    removeFailed: "Löschen hat nicht geklappt.",
+    note: (host: string, licence: string) => `Geladen von ${host}, Lizenz ${licence}.`,
   },
   look: {
     themeAndLanguage: "Design und Sprache",
@@ -94,7 +108,7 @@ export const settings: Words["settings"] = {
     privacy: "Datenschutz",
     whereTo: "Wohin Cloudify geht",
     whereToText:
-      "Nur zu SoundCloud, zu LRCLIB für Songtexte und – wenn du sie selbst einschaltest – zu Open-Meteo für das Wetter und zu iTunes, Deezer und MusicBrainz für die Originale von Re-Uploads. Die App hat keinen eigenen Server; nichts wird an den Entwickler gesendet. Ist Sync an, gehen Einstellungen, deine Dateien und das Tagebuch auch in den Ordner der Cloud, die du gewählt hast. Last.fm und Discord — nur, wenn du sie selbst verbunden hast. Über deinen eigenen Proxy nur für einen nach Land gesperrten Titel und nur, wenn du ihn angegeben und eingeschaltet hast.",
+      "Nur zu SoundCloud, zu LRCLIB für Songtexte und – wenn du sie selbst einschaltest – zu Open-Meteo für das Wetter und zu iTunes, Deezer und MusicBrainz für die Originale von Re-Uploads. Die App hat keinen eigenen Server; nichts wird an den Entwickler gesendet. Ist Sync an, gehen Einstellungen, deine Dateien und das Tagebuch auch in den Ordner der Cloud, die du gewählt hast. Last.fm und Discord — nur, wenn du sie selbst verbunden hast. Über deinen eigenen Proxy nur für einen nach Land gesperrten Titel und nur, wenn du ihn angegeben und eingeschaltet hast. Das neuronale Netz für „Hören“ – einmal von huggingface.co, und nur, wenn du selbst auf „Herunterladen“ drückst.",
     catalog: "Das Original von Re-Uploads nachschlagen",
     catalogHint:
       "Bei einem Re-Upload fragt sie die Kataloge von iTunes (Apple), Deezer und MusicBrainz nach dem echten Namen, dem Album und dem Cover. Nur der Titel, der Künstler und die Länge gehen hinaus – nichts über dich oder dein Konto. Aus, bis du es einschaltest.",

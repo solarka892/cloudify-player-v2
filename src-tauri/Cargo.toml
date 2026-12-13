@@ -25,6 +25,8 @@ soundcloud.workspace = true
 diary.workspace = true
 sound.workspace = true
 stash.workspace = true
+# Prints of how tracks sound; the network itself only where it can be linked (see below).
+ear.workspace = true
 lyrics.workspace = true
 catalog.workspace = true
 # Last.fm scrobbling, by the person's own API key.
@@ -39,7 +41,7 @@ drive.workspace = true
 # Google Drive's sign-in on a computer: the PKCE secret and the answer's check.
 getrandom = "0.3"
 # Which SoundCloud session the sign-in window last handed over, kept only as a hash;
-# and Google's PKCE challenge.
+# Google's PKCE challenge; and the check of a known model file before the ear opens it.
 sha2 = "0.10"
 # This computer's name, for the other computers' list in «Синхронизация».
 gethostname = "1"
@@ -61,8 +63,6 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["net"] }
 # Reading a Firefox-family `cookies.sqlite` for sign-in through the browser.
 rusqlite.workspace = true
-# Which sign-in key was handed last, kept only as a hash (`signin.rs`).
-sha2 = "0.10"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # The OS keychain: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux.
@@ -78,6 +78,13 @@ tauri-plugin-updater = "2"
 discord-rich-presence = "1"
 # Headphones pulled out: the music pauses (Core Audio on a Mac, MMDevice on Windows).
 outputs.workspace = true
+
+# «Слух»: the neural network (ONNX Runtime, linked in statically) on the desktop
+# targets ONNX Runtime has prebuilt libraries for: Apple silicon Macs, Windows
+# and Linux (glibc) on x86-64 and ARM. Not Intel Macs, not phones.
+# Twin: `hears()` in `build.rs`, which turns on `cfg(hearing)` for exactly these.
+[target.'cfg(any(all(target_os = "macos", target_arch = "aarch64"), all(target_os = "windows", target_env = "msvc", any(target_arch = "x86_64", target_arch = "aarch64")), all(target_os = "linux", target_env = "gnu", any(target_arch = "x86_64", target_arch = "aarch64"))))'.dependencies]
+ear = { workspace = true, features = ["model"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The Dock's icon («Иконка» in the account menu): AppKit, as tao and wry already use it.

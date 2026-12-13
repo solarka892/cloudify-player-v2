@@ -15,6 +15,7 @@ soundcloud = { path = "crates/soundcloud" }
 diary = { path = "crates/diary" }
 sound = { path = "crates/sound" }
 stash = { path = "crates/stash" }
+ear = { path = "crates/ear" }
 lyrics = { path = "crates/lyrics" }
 catalog = { path = "crates/catalog" }
 lastfm = { path = "crates/lastfm" }
@@ -69,6 +70,10 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "rt-multi-thread
 tracing = "0.1"
 url = "2"
 wiremock = "0.6"
+
+# The ear's resampler and log-mel are about ten times slower unoptimized, and `tauri dev` is a debug build.
+[profile.dev.package.ear]
+opt-level = 3
 
 # Tauri builds every crate in release mode with these; a smaller binary is the point of Tauri.
 [profile.release]

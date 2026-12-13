@@ -19,6 +19,7 @@ import { usePanels } from "@/features/player/panels";
 import { usePlayer } from "@/features/player/store";
 import { type ArtistFact, sayMix, sourceRows, whatItKnows } from "@/features/selection/desk";
 import { LEARNING_PLAYS, type Pick, SIDE, type SourceId } from "@/features/selection/engine";
+import { useHeardCount } from "@/features/selection/hearing";
 import { useHidden } from "@/features/selection/hidden";
 import { LearnBadge } from "@/features/selection/LearnBadge";
 import { MixSlider } from "@/features/selection/MixSlider";
@@ -440,6 +441,7 @@ function Known() {
   const t = useT();
   const words = t.selection.desk;
   const selection = useSelection();
+  const heardCount = useHeardCount();
   const known = useMemo(
     () => whatItKnows(selection.taste, selection.names),
     [selection.taste, selection.names],
@@ -485,10 +487,14 @@ function Known() {
       </>
     );
   }
+  // Only where the app can hear: nothing at all otherwise.
+  const hearing =
+    heardCount === null ? null : <p className={`mt-3 ${text}`}>{words.hearing(heardCount)}</p>;
   return (
     <div>
       <h3 className={columnName}>{words.known}</h3>
       {body}
+      {hearing}
     </div>
   );
 }

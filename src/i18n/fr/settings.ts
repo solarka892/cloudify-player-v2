@@ -15,7 +15,21 @@ export const settings: Words["settings"] = {
     storage: "Stockage et confidentialité",
     app: "Fenêtre et touches",
     appAndroid: "Réinitialisation",
+    hearing: "Ouïe",
     about: "À propos",
+  },
+  hearing: {
+    lead: "Un petit réseau de neurones, ici même sur cet ordinateur, écoute les titres que tu lances, pour que le mix puisse t’apporter des titres qui sonnent comme ceux que tu écoutes jusqu’au bout. Rien ne quitte l’ordinateur. C’est une expérience.",
+    download: (size: string) => `Télécharger le réseau de neurones (${size})`,
+    downloading: "Téléchargement du réseau de neurones",
+    cancel: "Annuler",
+    failed: "Le téléchargement n’a pas marché.",
+    retry: "Réessayer",
+    damaged: "Le fichier du réseau de neurones est abîmé : mieux vaut le télécharger à nouveau.",
+    redownload: "Télécharger à nouveau",
+    remove: "Supprimer le réseau de neurones",
+    removeFailed: "Impossible de le supprimer.",
+    note: (host: string, licence: string) => `Téléchargé depuis ${host}, licence ${licence}.`,
   },
   look: {
     themeAndLanguage: "Thème et langue",
@@ -91,7 +105,7 @@ export const settings: Words["settings"] = {
     privacy: "Confidentialité",
     whereTo: "Où va Cloudify",
     whereToText:
-      "Uniquement vers SoundCloud, vers LRCLIB pour les paroles et — si tu les actives toi-même — vers Open-Meteo pour la météo et vers iTunes, Deezer et MusicBrainz pour les originaux des ré-uploads. L’app n’a pas de serveur à elle ; rien n’est envoyé au développeur. Avec la synchronisation activée, les réglages, tes fichiers et le journal vont aussi dans le dossier du cloud que tu as choisi. Last.fm et Discord, seulement si tu les as connectés toi-même. Via ton propre proxy, seulement pour un titre fermé par pays et seulement si tu en as indiqué un et activé.",
+      "Uniquement vers SoundCloud, vers LRCLIB pour les paroles et — si tu les actives toi-même — vers Open-Meteo pour la météo et vers iTunes, Deezer et MusicBrainz pour les originaux des ré-uploads. L’app n’a pas de serveur à elle ; rien n’est envoyé au développeur. Avec la synchronisation activée, les réglages, tes fichiers et le journal vont aussi dans le dossier du cloud que tu as choisi. Last.fm et Discord, seulement si tu les as connectés toi-même. Via ton propre proxy, seulement pour un titre fermé par pays et seulement si tu en as indiqué un et activé. Le réseau de neurones de l’Ouïe : une seule fois depuis huggingface.co, et seulement si tu appuies toi-même sur « Télécharger ».",
     catalog: "Chercher l’original des ré-uploads",
     catalogHint:
       "Pour un ré-upload, interroge les catalogues d’iTunes (Apple), de Deezer et de MusicBrainz pour trouver le vrai nom, l’album et la pochette. Seuls le titre, l’artiste et la durée sortent — rien sur toi ni sur ton compte. Désactivé tant que tu ne l’actives pas.",

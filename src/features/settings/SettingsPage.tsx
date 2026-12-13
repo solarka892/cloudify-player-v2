@@ -4,7 +4,7 @@ import { PageLight } from "@/features/library/PageLight";
 import { StageActions } from "@/features/library/Stage";
 import { Part } from "@/features/problems/Part";
 import { useSettingsNav } from "@/features/settings/nav";
-import { SETTINGS_SECTIONS, sectionById } from "@/features/settings/sections";
+import { sectionById, useSettingsSections } from "@/features/settings/sections";
 import { useT } from "@/i18n";
 import { crossFade } from "@/ui/transition";
 
@@ -31,7 +31,11 @@ function SectionFrames() {
 export function SettingsPage() {
   const t = useT();
   const scroller = useScrollRoot();
-  const chosen = sectionById(useSettingsNav((s) => s.section));
+  const sections = useSettingsSections();
+  const chosen = sectionById(
+    useSettingsNav((s) => s.section),
+    sections,
+  );
   const top = useRef<HTMLDivElement>(null);
   const { Component } = chosen;
   const title = chosen.title(t);
@@ -59,7 +63,7 @@ export function SettingsPage() {
             aria-label={t.settings.sectionsLabel}
             className="flex min-w-0 flex-wrap gap-2 phone:shrink-0 phone:flex-nowrap"
           >
-            {SETTINGS_SECTIONS.map((section) => {
+            {sections.map((section) => {
               const Icon = section.icon;
               return (
                 <button

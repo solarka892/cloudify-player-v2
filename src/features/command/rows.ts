@@ -84,7 +84,7 @@ import { MOODS } from "@/features/selection/moods";
 import { build, chooseMood, moreLikeThis, notThis, start } from "@/features/selection/session";
 import { useSelection } from "@/features/selection/useSelection";
 import { useSettingsNav } from "@/features/settings/nav";
-import { SETTINGS_SECTIONS } from "@/features/settings/sections";
+import { useSettingsSections } from "@/features/settings/sections";
 import { PRESETS, useSound } from "@/features/sound/settings";
 import { useT, type Words } from "@/i18n";
 import { formatSeconds } from "@/ui/format";
@@ -156,6 +156,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
   const playlists = useAllPlaylists(online);
   const likedPlaylists = useAllLikedPlaylists(online);
   const followings = useAllFollowings(online);
+  const settingsSections = useSettingsSections();
 
   const parts = useMemo(() => {
     const today = todayKey();
@@ -822,7 +823,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
       keys: SETTINGS_KEYS,
       run: () => nav.tab("settings"),
     });
-    for (const section of SETTINGS_SECTIONS) {
+    for (const section of settingsSections) {
       all.push({
         id: `settings:${section.id}`,
         kind: "place",
@@ -974,6 +975,7 @@ export function useCommandRows(nav: Nav, online: boolean): { all: Row[]; now: Ro
     nav,
     soundSettings,
     miniOpen,
+    settingsSections,
     t,
   ]);
 }

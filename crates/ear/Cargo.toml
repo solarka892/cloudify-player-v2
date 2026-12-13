@@ -1,0 +1,32 @@
+[package]
+name = "ear"
+description = "Hearing a track with a small neural network: a print of how it sounds, and how alike two prints are"
+version.workspace = true
+edition.workspace = true
+# ort's release candidate asks for 1.92; nothing else here does.
+rust-version = "1.92"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# The network itself (ONNX Runtime). Off by default: the app turns it on only
+# for the targets ONNX Runtime has prebuilt libraries for (see
+# `src-tauri/Cargo.toml`), so phones and Intel Macs never compile or download it.
+model = ["dep:ort"]
+
+[dependencies]
+realfft.workspace = true
+thiserror.workspace = true
+# A release candidate, pinned exactly: their API moves between candidates.
+# CPU only; the prebuilt ONNX Runtime is fetched at build time and linked in.
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = [
+  "std",
+  "download-binaries",
+  "tls-rustls",
+  "copy-dylibs",
+] }
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json.workspace = true

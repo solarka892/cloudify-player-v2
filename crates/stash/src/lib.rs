@@ -10,14 +10,20 @@
 //! - **locals**: the person's own files, the track each is shown as, and how
 //!   each is played (its trim, fades and gain).
 //!
+//! Beside it, in a file of its own (`prints.sqlite3`), [`Prints`]: a
+//! neural network's print of how each track sounds (see `prints.rs` for why
+//! it is not a table here).
+//!
 //! Nothing here touches the network or knows about SoundCloud: tracks are
 //! kept as the JSON the app hands in.
 
 #![forbid(unsafe_code)]
 
 mod error;
+mod prints;
 mod rows;
 mod store;
 
 pub use error::{Error, Result};
+pub use prints::{Prints, StoredPrint};
 pub use store::{Download, Job, Stash, StoredSound};

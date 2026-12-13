@@ -19,15 +19,9 @@ use std::sync::Arc;
 
 use realfft::{RealFftPlanner, RealToComplex};
 use serde::{Deserialize, Serialize};
-use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{CODEC_TYPE_NULL, DecoderOptions};
-use symphonia::core::errors::Error as Decode;
-use symphonia::core::formats::FormatOptions;
-use symphonia::core::io::MediaSourceStream;
-use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 
-use crate::error::{Error, Result};
+use crate::decode::decode_each;
+use crate::error::Result;
 
 /// Raised whenever what is measured changes; older measurements are taken again.
 pub const ANALYSER_VERSION: u32 = 1;
@@ -85,70 +79,6 @@ fn analyse(
             .push(samples);
     })?;
     Ok(meter.and_then(Meter::finish))
-}
-
-/// Decodes audio and hands each decoded piece on as interleaved samples,
-/// with its sample rate and channel count.
-pub(crate) fn decode_each(
-    source: Box<dyn symphonia::core::io::MediaSource>,
-    extension: &str,
-    mut each: impl FnMut(u32, usize, &[f32]),
-) -> Result<()> {
-    let source = MediaSourceStream::new(source, Default::default());
-    let mut hint = Hint::new();
-    hint.with_extension(extension);
-    let probed = symphonia::default::get_probe()
-        .format(
-            &hint,
-            source,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
-        )
-        .map_err(|error| Error::Decode(error.to_string()))?;
-    let mut format = probed.format;
-    let track = format
-        .tracks()
-        .iter()
-        .find(|track| track.codec_params.codec != CODEC_TYPE_NULL)
-        .ok_or_else(|| Error::Decode("no audio track".into()))?;
-    let track_id = track.id;
-    let mut decoder = symphonia::default::get_codecs()
-        .make(&track.codec_params, &DecoderOptions::default())
-        .map_err(|error| Error::Decode(error.to_string()))?;
-    let mut buffer: Option<SampleBuffer<f32>> = None;
-    loop {
-        let packet = match format.next_packet() {
-            Ok(packet) => packet,
-            Err(Decode::IoError(error)) if error.kind() == std::io::ErrorKind::UnexpectedEof => {
-                break;
-            }
-            Err(Decode::ResetRequired) => break,
-            Err(error) => return Err(Error::Decode(error.to_string())),
-        };
-        if packet.track_id() != track_id {
-            continue;
-        }
-        let decoded = match decoder.decode(&packet) {
-            Ok(decoded) => decoded,
-            // A damaged frame is skipped, as players do.
-            Err(Decode::DecodeError(_)) => continue,
-            Err(error) => return Err(Error::Decode(error.to_string())),
-        };
-        let spec = *decoded.spec();
-        let needed = decoded.capacity() as u64;
-        let fits = buffer.as_ref().is_some_and(|buffer| {
-            buffer.capacity() as u64 >= needed * spec.channels.count() as u64
-        });
-        if !fits {
-            buffer = Some(SampleBuffer::new(needed, spec));
-        }
-        let Some(buffer) = buffer.as_mut() else {
-            continue;
-        };
-        buffer.copy_interleaved_ref(decoded);
-        each(spec.rate, spec.channels.count(), buffer.samples());
-    }
-    Ok(())
 }
 
 /// A K-weighting stage: one biquad, its state per channel.

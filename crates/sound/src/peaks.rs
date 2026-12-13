@@ -1,6 +1,6 @@
 //! A file's outline: how loud it is along its length, for drawing a waveform.
 
-use crate::analyze::decode_each;
+use crate::decode::decode_each;
 use crate::error::Result;
 
 /// Pieces this long are measured first, then gathered into the points asked for.

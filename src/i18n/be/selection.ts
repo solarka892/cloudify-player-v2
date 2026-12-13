@@ -175,6 +175,7 @@ export const selection: Words["selection"] = {
     artist: (name: string, finished: number, plays: number) =>
       `${name}: даслухоўваеш ${beOf(finished, plays)}`,
     stranger: "новы для цябе артыст",
+    soundsLike: (title: string) => `гучыць як «${title}» — яго ты даслухоўваеш`,
     sound: (bpm: number | null) =>
       bpm
         ? `гучыць як тое, што ты даслухоўваеш (${Math.round(bpm)}${NB}BPM)`
@@ -268,6 +269,7 @@ export const selection: Words["selection"] = {
     heardOutOf: (n: number, of: number) => `даслухоўваеш ${n} з ${of}`,
     leftOf: (n: number, of: number) => `кідаеш ${n} з ${of}`,
     rejected: (n: number) => `«Не тое» — ${common.tracks(n)}: іх падборка больш не прапануе.`,
+    hearing: (n: number) => `Слых уключаны: падборка пачула ${common.tracks(n)}`,
   },
   /** «Сбросить подборку» at the foot of «Настроить подборку». */
   startOver: {

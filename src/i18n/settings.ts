@@ -23,7 +23,22 @@ export const settings = area({
       app: "Окно и клавиши",
       /** The same section in the Android app, where only the reset is left in it. */
       appAndroid: "Сброс",
+      hearing: "Слух",
       about: "О приложении",
+    },
+    hearing: {
+      lead: "Маленькая нейросеть прямо на этом компьютере слушает треки, которые ты включаешь, — и «Подборка» может приносить треки, которые звучат похоже на то, что ты дослушиваешь. С компьютера ничего не уходит. Это эксперимент.",
+      /** The button, with the size: «Скачать нейросеть (34 МБ)». */
+      download: (size: string) => `Скачать нейросеть (${size})`,
+      downloading: "Скачиваю нейросеть",
+      cancel: "Отменить",
+      failed: "Не получилось скачать.",
+      retry: "Попробовать ещё раз",
+      damaged: "Файл нейросети испорчен — лучше скачать его заново.",
+      redownload: "Скачать заново",
+      remove: "Удалить нейросеть",
+      removeFailed: "Не получилось удалить.",
+      note: (host: string, licence: string) => `Скачивается с ${host}, лицензия ${licence}.`,
     },
     look: {
       themeAndLanguage: "Тема и язык",
@@ -99,7 +114,7 @@ export const settings = area({
       privacy: "Приватность",
       whereTo: "Куда ходит Cloudify",
       whereToText:
-        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты сам включил — в Open-Meteo за погодой и в iTunes, Deezer и MusicBrainz за оригиналами перезаливов, в Last.fm за записью прослушиваний и (через приложение Discord на этом компьютере) в Discord. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал. Через твой прокси — только за закрытым по стране треком и только если ты его указал и включил.",
+        "Только в SoundCloud, в LRCLIB за текстами песен и — если ты сам включил — в Open-Meteo за погодой и в iTunes, Deezer и MusicBrainz за оригиналами перезаливов, в Last.fm за записью прослушиваний и (через приложение Discord на этом компьютере) в Discord. Своего сервера у приложения нет, разработчику ничего не отправляется. С «Синхронизацией» настройки, свои файлы и дневник ещё лежат в папке облака, которое ты выбрал. Через твой прокси — только за закрытым по стране треком и только если ты его указал и включил. Нейросеть для «Слуха» — один раз с huggingface.co, и только если ты сам нажал «Скачать».",
       catalog: "Искать оригинал перезаливов",
       catalogHint:
         "Для перезалива спрашивает каталоги iTunes (Apple), Deezer и MusicBrainz: настоящее имя, альбом и обложку. Уходят только название, артист и длина трека — без тебя и без твоего аккаунта. Выключено, пока не включишь.",
@@ -197,7 +212,22 @@ export const settings = area({
       storage: "Storage and privacy",
       app: "Window and keys",
       appAndroid: "Reset",
+      hearing: "Hearing",
       about: "About",
+    },
+    hearing: {
+      lead: "A small neural network right on this computer listens to the tracks you play, so the Mix can bring tracks that sound like the ones you hear out. Nothing leaves the computer. It's an experiment.",
+      /** The button, with the size: «Скачать нейросеть (34 МБ)». */
+      download: (size: string) => `Download the neural network (${size})`,
+      downloading: "Downloading the neural network",
+      cancel: "Cancel",
+      failed: "The download didn't work.",
+      retry: "Try again",
+      damaged: "The neural network's file is damaged — better download it again.",
+      redownload: "Download again",
+      remove: "Delete the neural network",
+      removeFailed: "Couldn't delete it.",
+      note: (host: string, licence: string) => `Downloaded from ${host}, licence ${licence}.`,
     },
     look: {
       themeAndLanguage: "Theme and language",
@@ -274,7 +304,7 @@ export const settings = area({
       privacy: "Privacy",
       whereTo: "Where Cloudify goes",
       whereToText:
-        "Only to SoundCloud, to LRCLIB for lyrics and — if you turn them on yourself — to Open-Meteo for the weather and to iTunes, Deezer and MusicBrainz for the originals of re-uploads, to Last.fm to record your plays and (through the Discord app on this computer) to Discord. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose. Through your own proxy — only for a track closed by country, and only if you gave and turned on one.",
+        "Only to SoundCloud, to LRCLIB for lyrics and — if you turn them on yourself — to Open-Meteo for the weather and to iTunes, Deezer and MusicBrainz for the originals of re-uploads, to Last.fm to record your plays and (through the Discord app on this computer) to Discord. The app has no server of its own; nothing is sent to the developer. With Sync on, settings, your files and the diary also go to the folder of the cloud you chose. Through your own proxy — only for a track closed by country, and only if you gave and turned on one. The neural network for Hearing — once, from huggingface.co, and only if you press “Download” yourself.",
       catalog: "Look up the original of re-uploads",
       catalogHint:
         "For a re-upload, asks the catalogs of iTunes (Apple), Deezer and MusicBrainz for the real name, album and cover. Only the title, the artist and the length go out — nothing about you or your account. Off until you turn it on.",
