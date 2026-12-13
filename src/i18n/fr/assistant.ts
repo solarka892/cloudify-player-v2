@@ -28,7 +28,6 @@ export const assistant: Words["assistant"] = {
   clear: "Recommencer la conversation",
   lead: "Écris comme à un ami : quoi mettre et pour quelle humeur, quoi faire de tes likes et playlists, où aller, quoi activer dans les réglages. Avant tout ce qui ne peut pas être annulé, je te demanderai.",
   examples: [
-    "Je viens de rompre avec ma copine, mets un truc qui colle",
     "De la phonk pour le sport, que du nouveau",
     "Supprime tous mes likes de septembre 2025",
     "Fais une playlist « Route » de 40 minutes avec mon mix",

@@ -28,7 +28,6 @@ export const assistant: Words["assistant"] = {
   clear: "Unterhaltung neu starten",
   lead: "Schreib wie an einen Freund: was laufen soll und für welche Stimmung, was mit deinen Likes und Playlists passieren soll, wohin es gehen soll, was in den Einstellungen an soll. Vor allem, was sich nicht rückgängig machen lässt, frage ich nach.",
   examples: [
-    "Meine Freundin hat Schluss gemacht, spiel was Passendes",
     "Phonk fürs Training, nur Neues",
     "Lösch alle meine Likes vom September 2025",
     "Mach aus dem Mix eine 40-Minuten-Playlist „Unterwegs“",

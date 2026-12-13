@@ -45,7 +45,6 @@ export const assistant = area({
     clear: "Начать разговор заново",
     lead: "Пиши как другу: что включить и под какое настроение, что сделать с лайками и плейлистами, куда перейти, что включить в настройках. Перед тем, что нельзя отменить, я спрошу.",
     examples: [
-      "Я с девушкой расстался, вруби что-нибудь подходящее",
       "Фонк для тренировки, только новое",
       "Удали все лайки за сентябрь 2025",
       "Сделай плейлист «Дорога» из волны на 40 минут",
@@ -201,7 +200,6 @@ export const assistant = area({
     clear: "Start the conversation over",
     lead: "Write as you would to a friend: what to play and for what mood, what to do with your likes and playlists, where to go, what to switch on. I will ask before anything that cannot be undone.",
     examples: [
-      "I just broke up, play something that fits",
       "Phonk for a workout, only new stuff",
       "Remove all my likes from September 2025",
       "Make a 40-minute playlist “Road” from my mix",
