@@ -77,6 +77,8 @@ pub fn run() {
             #[cfg(desktop)]
             {
                 app.handle().plugin(global_keys::plugin())?;
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
                 global_keys::register(app.handle());
             }
             // Headphones pulled out: the window pauses before the speakers play aloud.
@@ -137,6 +139,7 @@ pub fn run() {
             // «Синхронизация»: this computer's side of it in `data/sync/`; the window drives it.
             app.manage(cloud_sync::SyncState::open(data.as_deref().ok()));
             app.manage(google_drive::GoogleDriveState::default());
+            app.manage(commands::update::UpdateState::default());
             app.manage(commands::storage::StorageState(stash));
             // Where the player stopped, for the next run: the same folder, for every window.
             let resume = match data {
@@ -367,6 +370,8 @@ pub fn run() {
             commands::sync::drive_account,
             commands::sync::drive_set_client,
             commands::sync::drive_forget,
+            commands::update::update_check,
+            commands::update::update_install,
         ])
         .run(tauri::generate_context!())
         .expect("Cloudify failed to start");

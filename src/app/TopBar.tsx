@@ -24,6 +24,7 @@ import { SearchField } from "@/features/search/SearchField";
 import { isGuest, useGuest } from "@/features/session/guest";
 import { useSignOut } from "@/features/session/useSession";
 import { THEMES, type Theme, useTheme } from "@/features/theme/theme";
+import { UpdateButton } from "@/features/update/UpdateButton";
 import { useT } from "@/i18n";
 import { Artwork } from "@/ui/Artwork";
 import { dragRegion } from "@/ui/dragRegion";
@@ -294,6 +295,7 @@ export function TopBar({
         ))}
       </nav>
       <SearchField />
+      <UpdateButton />
       <StatusButton />
       {/* The bell stands with the account, 8 px apart. */}
       <div className="flex shrink-0 items-center gap-2">

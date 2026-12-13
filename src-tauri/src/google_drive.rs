@@ -403,7 +403,11 @@ mod tests {
     async fn the_code_comes_back_past_a_favicon() {
         let (listener, port) = listen().await;
         let waiting = tokio::spawn(async move { answer(&listener, "s1").await });
-        assert!(browser(port, "/favicon.ico").await.starts_with("HTTP/1.1 404"));
+        assert!(
+            browser(port, "/favicon.ico")
+                .await
+                .starts_with("HTTP/1.1 404")
+        );
         let reply = browser(port, "/?state=s1&code=abc&scope=drive").await;
         assert!(reply.contains("Cloudify"));
         assert_eq!(waiting.await.unwrap().unwrap(), "abc");

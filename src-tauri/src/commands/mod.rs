@@ -31,4 +31,5 @@ pub mod sound;
 pub mod storage;
 pub mod sync;
 pub mod tracks;
+pub mod update;
 pub mod weather;

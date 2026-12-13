@@ -61,6 +61,7 @@ import { sessionKey } from "@/features/session/useSession";
 import { useMiniOnMinimize } from "@/features/settings/miniOnMinimize";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { SoundDesk } from "@/features/sound/SoundDesk";
+import { startUpdateChecks } from "@/features/update/store";
 import { useT } from "@/i18n";
 import { stillMotion } from "@/ui/motion";
 import { crossFade } from "@/ui/transition";
@@ -146,6 +147,8 @@ export function Shell({
   useEffect(() => startLockScreen(), []);
   // Headphones pulled out on a computer: the music pauses.
   useEffect(() => startOutputWatch(), []);
+  // A newer Cloudify on GitHub: the top bar offers it.
+  useEffect(() => startUpdateChecks(), []);
   // Saved tracks and the download queue: the picture once, then every change.
   useEffect(() => startDownloads(), []);
   // The queue the last run left comes back paused, before the first frame; from here on it is kept.

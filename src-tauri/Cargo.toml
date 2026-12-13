@@ -70,6 +70,8 @@ keyring = "4"
 arboard = { version = "3", default-features = false }
 # Play, pause, next, previous and the mini player from anywhere, while the app is behind.
 tauri-plugin-global-shortcut = "2"
+# «Обновить»: a newer release from GitHub, checked against the key in tauri.conf.json, installed in place.
+tauri-plugin-updater = "2"
 # «Играет в Discord»: the status, over Discord's own local socket (only if the person turns it on).
 discord-rich-presence = "1"
 # Headphones pulled out: the music pauses (Core Audio on a Mac, MMDevice on Windows).

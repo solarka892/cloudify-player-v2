@@ -86,7 +86,9 @@ Play.
 
 Your SoundCloud token is kept in the operating system's keychain — never in a
 file, never in a log. The app talks to SoundCloud, and to
-[LRCLIB](https://lrclib.net) for lyrics. Everything else is off until you turn
+[LRCLIB](https://lrclib.net) for lyrics; on a computer it also asks this
+repository's releases on GitHub, every few hours, whether there is a newer
+version (and downloads it when you press «Update»). Everything else is off until you turn
 it on, and the settings say exactly what it sends: the weather from
 [Open-Meteo](https://open-meteo.com) for the city you name, Last.fm, Discord, a
 proxy of your own, and an AI — a local Ollama (nothing leaves your computer), an

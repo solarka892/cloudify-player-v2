@@ -1,8 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { Bug, ExternalLink, Gauge, Scale } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Bug,
+  Clapperboard,
+  Code,
+  Gauge,
+  Globe,
+  RefreshCw,
+  Scale,
+  Send,
+  UserRound,
+} from "lucide-react";
 import { appInfo, isMobileApp, isTauri, openProjectPage, type ProjectPage } from "@/api/app";
 import { usePlayer } from "@/features/player/store";
-import { actionPill, SettingRow, SettingsGroup } from "@/features/settings/parts";
+import { actionPill, SettingRow, SettingsGroup, yesPill } from "@/features/settings/parts";
+import { canUpdate, useUpdate } from "@/features/update/store";
 import { useT } from "@/i18n";
 import { drawingReport, lightDrawing } from "@/ui/drawing";
 import { Mark } from "@/ui/Mark";
@@ -10,10 +22,22 @@ import { Mark } from "@/ui/Mark";
 // «О приложении»: the name and version, the disclaimer the app owes wherever
 // it describes itself, the project's pages and the licences.
 
-const PAGES: readonly { id: ProjectPage; icon: typeof Bug }[] = [
-  { id: "home", icon: ExternalLink },
+const PAGES: readonly { id: "issues" | "license"; icon: typeof Bug }[] = [
   { id: "issues", icon: Bug },
   { id: "license", icon: Scale },
+];
+
+/** Where Cloudify is online, in «Cloudify в сети». GitHub is the project's home page. */
+const LINKS: readonly {
+  id: Exclude<ProjectPage, "issues" | "license">;
+  word: "telegram" | "tiktok" | "site" | "github" | "developer";
+  icon: typeof Bug;
+}[] = [
+  { id: "telegram", word: "telegram", icon: Send },
+  { id: "tiktok", word: "tiktok", icon: Clapperboard },
+  { id: "site", word: "site", icon: Globe },
+  { id: "home", word: "github", icon: Code },
+  { id: "developer", word: "developer", icon: UserRound },
 ];
 
 export function AboutSettings() {
@@ -44,6 +68,17 @@ export function AboutSettings() {
         </div>
         <p className="py-3.5 font-extrabold text-[14.5px] leading-snug">{t.session.disclaimer}</p>
       </SettingsGroup>
+      {canUpdate && <UpdateGroup />}
+      <SettingsGroup>
+        <SettingRow name={words.links.title} hint={words.links.hint} below>
+          {LINKS.map(({ id, word, icon: Icon }) => (
+            <button key={id} type="button" onClick={() => open(id)} className={actionPill}>
+              <Icon aria-hidden="true" />
+              {words.links[word]}
+            </button>
+          ))}
+        </SettingRow>
+      </SettingsGroup>
       <SettingsGroup>
         <SettingRow name={words.openSource} hint={words.openSourceText} below>
           {PAGES.map(({ id, icon: Icon }) => (
@@ -59,6 +94,58 @@ export function AboutSettings() {
         <SettingRow name={words.thanks} hint={words.thanksText} />
       </SettingsGroup>
     </>
+  );
+}
+
+/** «Обновления»: is there a newer Cloudify, and the press that installs it. */
+function UpdateGroup() {
+  const words = useT().settings.about.update;
+  const available = useUpdate((s) => s.available);
+  const phase = useUpdate((s) => s.phase);
+  const progress = useUpdate((s) => s.progress);
+  const error = useUpdate((s) => s.error);
+  const checkedAt = useUpdate((s) => s.checkedAt);
+  const busy = phase === "downloading" || phase === "installing";
+  const hint = available
+    ? words.available(available.version, available.current)
+    : phase === "failed" && error
+      ? words.failedHint(error)
+      : checkedAt
+        ? words.newestHint
+        : words.lead;
+  return (
+    <SettingsGroup>
+      <SettingRow name={words.title} hint={hint}>
+        {available ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void useUpdate.getState().install()}
+            className={`${yesPill} gap-1.5 tabular-nums [&_svg]:size-4`}
+          >
+            <ArrowDownToLine aria-hidden="true" />
+            {phase === "installing"
+              ? words.installing
+              : phase === "downloading"
+                ? progress !== null
+                  ? words.downloadingPercent(Math.round(progress * 100))
+                  : words.downloading
+                : words.install}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={phase === "checking"}
+            onClick={() => void useUpdate.getState().check({ loud: true })}
+            className={actionPill}
+          >
+            <RefreshCw aria-hidden="true" className={phase === "checking" ? "animate-spin" : ""} />
+            {phase === "checking" ? words.checking : words.check}
+          </button>
+        )}
+      </SettingRow>
+      {available?.notes && <SettingRow name={words.notes} hint={available.notes} below />}
+    </SettingsGroup>
   );
 }
 
