@@ -51,8 +51,10 @@ jobs:
             os: windows-latest
             rust-targets: ""
             args: ""
+          # 24.04: ONNX Runtime's prebuilt library («Слух») wants glibc 2.38 and a newer
+          # libstdc++, which 22.04 does not have.
           - name: Linux
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             rust-targets: ""
             args: ""
     steps:
@@ -77,6 +79,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # tauri-action takes the first tauri.conf.json it finds, and probe/ (a bare window
+      # for the Probe workflow) comes before src-tauri/: it is not part of a release.
+      - name: Leave the probe out
+        shell: bash
+        run: rm -rf probe
 
       - uses: tauri-apps/tauri-action@v0
         env:
