@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isAndroidApp } from "@/api/app";
 import { forgetMirror } from "@/api/mirror";
 import {
   session,
@@ -30,7 +29,7 @@ export const sessionKey = ["session"] as const;
  */
 async function sessionOrRenewed(): Promise<SessionState> {
   const state = await session();
-  if (state.state !== "expired" || isAndroidApp()) return state;
+  if (state.state !== "expired") return state;
   const me = await signInSilently().catch(() => null);
   return me ? { state: "signed-in", me } : state;
 }

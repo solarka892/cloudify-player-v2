@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { isIosApp, isMobileApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { usePrefs } from "@/features/settings/prefs";
 
-// A light tap under the finger on a phone, if the person keeps «Вибрация» on.
-// The iPhone's own Taptic Engine through the app's Swift side; Android's
-// WebView has `navigator.vibrate`. Nothing on a computer.
+// A light tap under the finger on a phone, if the person keeps «Вибрация» on:
+// the iPhone's Taptic Engine and Android's own haptic feedback, both through
+// the app's native side. Nothing on a computer.
 
 /**
  * - `tap`: a press that does something (play, a tab, a menu row);
@@ -13,20 +13,9 @@ import { usePrefs } from "@/features/settings/prefs";
  */
 export type Haptic = "tap" | "tick" | "thud";
 
-/** Android's buzz for each, in milliseconds: short, so it feels like a tap, not a call. */
-const BUZZ: Record<Haptic, number> = { tap: 8, tick: 4, thud: 14 };
-
 export function haptic(kind: Haptic = "tap") {
   if (!isMobileApp() || !usePrefs.getState().haptics) return;
-  if (isIosApp()) {
-    void invoke("haptic", { kind }).catch(() => {});
-    return;
-  }
-  try {
-    navigator.vibrate?.(BUZZ[kind]);
-  } catch {
-    // The WebView refused: no buzz, nothing else changes.
-  }
+  void invoke("haptic", { kind }).catch(() => {});
 }
 
 /**

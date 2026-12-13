@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
 import { aiTranscript } from "@/api/ai";
-import { isIosApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { isLocal } from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import { roomForTrafficLights } from "@/app/chrome";
@@ -699,8 +699,8 @@ function FullMenu({
       >
         {t.player.bar.queue}
       </MenuItem>
-      {/* On an iPhone the sound desk is a page of its own, not a «…» row. */}
-      {!isIosApp() && (
+      {/* On a phone the sound desk is a page of its own, not a «…» row. */}
+      {!isMobileApp() && (
         <MenuItem
           className={item}
           icon={SlidersVertical}

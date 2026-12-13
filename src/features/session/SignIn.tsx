@@ -1,6 +1,6 @@
 import { Globe, KeyRound, LoaderCircle, LogIn, UserRoundX } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { isAndroidApp, isMobileApp } from "@/api/app";
+import { isMobileApp } from "@/api/app";
 import { ApiError } from "@/api/invoke";
 import { roomForTrafficLights } from "@/app/chrome";
 import { useAndroidBack } from "@/app/history";
@@ -166,18 +166,16 @@ export function SignIn({ expired }: { expired: boolean }) {
           <KeyRound className="size-[18px]" aria-hidden="true" />
           {words.viaToken}
         </button>
-        {/* For those who listen to their own files and what they saved (not on Android yet). */}
-        {!isAndroidApp() && (
-          <button
-            type="button"
-            onClick={() => useGuest.getState().set(true)}
-            title={words.guest.hint}
-            className={secondary}
-          >
-            <UserRoundX className="size-[18px]" aria-hidden="true" />
-            {words.guest.go}
-          </button>
-        )}
+        {/* For those who listen to their own files and what they saved. */}
+        <button
+          type="button"
+          onClick={() => useGuest.getState().set(true)}
+          title={words.guest.hint}
+          className={secondary}
+        >
+          <UserRoundX className="size-[18px]" aria-hidden="true" />
+          {words.guest.go}
+        </button>
       </div>
       <p role="status" className="mt-4 min-h-5 max-w-[60ch] font-bold text-[13.5px] text-fg-muted">
         {waiting
@@ -198,11 +196,9 @@ export function SignIn({ expired }: { expired: boolean }) {
       {other === "token" && (
         <TokenForm className="mt-2 max-w-[560px] rounded-[22px] bg-panel/95 p-4" />
       )}
-      {!isAndroidApp() && (
-        <p className="mt-2 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
-          {words.guest.go}: {words.guest.hint}
-        </p>
-      )}
+      <p className="mt-2 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
+        {words.guest.go}: {words.guest.hint}
+      </p>
       <p className="mt-4 max-w-[60ch] text-[12.5px] text-fg-faint leading-relaxed">
         {words.privacy}
       </p>

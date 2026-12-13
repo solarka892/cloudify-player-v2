@@ -342,8 +342,8 @@ export function Shell({
           {/* The arrow at the edge while a touchpad swipe goes back or forward. */}
           <SwipeHint />
         </div>
-        {/* The iPhone's keyboard up: the mini player and the sections step away, the page keeps the room. */}
-        <div data-dock="" className="contents">
+        {/* A phone's keyboard up (`data-keyboard`): the mini player and the sections step away, the page keeps the room. */}
+        <div data-dock="" className="contents [:root[data-keyboard]_&]:hidden">
           <Part
             name={part("player")}
             frames={

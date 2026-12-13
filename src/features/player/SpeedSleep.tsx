@@ -5,7 +5,7 @@ import { SPEED_MAX, SPEED_MIN, SPEED_STEP, speedLabel, useSpeed } from "@/featur
 import { currentTrack, usePlayer } from "@/features/player/store";
 import { useT } from "@/i18n";
 
-// One row each for the «…» menus (the bar's and «Сейчас играет»'s): how fast
+// Two steppers for the «…» menus (the bar's and «Сейчас играет»'s): how fast
 // the music plays, and when it stops by itself.
 
 /** Re-renders once in a while, for «через 12 мин». */

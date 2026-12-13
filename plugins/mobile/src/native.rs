@@ -86,8 +86,7 @@ pub fn sign_in() -> Result<Option<String>, Error> {
 }
 
 /// soundcloud.com out of sight, in case its own page renews a session the app's key fell
-/// out of: a fresh `oauth_token`, or `None` after a few seconds. iPhone only.
-#[cfg(target_os = "ios")]
+/// out of: a fresh `oauth_token`, or `None` after a few seconds.
 pub fn sign_in_silently() -> Result<Option<String>, Error> {
     run::<SignedIn>("signInSilently", ()).map(|signed| signed.token)
 }
@@ -151,15 +150,13 @@ pub fn relay_send(write: &RelayWrite<'_>) -> Result<RelayAnswer, Error> {
     run::<RelayAnswer>("relaySend", write)
 }
 
-#[cfg(target_os = "ios")]
 #[derive(Serialize)]
 struct Kind<'a> {
     kind: &'a str,
 }
 
-/// A light tap of the iPhone's Taptic Engine (`tap`, `tick` or `thud`). iOS only:
-/// Android buzzes from the page.
-#[cfg(target_os = "ios")]
+/// A light tap under the finger (`tap`, `tick` or `thud`): the iPhone's Taptic
+/// Engine, Android's own haptic feedback.
 pub fn haptic(kind: &str) -> Result<(), Error> {
     run::<Value>("haptic", Kind { kind }).map(drop)
 }
