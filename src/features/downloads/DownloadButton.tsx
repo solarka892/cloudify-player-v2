@@ -1,7 +1,15 @@
-import { ArrowDownToLine, CircleArrowDown, Pause, Trash2, TriangleAlert } from "lucide-react";
+import {
+  ArrowDownToLine,
+  CircleArrowDown,
+  CircleX,
+  Pause,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { isLocal } from "@/api/localFiles";
 import type { Track } from "@/api/types";
 import {
+  cancelTrack,
   canRetry,
   type DownloadState,
   forgetCopies,
@@ -226,6 +234,8 @@ export function DownloadButton({
  * A whole list's download (a playlist, an album), as one round among the
  * page's: «Скачать» while nothing is saved, a ring while it comes in (a press
  * pauses it), the music's colour once every track that can be saved is.
+ * While some of it is still on its way or paused, a «✕» beside it cancels
+ * what is not in yet; what is saved stays.
  */
 export function ListDownloadButton({
   tracks,
@@ -247,12 +257,15 @@ export function ListDownloadButton({
   let coming = 0;
   let going = 0;
   const active: number[] = [];
+  // Every download of the list not finished yet, paused and failed ones too: what «✕» cancels.
+  const unfinished: number[] = [];
   for (const track of savable) {
     if (saved.has(track.id) && !leaving.has(track.id)) {
       have += 1;
       continue;
     }
     const job = jobs.get(track.id);
+    if (job) unfinished.push(track.id);
     if (job && (job.status.kind === "running" || job.status.kind === "queued")) {
       coming += job.progress;
       going += 1;
@@ -280,45 +293,60 @@ export function ListDownloadButton({
     else void saveTracks(tracks, what);
   };
   return (
-    <button
-      type="button"
-      disabled={!ready || savable.length === 0}
-      onClick={press}
-      aria-label={title}
-      title={title}
-      className={`group/dl ${button}`}
-    >
-      {all ? (
-        <>
-          <CircleArrowDown
-            className={`${icon} fill-glow-1 text-on-glow group-hover/dl:hidden group-focus-visible/dl:hidden`}
-            aria-hidden="true"
-          />
-          <Trash2
-            className={`${icon} hidden group-hover/dl:block group-focus-visible/dl:block`}
-            aria-hidden="true"
-          />
-        </>
-      ) : going > 0 ? (
-        <>
-          <Ring progress={progress} size={ring} />
-          <span
-            aria-hidden="true"
-            className="font-extrabold text-[11px] tabular-nums leading-none group-hover/dl:hidden"
-          >
-            {Math.round(progress * 100)}
-          </span>
-          <Pause
-            className="hidden size-4 fill-current stroke-none group-hover/dl:block"
-            aria-hidden="true"
-          />
-        </>
-      ) : (
-        <>
-          {have > 0 && <Ring progress={progress} size={ring} quiet />}
-          <ArrowDownToLine className={have > 0 ? `${icon} scale-90` : icon} aria-hidden="true" />
-        </>
+    <>
+      <button
+        type="button"
+        disabled={!ready || savable.length === 0}
+        onClick={press}
+        aria-label={title}
+        title={title}
+        className={`group/dl ${button}`}
+      >
+        {all ? (
+          <>
+            <CircleArrowDown
+              className={`${icon} fill-glow-1 text-on-glow group-hover/dl:hidden group-focus-visible/dl:hidden`}
+              aria-hidden="true"
+            />
+            <Trash2
+              className={`${icon} hidden group-hover/dl:block group-focus-visible/dl:block`}
+              aria-hidden="true"
+            />
+          </>
+        ) : going > 0 ? (
+          <>
+            <Ring progress={progress} size={ring} />
+            <span
+              aria-hidden="true"
+              className="font-extrabold text-[11px] tabular-nums leading-none group-hover/dl:hidden"
+            >
+              {Math.round(progress * 100)}
+            </span>
+            <Pause
+              className="hidden size-4 fill-current stroke-none group-hover/dl:block"
+              aria-hidden="true"
+            />
+          </>
+        ) : (
+          <>
+            {have > 0 && <Ring progress={progress} size={ring} quiet />}
+            <ArrowDownToLine className={have > 0 ? `${icon} scale-90` : icon} aria-hidden="true" />
+          </>
+        )}
+      </button>
+      {unfinished.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            for (const id of unfinished) cancelTrack(id);
+          }}
+          aria-label={words.cancel(unfinished.length)}
+          title={words.cancel(unfinished.length)}
+          className={button}
+        >
+          <CircleX className={icon} aria-hidden="true" />
+        </button>
       )}
-    </button>
+    </>
   );
 }

@@ -67,6 +67,8 @@ export const downloads: Words["downloads"] = {
     all: "Усе завантажено — грає без інтернету. Натисни, щоб видалити копії",
     some: (have: number, of: number) =>
       `Завантажено ${countIn("uk", have)} із ${countIn("uk", of)} — завантажити решту`,
+    cancel: (left: number) =>
+      `Скасувати завантаження: ще не завантажено ${countIn("uk", left)}. Завантажене залишиться`,
   },
   view: {
     running: (percent: number) => `Завантажується · ${percent} %`,

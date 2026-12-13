@@ -73,6 +73,8 @@ export const downloads: Words["downloads"] = {
     all: "Alles heruntergeladen: spielt ohne Internet. Drücken, um die Kopien zu löschen",
     some: (have: number, of: number) =>
       `${countIn("de", have)} von ${countIn("de", of)} heruntergeladen: den Rest herunterladen`,
+    cancel: (left: number) =>
+      `Download abbrechen: ${countIn("de", left)} noch nicht geladen. Was schon da ist, bleibt`,
   },
   view: {
     running: (percent: number) => `Wird heruntergeladen · ${percent} %`,
