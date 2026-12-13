@@ -3,6 +3,7 @@ import { Play, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { systemPlaylist } from "@/api/home";
 import type { Playlist, Track } from "@/api/types";
+import { ListDownloadButton } from "@/features/downloads/DownloadButton";
 import {
   type GenreRef,
   type GenreTab,
@@ -148,6 +149,11 @@ export function GenreView({
         >
           <Shuffle className="size-5" aria-hidden="true" />
         </button>
+        <ListDownloadButton
+          tracks={list.tracks}
+          what={t.library.playlist.from(source.title)}
+          ready={list.tracks.length > 0}
+        />
       </StageActions>
 
       {/* On a phone the tabs are one row that scrolls sideways, like the artist's. */}
