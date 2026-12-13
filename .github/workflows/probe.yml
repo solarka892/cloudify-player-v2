@@ -1,0 +1,25 @@
+name: Probe
+
+# Builds probe/ (a window with a spinning ring and nothing else) for Windows, by
+# hand (Actions → Probe → Run workflow) or by a push that changes it. The exe is left as the run's artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["probe/**", ".github/workflows/probe.yml"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: probe
+      - run: cargo build --release
+        working-directory: probe
+      - uses: actions/upload-artifact@v5
+        with:
+          name: cloudify-probe
+          path: probe/target/release/cloudify-probe.exe
