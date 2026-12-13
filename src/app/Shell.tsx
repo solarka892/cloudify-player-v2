@@ -3,6 +3,7 @@ import { isLocal } from "@/api/localFiles";
 import type { Me } from "@/api/types";
 import { type Tab, useAndroidBack, useNavigationHistory, useTab } from "@/app/history";
 import { queryClient } from "@/app/queryClient";
+import { SwipeHint } from "@/app/SwipeHint";
 import { PageOverlay, ScrollRoot } from "@/app/scrollRoot";
 import { TabBar } from "@/app/TabBar";
 import { TopBar } from "@/app/TopBar";
@@ -332,6 +333,8 @@ export function Shell({
           <div ref={layer} className="pointer-events-none absolute inset-0 z-[21]" />
           {/* What the player says, just above it, over the page. */}
           <PlayerNotice />
+          {/* The arrow at the edge while a touchpad swipe goes back or forward. */}
+          <SwipeHint />
         </div>
         {/* The iPhone's keyboard up: the mini player and the sections step away, the page keeps the room. */}
         <div data-dock="" className="contents">

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { isMobileApp } from "@/api/app";
 import type { TrackFilters } from "@/api/types";
+import { swipeBack, watchSwipes } from "@/app/swipeBack";
 import { useCommand } from "@/features/command/store";
 import { genreKey } from "@/features/genres/catalog";
 import { type LibraryView, useLibraryNav } from "@/features/library/nav";
@@ -12,8 +13,8 @@ import { useSettingsNav } from "@/features/settings/nav";
 import { closeTopmost } from "@/ui/backStack";
 import { crossFade } from "@/ui/transition";
 
-// «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons
-// and the two arrows in the top bar. A place is everything that decides what
+// «Назад» и «Вперёд», as in a browser: Alt + ← / →, the mouse's side buttons,
+// a two-finger swipe on a touchpad (`swipeBack.ts`) and the two arrows in the top bar. A place is everything that decides what
 // the page shows — the tab, what the library has open, the settings' section,
 // the search and what is opened from its results — and each change of it is
 // a step.
@@ -214,7 +215,17 @@ export function useNavigationHistory(page: HTMLElement | null) {
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onMouse);
     window.addEventListener("mouseup", onMouse);
+    // A phone has its own «back» (`useAndroidBack`) and no touchpad.
+    const stopSwipes = isMobileApp()
+      ? () => {}
+      : watchSwipes(window, {
+          canBack: () => useHistory.getState().past.length > 0,
+          canForward: () => useHistory.getState().future.length > 0,
+          back: () => swipeBack(() => useHistory.getState().back()),
+          forward: () => useHistory.getState().forward(),
+        });
     return () => {
+      stopSwipes();
       for (const stop of stops) stop();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onMouse);
