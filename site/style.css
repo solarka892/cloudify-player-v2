@@ -121,6 +121,9 @@ section { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
 .os.mine { border-color: rgba(232, 90, 160, 0.55); box-shadow: 0 20px 60px -30px rgba(232, 90, 160, .7); }
 .os b { font: 700 22px Unbounded, sans-serif; }
 .os span { color: var(--mute); font-size: 14px; }
+.os[hidden], .oses[hidden] { display: none; }
+/* The phones' row: two cards of the same width as the three above, in the middle. */
+.oses.phones { grid-template-columns: repeat(2, 1fr); max-width: calc((100% - 28px) / 3 * 2 + 14px); margin: 14px auto 0; }
 .os[data-size]::after { content: attr(data-size); color: var(--mute); font-size: 13px; }
 .first { max-width: 680px; margin: 34px auto 0; text-align: left; color: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 16px 22px; }
 .first summary { cursor: pointer; font-weight: 700; color: var(--ink); }
@@ -138,7 +141,8 @@ footer p { margin: 0; }
   .feature, .feature.flip { grid-template-columns: 1fr; gap: 28px; }
   .feature.flip .text { order: 0; }
   .grid { grid-template-columns: 1fr 1fr; }
-  .privacy .cols, .oses { grid-template-columns: 1fr; }
+  .privacy .cols, .oses, .oses.phones { grid-template-columns: 1fr; }
+  .oses.phones { max-width: none; }
   .features { gap: 100px; }
 }
 @media (max-width: 560px) {
@@ -163,4 +167,3 @@ a.inline:hover { border-color: var(--ink); }
 .more-dl + .more-dl { margin-top: 10px; }
 .more-dl a { color: var(--soft); font-weight: 700; text-decoration: none; }
 .more-dl a:hover { color: var(--ink); }
-.more-dl.phones a { margin-left: 0.5em; }

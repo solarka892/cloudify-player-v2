@@ -81,8 +81,8 @@ const RU = {
   "dl.why": "Cloudify не подписан платным сертификатом Apple или Microsoft, поэтому система его пока не знает.",
   "dl.macsteps":
     "<b>macOS:</b> открой приложение один раз, потом зайди в Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть» рядом с Cloudify.",
-  "dl.phones": "На телефоне:",
-  "dl.ipa": "iPhone · .ipa (тест, через AltStore)",
+  "dl.android": "Android 8 и новее · .apk",
+  "dl.ios": "Тестовая сборка · .ipa через AltStore",
   "dl.iossteps":
     "<b>iPhone (тест):</b> .ipa не подписан. Поставь его через AltStore или Sideloadly со своим Apple ID; с бесплатным Apple ID его нужно переставлять раз в 7 дней.",
   "dl.winsteps":
@@ -93,8 +93,20 @@ const RU = {
 };
 
 const GET = {
-  en: { mac: "Download for macOS", win: "Download for Windows", linux: "Download for Linux" },
-  ru: { mac: "Скачать для macOS", win: "Скачать для Windows", linux: "Скачать для Linux" },
+  en: {
+    mac: "Download for macOS",
+    win: "Download for Windows",
+    linux: "Download for Linux",
+    android: "Download for Android",
+    ios: "Download for iPhone",
+  },
+  ru: {
+    mac: "Скачать для macOS",
+    win: "Скачать для Windows",
+    linux: "Скачать для Linux",
+    android: "Скачать для Android",
+    ios: "Скачать для iPhone",
+  },
 };
 
 // The English text is the page itself; keep it to switch back.
@@ -103,6 +115,8 @@ for (const el of document.querySelectorAll("[data-t]")) EN[el.dataset.t] = el.in
 
 const os = (() => {
   const ua = navigator.userAgent;
+  if (/Android/.test(ua)) return "android";
+  if (/iPhone|iPad/.test(ua)) return "ios";
   if (/Windows/.test(ua)) return "win";
   if (/Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua)) return "mac";
   if (/Linux/.test(ua) && !/Android/.test(ua)) return "linux";
@@ -198,9 +212,19 @@ async function links() {
       return; // Offline or rate-limited: the buttons keep pointing at the releases page.
     }
   }
-  const byOs = { mac: files.mac, win: files.win, linux: files.appimage };
+  const byOs = {
+    mac: files.mac,
+    win: files.win,
+    linux: files.appimage,
+    android: files.apk,
+    ios: files.ipa,
+  };
   for (const card of document.querySelectorAll(".os")) {
     const file = byOs[card.dataset.os];
+    // A phone's card stays hidden until the release has its file.
+    if (!file) continue;
+    card.hidden = false;
+    card.closest(".oses[hidden]")?.removeAttribute("hidden");
     card.href = file.href;
     card.toggleAttribute("download", file.href.startsWith("/"));
     if (file.size) card.dataset.size = mb(file.size);
@@ -208,13 +232,11 @@ async function links() {
   for (const link of document.querySelectorAll("[data-file]")) {
     const file = files[link.dataset.file];
     if (file) {
-      link.hidden = false;
-      link.closest("[hidden]")?.removeAttribute("hidden");
       link.href = file.href;
       link.toggleAttribute("download", file.href.startsWith("/"));
     }
   }
-  if (os) {
+  if (os && byOs[os]) {
     const get = document.getElementById("get");
     get.href = byOs[os].href;
     get.toggleAttribute("download", byOs[os].href.startsWith("/"));
